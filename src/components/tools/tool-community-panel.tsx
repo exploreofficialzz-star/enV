@@ -132,6 +132,8 @@ export function ToolCommunityPanel({ toolId, discussionHref, initialFeed }: { to
         if (viewResult.recorded !== true) await refresh(id, controller.signal);
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
+        // If recording failed after the optimistic increment, restore the server count.
+        await refresh(id, controller.signal).catch(() => undefined);
         setProblem(error instanceof Error ? error.message : "Engagement is temporarily unavailable.");
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -266,7 +268,7 @@ export function ToolCommunityPanel({ toolId, discussionHref, initialFeed }: { to
       });
       recordAnalyticsEvent({ name: "comment_created", toolId, outcome: "success", properties: { action: parentId ? "reply" : "comment" } });
       setNotice("Comment posted.");
-      await refresh(visitorId);
+      await refresh(visitorId).catch(() => undefined);
     } catch (error) {
       setFeed(previous);
       setBody(submittedBody);
@@ -288,7 +290,14 @@ export function ToolCommunityPanel({ toolId, discussionHref, initialFeed }: { to
       counts: { ...feed.counts, comments: Math.max(0, feed.counts.comments - removedIds.size) },
     });
     try {
-      await post("/api/community/comments/delete", { commentId, visitorId });
+      const result = await post("/api/community/comments/delete", { commentId, visitorId });
+      const removedCount = Number(result.removedCount);
+      if (Number.isSafeInteger(removedCount) && removedCount >= 0) {
+        setFeed((current) => current ? {
+          ...current,
+          counts: { ...current.counts, comments: Math.max(0, previous.counts.comments - removedCount) },
+        } : current);
+      }
       setNotice("Comment removed.");
     } catch (error) {
       setFeed(previous);
