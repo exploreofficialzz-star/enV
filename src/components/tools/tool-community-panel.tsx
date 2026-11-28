@@ -67,6 +67,8 @@ export function ToolCommunityPanel({ toolId, discussionHref, initialFeed }: { to
   const [feed, setFeed] = useState<CommunityFeed | null>(initialFeed ?? null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [reactionPending, setReactionPending] = useState(false);
+  const reactionPendingRef = useRef(false);
   const [commentsOpen, setCommentsOpen] = useState(false);
   const commentsDialogRef = useRef<HTMLElement | null>(null);
   const [body, setBody] = useState("");
@@ -121,8 +123,13 @@ export function ToolCommunityPanel({ toolId, discussionHref, initialFeed }: { to
     void (async () => {
       try {
         await refresh(id, controller.signal);
-        await post("/api/community/view", { toolId, visitorId: id });
-        await refresh(id, controller.signal);
+        // Reflect the view immediately, then reconcile if the server deduplicates it.
+        setFeed((current) => current ? {
+          ...current,
+          counts: { ...current.counts, views: current.counts.views + 1, views30Days: current.counts.views30Days + 1 },
+        } : current);
+        const viewResult = await post("/api/community/view", { toolId, visitorId: id });
+        if (viewResult.recorded !== true) await refresh(id, controller.signal);
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
         setProblem(error instanceof Error ? error.message : "Engagement is temporarily unavailable.");
@@ -181,41 +188,89 @@ export function ToolCommunityPanel({ toolId, discussionHref, initialFeed }: { to
   }, [commentsOpen]);
 
   async function reactTo(reaction: "like" | "dislike") {
-    if (!visitorId) return;
+    if (!visitorId || !feed || reactionPendingRef.current) return;
+    const previous = feed;
+    const nextReaction = previous.myReaction === reaction ? null : reaction;
+    const likes = previous.counts.likes - (previous.myReaction === "like" ? 1 : 0) + (nextReaction === "like" ? 1 : 0);
+    const dislikes = previous.counts.dislikes - (previous.myReaction === "dislike" ? 1 : 0) + (nextReaction === "dislike" ? 1 : 0);
+
+    // Update both the selected state and the counters before making the network request.
+    reactionPendingRef.current = true;
+    setReactionPending(true);
     setProblem("");
+    setFeed({ ...previous, myReaction: nextReaction, counts: { ...previous.counts, likes, dislikes } });
     try {
-      await post("/api/community/reactions", { toolId, visitorId, reaction });
+      const result = await post("/api/community/reactions", { toolId, visitorId, reaction });
+      const confirmedReaction = result.myReaction === "like" || result.myReaction === "dislike" ? result.myReaction : null;
+      const confirmedLikes = Number(result.likes);
+      const confirmedDislikes = Number(result.dislikes);
+      setFeed((current) => current ? {
+        ...current,
+        myReaction: confirmedReaction,
+        counts: {
+          ...current.counts,
+          likes: Number.isSafeInteger(confirmedLikes) && confirmedLikes >= 0 ? confirmedLikes : current.counts.likes,
+          dislikes: Number.isSafeInteger(confirmedDislikes) && confirmedDislikes >= 0 ? confirmedDislikes : current.counts.dislikes,
+        },
+      } : current);
       recordAnalyticsEvent({ name: "reaction_created", toolId, outcome: "success", properties: { action: reaction } });
-      await refresh(visitorId);
     } catch (error) {
+      setFeed(previous);
       setProblem(error instanceof Error ? error.message : "Your reaction could not be saved.");
+    } finally {
+      reactionPendingRef.current = false;
+      setReactionPending(false);
     }
   }
 
   async function submitComment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!visitorId || !body.trim()) return;
+    const submittedBody = body.trim();
+    if (!visitorId || !submittedBody || sending || !feed) return;
     // Only an authenticated account may expose its verified public name.
     const publicAccountIdentity = Boolean(accountUser && identityMode === "public");
+    const parentId = replyTarget;
+    const idempotencyKey = newIdempotencyKey();
+    const previous = feed;
+    const optimisticComment: CommunityComment = {
+      id: "pending-" + idempotencyKey,
+      parentId,
+      body: submittedBody,
+      authorLabel: publicAccountIdentity ? accountDisplayName : "Anonymous",
+      identityMode: publicAccountIdentity ? "public" : "anonymous",
+      authorAvatarUrl: null,
+      createdAt: new Date().toISOString(),
+      isMine: true,
+    };
+
     setSending(true);
     setProblem("");
     setNotice("");
+    setBody("");
+    setReplyTarget(null);
+    // The new comment and its count appear immediately while the request is in flight.
+    setFeed({
+      ...previous,
+      counts: { ...previous.counts, comments: previous.counts.comments + 1 },
+      comments: [...previous.comments, optimisticComment],
+    });
     try {
       await post("/api/community/comments", {
         toolId,
         visitorId,
-        idempotencyKey: newIdempotencyKey(),
-        body,
+        idempotencyKey,
+        body: submittedBody,
         identityMode: publicAccountIdentity ? "public" : "anonymous",
         displayName: publicAccountIdentity ? accountDisplayName : null,
-        parentId: replyTarget,
+        parentId,
       });
-      recordAnalyticsEvent({ name: "comment_created", toolId, outcome: "success", properties: { action: replyTarget ? "reply" : "comment" } });
-      setBody("");
-      setReplyTarget(null);
+      recordAnalyticsEvent({ name: "comment_created", toolId, outcome: "success", properties: { action: parentId ? "reply" : "comment" } });
       setNotice("Comment posted.");
       await refresh(visitorId);
     } catch (error) {
+      setFeed(previous);
+      setBody(submittedBody);
+      setReplyTarget(parentId);
       setProblem(error instanceof Error ? error.message : "Your comment could not be posted.");
     } finally {
       setSending(false);
@@ -223,13 +278,20 @@ export function ToolCommunityPanel({ toolId, discussionHref, initialFeed }: { to
   }
 
   async function removeComment(commentId: string) {
-    if (!visitorId) return;
+    if (!visitorId || !feed) return;
+    const previous = feed;
+    const removedIds = new Set([commentId, ...feed.comments.filter((comment) => comment.parentId === commentId).map((comment) => comment.id)]);
     setProblem("");
+    setFeed({
+      ...feed,
+      comments: feed.comments.filter((comment) => !removedIds.has(comment.id)),
+      counts: { ...feed.counts, comments: Math.max(0, feed.counts.comments - removedIds.size) },
+    });
     try {
       await post("/api/community/comments/delete", { commentId, visitorId });
       setNotice("Comment removed.");
-      await refresh(visitorId);
     } catch (error) {
+      setFeed(previous);
       setProblem(error instanceof Error ? error.message : "The comment could not be removed.");
     }
   }
@@ -320,13 +382,13 @@ export function ToolCommunityPanel({ toolId, discussionHref, initialFeed }: { to
     <>
       <section className="mt-5 border-t border-border pt-4" aria-label="Tool engagement">
         <div className="grid grid-cols-4 gap-2">
-          <button type="button" aria-label={"Like, " + likes} aria-pressed={feed?.myReaction === "like"} disabled={!visitorId || loading} onClick={() => void reactTo("like")} className={"flex min-w-0 items-center justify-center gap-2 rounded-full px-2 py-3 text-sm font-semibold transition-colors disabled:opacity-50 " + (feed?.myReaction === "like" ? "bg-accent/10 text-accent" : "bg-surface-2 text-fg hover:bg-surface-3")}>
+          <button type="button" aria-label={"Like, " + likes} aria-pressed={feed?.myReaction === "like"} disabled={!visitorId || loading || reactionPending} onClick={() => void reactTo("like")} className={"flex min-w-0 items-center justify-center gap-2 rounded-full px-2 py-3 text-sm font-semibold transition-colors disabled:opacity-50 " + (feed?.myReaction === "like" ? "bg-accent/10 text-accent" : "bg-surface-2 text-fg hover:bg-surface-3")}>
             <ThumbsUp className="size-5 shrink-0" aria-hidden="true" /><span>{compactCount(likes)}</span>
           </button>
           <button type="button" aria-label={"Open " + commentCount + " comments"} onClick={() => { setCommentsOpen(true); if (visitorId) void refresh(visitorId); }} className="flex min-w-0 items-center justify-center gap-2 rounded-full bg-surface-2 px-2 py-3 text-sm font-semibold text-fg transition-colors hover:bg-surface-3">
             <MessageCircle className="size-5 shrink-0" aria-hidden="true" /><span>{compactCount(commentCount)}</span>
           </button>
-          <button type="button" aria-label={"Dislike, " + dislikes} aria-pressed={feed?.myReaction === "dislike"} disabled={!visitorId || loading} onClick={() => void reactTo("dislike")} className={"flex min-w-0 items-center justify-center gap-2 rounded-full px-2 py-3 text-sm font-semibold transition-colors disabled:opacity-50 " + (feed?.myReaction === "dislike" ? "bg-accent/10 text-accent" : "bg-surface-2 text-fg hover:bg-surface-3")}>
+          <button type="button" aria-label={"Dislike, " + dislikes} aria-pressed={feed?.myReaction === "dislike"} disabled={!visitorId || loading || reactionPending} onClick={() => void reactTo("dislike")} className={"flex min-w-0 items-center justify-center gap-2 rounded-full px-2 py-3 text-sm font-semibold transition-colors disabled:opacity-50 " + (feed?.myReaction === "dislike" ? "bg-accent/10 text-accent" : "bg-surface-2 text-fg hover:bg-surface-3")}>
             <ThumbsDown className="size-5 shrink-0" aria-hidden="true" /><span>{compactCount(dislikes)}</span>
           </button>
           <div role="status" aria-label={compactCount(views) + " views"} className="flex min-w-0 items-center justify-center gap-2 rounded-full bg-surface-2 px-2 py-3 text-sm font-semibold text-muted">
