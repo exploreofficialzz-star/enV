@@ -126,8 +126,8 @@ assert.match(adsTxt, /exact authorized-seller record from the Adsterra publisher
 
 assert.match(androidAds, /"studio", "studios", "laboratory", "laboratories", "sandbox"/, "Android ad eligibility must exclude Studio, Labs and Sandbox.");
 assert.match(iosAds, /"studio", "studios", "laboratory", "laboratories", "sandbox"/, "iOS ad eligibility must exclude Studio, Labs and Sandbox.");
-assert.match(androidAds, /high\[- \]\?end\|premium\|frontier/, "Android ad eligibility must exclude high-end, premium and frontier tools.");
-assert.match(iosAds, /high\[- \]\?end\|premium\|frontier/, "iOS ad eligibility must exclude high-end, premium and frontier tools.");
+assert.ok(androidAds.includes("high[- ]?end|premium|frontier"), "Android ad eligibility must exclude high-end, premium and frontier tools.");
+assert.ok(iosAds.includes("high[- ]?end|premium|frontier"), "iOS ad eligibility must exclude high-end, premium and frontier tools.");
 assert.match(androidAdsPolicyTests, /premiumAndFrontierClassificationsAreCheckedAcrossMetadata/, "Android ad exclusions require regression coverage.");
 assert.match(androidAds, /fun isTokenAccessTool\(context: Context, tool: ToolRecord\)/);
 assert.match(androidAds, /isTokenAccessTool/);
