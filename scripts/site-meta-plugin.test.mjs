@@ -54,7 +54,7 @@ test("All Tools preserves discovery URL state, filters results, and progressivel
   assert.match(tools, /w-\[52vw\] shrink-0 max-w-\[18rem\]/);
   assert.match(tools, /const \[draft, setDraft\] = useState\(query\)/);
   assert.match(tools, /<SearchBox[\s\S]*?value=\{draft\}[\s\S]*?onValueChange=\{setDraft\}[\s\S]*?onEnter=/);
-  assert.match(tools, /searchToolResultsCached\(all, query, all\.length\)\.matches/);
+  assert.match(tools, /searchToolResultsCached\(all, query, all\.length, \{ filter: eligibility, includeReasons: false \}\)\.matches/);
   assert.match(tools, /validateSearch: \(search: Record<string, unknown>\) => encodeDiscoveryState\(decodeDiscoveryState\(search\)\)/);
   assert.match(tools, /const search = Route\.useSearch\(\)/);
   assert.match(tools, /const state = decodeDiscoveryState\(search\)/);
