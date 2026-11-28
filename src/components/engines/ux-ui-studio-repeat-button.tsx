@@ -17,15 +17,16 @@ export function StudioRepeatButton({ action, begin, ...props }: ButtonHTMLAttrib
   }
 
   useEffect(() => {
+    const stopOnBlur = () => stop();
     const stopForPointer = (event: PointerEvent) => stop(event.pointerId);
-    window.addEventListener("blur", stop);
+    window.addEventListener("blur", stopOnBlur);
     // Capture the release before it reaches a child or another control. This also
     // handles a pointer released outside the button or after capture is interrupted.
     window.addEventListener("pointerup", stopForPointer, true);
     window.addEventListener("pointercancel", stopForPointer, true);
     return () => {
       stop();
-      window.removeEventListener("blur", stop);
+      window.removeEventListener("blur", stopOnBlur);
       window.removeEventListener("pointerup", stopForPointer, true);
       window.removeEventListener("pointercancel", stopForPointer, true);
     };
