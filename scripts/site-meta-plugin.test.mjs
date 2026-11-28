@@ -119,7 +119,7 @@ test("Home search shows fast indexed suggestions and opens full results only on 
   assert.doesNotMatch(searchBox, /searchToolResults\s*\(|searchTools\s*\(/);
   assert.match(searchBox, /placeholder=\{hidePlaceholderOnFocus && focused \? "" : placeholder\}/);
   assert.match(searchBox, /setFocused\(true\);\s*setOpen\(true\);/);
-  assert.match(searchBox, /See more results/);
+  assert.match(searchBox, /Search all tools for/);
   assert.match(searchBox, /nav\(\{ to: "\/search", search: \{ q \} \}\)/);
   assert.match(searchBox, /if \(value !== undefined && !externallyControlled\) setInner\(value\)/);
 });
