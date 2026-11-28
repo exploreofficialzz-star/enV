@@ -295,7 +295,7 @@ export function ToolCommunityPanel({ toolId, discussionHref, initialFeed }: { to
       if (Number.isSafeInteger(removedCount) && removedCount >= 0) {
         setFeed((current) => current ? {
           ...current,
-          counts: { ...current.counts, comments: Math.max(0, previous.counts.comments - removedCount) },
+          counts: { ...current.counts, comments: Math.max(0, current.counts.comments - Math.max(0, removedCount - removedIds.size)) },
         } : current);
       }
       setNotice("Comment removed.");
