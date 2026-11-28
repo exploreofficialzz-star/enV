@@ -88,6 +88,18 @@ export function DesignCategoryExplorer({ tools }: { tools: ToolMeta[] }) {
   }, [activeGroup, query, tools]);
 
   const resultCount = groups.reduce((count, group) => count + group.tools.length, 0);
+  const totalToolCount = useMemo(() => {
+    const ids = new Set<string>();
+    for (const group of GROUPS) {
+      for (const id of group.ids) {
+        if (tools.some((tool) => tool.id === id)) ids.add(id);
+      }
+      for (const tool of getGeneratedDesignTools(tools, CORE_TOOL_IDS, group.id)) {
+        ids.add(tool.id);
+      }
+    }
+    return ids.size;
+  }, [tools]);
 
   return (
     <section className="mt-7 space-y-7" aria-label="Design tools">
@@ -107,7 +119,7 @@ export function DesignCategoryExplorer({ tools }: { tools: ToolMeta[] }) {
         <div className="mt-5 flex flex-wrap gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/80 px-3 py-1.5 text-xs font-medium text-muted">
             <Sparkles className="size-3.5 text-accent" aria-hidden="true" />
-            {tools.length} tools in this workspace
+            {totalToolCount} tools in this workspace
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/80 px-3 py-1.5 text-xs font-medium text-muted">
             <span className="size-2 rounded-full bg-emerald-500" aria-hidden="true" />
