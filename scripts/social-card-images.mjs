@@ -230,13 +230,8 @@ export function createSocialCardArtifacts({ categories, toolPages, guideTools, a
     });
   };
 
-  add(
-    "public/og/cards/home.png",
-    "enV · TOOL DISCOVERY",
-    "Find the right tool for the task",
-    "Browse practical calculators, converters, creative tools, file utilities, media tools and workspaces across web and mobile.",
-    "enV homepage social preview with the enV brand and tool discovery message",
-  );
+  // The homepage uses the maintained official brand asset at public/og.jpg.
+  // Other public routes continue to receive generated category/tool-specific cards.
 
   add(
     "public/og/cards/tools-index.png",

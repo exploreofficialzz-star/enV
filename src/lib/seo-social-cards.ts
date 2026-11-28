@@ -42,8 +42,9 @@ export function socialCardRepresentativeTools(tools: readonly ToolMeta[]): ToolM
 
 export function homepageSocialCard(): SocialCardMetadata {
   return {
-    image: SITE_ORIGIN + "/og/cards/home.png",
-    imageAlt: "enV homepage preview with the enV brand and tool discovery message",
+    // Use the official enV brand artwork rather than the generic generated terminal-style card.
+    image: SITE_ORIGIN + "/og.jpg",
+    imageAlt: "Official enV brand artwork with the slogan Useful tools. One place.",
     imageWidth: SOCIAL_CARD_WIDTH,
     imageHeight: SOCIAL_CARD_HEIGHT,
   };
