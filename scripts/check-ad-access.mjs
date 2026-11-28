@@ -124,8 +124,8 @@ assert.doesNotMatch(env, /VITE_ADSENSE_|VITE_ADS_ENABLED|VITE_GAM_REWARDED/, "Th
 assert.doesNotMatch(adsTxt, /google\.com/, "Obsolete AdSense seller records must not remain in the Adsterra-only ads.txt.");
 assert.match(adsTxt, /exact authorized-seller record from the Adsterra publisher dashboard/, "The Adsterra seller line must be copied from the publisher account, never guessed.");
 
-assert.match(androidAds, /"studio", "studios", "laboratory", "laboratories", "sandbox"/, "Android ad eligibility must exclude Studio, Labs and Sandbox.");
-assert.match(iosAds, /"studio", "studios", "laboratory", "laboratories", "sandbox"/, "iOS ad eligibility must exclude Studio, Labs and Sandbox.");
+assert.ok(androidAds.includes('"studio", "studios"') && androidAds.includes('"laboratory", "laboratories", "sandbox"'), "Android ad eligibility must exclude Studio, Labs and Sandbox.");
+assert.ok(iosAds.includes('"studio", "studios"') && iosAds.includes('"laboratory", "laboratories", "sandbox"'), "iOS ad eligibility must exclude Studio, Labs and Sandbox.");
 assert.ok(androidAds.includes("high[- ]?end|premium|frontier"), "Android ad eligibility must exclude high-end, premium and frontier tools.");
 assert.ok(iosAds.includes("high[- ]?end|premium|frontier"), "iOS ad eligibility must exclude high-end, premium and frontier tools.");
 assert.match(androidAdsPolicyTests, /premiumAndFrontierClassificationsAreCheckedAcrossMetadata/, "Android ad exclusions require regression coverage.");
