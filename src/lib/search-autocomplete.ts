@@ -73,13 +73,41 @@ function emptySuggestionIndex(): SuggestionIndex {
   };
 }
 
+type OrderedSuggestionTool = { tool: ToolMeta; normalizedName: string; index: number };
+
+function compareOrderedSuggestions(a: OrderedSuggestionTool, b: OrderedSuggestionTool): number {
+  return Number(a.tool.status === "planned") - Number(b.tool.status === "planned")
+    || (b.tool.popularity ?? 0) - (a.tool.popularity ?? 0)
+    || (a.normalizedName < b.normalizedName ? -1 : a.normalizedName > b.normalizedName ? 1 : 0)
+    || (a.tool.id < b.tool.id ? -1 : a.tool.id > b.tool.id ? 1 : 0)
+    || a.index - b.index;
+}
+
 function orderedSuggestionTools(tools: ToolMeta[]): ToolMeta[] {
-  return tools.slice().sort((a, b) =>
-    Number(a.status === "planned") - Number(b.status === "planned")
-    || (b.popularity ?? 0) - (a.popularity ?? 0)
-    || normalizeText(a.name).localeCompare(normalizeText(b.name))
-    || a.id.localeCompare(b.id),
-  );
+  const ordered = tools.map((tool, index) => ({
+    tool,
+    normalizedName: normalizeText(tool.name),
+    index,
+  }));
+  ordered.sort(compareOrderedSuggestions);
+  return ordered.map(({ tool }) => tool);
+}
+
+async function orderedSuggestionToolsInChunks(tools: ToolMeta[]): Promise<ToolMeta[]> {
+  const ordered = new Array<OrderedSuggestionTool>(tools.length);
+  for (let start = 0; start < tools.length; start += PREPARATION_CHUNK_SIZE) {
+    const end = Math.min(start + PREPARATION_CHUNK_SIZE, tools.length);
+    for (let index = start; index < end; index += 1) {
+      const tool = tools[index];
+      ordered[index] = { tool, normalizedName: normalizeText(tool.name), index };
+    }
+    if (end < tools.length) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    }
+  }
+
+  ordered.sort(compareOrderedSuggestions);
+  return ordered.map(({ tool }) => tool);
 }
 
 function createSuggestionDoc(tool: ToolMeta): SuggestionDoc {
@@ -124,7 +152,7 @@ function buildSuggestionIndex(tools: ToolMeta[]): SuggestionIndex {
 async function buildSuggestionIndexInChunks(tools: ToolMeta[]): Promise<void> {
   if (suggestionIndexes.has(tools)) return;
 
-  const orderedTools = orderedSuggestionTools(tools);
+  const orderedTools = await orderedSuggestionToolsInChunks(tools);
   const created = emptySuggestionIndex();
   for (let start = 0; start < orderedTools.length; start += PREPARATION_CHUNK_SIZE) {
     const end = Math.min(start + PREPARATION_CHUNK_SIZE, orderedTools.length);
