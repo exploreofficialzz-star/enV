@@ -49,7 +49,7 @@ export function SearchBox({
 }) {
   const [inner, setInner] = useState(value ?? "");
   const externallyControlled = value !== undefined && onValueChange !== undefined;
-  const q = externallyControlled ? value : inner;
+  const q: string = externallyControlled ? (value ?? "") : inner;
   const setQ = (next: string) => {
     if (!externallyControlled) setInner(next);
     onValueChange?.(next);
