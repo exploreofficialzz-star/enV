@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 
@@ -55,10 +56,10 @@ test("homepage shares the official, compact enV brand card with complete image m
   assert.deepEqual([...artwork.subarray(0, 3)], [0xff, 0xd8, 0xff], "the public brand asset must be a real JPEG");
   assert.ok(artwork.length > 0 && artwork.length < 600 * 1024, "the share image must remain under WhatsApp's 600 KB guidance");
   assert.deepEqual(jpegDimensions(artwork), { width: 1200, height: 630 }, "the public card must use the 1200×630 large-preview dimensions");
-  assert.match(cards, /image: SITE_ORIGIN \\+ "\\/og\\.jpg"/, "the homepage must reference the official public enV brand artwork");
-  assert.doesNotMatch(cards, /og\\/cards\\/home\\.png/, "the homepage must not return the generic generated terminal card");
+  assert.ok(cards.includes('image: SITE_ORIGIN + "/og.jpg"'), "the homepage must reference the official public enV brand artwork");
+  assert.ok(!cards.includes("/og/cards/home.png"), "the homepage must not return the generic generated terminal card");
   assert.match(metadata, /og:image:secure_url/);
   assert.match(metadata, /og:image:type/);
   assert.match(metadata, /twitter:image:alt/);
-  assert.doesNotMatch(generator, /public\\/og\\/cards\\/home\\.png/, "the build must not regenerate the rejected homepage card");
+  assert.ok(!generator.includes("public/og/cards/home.png"), "the build must not regenerate the rejected homepage card");
 });
