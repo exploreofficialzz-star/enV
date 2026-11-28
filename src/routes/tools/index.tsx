@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
@@ -6,7 +6,7 @@ import { ToolCard } from "@/components/tools/tool-card";
 import { SearchBox } from "@/components/tools/search-box";
 import { CATEGORIES } from "@/data/categories";
 import { getSearchableTools, getToolsByCategory } from "@/lib/registry";
-import { searchToolResults } from "@/lib/search";
+import { searchToolResultsCached } from "@/lib/search-autocomplete";
 import { toolIcon } from "@/lib/icons";
 import { isIndexableTool, seoPageHead, categorySchema, canonicalSeoTools } from "@/lib/seo-metadata";
 import { toolsIndexSocialCard } from "@/lib/seo-social-cards";
@@ -42,11 +42,17 @@ const MORE_TOOLS_PER_CLICK = 6;
 const SELECT_CLASS = "mt-1 w-full min-w-0 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground shadow-[var(--shadow-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50";
 
 function Tools() {
-  const all = getSearchableTools();
+  const all = useMemo(() => getSearchableTools(), []);
   const navigate = useNavigate();
   const search = Route.useSearch();
   const state = decodeDiscoveryState(search);
   const { q: query, filters, sort } = state;
+  const [draft, setDraft] = useState(query);
+
+  useEffect(() => {
+    setDraft(query);
+    setVisibleByCategory({});
+  }, [query]);
   const searchableCategoryIds = useMemo(() => new Set(all.map((tool) => tool.category)), [all]);
   const availableCategories = useMemo(
     () => CATEGORIES.filter((category) => searchableCategoryIds.has(category.id)),
@@ -58,7 +64,7 @@ function Tools() {
     [filters.category, filters.platform, filters.execution, filters.processing, filters.signIn, filters.status],
   );
   const resultSet = useMemo(
-    () => searchToolResults(all, query, all.length, { filter: eligibility }),
+    () => searchToolResultsCached(all, query, all.length, { filter: eligibility, includeReasons: false }),
     [all, query, eligibility],
   );
   const matchingResults = useMemo(
@@ -108,7 +114,11 @@ function Tools() {
         <div className="flex items-center gap-4">
           <h1 className="shrink-0 text-2xl font-semibold sm:text-3xl">All tools</h1>
           <div className="ml-auto min-w-0 w-[52vw] shrink-0 max-w-[18rem]">
-            <SearchBox value={query} onValueChange={(value) => updateDiscovery({ q: value })} />
+            <SearchBox
+              value={draft}
+              onValueChange={setDraft}
+              onEnter={(value) => updateDiscovery({ q: value })}
+            />
           </div>
         </div>
         <p className="mt-2 text-muted">Find a tool by name, search phrase or category, then narrow the list using declared availability and requirements.</p>
