@@ -41,6 +41,22 @@ data class Catalog(
     val browserActiveToolCount: Int
         get() = (tools + relatedReferenceTools).count { it.status == "active" || it.status == "beta" }
 
+    // Full catalogue ranking is supplied by NativeCatalogSearchIndex; this layer adds
+    // bounded autocomplete and full-result caches without replacing that ranking.
+    private val searchEngine: CatalogSearchEngine by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { CatalogSearchEngine(this) }
+
+    internal fun prepareSearchIndex() {
+        webSearchIndex(includeRelatedReferences = false)
+        webSearchIndex(includeRelatedReferences = true)
+        searchEngine.prepare()
+    }
+
+    fun webSearchSuggestions(query: String, limit: Int = 8, includeRelatedReferences: Boolean = false): List<ToolRecord> =
+        searchEngine.suggestions(query, limit, includeRelatedReferences)
+
+    internal fun cachedWebSearch(query: String, limit: Int = Int.MAX_VALUE, includeRelatedReferences: Boolean = false): List<ToolRecord> =
+        searchEngine.search(query, limit, includeRelatedReferences)
+
     private val mainWebSearchIndex by lazy(LazyThreadSafetyMode.PUBLICATION) {
         NativeCatalogSearchIndex(searchableToolsForSearch(includeRelatedReferences = false))
     }
@@ -391,15 +407,8 @@ fun Catalog.withCameraStudio(): Catalog {
     )
 }
 
-fun Catalog.webSearch(query: String, limit: Int = Int.MAX_VALUE, includeRelatedReferences: Boolean = false): List<ToolRecord> {
-    if (limit <= 0) return emptyList()
-    val expandedLimit = if (limit > Int.MAX_VALUE - webOnlySearchReferenceIds.size) Int.MAX_VALUE else limit + webOnlySearchReferenceIds.size
-    return webSearchIndex(includeRelatedReferences).search(query, expandedLimit)
-        .asSequence()
-        .filterNot { it.id in webOnlySearchReferenceIds }
-        .take(limit)
-        .toList()
-}
+fun Catalog.webSearch(query: String, limit: Int = Int.MAX_VALUE, includeRelatedReferences: Boolean = false): List<ToolRecord> =
+    cachedWebSearch(query, limit, includeRelatedReferences)
 
 fun Catalog.search(query: String, categoryId: String? = null): List<ToolRecord> {
     return webSearch(query, includeRelatedReferences = true).filter { categoryId == null || it.category == categoryId }
