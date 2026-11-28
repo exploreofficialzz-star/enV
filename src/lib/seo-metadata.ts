@@ -50,6 +50,8 @@ export function seoPageHead(options: SeoPageOptions) {
   const imageAlt = options.imageAlt?.trim() || "enV practical tools and product information preview";
   const description = cleanMetaDescription(options.description);
   const type = options.type ?? "website";
+  const imageType = /\\.jpe?g(?:[?#]|$)/i.test(image) ? "image/jpeg"
+    : /\\.webp(?:[?#]|$)/i.test(image) ? "image/webp" : "image/png";
   // Structured data can include public user-generated content (e.g. comments).
   // Escape HTML-significant characters and JavaScript line separators so content
   // cannot terminate the JSON-LD script element when the HTML is rendered.
@@ -72,6 +74,8 @@ export function seoPageHead(options: SeoPageOptions) {
       { property: "og:description", content: description },
       { property: "og:url", content: url },
       { property: "og:image", content: image },
+      { property: "og:image:secure_url", content: image },
+      { property: "og:image:type", content: imageType },
       { property: "og:image:alt", content: imageAlt },
       ...(options.imageWidth && options.imageHeight ? [
         { property: "og:image:width", content: String(options.imageWidth) },
