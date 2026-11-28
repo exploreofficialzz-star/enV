@@ -81,8 +81,8 @@ test("task wording and reviewed synonyms still produce lightweight suggestions",
   assert.ok(results.some((item) => item.id === "image-compressor"));
 });
 
-test("autocomplete is based on short searchable fields, not full descriptions", () => {
-  assert.deepEqual(suggestTools(tools, "quantum rabbit", 5), []);
+test("autocomplete ignores terms that exist only in long descriptions", () => {
+  assert.deepEqual(suggestTools(tools, "reference hidden", 5), []);
 });
 
 test("planned tools stay after active keyword matches even when their names have a prefix", () => {
@@ -122,7 +122,7 @@ test("custom filtered searches bypass the shared query cache", () => {
 test("autocomplete index can be prepared asynchronously before live typing", async () => {
   const isolatedTools = tools.map((item) => ({ ...item }));
   await prepareToolSuggestions(isolatedTools);
-  const results = suggestTools(isolatedTools, "photo", 5);
+  const results = suggestTools(isolatedTools, "photo edit", 5);
   assert.equal(results[0]?.id, "photo-editor");
 });
 

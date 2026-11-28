@@ -220,7 +220,7 @@ assert.match(iosTools, /Image\(systemName: isToolFullscreen \? "arrow\.down\.rig
 assert.match(androidHome, /Popup\(alignment = Alignment\.TopStart, offset = IntOffset\(0, with\(LocalDensity\.current\)/);
 assert.match(iosHome, /\.overlay\(alignment: \.top\)[\s\S]*?if isHomeSearchFocused && hasSearchText[\s\S]*?\.zIndex\(isHomeSearchFocused && hasSearchText/);
 assert.match(webSearchBox, /className="absolute z-20 mt-2 w-full/);
-assert.match(webSearchBox, /ArrowRight className="size-4 shrink-0"/);
+assert.match(webSearchBox, /ArrowRight className="size-4 shrink-0 text-subtle"/);
 assert.match(androidSearchSuggestion, /EnVToolAppIcon\(tool, size = 32\.dp\)[\s\S]*?EnVIcon\("ArrowRight", Modifier\.size\(16\.dp\)/, "Android search suggestions must show tool icon tiles.");
 assert.match(iosSearchSuggestion, /EnVToolAppIcon\(tool: tool, size: 32\)[\s\S]*?EnVIcon\(name: "ArrowRight", size: 16, tint: \.envInk\)/, "iOS search suggestions must show tool icon tiles.");
 assert.match(androidHome, /shape = RoundedCornerShape\(percent = 50\)/, "Android hero search should use a capsule shape");
