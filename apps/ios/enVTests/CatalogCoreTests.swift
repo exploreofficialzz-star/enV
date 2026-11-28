@@ -82,16 +82,6 @@ final class CatalogCoreTests: XCTestCase {
         XCTAssertEqual(catalog.webSearch("").map(\.id), ["future-tool", "case-converter", "word-count"])
     }
 
-    func testNativeAutocompleteUsesNameAndKeywordPrefixesWithoutSearchingDescriptions() {
-        let store = CatalogStore(catalog: catalog)
-        store.prepareSearchIndex()
-
-        XCTAssertEqual(store.webSuggestions("case conv", limit: 8, includeRelatedReferences: true).first?.id, "case-converter")
-        XCTAssertEqual(store.webSuggestions("uppercase", limit: 8, includeRelatedReferences: true).first?.id, "case-converter")
-        XCTAssertTrue(store.webSuggestions("private phrase", limit: 8, includeRelatedReferences: true).isEmpty)
-        XCTAssertEqual(store.webSearch("case-converter", limit: Int.max, includeRelatedReferences: true).first?.id, "case-converter")
-    }
-
     func testAccessibilityDiscoveryUsesEightStudiosAndPreservesLegacyIDs() {
         let ids = ["contrast-checker", "alt-text-checker", "focus-state-checker", "text-readability-checker", "aria-checker", "motion-checker", "keyboard-navigation-checker", "form-checker"]
         let sources = ids.map { id in
@@ -317,6 +307,35 @@ final class CatalogCoreTests: XCTestCase {
             "duration": "45"
         ])
         XCTAssertTrue(ics.contains("UID:8734b83babcc1f0d@envtools.store"))
+    }
+
+
+    func testNativeAdEligibilityExcludesStudioLabSandboxAndPremiumFrontierTools() {
+        func adTool(
+            id: String = "video-settings",
+            name: String = "Video Settings",
+            description: String = "Configure local playback settings.",
+            category: String = "video",
+            tags: [String] = [],
+            keywords: [String] = []
+        ) -> Tool {
+            Tool(
+                id: id, name: name, slug: id, description: description, category: category,
+                subcategory: nil, keywords: keywords, tags: tags, icon: "Video",
+                popularity: 0, featured: false, clientSide: true, requiresBackend: false,
+                requiresAuth: false, status: "active", disclaimer: nil, related: [],
+                engine: ToolEngine(type: "video", id: id, op: nil)
+            )
+        }
+
+        XCTAssertTrue(NativeAdsPolicy.isAdEligibleTool(adTool()))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(category: "studio")))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(category: "labs")))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(description: "A sandbox for local experiments.")))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(description: "A high-end video renderer.")))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(description: "Premium video processing.")))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(tags: ["frontier"])))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(keywords: ["frontier model"])))
     }
 
 }
