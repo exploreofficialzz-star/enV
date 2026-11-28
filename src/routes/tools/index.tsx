@@ -244,10 +244,10 @@ function Tools() {
                     </div>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {visibleMatches.map(({ tool, explanation }) => (
+                    {visibleMatches.map(({ tool }) => (
                       <div key={tool.id} className="min-w-0">
                         <ToolCard tool={tool} />
-                        {query.trim() ? <p className="mt-2 px-1 text-xs leading-5 text-muted" aria-label={"Why " + tool.name + " matched"}>{explanation}</p> : null}
+                        {query.trim() ?  : null}
                       </div>
                     ))}
                   </div>
