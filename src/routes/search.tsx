@@ -17,12 +17,10 @@ const PAGE_SIZE = 24;
 function Search() {
   const { q } = useSearch({ from: "/search" });
   const navigate = useNavigate({ from: "/search" });
-  const [draft, setDraft] = useState(q);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const searchable = useMemo(() => getSearchableTools(), []);
 
   useEffect(() => {
-    setDraft(q);
     setVisibleCount(PAGE_SIZE);
   }, [q]);
 
@@ -45,7 +43,7 @@ function Search() {
         <h1 className="text-3xl font-semibold">Search tools</h1>
         <p className="mt-2 text-muted">Find a tool by name, category, or keyword.</p>
         <div className="mt-6">
-          <SearchBox large value={draft} onValueChange={setDraft} onEnter={submit} />
+          <SearchBox large value={q} onEnter={submit} />
         </div>
         {q.trim() ? (
           <div className="mt-8">

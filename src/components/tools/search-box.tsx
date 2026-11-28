@@ -48,8 +48,12 @@ export function SearchBox({
   inputClassName?: string;
 }) {
   const [inner, setInner] = useState(value ?? "");
-  const q = value ?? inner;
-  const setQ = onValueChange ?? setInner;
+  const externallyControlled = value !== undefined && onValueChange !== undefined;
+  const q = externallyControlled ? value : inner;
+  const setQ = (next: string) => {
+    if (!externallyControlled) setInner(next);
+    onValueChange?.(next);
+  };
   const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState(false);
   const [suggestions, setSuggestions] = useState<ToolMeta[]>([]);
@@ -63,6 +67,10 @@ export function SearchBox({
   const listboxId = useId();
   const searchable = useMemo(() => getSearchableTools(), []);
   const normalizedQuery = normalizeText(q);
+
+  useEffect(() => {
+    if (value !== undefined && !externallyControlled) setInner(value);
+  }, [value, externallyControlled]);
 
   useEffect(() => {
     const idleWindow = window as IdleWindow;
@@ -101,7 +109,7 @@ export function SearchBox({
     const handle = window.setTimeout(() => {
       setSuggestions(suggestTools(searchable, q, 8));
       setActiveIndex(-1);
-    }, 120);
+    }, 80);
     return () => window.clearTimeout(handle);
   }, [open, normalizedQuery, q, searchable, suggestionsReady]);
 

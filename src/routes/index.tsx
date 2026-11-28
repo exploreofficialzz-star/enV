@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Logo } from "@/components/brand/logo";
 import { ProductUpdatesBanner } from "@/components/layout/product-updates-banner";
@@ -36,7 +36,7 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const navigate = useNavigate();
-  const [query, setQuery] = useState("");
+  const queryRef = useRef("");
   const initialTrendingFeed = Route.useLoaderData();
   const initialTrendingTools = useMemo(
     () => initialTrendingFeed.toolIds
@@ -131,8 +131,7 @@ function Home() {
           large
           variant="inline"
           hidePlaceholderOnFocus
-          value={query}
-          onValueChange={setQuery}
+          onValueChange={(value) => { queryRef.current = value; }}
           onEnter={openSearchResults}
           placeholder="Search for a tool"
           leading={<Logo size="search" className="shrink-0" />}
@@ -143,7 +142,7 @@ function Home() {
             <button
               type="button"
               aria-label="Search all tools"
-              onClick={() => openSearchResults(query)}
+              onClick={() => openSearchResults(queryRef.current)}
               className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-accent transition hover:bg-surface-2 focus-visible:outline-offset-4"
             >
               <Search className="size-6" strokeWidth={2.5} />

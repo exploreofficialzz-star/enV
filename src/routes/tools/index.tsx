@@ -36,15 +36,13 @@ function Tools() {
   const navigate = useNavigate();
   const { q } = Route.useSearch();
   const query = q;
-  const [draft, setDraft] = useState(query);
   const [visibleByCategory, setVisibleByCategory] = useState<Record<string, number>>({});
 
   useEffect(() => {
-    setDraft(query);
     setVisibleByCategory({});
   }, [query]);
 
-  // Keep typing local; full ranking only runs after the user submits the query.
+  // SearchBox owns draft typing; this route only ranks after the submitted URL query changes.
   const matchingResults = useMemo(() => searchToolResultsCached(all, query, all.length, { includeReasons: false }).matches, [all, query]);
   const sections = useMemo(
     () => CATEGORIES.map((category) => ({
@@ -61,8 +59,7 @@ function Tools() {
           <h1 className="shrink-0 text-2xl font-semibold sm:text-3xl">All tools</h1>
           <div className="ml-auto min-w-0 w-[52vw] shrink-0 max-w-[18rem]">
             <SearchBox
-              value={draft}
-              onValueChange={setDraft}
+              value={query}
               onEnter={(value) => {
                 setVisibleByCategory({});
                 void navigate({ to: "/tools", search: { q: value }, replace: true });
