@@ -40,7 +40,7 @@ assert.doesNotMatch(shell, /AdSlot|showGoogleRewardedAd|rewardedUnitPath|rewarde
 assert.match(shell, /AdsterraResponsiveBanner/, "Qualified Web tools must mount Adsterra responsive banners.");
 assert.match(shell, /AdsterraBanner format="300x250"/, "Qualified Web tools must mount the supplied medium-rectangle banner.");
 assert.match(shell, /AdsterraNativeBanner/, "Qualified Web tools must mount the supplied native banner.");
-assert.match(shell, /AdsterraSmartlink/, "Qualified Web tools must expose the Smartlink as an explicit placement.");
+assert.doesNotMatch(shell, /AdsterraSmartlink/, "Tool pages must not render the retired Smartlink card.");
 assert.match(shell, /recordBrowserAdSupportedVisit\(tool\.id\)/, "The local visit cadence must be recorded against the current tool.");
 assert.match(shell, /if \(!adAccessGateEnabled \|\| !adsterraAdsEnabled\) return/, "The three-visit offer must count only access-gated Adsterra-supported tool visits.");
 assert.match(shell, /window\.addEventListener\("env:adsterra-placement-loaded"/, "The visit counter must wait for a successful placement script load.");
@@ -61,12 +61,9 @@ assert.match(adsterra, /32202127/, "The publisher-supplied 300x250 placement mus
 assert.match(adsterra, /32202130/, "The publisher-supplied mobile responsive placement must be retained.");
 assert.match(adsterra, /32202131/, "The publisher-supplied desktop responsive placement must be retained.");
 assert.match(adsterra, /32202120/, "The publisher-supplied native Web placement must be retained.");
-assert.match(adsterra, /ADSTERRA_SMARTLINK_URL/, "The publisher's supplied Smartlink must be retained.");
-assert.doesNotMatch(adsterra, /window\.open\(/, "The Smartlink must not open automatically from execution/output actions.");
+assert.doesNotMatch(adsterra, /ADSTERRA_SMARTLINK_URL|window\.open\(/, "The retired Smartlink must not remain in the Adsterra configuration.");
 assert.match(adsterraView, /env:adsterra-placement-loaded/, "A script-load event must be emitted only after Adsterra's placement script loads.");
-assert.match(adsterraView, /export function AdsterraSmartlink/, "The Smartlink must be a distinct, explicitly rendered component.");
-assert.match(adsterraView, /href=\{ADSTERRA_SMARTLINK_URL\}/, "The Smartlink must require a direct user click on its supplied URL.");
-assert.match(adsterraView, /rel="nofollow sponsored noopener noreferrer"/, "The Smartlink must disclose its sponsored link relationship.");
+assert.doesNotMatch(adsterraView, /AdsterraSmartlink|Sponsored link|Visit sponsor offer|does not unlock tools/, "The misleading sponsor Smartlink card and its explanatory copy must be absent.");
 assert.match(progress, /AD_SUPPORTED_VISITS_BEFORE_AD_FREE_OFFER = 3/, "The local offer threshold must remain three ad-supported visits.");
 assert.match(progress, /30 \* 24 \* 60 \* 60 \* 1_000/, "The visit cadence must use a rolling 30-day window.");
 assert.match(progress, /not a publisher-confirmed impression,\s*\*\s*click, or rewarded-video completion/, "Visit records must not be treated as verified publisher or billing evidence.");
