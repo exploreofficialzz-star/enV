@@ -108,7 +108,7 @@ assert.ok(sharedSearchBoxSource.includes("prepareToolSuggestions(searchable)") &
 assert.ok(sharedSearchBoxSource.includes("suggestions.map((tool, index)") && sharedSearchBoxSource.includes('role="combobox"') && sharedSearchBoxSource.includes('role="listbox"') && sharedSearchBoxSource.includes('role="option"'), "The shared autocomplete dropdown must preserve accessible combobox and listbox interaction.");
 assert.ok(sharedSearchBoxSource.includes("Search all tools for"), "The shared autocomplete dropdown must offer an explicit full-search action.");
 assert.ok(!sharedSearchBoxSource.includes("searchToolResults(") && !sharedSearchBoxSource.includes("searchTools("), "The shared search dropdown must not execute full-catalogue ranking on every keystroke.");
-assert.ok(allToolsDirectorySource.includes("searchToolResultsCached(all, query, all.length, { includeReasons: false }).matches"), "The All tools directory must use cached ranking without materializing match traces for every result.");
+assert.ok(allToolsDirectorySource.includes("searchToolResultsCached(all, query, all.length, { filter: eligibility, includeReasons: false }).matches"), "The All tools directory must use cached ranking without materializing match traces while applying discovery filters.");
 assert.ok(allToolsDirectorySource.includes("onValueChange={setDraft}") && allToolsDirectorySource.includes("onEnter="), "The All tools search input must keep typing local and submit explicitly.");
 assert.ok(allToolsDirectorySource.includes("map(({ tool })") && !allToolsDirectorySource.includes("{ tool, explanation }"), "The All tools directory must render clean result cards without match-debug text.");
 assert.ok(
