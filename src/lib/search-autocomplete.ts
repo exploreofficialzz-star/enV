@@ -32,7 +32,9 @@ type SuggestionIndex = {
 };
 
 const suggestionIndexes = new WeakMap<ToolMeta[], SuggestionIndex>();
+const suggestionPreparation = new WeakMap<ToolMeta[], Promise<void>>();
 const searchResultCaches = new WeakMap<ToolMeta[], Map<string, SearchResults>>();
+const PREPARATION_CHUNK_SIZE = 128;
 
 function normalizedTokens(values: string[]): string[] {
   return values.flatMap((value) => normalizeText(value).split(" "))
@@ -62,57 +64,99 @@ function addPrefixPostings(
   }
 }
 
-function buildSuggestionIndex(tools: ToolMeta[]): SuggestionIndex {
-  const existing = suggestionIndexes.get(tools);
-  if (existing) return existing;
+function emptySuggestionIndex(): SuggestionIndex {
+  return {
+    docs: [],
+    namePrefixes: new Map<string, number[]>(),
+    fieldPrefixes: new Map<string, number[]>(),
+    queryCache: new Map<string, ToolMeta[]>(),
+  };
+}
 
-  // Suggestions are pre-ranked in a stable order so each prefix lookup can stop early.
-  const orderedTools = tools.slice().sort((a, b) =>
+function orderedSuggestionTools(tools: ToolMeta[]): ToolMeta[] {
+  return tools.slice().sort((a, b) =>
     Number(a.status === "planned") - Number(b.status === "planned")
     || (b.popularity ?? 0) - (a.popularity ?? 0)
     || normalizeText(a.name).localeCompare(normalizeText(b.name))
     || a.id.localeCompare(b.id),
   );
+}
 
-  const docs: SuggestionDoc[] = orderedTools.map((tool) => {
-    const aliases = SEARCH_ALIASES[tool.id]?.phrases ?? [];
-    const nameTokens = new Set(normalizedTokens([tool.name]));
-    const fieldTokens = new Set(normalizedTokens([
-      tool.id,
-      tool.category,
-      tool.subcategory ?? "",
-      ...(tool.keywords ?? []),
-      ...(tool.tags ?? []),
-      ...aliases,
-    ]));
-    return {
-      tool,
-      normalizedName: normalizeText(tool.name),
-      nameTokens,
-      fieldTokens,
-      aliasPhrases: new Set(aliases.map(normalizeText)),
-    };
-  });
+function createSuggestionDoc(tool: ToolMeta): SuggestionDoc {
+  const aliases = SEARCH_ALIASES[tool.id]?.phrases ?? [];
+  const nameTokens = new Set(normalizedTokens([tool.name]));
+  const fieldTokens = new Set(normalizedTokens([
+    tool.id,
+    tool.category,
+    tool.subcategory ?? "",
+    ...(tool.keywords ?? []),
+    ...(tool.tags ?? []),
+    ...aliases,
+  ]));
+  return {
+    tool,
+    normalizedName: normalizeText(tool.name),
+    nameTokens,
+    fieldTokens,
+    aliasPhrases: new Set(aliases.map(normalizeText)),
+  };
+}
 
-  const namePrefixes = new Map<string, number[]>();
-  const fieldPrefixes = new Map<string, number[]>();
-  docs.forEach((doc, index) => {
-    addPrefixPostings(namePrefixes, doc.nameTokens, index);
-    addPrefixPostings(fieldPrefixes, doc.fieldTokens, index);
-  });
+function appendSuggestionDoc(index: SuggestionIndex, doc: SuggestionDoc): void {
+  const docIndex = index.docs.length;
+  index.docs.push(doc);
+  addPrefixPostings(index.namePrefixes, doc.nameTokens, docIndex);
+  addPrefixPostings(index.fieldPrefixes, doc.fieldTokens, docIndex);
+}
 
-  const created: SuggestionIndex = { docs, namePrefixes, fieldPrefixes, queryCache: new Map() };
+function buildSuggestionIndex(tools: ToolMeta[]): SuggestionIndex {
+  const existing = suggestionIndexes.get(tools);
+  if (existing) return existing;
+
+  const created = emptySuggestionIndex();
+  for (const tool of orderedSuggestionTools(tools)) {
+    appendSuggestionDoc(created, createSuggestionDoc(tool));
+  }
   suggestionIndexes.set(tools, created);
   return created;
 }
 
+async function buildSuggestionIndexInChunks(tools: ToolMeta[]): Promise<void> {
+  if (suggestionIndexes.has(tools)) return;
+
+  const orderedTools = orderedSuggestionTools(tools);
+  const created = emptySuggestionIndex();
+  for (let start = 0; start < orderedTools.length; start += PREPARATION_CHUNK_SIZE) {
+    const end = Math.min(start + PREPARATION_CHUNK_SIZE, orderedTools.length);
+    for (let index = start; index < end; index += 1) {
+      appendSuggestionDoc(created, createSuggestionDoc(orderedTools[index]));
+    }
+
+    // Yield between batches so typing, scrolling and painting can continue on low-memory phones.
+    if (end < orderedTools.length) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    }
+  }
+
+  suggestionIndexes.set(tools, created);
+}
+
 /**
- * Prepares the small autocomplete index during browser idle time.
- * The index contains names, IDs, categories, tags, keywords and reviewed aliases only.
- * It deliberately excludes long descriptions and never calls the full ranking algorithm.
+ * Prepares the small autocomplete index in bounded asynchronous batches.
+ * It contains names, IDs, categories, tags, keywords and reviewed aliases only.
+ * It deliberately excludes long descriptions and never calls full catalogue ranking.
  */
-export function prepareToolSuggestions(tools: ToolMeta[]): void {
-  buildSuggestionIndex(tools);
+export function prepareToolSuggestions(tools: ToolMeta[]): Promise<void> {
+  if (suggestionIndexes.has(tools)) return Promise.resolve();
+
+  const existing = suggestionPreparation.get(tools);
+  if (existing) return existing;
+
+  const preparation = buildSuggestionIndexInChunks(tools).finally(() => {
+    suggestionPreparation.delete(tools);
+  });
+  suggestionPreparation.set(tools, preparation);
+  return preparation;
 }
 
 function suggestionTerms(query: string): string[] {
@@ -256,7 +300,8 @@ export function searchToolResultsCached(
   if (options.filter) return searchToolResults(tools, query, limit, options);
 
   const includePlanned = options.includePlanned ?? true;
-  const key = normalizeText(query) + "\u0000" + Math.max(0, limit) + "\u0000" + Number(includePlanned);
+  const includeReasons = options.includeReasons ?? true;
+  const key = normalizeText(query) + "\u0000" + Math.max(0, limit) + "\u0000" + Number(includePlanned) + "\u0000" + Number(includeReasons);
   let cache = searchResultCaches.get(tools);
   if (!cache) {
     cache = new Map<string, SearchResults>();

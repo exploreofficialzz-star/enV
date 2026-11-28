@@ -37,6 +37,8 @@ export type SearchResults = { tools: ToolMeta[]; matches: SearchMatch[]; matchCo
 export type SearchOptions = {
   /** Planned tools are labelled "Coming soon" by the UI. They are kept by default but always rank after active/beta tools. */
   includePlanned?: boolean;
+  /** Omit per-result match traces when a UI needs ranked tools but does not display diagnostic explanations. */
+  includeReasons?: boolean;
   /** Eligibility filter (platform, access, processing, lifecycle). Applied before ranking. */
   filter?: (tool: ToolMeta) => boolean;
 };
@@ -417,6 +419,7 @@ const nameKey = (value: string) => normalizeText(value);
 
 export function searchToolResults(tools: ToolMeta[], query: string, limit = 40, options: SearchOptions = {}): SearchResults {
   const includePlanned = options.includePlanned ?? true;
+  const includeReasons = options.includeReasons ?? true;
   const eligible = (tool: ToolMeta) => (includePlanned || tool.status !== "planned") && (options.filter ? options.filter(tool) : true);
   const pool = buildPool(tools);
   const { normalized, phrase, fullPhrase, terms, interpretation } = interpret(pool, query);
@@ -443,8 +446,10 @@ export function searchToolResults(tools: ToolMeta[], query: string, limit = 40, 
 
   const top = ranked.slice(0, Math.max(0, limit));
   const matches: SearchMatch[] = top.map(({ doc, score }) => {
-    const reasons = normalized && terms.length ? scoreDoc(pool, doc, terms, phrase, fullPhrase, true)?.reasons ?? [] : [];
-    return { tool: doc.tool, score, reasons, explanation: explain(reasons) };
+    const reasons = includeReasons && normalized && terms.length
+      ? scoreDoc(pool, doc, terms, phrase, fullPhrase, true)?.reasons ?? []
+      : [];
+    return { tool: doc.tool, score, reasons, explanation: includeReasons ? explain(reasons) : "" };
   });
   return { tools: matches.map((match) => match.tool), matches, matchCount: ranked.length, interpretation };
 }

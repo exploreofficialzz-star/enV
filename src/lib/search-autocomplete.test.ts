@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { ToolMeta } from "@/types/tool";
-import { searchToolResultsCached, suggestTools } from "./search-autocomplete.ts";
+import { prepareToolSuggestions, searchToolResultsCached, suggestTools } from "./search-autocomplete.ts";
 
 function tool(id: string, name: string, extra: Partial<ToolMeta> = {}): ToolMeta {
   return {
@@ -116,4 +116,20 @@ test("custom filtered searches bypass the shared query cache", () => {
   assert.notEqual(first, second);
   assert.ok(!first.tools.some((item) => item.id === "photo-editor"));
   assert.ok(!second.tools.some((item) => item.id === "photo-resize"));
+});
+
+
+test("autocomplete index can be prepared asynchronously before live typing", async () => {
+  const isolatedTools = tools.map((item) => ({ ...item }));
+  await prepareToolSuggestions(isolatedTools);
+  const results = suggestTools(isolatedTools, "photo", 5);
+  assert.equal(results[0]?.id, "photo-editor");
+});
+
+test("result pages can skip internal match explanations without changing ranked tools", () => {
+  const detailed = searchToolResultsCached(tools, "PDF", 4);
+  const lightweight = searchToolResultsCached(tools, " pdf ", 4, { includeReasons: false });
+  assert.notEqual(detailed, lightweight);
+  assert.deepEqual(lightweight.tools.map((item) => item.id), detailed.tools.map((item) => item.id));
+  assert.ok(lightweight.matches.every((match) => match.reasons.length === 0 && match.explanation === ""));
 });

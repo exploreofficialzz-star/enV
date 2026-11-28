@@ -29,7 +29,7 @@ function Search() {
   // Full-catalog ranking happens only for a submitted URL query, not for each input change.
   const results = useMemo(
     () => q.trim()
-      ? searchToolResultsCached(searchable, q, searchable.length)
+      ? searchToolResultsCached(searchable, q, searchable.length, { includeReasons: false })
       : { matches: [], matchCount: 0 },
     [q, searchable],
   );
@@ -54,10 +54,9 @@ function Search() {
               <SeeMoreLink to="/tools">Browse all tools</SeeMoreLink>
             </div>
             {results.matchCount === 0 ? <p className="mt-6 rounded-xl bg-surface p-5 text-sm text-muted shadow-[var(--shadow-border)]">No matching tools. Try a broader word such as “image”, “video”, or “calculator”.</p> : <>
-              <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{visible.map(({ tool, explanation }) => (
+              <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{visible.map(({ tool }) => (
                 <div key={tool.id} className="min-w-0">
                   <ToolCard tool={tool} />
-                  <p className="mt-2 px-1 text-xs leading-5 text-muted" aria-label={"Why " + tool.name + " matched"}>{explanation}</p>
                 </div>
               ))}</div>
               {visibleCount < results.matchCount ? <button type="button" className="mt-8 rounded-md bg-surface px-4 py-2 text-sm font-medium shadow-[var(--shadow-border)] hover:text-accent" onClick={() => setVisibleCount((count) => Math.min(count + PAGE_SIZE, results.matchCount))}>See more results</button> : null}

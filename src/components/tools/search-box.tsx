@@ -66,18 +66,28 @@ export function SearchBox({
 
   useEffect(() => {
     const idleWindow = window as IdleWindow;
+    let cancelled = false;
     const prepare = () => {
-      prepareToolSuggestions(searchable);
-      setSuggestionsReady(true);
+      void prepareToolSuggestions(searchable).then(() => {
+        if (!cancelled) setSuggestionsReady(true);
+      }).catch(() => {
+        if (!cancelled) setSuggestionsReady(false);
+      });
     };
 
     if (idleWindow.requestIdleCallback) {
       const handle = idleWindow.requestIdleCallback(prepare, { timeout: 1600 });
-      return () => idleWindow.cancelIdleCallback?.(handle);
+      return () => {
+        cancelled = true;
+        idleWindow.cancelIdleCallback?.(handle);
+      };
     }
 
-    const handle = window.setTimeout(prepare, 500);
-    return () => window.clearTimeout(handle);
+    const handle = window.setTimeout(prepare, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(handle);
+    };
   }, [searchable]);
 
   useEffect(() => {
