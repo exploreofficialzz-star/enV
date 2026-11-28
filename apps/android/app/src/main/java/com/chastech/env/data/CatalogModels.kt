@@ -407,6 +407,20 @@ fun Catalog.withCameraStudio(): Catalog {
     )
 }
 
+internal val webSearchSynonyms = mapOf(
+    "photo" to listOf("image", "picture", "pic"), "picture" to listOf("image", "photo"), "pic" to listOf("image", "photo"),
+    "img" to listOf("image"), "compress" to listOf("minify", "shrink", "optimize", "size"), "resize" to listOf("scale", "dimensions", "size"),
+    "json" to listOf("javascript object"), "pwd" to listOf("password"), "pass" to listOf("password"), "bmi" to listOf("body mass", "weight"),
+    "percent" to listOf("percentage", "%"), "qr" to listOf("qrcode", "barcode"), "uuid" to listOf("guid"),
+    "hash" to listOf("checksum", "digest", "sha", "md5"), "color" to listOf("colour", "hex", "rgb"),
+    "mockup" to listOf("fake", "demo", "chat", "screenshot"), "invoice" to listOf("bill", "receipt"), "pdf" to listOf("document"),
+    "encode" to listOf("encoding", "base64"), "decode" to listOf("decoding"),
+    "a11y" to listOf("accessibility"), "contrast" to listOf("color contrast", "wcag"),
+    "alt" to listOf("alt-text", "image description"), "focus" to listOf("focus ring", "focus state"),
+    "aria" to listOf("accessible name", "accessibility tree"), "tab" to listOf("keyboard navigation", "tab order"),
+    "animation" to listOf("motion", "reduced motion"), "readability" to listOf("plain language", "text spacing"),
+)
+
 fun Catalog.webSearch(query: String, limit: Int = Int.MAX_VALUE, includeRelatedReferences: Boolean = false): List<ToolRecord> =
     cachedWebSearch(query, limit, includeRelatedReferences)
 
