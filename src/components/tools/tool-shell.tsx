@@ -24,7 +24,7 @@ import {
   AdsterraNativeBanner,
   AdsterraResponsiveBanner,
 } from "@/components/ads/adsterra-ad";
-import { hasApprovedToolAccessPrice, isAdsterraQualifiedTool, isHybridAccessToolId } from "@/lib/ads/policy";
+import { hasApprovedToolAccessPrice, isAdsterraQualifiedTool, isApplicationOnline, isHybridAccessToolId } from "@/lib/ads/policy";
 import { getSelectedWebOfflineAllowanceId } from "@/lib/billing/offline-client";
 import { ADSTERRA_CONSENT_STORAGE_KEY, getAdsterraConsent, setAdsterraConsent } from "@/lib/ads/adsterra";
 import type { PublicCommunityFeed } from "@/lib/community/public-feed.functions";
@@ -68,15 +68,27 @@ export function ToolShell({
   const toolAccessGateRequired = adAccessGateEnabled || tokenOnlyGateEnabled;
   const [toolAccessUnlocked, setToolAccessUnlocked] = useState(false);
   const [showAdFreeOffer, setShowAdFreeOffer] = useState(false);
-  const [browserOnline, setBrowserOnline] = useState(() =>
+  const [applicationOnline, setApplicationOnline] = useState(() =>
     typeof navigator === "undefined" ? true : navigator.onLine
   );
   useEffect(() => {
-    const syncOnline = () => setBrowserOnline(navigator.onLine);
+    let active = true;
+    const syncOnline = () => {
+      if (!navigator.onLine) {
+        setApplicationOnline(false);
+        return;
+      }
+      // navigator.onLine can remain true behind captive portals or blocked routes.
+      // Verify enV itself so a signed offline allowance can take over when origin fails.
+      void isApplicationOnline().then((reachable) => {
+        if (active) setApplicationOnline(reachable);
+      });
+    };
     syncOnline();
     window.addEventListener("online", syncOnline);
     window.addEventListener("offline", syncOnline);
     return () => {
+      active = false;
       window.removeEventListener("online", syncOnline);
       window.removeEventListener("offline", syncOnline);
     };
@@ -95,15 +107,15 @@ export function ToolShell({
       window.removeEventListener("storage", syncFromStorage);
     };
   }, []);
-  const adsterraAccessAvailable = adsterraQualified && browserOnline;
-  const offlineAllowanceAccessAvailable = !browserOnline &&
+  const adsterraAccessAvailable = adsterraQualified && applicationOnline;
+  const offlineAllowanceAccessAvailable = !applicationOnline &&
     isHybridAccessToolId(tool.id, { toolIds: accessToolIds }, tool) &&
     (() => {
       try { return Boolean(getSelectedWebOfflineAllowanceId()); }
       catch { return false; }
     })();
   const toolAccessCurrentlyUnlocked = !toolAccessGateRequired ||
-    (browserOnline ? toolAccessUnlocked : offlineAllowanceAccessAvailable);
+    (applicationOnline ? toolAccessUnlocked : offlineAllowanceAccessAvailable);
   const adsterraAdsEnabled = adsterraQualified && adsterraConsent === "granted" &&
     (!adAccessGateEnabled || accessPreference === "ads");
   const continueWithAdsterra = async (): Promise<boolean> => {
@@ -525,7 +537,7 @@ export function ToolShell({
             tokenOnlyAccess={tokenOnlyGateEnabled}
             user={accessUser}
             authPending={accessAuthPending}
-            online={browserOnline}
+            online={applicationOnline}
             tokenAccessAvailable={tokenAccessAvailable}
             preference={accessPreference}
             onPreferenceChange={saveAccessPreference}
