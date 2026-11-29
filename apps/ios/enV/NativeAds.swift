@@ -99,9 +99,15 @@ enum NativeAdsPolicy {
         tool.status == "active"
     }
 
+    /// Pure policy helper so the online registry can be verified separately from offline access.
+    static func hasApprovedTokenPrice(_ toolId: String, approvedToolIDs: Set<String>) -> Bool {
+        toolId.range(of: "^[a-z0-9][a-z0-9-]{0,119}$", options: .regularExpression) != nil &&
+            approvedToolIDs.contains(toolId)
+    }
+
     /// Online reservation is permitted only for an explicitly approved per-tool price.
     static func isTokenAccessTool(_ tool: Tool) -> Bool {
-        tool.status == "active" && approvedTokenAccessIDs.contains(tool.id)
+        tool.status == "active" && hasApprovedTokenPrice(tool.id, approvedToolIDs: approvedTokenAccessIDs)
     }
 
     /// Offline token metering is the narrower device-local cohort with a signed allowance.
