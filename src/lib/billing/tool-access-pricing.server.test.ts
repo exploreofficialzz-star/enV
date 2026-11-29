@@ -95,6 +95,23 @@ test("all active local tools have an owner-directed online tariff independent of
   ));
 });
 
+test("core Studio tools have approved token prices", () => {
+  for (const toolId of [
+    "music-studio",
+    "music-live-video-studio",
+    "audio-analyze-studio",
+    "audio-convert-studio",
+    "camera-studio",
+    "scene-studio",
+  ]) {
+    const price = getApprovedToolAccessPrice(toolId);
+    assert.ok(price, `Studio tool must have an approved token price: ${toolId}`);
+    assert.equal(price.adFreeAccessEnabled, true, toolId);
+    assert.ok(price.subunitsPerSession >= 1_000, toolId);
+    assert.equal(getToolBillingProfile(toolId)?.billingKey, price.billingKey, toolId);
+  }
+});
+
 test("unpriced cloud, unknown and malformed tool IDs never resolve to a local tariff", () => {
   assert.equal(getApprovedToolAccessPrice("video-merger"), null);
   assert.equal(getApprovedToolAccessPrice("ai-provider-chat"), null);
