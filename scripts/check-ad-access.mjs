@@ -49,7 +49,10 @@ assert.match(shell, /if \(!adAccessGateEnabled \|\| !adsterraAdsEnabled\) return
 assert.match(shell, /window\.addEventListener\("env:adsterra-placement-loaded"/, "The visit counter must wait for a successful placement script load.");
 assert.match(shell, /setAdsterraConsent\("granted"\)/, "Adsterra access must follow an explicit advertising choice.");
 assert.match(shell, /isAdsterraQualifiedTool\(tool\)/, "Adsterra eligibility must use the shared sensitive-topic exclusion policy.");
-assert.match(shell, /const adAccessGateEnabled =\s*import\.meta\.env\.VITE_AD_ACCESS_GATE_ENABLED === "true" && toolAdEligible;/, "Every ad-qualified active Web tool must use the Adsterra gate, regardless of token-price approval.");
+assert.match(shell, /const adAccessGateEnabled =\s*accessGateEnabled && toolAdEligible;/, "Ad-eligible tools must use the Adsterra access gate.");
+assert.match(shell, /const tokenOnlyGateEnabled = accessGateEnabled && tool\.status === "active" && !toolAdEligible;/, "Ad-excluded active Web tools must use the token-only access gate.");
+assert.match(shell, /isHybridAccessToolId\(tool\.id[\s\S]*getSelectedWebOfflineAllowanceId\(\)/, "Offline access must require a selected, allowlisted offline allowance.");
+assert.match(shell, /toolAccessGateRequired = adAccessGateEnabled \|\| tokenOnlyGateEnabled/, "Every access-controlled Web tool must render its appropriate gate.");
 assert.match(shell, /const tokenAccessAvailable = isPaidHybridAccessToolId/, "Token access must remain limited to separately approved tool prices.");
 assert.doesNotMatch(shell, /adAccessGateEnabled =\s*import\.meta\.env\.VITE_AD_ACCESS_GATE_ENABLED === "true" &&\s*toolAdEligible &&\s*isPaidHybridAccessToolId/, "An approved token-price list must never narrow the Adsterra access gate.");
 assert.match(shell, /adAccessGateEnabled && !toolAccessCurrentlyUnlocked/, "Ad-eligible tools must remain gated when offline or not yet unlocked.");
@@ -129,6 +132,9 @@ assert.ok(iosAds.includes('"studio", "studios"') && iosAds.includes('"laboratory
 assert.ok(androidAds.includes("high[- ]?end|premium|frontier"), "Android ad eligibility must exclude high-end, premium and frontier tools.");
 assert.ok(iosAds.includes("high[- ]?end|premium|frontier"), "iOS ad eligibility must exclude high-end, premium and frontier tools.");
 assert.match(androidAdsPolicyTests, /premiumAndFrontierClassificationsAreCheckedAcrossMetadata/, "Android ad exclusions require regression coverage.");
+assert.match(androidAds, /fun requiresMonetizedAccess\(tool: ToolRecord\): Boolean = tool\.status == "active"/, "All active Android tools must be access-controlled.");
+assert.match(androidAds, /if \(!NativeAdsPolicy\.isTokenAccessTool\(context, tool\)\)/, "Unpriced Android tools must remain locked.");
+assert.match(androidAdsPolicyTests, /everyActiveToolRequiresMonetizedAccessEvenWhenItsPriceIsNotApproved/, "Android needs regression coverage for unpriced active tools.");
 assert.match(androidAds, /fun isTokenAccessTool\(context: Context, tool: ToolRecord\)/);
 assert.match(androidAds, /isTokenAccessTool/);
 assert.match(androidAds, /NativeAdsPolicy\.isTokenAccessTool\(context, tool\)/);
@@ -141,6 +147,9 @@ assert.match(androidMain, /onFinished = \{ success -> latestCompletionCallback\(
 assert.match(androidMain, /journal\.beginOperation\(context, allowanceId, tool\.id\)/);
 assert.match(androidGradle, /ENV_ADS_ENABLED.*?: "false"/);
 assert.match(androidAds, /crossPlatformMeteredIds/);
+assert.match(iosAds, /static func requiresMonetizedAccess\(_ tool: Tool\) -> Bool/, "All active iOS tools must be access-controlled.");
+assert.match(iosAds, /else if !isConfigured[\s\S]*individual token price has not been approved/, "Unpriced iOS tools must remain locked.");
+assert.match(iosAdsPolicyTests, /requiresMonetizedAccess\(adTool\(\)\)/, "iOS needs regression coverage for active-tool access control.");
 assert.match(iosAds, /static func isTokenAccessTool\(_ tool: Tool\) -> Bool/);
 assert.match(iosAds, /NativeAdsPolicy\.isTokenAccessTool\(tool\)/);
 assert.match(iosAds, /reserveTokenAccess\(\)/);
