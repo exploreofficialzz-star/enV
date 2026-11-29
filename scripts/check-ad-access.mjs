@@ -97,6 +97,7 @@ assert.match(gate, /Create an enV account/, "Guests without the ad-supported rou
 assert.match(gate, /Sign in/, "Guests without the ad-supported route must be able to sign in.");
 assert.match(gate, /3 ad-supported visits/, "The token offer must be labelled as three ad-supported visits.");
 assert.match(gate, /current visit stays free/, "Choosing tokens from the offer must not charge the already-unlocked visit.");
+assert.doesNotMatch(gate, /Choose enV tokens as the default|price will be shown for confirmation before any token-backed use/i, "The three-visit offer must match automatic token-first access without a token chooser.");
 
 assert.match(adsterra, /32202127/, "The publisher-supplied 300x250 placement must be retained.");
 assert.match(adsterra, /32202130/, "The publisher-supplied mobile responsive placement must be retained.");
