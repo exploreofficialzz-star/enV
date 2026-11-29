@@ -89,6 +89,8 @@ const seoMetadataSource = readFileSync(new URL("../src/lib/seo-metadata.ts", imp
 const rootRouteSource = readFileSync(new URL("../src/routes/__root.tsx", import.meta.url), "utf8");
 const homepageRouteSource = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
 const categoryRouteSource = readFileSync(new URL("../src/routes/tools/$category/index.tsx", import.meta.url), "utf8");
+const blogIndexRouteSource = readFileSync(new URL("../src/routes/blog.index.tsx", import.meta.url), "utf8");
+const creatorCategoryLauncherSource = readFileSync(new URL("../src/components/tools/creator-category-launcher.tsx", import.meta.url), "utf8");
 const termsRouteSource = readFileSync(new URL("../src/routes/terms.tsx", import.meta.url), "utf8");
 const assistantPromptSource = readFileSync(new URL("../src/lib/ai/server/tasks/assistant.ts", import.meta.url), "utf8");
 const catalogueGeneratorSource = readFileSync(new URL("./gen-catalog.mjs", import.meta.url), "utf8");
@@ -131,8 +133,8 @@ const searchableLegacyDeveloperTools = getSearchableTools().filter((tool) =>
 const publicLegacyDeveloperTools = searchableLegacyDeveloperTools.filter(isIndexableTool);
 assert.equal(searchableLegacyDeveloperTools.length, 475, "All 475 legacy Developer utilities must remain searchable.");
 assert.equal(new Set(searchableLegacyDeveloperTools.map((tool) => tool.id)).size, 475, "Legacy Developer search entries must have unique stable IDs.");
-assert.equal(publicLegacyDeveloperTools.length, 475, "The category directory must expose all 475 active, indexable legacy Developer utilities.");
-assert.equal(new Set(publicLegacyDeveloperTools.map((tool) => tool.id)).size, 475, "Public legacy Developer directory entries must have unique stable IDs.");
+assert.equal(publicLegacyDeveloperTools.length, 475, "All 475 active, indexable legacy Developer utilities must remain in the searchable catalogue.");
+assert.equal(new Set(publicLegacyDeveloperTools.map((tool) => tool.id)).size, 475, "Public legacy Developer utility IDs must remain unique and stable.");
 for (const legacyTool of publicLegacyDeveloperTools) {
   const routeTool = getToolByPath("developer", legacyTool.slug);
   assert.equal(routeTool?.id, legacyTool.id, "Legacy Developer directory link must resolve to the matching registered tool: " + legacyTool.id);
@@ -144,11 +146,13 @@ const publicLegacyDeveloperGuides = result.guideTools.filter((tool) =>
   tool.category === "developer" && !tool.tags.includes("developer-studio")
 );
 assert.equal(publicLegacyDeveloperGuides.length, 475, "All 475 legacy Developer guides must remain available.");
-assert.ok(categoryRouteSource.includes("DEVELOPER_LEGACY_TOOLS"), "Developer category must expose legacy utility routes as crawlable links.");
-assert.ok(categoryRouteSource.includes('href={"/tools/developer/" + tool.slug}'), "Every public legacy Developer tool must have a direct HTML link to its preserved route.");
-assert.ok(categoryRouteSource.includes(".filter(isIndexableTool)"), "The public Developer directory must exclude non-indexable records.");
-assert.ok(categoryRouteSource.includes("DEVELOPER_GUIDE_TOOLS"), "Developer category must expose legacy utility guides as crawlable links.");
-assert.ok(categoryRouteSource.includes('href={"/blog/tool-" + tool.id}'), "Every legacy Developer usage guide must have a direct HTML link from the Developer category.");
+assert.ok(categoryRouteSource.includes('const legacyTools = category === "developer" ? tools.filter((tool) => !tool.tags.includes("developer-studio")) : tools;'), "Legacy Developer utilities must remain in the standard category tool list.");
+assert.ok(categoryRouteSource.includes("visibleLegacyTools.map((tool) => <ToolCard") && categoryRouteSource.includes("visibleCount < legacyTools.length") && categoryRouteSource.includes("See more tools"), "Developer utilities must use the existing paginated tool cards, not a separate Browse all directory.");
+assert.ok(blogIndexRouteSource.includes("const tools = getSearchableTools();") && blogIndexRouteSource.includes('params={{ slug: "tool-" + tool.id }}') && blogIndexRouteSource.includes("Load more guides"), "The Blogs & Guides index must retain searchable, paginated links to individual tool guides.");
+assert.doesNotMatch(categoryRouteSource, /Browse all|DEVELOPER_LEGACY_TOOLS|DEVELOPER_GUIDE_TOOLS/, "Category pages must not add duplicate Browse all panels.");
+assert.doesNotMatch(creatorCategoryLauncherSource, /Browse all creator tool pages and guides/, "The Creator category must not add a duplicate Browse all panel.");
+assert.doesNotMatch(blogIndexRouteSource, /Browse all product articles/, "The Blogs & Guides index must not add a duplicate Browse all articles panel.");
+assert.doesNotMatch(guideRouteSource, /All documentation/, "Individual guides must rely on their existing Blogs & Guides breadcrumb instead of a duplicate all-documentation button.");
 assert.doesNotMatch(termsRouteSource, /the enV toolkit/i, "Terms structured data must use the canonical enV product name.");
 assert.doesNotMatch(assistantPromptSource, /inside enV Toolkit/i, "The AI Agent must identify itself as part of enV without expanding the platform name.");
 assert.doesNotMatch(catalogueGeneratorSource, /utility for the enV toolkit/i, "Catalogue generation must not seed expanded product-name filler.");
