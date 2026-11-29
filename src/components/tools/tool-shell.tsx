@@ -120,7 +120,7 @@ export function ToolShell({
     accessAuthPending ||
     Boolean(accessUser && tokenAccessAvailable && !forceAdsterraFallback)
   );
-  const adsterraAdsEnabled = adsterraQualified && adsterraConsent === "granted" && !holdingAdsForTokenCheck;
+  const adsterraAdsEnabled = adsterraQualified && adsterraFallbackEnabled && adsterraConsent === "granted" && !holdingAdsForTokenCheck;
 
   useEffect(() => {
     const syncFallback = () => setAdsterraFallbackEnabled(getAdsterraTokenFallback());
@@ -179,38 +179,48 @@ export function ToolShell({
     setToolAccessFailure(reason);
   }, []);
 
-  const accessBlockedMessage = () => {
+  const accessBlockedMessage = (): string | null => {
     if (!applicationOnline) {
-      return "Reconnect to verify access. Offline access is not available for this tool on this device.";
+      return "Reconnect to continue. This tool's offline access is not available on this device.";
     }
-    if (accessAuthPending) return "Checking your enV account. Try again in a moment.";
+    if (accessAuthPending) return "Your enV account is still loading. Try again in a moment.";
     if (toolAccessFailure === "verification_failed") {
-      return "enV could not verify access. No tokens were charged. Please retry.";
+      return "We couldn't confirm access just now. Please try again.";
     }
+    // A signed-in user with an approved price is checked silently. Do not turn
+    // a pending successful token-first check into a user-facing warning.
     if (accessUser && tokenAccessAvailable && toolAccessFailure !== "insufficient_tokens") {
-      return "Checking your enV access. Try again in a moment.";
+      return null;
     }
     if (tokenOnlyGateEnabled) {
-      if (!accessUser) return "Sign in to use this tool with enV tokens.";
-      if (!tokenAccessAvailable) return "This tool's token price is not approved yet. No tokens have been charged.";
+      if (!accessUser) return "Sign in to continue with enV tokens.";
+      if (!tokenAccessAvailable) return "This tool is temporarily unavailable. Please try again later.";
       if (toolAccessFailure === "insufficient_tokens") return "Your enV Wallet does not have enough tokens for this tool. Add tokens to continue.";
-      return "Your enV access is still being checked. Try again in a moment.";
+      return null;
     }
     if (accessUser && tokenAccessAvailable && toolAccessFailure === "insufficient_tokens") {
-      if (adsterraLoadFailed) return "Your enV Wallet balance is not enough, and advertising could not load. Add tokens in Wallet or try again later.";
-      if (!adsterraFallbackEnabled) return "Your enV Wallet balance is not enough. Add tokens in Wallet or enable advertising fallback in Settings.";
-      if (adsterraConsent !== "granted") return "Your enV Wallet balance is not enough. Add tokens in Wallet or allow optional advertising in Privacy preferences.";
+      if (adsterraLoadFailed) return "Your enV Wallet balance is not enough, and ads could not load. Add tokens in Wallet or try again later.";
+      if (!adsterraFallbackEnabled) return "Your enV Wallet balance is not enough. Add tokens in Wallet, or turn on ads for supported tools in Settings.";
+      if (adsterraConsent !== "granted") return "Your enV Wallet balance is not enough. Add tokens in Wallet, or allow optional advertising in Privacy preferences.";
     }
-    if (adsterraLoadFailed) return "Advertising could not load in this browser. Please retry later or sign in and use enV tokens.";
-    if (adsterraConsent !== "granted") return "Enable optional advertising in Privacy preferences, or sign in to use enV tokens.";
-    return "Your access is still being verified. Try again in a moment.";
+    if (!adsterraFallbackEnabled) {
+      return "Sign in to use enV tokens, or turn on ads for supported tools in Settings.";
+    }
+    if (adsterraLoadFailed) return "Ads could not load in this browser. Please retry later.";
+    if (adsterraConsent !== "granted") return "Allow optional advertising in Privacy preferences to continue.";
+    return "Your access could not be confirmed. Please try again.";
   };
 
   const blockToolAction = (event: React.SyntheticEvent) => {
     event.preventDefault();
     event.stopPropagation();
-    setAccessAttemptNonce((value) => value + 1);
-    showAccessNotice(accessBlockedMessage());
+    const message = accessBlockedMessage();
+    // Only retry token reservations once a completed failure is known. Clicks
+    // during a pending token check remain silent and do not create extra holds.
+    if (toolAccessFailure === "insufficient_tokens" || toolAccessFailure === "verification_failed") {
+      setAccessAttemptNonce((value) => value + 1);
+    }
+    if (message) showAccessNotice(message);
   };
 
   const enableAdsterraFallback = useCallback(() => {
@@ -640,7 +650,7 @@ export function ToolShell({
             online={applicationOnline}
             tokenAccessAvailable={tokenAccessAvailable}
             autoUseTokens={Boolean(accessUser && tokenAccessAvailable && applicationOnline)}
-            allowAdFallback={adsterraFallbackEnabled || !accessUser || !tokenAccessAvailable}
+            allowAdFallback={adsterraFallbackEnabled}
             accessUnlocked={toolAccessCurrentlyUnlocked}
             accessAttemptNonce={accessAttemptNonce}
             onTokenFallbackToAds={enableAdsterraFallback}
