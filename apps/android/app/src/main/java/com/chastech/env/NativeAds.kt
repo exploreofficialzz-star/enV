@@ -160,6 +160,7 @@ internal object NativeAdsPolicy {
      * experiences remain excluded. This policy never grants offline execution.
      */
     /** Apply only the requested Studio, Labs, AI and high-end exclusions. */
+    /** Apply only the requested Studio, Labs, AI and high-end exclusions. */
     fun isAdEligibleTool(tool: ToolRecord): Boolean {
         val identity = (
             listOf(tool.id, tool.name, tool.description, tool.category, tool.subcategory.orEmpty(), tool.engine.type, tool.engine.id) +
