@@ -33,13 +33,17 @@ const OFFLINE_PROFILE_IDS = new Set(
 );
 
 type ApprovedAccessPrices = {
-  profiles: { toolId: string; subunitsPerSession: number; unitLabel: string; pricingVersion: string; adFreeAccessEnabled: boolean }[];
+  pricingVersion: string;
+  profiles: { toolId: string; subunitsPerSession: number; unitLabel: string; billingKey: string; pricingVersion: string; adFreeAccessEnabled: boolean }[];
 };
+const approvedAccessRegistry = approvedToolAccessPrices as ApprovedAccessPrices;
 const APPROVED_TOKEN_ACCESS_TOOL_IDS = new Set(
-  (approvedToolAccessPrices as ApprovedAccessPrices).profiles
+  approvedAccessRegistry.profiles
     .filter((profile) => profile.adFreeAccessEnabled === true &&
       Number.isSafeInteger(profile.subunitsPerSession) && profile.subunitsPerSession > 0 &&
-      profile.unitLabel === "calculation" && profile.pricingVersion === "env-tool-access-local-calculator-v1")
+      /^[a-z][a-z0-9 -]{0,39}$/.test(profile.unitLabel) &&
+      profile.billingKey.startsWith("local.") &&
+      profile.pricingVersion === approvedAccessRegistry.pricingVersion)
     .map((profile) => profile.toolId),
 );
 
