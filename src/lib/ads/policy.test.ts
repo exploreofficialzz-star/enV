@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isAdsterraQualifiedTool, isHybridAccessToolId, isPaidHybridAccessToolId } from "./policy.ts";
+import { hasApprovedToolAccessPrice, isAdsterraQualifiedTool, isHybridAccessToolId, isPaidHybridAccessToolId } from "./policy.ts";
 const selected = { toolIds: "average-speed-calculator,json-formatter,average-speed-calculator" };
 function tool(overrides: Record<string, unknown> = {}) {
   return {
@@ -49,7 +49,13 @@ test("sensitive categories and disclaimers are excluded case-insensitively", () 
   assert.equal(isHybridAccessToolId("average-speed-calculator", selected, sensitiveDisclaimer), false);
   assert.equal(isPaidHybridAccessToolId("average-speed-calculator", selected, sensitiveDisclaimer), false);
 });
-test("paid access remains restricted to manual prices and the selected hybrid cohort", () => {
+test("online token prices are independent from the smaller offline allowance cohort", () => {
+  assert.equal(hasApprovedToolAccessPrice("average-speed-calculator"), true);
+  assert.equal(hasApprovedToolAccessPrice("json-formatter"), false);
+  assert.equal(hasApprovedToolAccessPrice("../wallet"), false);
+});
+
+test("paid hybrid access remains restricted to the selected offline cohort", () => {
   assert.equal(isPaidHybridAccessToolId("json-formatter", selected, tool({ id: "json-formatter", engine: { type: "codec" } })), false);
   assert.equal(isPaidHybridAccessToolId("average-speed-calculator", { toolIds: "" }, tool()), false);
   assert.equal(isPaidHybridAccessToolId("average-speed-calculator", selected, tool({ requiresBackend: true })), false);
