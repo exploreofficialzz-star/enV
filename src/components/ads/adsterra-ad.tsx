@@ -146,6 +146,9 @@ export function AdsterraBanner({ format }: { format: AdsterraBannerFormat }) {
     slot.dataset.envAdsterraRequested = "true";
     void appendBannerScript(slot, unit).catch(() => {
       if (!active) return;
+      window.dispatchEvent(new CustomEvent("env:adsterra-placement-failed", {
+        detail: { placementId: unit.placementId },
+      }));
       slot.replaceChildren();
       delete slot.dataset.envAdsterraRequested;
       setFailed(true);
@@ -239,6 +242,9 @@ export function AdsterraNativeBanner() {
       if (scriptRef.current === script) scriptRef.current = null;
       container.replaceChildren();
       delete container.dataset.envAdsterraRequested;
+      window.dispatchEvent(new CustomEvent("env:adsterra-placement-failed", {
+        detail: { placementId: ADSTERRA_NATIVE_BANNER.placementId },
+      }));
       setFailed(true);
       if (retryAttempt < 3) {
         const delay = Math.min(30_000, 5_000 * (2 ** retryAttempt));

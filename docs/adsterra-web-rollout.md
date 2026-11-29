@@ -27,13 +27,13 @@ Adsterra publicly offers banner, native, social-bar, popunder and Smartlink form
 
 ## Selected tool access and the three-visit offer
 
-The access gate is separate from general ad display. It applies only when the deployment enables `VITE_AD_ACCESS_GATE_ENABLED`, the exact tool ID appears in `VITE_AD_ACCESS_TOOL_IDS`, the tool is eligible for Adsterra, and the same tool has a manually approved token price plus a cross-platform offline profile.
+The access gate is separate from general ad display. It applies when the deployment enables `VITE_AD_ACCESS_GATE_ENABLED` and the active tool is in the appropriate Adsterra-eligible or token-only group. Online token access is restricted to the exact tool IDs in the approved token-price manifest; the server independently verifies the price and wallet balance before reserving credits.
 
-A guest can choose Adsterra-supported access for the current visit or create/sign in to an enV account. A signed-in user can choose tokens only for the exact tool's approved price. The server reserves the price before access and settles that reservation only after a successful tool result; a failed or cancelled run releases it. Unapproved tools remain unpriced and cannot be charged.
+Signed-in users with an approved price are checked automatically and use enV tokens first. A successful reservation opens the tool without a chooser; the server settles it only after a successful tool result and releases it after a failed/cancelled run or an abandoned page session. Adsterra placements remain unloaded while this token-first check is pending. If the wallet cannot cover the price, the device-local Settings preference controls whether an Adsterra-eligible tool may fall back to ads. Studio, Labs, AI, World Lab, UI/UX Studio and other excluded tools remain token-only. Guests can use eligible tools free only after explicit advertising consent and a successful placement load; if ads are blocked or bypassed, the gate offers account creation/sign-in and the enV Wallet route.
 
 Adsterra's publisher reporting API exposes aggregate reporting such as impressions, clicks, CTR, CPM and revenue. It is not a documented per-user rewarded-video completion callback. https://adsterra.com/blog/how-to-use-adsterra-publishers-api/ Therefore enV does **not** describe Adsterra banners, clicks, Smartlink opens or script loads as completed rewarded videos. The local ad-free offer is labelled **three ad-supported visits** and is counted only after an eligible Adsterra placement script loads during a tool visit. That local cadence is a preference prompt only; it is not billing evidence, a verified impression, or a server reward.
 
-After three such visits within the rolling 30-day window, the offer lets a signed-in visitor choose tokens as the default for future visits. The already-unlocked visit remains free. Guests are offered account creation/sign-in. Token prices are still shown and confirmed per tool before a reservation is made.
+After three such guest visits within the rolling 30-day window, the local offer prompts account creation/sign-in for future token-backed access. Signed-in users do not receive a token-choice popup: approved token access is attempted automatically, and each price is settled only after a successful tool result.
 
 ## Native Android and iOS pre-launch posture
 

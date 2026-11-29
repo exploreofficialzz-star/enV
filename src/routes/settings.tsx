@@ -1,8 +1,14 @@
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, Monitor, Moon, Settings as SettingsIcon, Smartphone, Sun, Tablet, RotateCcw } from "lucide-react";
+import { Check, Coins, Monitor, Moon, Settings as SettingsIcon, Smartphone, Sun, Tablet, RotateCcw } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { usePrefs, type ThemePreference } from "@/lib/storage";
 import type { ViewMode } from "@/lib/view-mode";
+import {
+  ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT,
+  getAdsterraTokenFallback,
+  setAdsterraTokenFallback,
+} from "@/lib/ads/access-mode";
 
 export const Route = createFileRoute("/settings")({ component: Settings });
 
@@ -25,6 +31,31 @@ function Settings() {
   const storageAvailable = usePrefs((state) => state.storageAvailable);
   const setThemePreference = usePrefs((state) => state.setThemePreference);
   const setViewMode = usePrefs((state) => state.setViewMode);
+  const [adsterraTokenFallback, setAdsterraTokenFallbackState] = useState(getAdsterraTokenFallback);
+  const [accessPreferenceError, setAccessPreferenceError] = useState("");
+
+  useEffect(() => {
+    const sync = () => setAdsterraTokenFallbackState(getAdsterraTokenFallback());
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === "env.ads.token-first-fallback.v1") sync();
+    };
+    window.addEventListener(ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT, sync);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT, sync);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+
+  function updateAdsterraTokenFallback(enabled: boolean) {
+    const saved = setAdsterraTokenFallback(enabled);
+    if (!saved) {
+      setAccessPreferenceError("This browser could not save the access preference. Check site storage and try again.");
+      return;
+    }
+    setAccessPreferenceError("");
+    setAdsterraTokenFallbackState(enabled);
+  }
 
   function resetPreferences() {
     setThemePreference("system");
@@ -117,6 +148,34 @@ function Settings() {
               <p className="mt-4 text-xs leading-5 text-muted">
                 The device-matched layout stays active until you choose another one. Manual choices are saved locally and restored before the first page is displayed, including after a refresh.
               </p>
+            </section>
+
+            <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6" aria-labelledby="tool-access-heading">
+              <div className="flex items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-fg"><Coins size={19} aria-hidden="true" /></span>
+                <div className="min-w-0 flex-1">
+                  <h2 id="tool-access-heading" className="text-lg font-semibold text-fg">Tool access</h2>
+                  <p className="mt-1 text-sm leading-6 text-muted">
+                    enV checks your approved token balance first. This setting controls whether eligible tools may use Adsterra when your balance cannot cover a tool's price. Your advertising consent is still required.
+                  </p>
+                </div>
+              </div>
+              <label className="mt-4 flex items-start gap-3 rounded-xl border border-border bg-surface-2 p-4">
+                <input
+                  type="checkbox"
+                  checked={adsterraTokenFallback}
+                  onChange={(event) => updateAdsterraTokenFallback(event.target.checked)}
+                  className="mt-1 size-4 shrink-0 accent-[var(--color-accent)]"
+                />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-fg">Allow Adsterra when enV tokens are not enough</span>
+                  <span className="mt-1 block text-xs leading-5 text-muted">
+                    When enabled, Adsterra-supported tools can switch to ads after an insufficient token balance. Studio, Labs, AI, World Lab and UI/UX Studio remain token-only.
+                  </span>
+                </span>
+              </label>
+              {accessPreferenceError ? <p className="mt-3 text-xs text-danger" role="alert">{accessPreferenceError}</p> : null}
+              <p className="mt-3 text-xs leading-5 text-muted">Saved on this device. Guests can still use consented ad-supported tools.</p>
             </section>
 
             <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6" aria-labelledby="accessibility-heading">

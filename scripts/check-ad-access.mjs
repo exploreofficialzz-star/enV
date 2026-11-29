@@ -49,11 +49,15 @@ assert.doesNotMatch(shell, /AdSlot|showGoogleRewardedAd|rewardedUnitPath|rewarde
 assert.match(shell, /AdsterraResponsiveBanner/, "Qualified Web tools must mount Adsterra responsive banners.");
 assert.match(shell, /AdsterraBanner key=\{`\$\{tool\.id\}-300x250`\} format="300x250"/, "Qualified Web tools must mount the supplied medium-rectangle banner with a tool-scoped placement lifecycle.");
 assert.match(shell, /AdsterraNativeBanner/, "Qualified Web tools must mount the supplied native banner.");
-assert.doesNotMatch(shell, /AdsterraSmartlink/, "Tool pages must not render the retired Smartlink card.");
+assert.match(shell, /AdsterraSmartlink/, "Eligible Web tool pages must retain the monetized Smartlink placement.");
 assert.match(shell, /recordBrowserAdSupportedVisit\(tool\.id\)/, "The local visit cadence must be recorded against the current tool.");
 assert.match(shell, /if \(!adAccessGateEnabled \|\| !adsterraAdsEnabled\) return/, "The three-visit offer must count only access-gated Adsterra-supported tool visits.");
 assert.match(shell, /window\.addEventListener\("env:adsterra-placement-loaded"/, "The visit counter must wait for a successful placement script load.");
 assert.match(shell, /setAdsterraConsent\("granted"\)/, "Adsterra access must follow an explicit advertising choice.");
+assert.match(shell, /getAdsterraTokenFallback/, "Tool access must read the Settings ad-fallback preference.");
+assert.match(shell, /autoUseTokens=\{Boolean\(accessUser && tokenAccessAvailable && applicationOnline\)\}/, "Approved token prices must be attempted automatically for signed-in online users.");
+assert.match(shell, /holdingAdsForTokenCheck/, "Ad placements must stay unloaded while an approved token reservation is pending.");
+assert.match(settings, /Allow Adsterra when enV tokens are not enough/, "Settings must expose the device-local Adsterra fallback preference.");
 assert.match(shell, /isAdsterraQualifiedTool\(tool\)/, "Adsterra eligibility must use the explicitly requested Studio/Labs/AI/high-end exclusions.");
 assert.match(shell, /const adAccessGateEnabled =\s*accessGateEnabled && toolAdEligible;/, "Ad-eligible tools must use the Adsterra access gate.");
 assert.match(shell, /const tokenOnlyGateEnabled = accessGateEnabled && tool\.status === "active" && !toolAdEligible;/, "Ad-excluded active Web tools must use the token-only access gate.");
@@ -69,9 +73,16 @@ assert.match(shell, /online=\{applicationOnline\}/, "The access gate must receiv
 assert.match(shell, /tokenAccessAvailable=\{tokenAccessAvailable\}/, "The access gate must receive the independent approved-price state.");
 assert.match(gate, /online: boolean/, "The access gate must model online state explicitly.");
 assert.match(gate, /tokenAccessAvailable: boolean/, "The access gate must model approved token availability explicitly.");
+assert.match(gate, /autoUseTokens/, "Signed-in users with approved prices must receive automatic token-first access.");
+assert.match(gate, /onTokenFallbackToAds/, "Insufficient token balances may use the configured Adsterra fallback.");
+assert.match(gate, /logo-header-transparent\.png/);
+assert.match(gate, /logo-header-dark\.png/);
+assert.match(gate, /Allow ads and continue/, "Guests must be able to explicitly allow Adsterra access.");
+assert.match(gate, /Create an enV account/, "Guests must be able to create an account when ads cannot be used.");
+assert.match(gate, /Add enV tokens in Wallet/, "Signed-in users must have a direct Wallet route.");
+assert.doesNotMatch(gate, /Continue with enV tokens/, "Signed-in token access must not show a chooser.");
 assert.match(gate, /This tool stays locked while you are offline/, "Offline access must remain locked until the separate allowance system is approved.");
 assert.match(gate, /user && tokenAccessAvailable/, "The token action must only appear for a signed-in user with an approved tool price.");
-assert.match(gate, /This tool does not yet have an approved token price/, "Unpriced tools must explain why token access is unavailable.");
 assert.match(gate, /onContinueWithAdsterra/, "The access gate must use the Adsterra-supported route.");
 assert.match(gate, /await onContinueWithAdsterra\(\)/, "The access gate must await a successful Adsterra placement load before unlocking.");
 assert.match(placementAccess, /ADSTERRA_ACCESS_LOAD_TIMEOUT_MS = 15_000/, "Adsterra access must use a bounded placement-load timeout.");
@@ -79,12 +90,9 @@ assert.match(placementAccess, /removeEventListener/, "The placement-load waiter 
 assert.match(shell, /waitForAdsterraPlacement\(window\)/, "The Web tool shell must keep access locked until a placement reports load.");
 assert.match(gate, /onUseTokens/, "The access gate must preserve the approved token route.");
 assert.match(gate, /onReleaseTokenAccess/, "The access gate must release an unconfirmed reservation.");
-assert.match(gate, /Continue with Adsterra/, "Visitors must receive an explicit Adsterra continue action.");
 assert.match(gate, /Create an enV account/, "Guests without the ad-supported route must be able to create an account.");
 assert.match(gate, /Sign in/, "Guests without the ad-supported route must be able to sign in.");
-assert.match(gate, /This tool unlocks only after an Adsterra placement script loads/, "The Web gate must state its placement-load requirement.");
 assert.match(gate, /3 ad-supported visits/, "The token offer must be labelled as three ad-supported visits.");
-assert.match(gate, /not a verified impression or video completion/, "The access gate must not misrepresent a loaded placement as a verified impression or reward.");
 assert.match(gate, /current visit stays free/, "Choosing tokens from the offer must not charge the already-unlocked visit.");
 
 assert.match(adsterra, /32202127/, "The publisher-supplied 300x250 placement must be retained.");
