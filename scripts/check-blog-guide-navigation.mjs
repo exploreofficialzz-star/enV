@@ -25,6 +25,28 @@ try {
     timeout: 30_000,
   });
   assert.equal(indexResponse?.status(), 200, "The Blogs & Guides index must load successfully.");
+  assert.equal(
+    await page.locator("details > summary").filter({ hasText: /browse all/i }).count(),
+    0,
+    "The Blogs & Guides index must not render a duplicate Browse all accordion.",
+  );
+  for (const category of ["video", "image", "developer", "creators"]) {
+    const categoryResponse = await page.goto(new URL("/tools/" + category, baseUrl).href, {
+      waitUntil: "domcontentloaded",
+      timeout: 30_000,
+    });
+    assert.equal(categoryResponse?.status(), 200, `The ${category} category must load successfully.`);
+    assert.equal(
+      await page.locator("details > summary").filter({ hasText: /browse all/i }).count(),
+      0,
+      `The ${category} category must not render a duplicate Browse all accordion.`,
+    );
+  }
+  const restoredBlogResponse = await page.goto(new URL("/blog", baseUrl).href, {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
+  assert.equal(restoredBlogResponse?.status(), 200, "The Blogs & Guides index must reload after category checks.");
 
   async function assertFiltersShareOneRow(width, label) {
     await page.setViewportSize({ width, height: 844 });
@@ -78,6 +100,16 @@ try {
   console.log("Direct URL guide probe:", JSON.stringify(directProbe));
   assert.equal(directResponse?.status(), 200, `The direct guide route must return HTTP 200: ${href}`);
   await directPage.getByRole("heading", { name: /documentation and usage guide/i }).waitFor({ timeout: 15_000 });
+  assert.equal(
+    await directPage.getByRole("link", { name: "All documentation", exact: true }).count(),
+    0,
+    "An individual tool guide must not repeat the All documentation navigation already provided by its breadcrumb.",
+  );
+  assert.equal(
+    await directPage.getByRole("link", { name: "Blogs & Guides", exact: true }).count(),
+    1,
+    "The individual guide must retain its Blogs & Guides breadcrumb.",
+  );
   assert.equal(
     await directPage.getByText("math matrix determinant", { exact: true }).count(),
     0,
@@ -140,7 +172,7 @@ try {
   // Verify article detail URLs both load directly and open through the visible action.
   // Return through the guide's in-app navigation so the next interaction follows
   // the same hydrated client-side journey a reader uses.
-  await page.getByRole("link", { name: "All documentation", exact: true }).click();
+  await page.getByRole("link", { name: "Blogs & Guides", exact: true }).click();
   await page.waitForURL(
     (url) => url.origin === baseUrl.origin && (url.pathname === "/blog" || url.pathname === "/blog/"),
     { timeout: 15_000 },

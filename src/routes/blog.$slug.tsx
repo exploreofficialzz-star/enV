@@ -2,7 +2,6 @@ import { Fragment } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import {
   ArrowLeft,
-  ArrowRight,
   ArrowUpRight,
   BookOpen,
   FileText,
@@ -203,11 +202,6 @@ function ToolGuidePage({ tool, related }: { tool: ToolMeta; related: ToolMeta[] 
               className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90"
             >
               Open {tool.name} <ArrowUpRight size={16} aria-hidden="true" />
-            </Link>
-            <Link to="/blog" search={{ view: undefined }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-fg hover:bg-surface-2"
-            >
-              All documentation <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
         </header>
