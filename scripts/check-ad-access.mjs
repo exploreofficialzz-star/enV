@@ -159,23 +159,24 @@ assert.match(androidAds, /fun isHybridTool\(context: Context, tool: ToolRecord\)
 assert.match(iosAds, /static func isHybridTool\(_ tool: Tool\) -> Bool \{/, "iOS offline access must remain a separate signed-allowance policy.");
 const approvedPrices = approvals.profiles.filter((profile) => profile.adFreeAccessEnabled === true)
   .sort((a, b) => a.toolId.localeCompare(b.toolId));
+const isGeneratorApprovedLocalProfile = (profile) =>
+  (profile.toolStatus === undefined || profile.toolStatus === "active") &&
+  typeof profile.toolId === "string" &&
+  /^[a-z0-9][a-z0-9-]{0,119}$/.test(profile.toolId) &&
+  typeof profile.billingKey === "string" &&
+  profile.billingKey.startsWith("local.") &&
+  profile.pricingMode === "per-unit-hypothesis" &&
+  Number.isSafeInteger(profile.provisionalSubunitsPerUnit) &&
+  profile.provisionalSubunitsPerUnit > 0 &&
+  typeof profile.unitLabel === "string" &&
+  /^[a-z][a-z0-9 -]{0,39}$/.test(profile.unitLabel);
 const localTariffProfiles = [
-  ...billingProfileAudit.profiles.filter((profile) =>
-    profile.toolStatus === "active" &&
-    profile.billingKey.startsWith("local.") &&
-    profile.pricingMode === "per-unit-hypothesis" &&
-    Number.isSafeInteger(profile.provisionalSubunitsPerUnit) &&
-    profile.provisionalSubunitsPerUnit > 0
-  ),
-  ...billingRuntimeProfiles.profiles.filter((profile) =>
-    profile.billingKey.startsWith("local.") &&
-    profile.pricingMode === "per-unit-hypothesis" &&
-    Number.isSafeInteger(profile.provisionalSubunitsPerUnit) &&
-    profile.provisionalSubunitsPerUnit > 0
-  ),
+  ...billingProfileAudit.profiles.filter(isGeneratorApprovedLocalProfile),
+  ...billingRuntimeProfiles.profiles.filter(isGeneratorApprovedLocalProfile),
 ].sort((a, b) => a.toolId.localeCompare(b.toolId));
 assert.equal(approvedPrices.length, 9_804, "Every active local tool must have its owner-directed tariff.");
 assert.equal(approvedPrices.length, localTariffProfiles.length, "The approval registry must cover the exact active local profile set.");
+assert.deepEqual(approvedPrices.map((profile) => profile.toolId), localTariffProfiles.map((profile) => profile.toolId), "Approved prices must exactly cover the generator-eligible local tool IDs.");
 assert.equal(sharedTokenTools.pricingVersion, approvals.pricingVersion, "Native online token access must use the same tariff version.");
 assert.deepEqual(sharedTokenTools.toolIds, approvedPrices.map((profile) => profile.toolId), "The compact client whitelist must exactly match the approved server tariff.");
 const serverProfilesById = new Map([...billingProfiles.profiles, ...billingRuntimeProfiles.profiles].map((profile) => [profile.toolId, profile]));
