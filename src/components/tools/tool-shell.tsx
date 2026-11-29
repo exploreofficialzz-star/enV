@@ -163,10 +163,10 @@ export function ToolShell({
       setAdsterraPlacementLoaded(true);
       setAdsterraLoadFailed(false);
       setToolAccessUnlocked(true);
-      if (!accessUser) {
-        const progress = recordBrowserAdSupportedVisit(tool.id);
-        if (progress?.shouldShowAdFreeOffer) setShowAdFreeOffer(true);
-      }
+      // Count all ad-supported visitors, including signed-in users who exhausted
+      // their token balance and are using the permitted Adsterra fallback.
+      const progress = recordBrowserAdSupportedVisit(tool.id);
+      if (progress?.shouldShowAdFreeOffer) setShowAdFreeOffer(true);
     };
     const onPlacementFailed = () => setAdsterraLoadFailed(true);
     window.addEventListener("env:adsterra-placement-loaded", onPlacementLoaded);
@@ -687,10 +687,6 @@ export function ToolShell({
         open={showAdFreeOffer}
         signedIn={Boolean(accessUser)}
         onClose={() => setShowAdFreeOffer(false)}
-        onChooseTokens={() => {
-          // Signed-in users already use approved token access automatically.
-          setShowAdFreeOffer(false);
-        }}
       />
       <UnderProductionDialog
         open={productionTool !== null}
