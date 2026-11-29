@@ -73,6 +73,7 @@ assert.match(shell, /ToolExecutionTelemetryContext\.Provider value=\{executionTe
 assert.match(shell, /onClickCapture=\{\(event\) => \{[\s\S]*blockToolAction\(event\)/, "Run buttons must be stopped before their tool handlers when access is not ready.");
 assert.match(shell, /onSubmitCapture=\{\(event\) => \{[\s\S]*blockToolAction\(event\)/, "Form submissions must be stopped before tool execution when access is not ready.");
 assert.match(shell, /onChangeCapture=\{\(event\) => \{[\s\S]*target\.type === "file"[\s\S]*blockToolAction\(event\)/, "File-triggered processing must remain behind the access check.");
+assert.match(shell, /onDropCapture=\{\(event\) => \{[\s\S]*blockToolAction\(event\)/, "Dropped files must remain behind the access check.");
 assert.match(shell, /accessNotice[\s\S]*role="status" aria-live="polite"/, "A short message appears only after an access-blocked action.");
 assert.match(shell, /setTimeout\(\(\) => \{[\s\S]*setAccessNotice\(null\)[\s\S]*4_500/, "Access feedback must clear automatically instead of persisting as a gate panel.");
 assert.match(shell, /online=\{applicationOnline\}/, "The access gate must receive verified enV origin reachability.");
