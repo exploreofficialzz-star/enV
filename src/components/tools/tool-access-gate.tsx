@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import type { AppUser } from "@/lib/auth/use-current-user";
+import { shouldAutoFallbackToAdsterra } from "@/lib/ads/access-mode";
 
 type ToolAccessResult =
   | { ok: true; reservationId: string; reservedTokens: number; unitLabel: string }
@@ -84,12 +85,13 @@ export function ToolAccessGate({
         setFeedback(insufficient
           ? "Your available enV token balance is not enough for this tool."
           : result.message);
-        if (allowAdFallback && !tokenOnlyAccess) onTokenFallbackToAds();
+        if (shouldAutoFallbackToAdsterra(result.errorCode, allowAdFallback, tokenOnlyAccess)) onTokenFallbackToAds();
       })
       .catch(() => {
         if (!active) return;
-        setFeedback("enV could not verify your token access. No tokens were charged.");
-        if (allowAdFallback && !tokenOnlyAccess) onTokenFallbackToAds();
+        // A verification/network failure is not proof of insufficient funds.
+        // Keep the user locked and let them explicitly retry or choose ads.
+        setFeedback("enV could not verify your token access. No tokens were charged. Retry, or choose ad-supported access.");
       })
       .finally(() => {
         if (active) setBusyAction(null);
