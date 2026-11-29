@@ -21,7 +21,9 @@ const pricing = read("src/lib/billing/tool-access-pricing.server.ts");
 const approvals = JSON.parse(read("src/data/billing-tool-access-approvals.json"));
 const offline = JSON.parse(read("src/data/offline-eligible-tools.json"));
 const billingProfiles = JSON.parse(read("src/data/billing-profile-index.json"));
-const sharedTokenPrices = JSON.parse(read("apps/shared/token-access-prices.json"));
+const billingProfileAudit = JSON.parse(read("src/data/billing-profiles.json"));
+const billingRuntimeProfiles = JSON.parse(read("src/data/billing-profile-runtime-extensions.json"));
+const sharedTokenTools = JSON.parse(read("apps/shared/token-access-tools.json"));
 const packageJson = JSON.parse(read("package.json"));
 const tokenPriceExporter = read("scripts/export-token-access-prices.mjs");
 const env = read(".env.example");
@@ -127,10 +129,10 @@ assert.match(pricing, /getToolBillingProfile/);
 assert.doesNotMatch(pricing, /offlineEligibleTools|offlineProfiles/, "Online token prices must not require offline allowance membership.");
 assert.match(policy, /function hasApprovedToolAccessPrice/, "Web access must use the independent online price registry.");
 assert.match(policyTests, /online token prices are independent from the smaller offline allowance cohort/, "Web price/allowance separation needs regression coverage.");
-assert.ok(billingProfiles.profiles.length >= sharedTokenPrices.profiles.length, "Every approved online price must reference the full catalogue billing profile index.");
-assert.match(tokenPriceExporter, /apps\/shared\/token-access-prices\.json/, "The native approved-price manifest must have a deterministic exporter.");
-assert.match(packageJson.scripts["generate:billing-profiles"], /export:token-access-prices/, "Billing profile generation must refresh the native online price manifest.");
-assert.match(packageJson.scripts["export:token-access-prices"], /export-token-access-prices\.mjs/);
+assert.ok(billingProfiles.profiles.length >= sharedTokenTools.toolCount, "Every online-priced tool must resolve from the server billing profile index.");
+assert.match(tokenPriceExporter, /apps\/shared\/token-access-tools\.json/, "The compact native access manifest must have a deterministic exporter.");
+assert.match(packageJson.scripts["generate:billing-profiles"], /generate:tool-access-approvals[\s\S]*export:token-access-tools/, "Every billing profile refresh must regenerate and export the local tariff.");
+assert.match(packageJson.scripts["export:token-access-tools"], /export-token-access-prices\.mjs/);
 assert.match(androidAds, /fun hasApprovedTokenPrice\(toolId: String, approvedIds: Set<String>\)/, "Android online prices must be validated independently from offline eligibility.");
 assert.match(androidAdsPolicyTests, /onlineTokenPriceApprovalUsesItsOwnManifestAndDoesNotRequireOfflineEligibility/, "Android price/allowance separation needs a unit test.");
 assert.match(iosAds, /static func hasApprovedTokenPrice\(_ toolId: String, approvedToolIDs: Set<String>\)/, "iOS online prices must be validated independently from offline eligibility.");
@@ -139,16 +141,35 @@ assert.match(androidAds, /fun isHybridTool\(context: Context, tool: ToolRecord\)
 assert.match(iosAds, /static func isHybridTool\(_ tool: Tool\) -> Bool \{/, "iOS offline access must remain a separate signed-allowance policy.");
 const approvedPrices = approvals.profiles.filter((profile) => profile.adFreeAccessEnabled === true)
   .sort((a, b) => a.toolId.localeCompare(b.toolId));
-assert.ok(approvedPrices.length > 0, "At least one manually reviewed online token price must exist.");
-assert.equal(sharedTokenPrices.pricingVersion, approvals.pricingVersion, "Native token price manifest must use the reviewed registry version.");
-assert.deepEqual(sharedTokenPrices.profiles, approvedPrices.map(({ toolId, subunitsPerSession, unitLabel, pricingVersion }) => ({
-  toolId, subunitsPerSession, unitLabel, pricingVersion,
-})), "Native online token prices must exactly match the manually approved Web registry.");
-const billingProfileIds = new Set(billingProfiles.profiles.map((profile) => profile.toolId));
-for (const profile of approvedPrices) {
+const localTariffProfiles = [
+  ...billingProfileAudit.profiles.filter((profile) =>
+    profile.toolStatus === "active" &&
+    profile.billingKey.startsWith("local.") &&
+    profile.pricingMode === "per-unit-hypothesis" &&
+    Number.isSafeInteger(profile.provisionalSubunitsPerUnit) &&
+    profile.provisionalSubunitsPerUnit > 0
+  ),
+  ...billingRuntimeProfiles.profiles.filter((profile) =>
+    profile.billingKey.startsWith("local.") &&
+    profile.pricingMode === "per-unit-hypothesis" &&
+    Number.isSafeInteger(profile.provisionalSubunitsPerUnit) &&
+    profile.provisionalSubunitsPerUnit > 0
+  ),
+].sort((a, b) => a.toolId.localeCompare(b.toolId));
+assert.equal(approvedPrices.length, 9_804, "Every active local tool must have its owner-directed tariff.");
+assert.equal(approvedPrices.length, localTariffProfiles.length, "The approval registry must cover the exact active local profile set.");
+assert.equal(sharedTokenTools.pricingVersion, approvals.pricingVersion, "Native online token access must use the same tariff version.");
+assert.deepEqual(sharedTokenTools.toolIds, approvedPrices.map((profile) => profile.toolId), "The compact client whitelist must exactly match the approved server tariff.");
+const serverProfilesById = new Map([...billingProfiles.profiles, ...billingRuntimeProfiles.profiles].map((profile) => [profile.toolId, profile]));
+for (let index = 0; index < approvedPrices.length; index += 1) {
+  const profile = approvedPrices[index];
+  const source = localTariffProfiles[index];
   assert.ok(Number.isSafeInteger(profile.subunitsPerSession) && profile.subunitsPerSession > 0, `Invalid approved price: ${profile.toolId}`);
   assert.equal(profile.pricingVersion, approvals.pricingVersion, `Unexpected pricing version: ${profile.toolId}`);
-  assert.ok(billingProfileIds.has(profile.toolId), `Approved price lacks a server billing profile: ${profile.toolId}`);
+  assert.equal(profile.billingKey, source.billingKey, `Tariff billing class mismatch: ${profile.toolId}`);
+  assert.equal(profile.unitLabel, source.unitLabel, `Tariff unit mismatch: ${profile.toolId}`);
+  assert.ok(profile.subunitsPerSession >= source.provisionalSubunitsPerUnit, `Tariff underprices its generated class: ${profile.toolId}`);
+  assert.ok(serverProfilesById.has(profile.toolId), `Approved price lacks a server billing profile: ${profile.toolId}`);
 }
 assert.equal(offline.profiles.length, 267, "The separately instrumented signed offline allowance cohort remains at 267 tools.");
 
@@ -172,7 +193,7 @@ assert.match(androidAdsPolicyTests, /premiumAndFrontierClassificationsAreChecked
 assert.match(androidAds, /fun requiresMonetizedAccess\(tool: ToolRecord\): Boolean = tool\.status == "active"/, "All active Android tools must be access-controlled.");
 assert.match(androidAds, /if \(!NativeAdsPolicy\.isTokenAccessTool\(context, tool\)\)/, "Unpriced Android tools must remain locked.");
 assert.match(androidAdsPolicyTests, /everyActiveToolRequiresMonetizedAccessEvenWhenItsPriceIsNotApproved/, "Android needs regression coverage for unpriced active tools.");
-assert.match(androidAds, /token-access-prices\.json/, "Android online token access must load the shared approved-price manifest.");
+assert.match(androidAds, /token-access-tools\.json/, "Android online token access must load the compact approved tool-ID manifest.");
 assert.match(androidAds, /approvedTokenAccessIds/, "Android online token access must be derived from the explicit approved-price registry.");
 assert.match(androidAds, /fun isTokenAccessTool\(context: Context, tool: ToolRecord\)/);
 assert.match(androidAds, /isTokenAccessTool/);
@@ -190,9 +211,9 @@ assert.match(androidAds, /fun isHybridTool\(context: Context, tool: ToolRecord\)
 assert.match(iosAds, /static func requiresMonetizedAccess\(_ tool: Tool\) -> Bool/, "All active iOS tools must be access-controlled.");
 assert.match(iosAds, /else if !isConfigured[\s\S]*individual token price has not been approved/, "Unpriced iOS tools must remain locked.");
 assert.match(iosAdsPolicyTests, /requiresMonetizedAccess\(adTool\(\)\)/, "iOS needs regression coverage for active-tool access control.");
-assert.match(iosAds, /forResource: "token-access-prices"/, "iOS online token access must load the shared approved-price manifest.");
+assert.match(iosAds, /forResource: "token-access-tools"/, "iOS online token access must load the compact approved tool-ID manifest.");
 assert.match(iosAds, /approvedTokenAccessIDs/, "iOS online token access must be derived from the explicit approved-price registry.");
-assert.match(iosProject, /token-access-prices\.json in Resources/, "The shared token-price manifest must be bundled in the iOS app.");
+assert.match(iosProject, /token-access-tools\.json in Resources/, "The compact token access manifest must be bundled in the iOS app.");
 assert.match(iosAds, /static func isOfflineAllowanceTool\(_ tool: Tool\) -> Bool/, "iOS offline eligibility must remain independent from online token pricing.");
 assert.match(iosAds, /static func isTokenAccessTool\(_ tool: Tool\) -> Bool/);
 assert.match(iosAds, /NativeAdsPolicy\.isTokenAccessTool\(tool\)/);
