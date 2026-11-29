@@ -74,32 +74,38 @@ export const Route = createFileRoute("/blog/$slug")({
     const path = "/blog/tool-" + loaderData.tool.id;
     const description = toolGuideSeoDescription(loaderData.tool, CANONICAL_SEO_GUIDES);
     if (!isIndexableTool(loaderData.tool)) {
-      return {
-        meta: [
-          { title: toolGuideSeoTitle(loaderData.tool) },
-          { name: "description", content: description },
-          { name: "robots", content: "noindex,follow" }
-        ]
-      };
+      return seoPageHead({
+        title: toolGuideSeoTitle(loaderData.tool),
+        description,
+        path,
+        type: "article",
+        robots: "noindex,follow",
+        ...toolSocialCard(loaderData.tool, CANONICAL_SEO_GUIDES, "guides"),
+      });
     }
     const canonicalGuideTool = resolveCanonicalSeoGuide(loaderData.tool);
     if (!canonicalGuideTool) {
-      return {
-        meta: [
-          { title: toolGuideSeoTitle(loaderData.tool) },
-          { name: "description", content: description },
-          { name: "robots", content: "noindex,follow" }
-        ]
-      };
+      return seoPageHead({
+        title: toolGuideSeoTitle(loaderData.tool),
+        description,
+        path,
+        type: "article",
+        robots: "noindex,follow",
+        ...toolSocialCard(loaderData.tool, CANONICAL_SEO_GUIDES, "guides"),
+      });
     }
     if (canonicalGuideTool.id !== loaderData.tool.id) {
+      const head = seoPageHead({
+        title: toolGuideSeoTitle(loaderData.tool),
+        description,
+        path,
+        type: "article",
+        robots: "noindex,follow",
+        ...toolSocialCard(loaderData.tool, CANONICAL_SEO_GUIDES, "guides"),
+      });
       return {
-        meta: [
-          { title: toolGuideSeoTitle(loaderData.tool) },
-          { name: "description", content: description },
-          { name: "robots", content: "noindex,follow" }
-        ],
-        links: [{ rel: "canonical", href: "https://envtools.store/blog/tool-" + canonicalGuideTool.id }]
+        ...head,
+        links: [{ rel: "canonical", href: "https://envtools.store/blog/tool-" + canonicalGuideTool.id }],
       };
     }
     return seoPageHead({

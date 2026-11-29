@@ -70,14 +70,13 @@ export const Route = createFileRoute("/tools/$category/$slug")({
     const matchedTool = getToolByPath(category, slug) ?? (anchorSlug ? getToolByPath("business", anchorSlug) : undefined);
     if (!matchedTool) return { meta: [{ title: "Tool not found | enV" }, { name: "robots", content: "noindex,follow" }] };
     if ((category === "business" || category === "calculators") && slug === "break-even-calculator") {
-      return {
-        meta: [
-          { title: "Break-Even Calculator | enV" },
-          { name: "description", content: matchedTool.description },
-          { name: "robots", content: "noindex,follow" },
-        ],
-        links: [{ rel: "canonical", href: SITE_ORIGIN + canonicalToolPath(matchedTool) }],
-      };
+      return seoPageHead({
+        title: "Break-Even Calculator | enV",
+        description: matchedTool.description,
+        path: canonicalToolPath(matchedTool),
+        robots: "noindex,follow",
+        ...toolSocialCard(matchedTool, CANONICAL_SEO_TOOL_PAGES, "tools"),
+      });
     }
     let tool = matchedTool;
     // Business Studio URLs resolve through their registered anchor tool, but the
@@ -94,33 +93,35 @@ export const Route = createFileRoute("/tools/$category/$slug")({
       }
     }
     if (!isIndexableTool(tool)) {
-      return {
-        meta: [
-          { title: tool.name + " | enV" },
-          { name: "description", content: tool.description },
-          { name: "robots", content: "noindex,follow" }
-        ],
-        links: [{ rel: "canonical", href: SITE_ORIGIN + canonicalPath }]
-      };
+      return seoPageHead({
+        title: tool.name + " | enV",
+        description: tool.description,
+        path: canonicalPath,
+        robots: "noindex,follow",
+        ...toolSocialCard(tool, CANONICAL_SEO_TOOL_PAGES, "tools"),
+      });
     }
     const canonicalSeoTool = resolveCanonicalSeoTool(tool);
     if (!canonicalSeoTool) {
-      return {
-        meta: [
-          { title: tool.name + " | enV" },
-          { name: "description", content: tool.description },
-          { name: "robots", content: "noindex,follow" }
-        ]
-      };
+      return seoPageHead({
+        title: tool.name + " | enV",
+        description: tool.description,
+        path: canonicalPath,
+        robots: "noindex,follow",
+        ...toolSocialCard(tool, CANONICAL_SEO_TOOL_PAGES, "tools"),
+      });
     }
     if (canonicalSeoTool.id !== tool.id) {
+      const head = seoPageHead({
+        title: tool.name + " | enV",
+        description: tool.description,
+        path: canonicalPath,
+        robots: "noindex,follow",
+        ...toolSocialCard(tool, CANONICAL_SEO_TOOL_PAGES, "tools"),
+      });
       return {
-        meta: [
-          { title: tool.name + " | enV" },
-          { name: "description", content: tool.description },
-          { name: "robots", content: "noindex,follow" }
-        ],
-        links: [{ rel: "canonical", href: SITE_ORIGIN + canonicalToolPath(canonicalSeoTool) }]
+        ...head,
+        links: [{ rel: "canonical", href: SITE_ORIGIN + canonicalToolPath(canonicalSeoTool) }],
       };
     }
     return seoPageHead({
