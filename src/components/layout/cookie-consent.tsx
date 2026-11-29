@@ -173,14 +173,13 @@ export function CookieConsent() {
                   onChange={(event) => setAdvertisingAllowed(event.target.checked)}
                   className="size-4 shrink-0 accent-[var(--color-accent)]"
                 />
-                Allow Adsterra advertising
+                Allow optional advertising
               </label>
-            ) : <span className="text-sm font-medium text-fg">Adsterra advertising</span>}
+            ) : <span className="text-sm font-medium text-fg">Optional advertising</span>}
             {!advertisingEnabled ? <span className="shrink-0 text-[11px] font-semibold text-muted">Disabled</span> : null}
           </div>
           <p className="mt-1 text-xs leading-4 text-muted">
-            Ads may use your IP address, browser/device details and cookies for delivery, frequency limits, fraud prevention and measurement. Read the provider's{" "}
-            <a className="underline underline-offset-4" href="https://adsterra.com/privacy-policy-managed/" target="_blank" rel="noreferrer">privacy policy</a>.
+            Ads may use your IP address, browser/device details and cookies for delivery, frequency limits, fraud prevention and measurement. See the enV Privacy Policy for details.
           </p>
         </div>
       </div>
