@@ -18,6 +18,7 @@ export function ToolAccessGate({
   autoUseTokens,
   allowAdFallback,
   accessUnlocked,
+  accessAttemptNonce,
   onTokenFallbackToAds,
   onUseTokens,
   onReleaseTokenAccess,
@@ -33,6 +34,7 @@ export function ToolAccessGate({
   autoUseTokens: boolean;
   allowAdFallback: boolean;
   accessUnlocked: boolean;
+  accessAttemptNonce: number;
   onTokenFallbackToAds: () => void;
   onUseTokens: () => Promise<ToolAccessResult>;
   onReleaseTokenAccess: (reservationId: string) => void;
@@ -46,15 +48,10 @@ export function ToolAccessGate({
   }, [toolId]);
 
   useEffect(() => {
-    if (accessUnlocked) {
-      // A paid run has finished and its reservation has been settled or released.
-      // Clear the guard so the next run can obtain a fresh server reservation.
-      attemptedTokenAccessRef.current = null;
-      return;
-    }
+    if (accessUnlocked) return;
     if (!autoUseTokens || !user || authPending || !online || !tokenAccessAvailable) return;
 
-    const attemptKey = user.id + ":" + toolId;
+    const attemptKey = user.id + ":" + toolId + ":" + accessAttemptNonce;
     if (attemptedTokenAccessRef.current === attemptKey) return;
     attemptedTokenAccessRef.current = attemptKey;
 
@@ -86,6 +83,7 @@ export function ToolAccessGate({
     };
   }, [
     accessUnlocked,
+    accessAttemptNonce,
     autoUseTokens,
     user,
     authPending,
