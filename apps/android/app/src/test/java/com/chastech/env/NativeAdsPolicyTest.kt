@@ -34,6 +34,15 @@ class NativeAdsPolicyTest {
     )
 
     @Test
+    fun onlineTokenPriceApprovalUsesItsOwnManifestAndDoesNotRequireOfflineEligibility() {
+        val approvedPrices = setOf("premium-video-renderer", "ai-studio")
+        assertTrue(NativeAdsPolicy.hasApprovedTokenPrice("premium-video-renderer", approvedPrices))
+        assertTrue(NativeAdsPolicy.hasApprovedTokenPrice("ai-studio", approvedPrices))
+        assertFalse(NativeAdsPolicy.hasApprovedTokenPrice("premium-video-renderer", emptySet()))
+        assertFalse(NativeAdsPolicy.hasApprovedTokenPrice("../wallet", approvedPrices))
+    }
+
+    @Test
     fun everyActiveToolRequiresMonetizedAccessEvenWhenItsPriceIsNotApproved() {
         assertTrue(NativeAdsPolicy.requiresMonetizedAccess(tool()))
         assertFalse(NativeAdsPolicy.requiresMonetizedAccess(tool().copy(status = "planned")))
