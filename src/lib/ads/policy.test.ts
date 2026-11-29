@@ -60,9 +60,10 @@ test("offline signed-allowance policy keeps its separate sensitive-topic restric
   assert.equal(isHybridAccessToolId("average-speed-calculator", selected, sensitiveDisclaimer), false);
   assert.equal(isPaidHybridAccessToolId("average-speed-calculator", selected, sensitiveDisclaimer), false);
 });
-test("online token prices are independent from the smaller offline allowance cohort", () => {
+test("all approved local tools have online token prices independently from offline eligibility", () => {
   assert.equal(hasApprovedToolAccessPrice("average-speed-calculator"), true);
-  assert.equal(hasApprovedToolAccessPrice("json-formatter"), false);
+  assert.equal(hasApprovedToolAccessPrice("json-formatter"), true);
+  assert.equal(hasApprovedToolAccessPrice("video-merger"), false);
   assert.equal(hasApprovedToolAccessPrice("../wallet"), false);
 });
 
