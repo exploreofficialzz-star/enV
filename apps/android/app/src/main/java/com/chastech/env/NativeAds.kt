@@ -132,9 +132,13 @@ internal object NativeAdsPolicy {
     /** Every active native tool is access-controlled; the narrower token list only grants a usable price/allowance. */
     fun requiresMonetizedAccess(tool: ToolRecord): Boolean = tool.status == "active"
 
+    /** Small pure policy helper shared with local JVM unit tests. */
+    internal fun hasApprovedTokenPrice(toolId: String, approvedIds: Set<String>): Boolean =
+        toolIdPattern.matches(toolId) && toolId in approvedIds
+
     /** Online token reservation requires a price in the separately reviewed manifest. */
     fun isTokenAccessTool(context: Context, tool: ToolRecord): Boolean =
-        tool.status == "active" && tool.id in approvedTokenAccessIds(context)
+        tool.status == "active" && hasApprovedTokenPrice(tool.id, approvedTokenAccessIds(context))
 
     /** Device-local execution is narrower and still requires a signed offline allowance. */
     fun isHybridTool(context: Context, tool: ToolRecord): Boolean {
