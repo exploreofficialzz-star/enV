@@ -22,6 +22,8 @@ const approvals = JSON.parse(read("src/data/billing-tool-access-approvals.json")
 const offline = JSON.parse(read("src/data/offline-eligible-tools.json"));
 const billingProfiles = JSON.parse(read("src/data/billing-profile-index.json"));
 const sharedTokenPrices = JSON.parse(read("apps/shared/token-access-prices.json"));
+const packageJson = JSON.parse(read("package.json"));
+const tokenPriceExporter = read("scripts/export-token-access-prices.mjs");
 const env = read(".env.example");
 const adsTxt = read("public/ads.txt");
 const androidAds = read("apps/android/app/src/main/java/com/chastech/env/NativeAds.kt");
@@ -114,6 +116,20 @@ assert.match(accessRoute, /getApprovedToolAccessPrice/, "The online token route 
 assert.match(accessRoute, /reserveCredits/, "The online token route must reserve server-priced funds before unlocking.");
 assert.match(accessRoute, /settleReservationAtReservedAmount/, "The online token route must settle only the reserved price after success.");
 assert.match(accessRoute, /releaseReservation/, "The online token route must release failed or abandoned reservations.");
+assert.match(pricing, /getToolBillingProfile/);
+assert.doesNotMatch(pricing, /offlineEligibleTools|offlineProfiles/, "Online token prices must not require offline allowance membership.");
+assert.match(policy, /function hasApprovedToolAccessPrice/, "Web access must use the independent online price registry.");
+assert.match(policyTests, /online token prices are independent from the smaller offline allowance cohort/, "Web price/allowance separation needs regression coverage.");
+assert.ok(billingProfiles.profiles.length >= sharedTokenPrices.profiles.length, "Every approved online price must reference the full catalogue billing profile index.");
+assert.match(tokenPriceExporter, /apps\/shared\/token-access-prices\.json/, "The native approved-price manifest must have a deterministic exporter.");
+assert.match(packageJson.scripts["generate:billing-profiles"], /export:token-access-prices/, "Billing profile generation must refresh the native online price manifest.");
+assert.match(packageJson.scripts["export:token-access-prices"], /export-token-access-prices\.mjs/);
+assert.match(androidAds, /fun hasApprovedTokenPrice\(toolId: String, approvedIds: Set<String>\)/, "Android online prices must be validated independently from offline eligibility.");
+assert.match(androidAdsPolicyTests, /onlineTokenPriceApprovalUsesItsOwnManifestAndDoesNotRequireOfflineEligibility/, "Android price/allowance separation needs a unit test.");
+assert.match(iosAds, /static func hasApprovedTokenPrice\(_ toolId: String, approvedToolIDs: Set<String>\)/, "iOS online prices must be validated independently from offline eligibility.");
+assert.match(iosAdsPolicyTests, /testNativeOnlinePriceApprovalIsIndependentFromOfflineAllowanceCohort/, "iOS price/allowance separation needs a unit test.");
+assert.match(androidAds, /fun isHybridTool\(context: Context, tool: ToolRecord\): Boolean \{/, "Android offline access must remain a separate signed-allowance policy.");
+assert.match(iosAds, /static func isHybridTool\(_ tool: Tool\) -> Bool \{/, "iOS offline access must remain a separate signed-allowance policy.");
 const approvedPrices = approvals.profiles.filter((profile) => profile.adFreeAccessEnabled === true)
   .sort((a, b) => a.toolId.localeCompare(b.toolId));
 assert.ok(approvedPrices.length > 0, "At least one manually reviewed online token price must exist.");
