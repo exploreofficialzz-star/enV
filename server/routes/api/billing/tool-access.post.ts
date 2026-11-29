@@ -86,7 +86,7 @@ export default defineHandler(async (event) => {
         return jsonResponse({
           ok: false,
           error: "TOOL_PRICE_NOT_APPROVED",
-          message: "The token price for this tool is still being reviewed. No tokens were reserved or charged.",
+          message: "Access is not available for this tool right now. No tokens were charged.",
           noTokensCharged: true,
         }, 409);
       }
