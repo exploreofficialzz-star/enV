@@ -124,8 +124,9 @@ const seoHeadSource = seoMetadataSource.slice(seoMetadataSource.indexOf("export 
 assert.ok(rootRouteSource.includes("...webmasterVerificationMeta()"), "Search Console verification must be emitted once from the root document.");
 assert.ok(rootRouteSource.includes('name: "env-build-sha", content: __ENV_BUILD_SHA__'), "Every route must expose the source revision used to build it.");
 assert.doesNotMatch(seoHeadSource, /env-build-sha/, "The build revision marker must be emitted once by the root document.");
-assert.ok(homepageRouteSource.includes('title: "enV | Tools for everyday tasks"'), "Homepage title must use the enV product name without an appended product label.");
-assert.ok(homepageRouteSource.includes("Find a tool for the task you are working on."), "Homepage description must explain the user purpose in plain language.");
+assert.ok(homepageRouteSource.includes('title: "enV | Online Tools, Calculators & Utilities"'), "Homepage title must clearly identify enV and its online-tool purpose.");
+assert.ok(homepageRouteSource.includes("Explore enV at envtools.store for online calculators, converters, creative tools, media utilities and developer resources across Web, Android and iOS."), "Homepage description must associate enV with the official envtools.store domain and its actual tool categories.");
+assert.ok(rootRouteSource.includes('name: "application-name", content: APP_NAME'), "The root document must expose the canonical enV application name.");
 assert.ok(homepageRouteSource.includes('<h1 className="sr-only">Tools for everyday tasks</h1>'), "Homepage must expose one primary H1 matching its purpose.");
 const searchableLegacyDeveloperTools = getSearchableTools().filter((tool) =>
   tool.category === "developer" && !tool.tags.includes("developer-studio")
@@ -257,13 +258,26 @@ const website = websiteSchema();
 assert.equal(organization.name, "chAs Technologies LLC");
 assert.equal(organization.legalName, "chAs Technologies LLC");
 assert.ok(organization.description.includes("enV"));
-assert.equal(organization.brand.name, "enV");
-assert.equal(organization.brand.alternateName, undefined);
+const graph = website["@graph"];
+const brand = graph.find((entity) => entity["@type"] === "Brand");
+const websiteEntity = graph.find((entity) => entity["@type"] === "WebSite");
+assert.ok(brand, "The official enV Brand must be a first-class entity in the global JSON-LD graph.");
+assert.ok(websiteEntity, "The official enV WebSite must be a first-class entity in the global JSON-LD graph.");
+assert.equal(brand.name, "enV");
+assert.equal(brand.url, "https://envtools.store");
+assert.ok(brand.disambiguatingDescription.includes("envtools.store"));
+assert.deepEqual(organization.brand, { "@id": brand["@id"] });
 assert.ok(organization.sameAs.includes("https://x.com/chAstechllc"));
-assert.ok(organization.brand.sameAs.includes("https://x.com/envtoolz"));
+assert.ok(brand.sameAs.includes("https://x.com/envtoolz"));
+assert.equal(websiteEntity.publisher["@id"], organization["@id"]);
+assert.equal(websiteEntity.about["@id"], brand["@id"]);
 const serializedWebsite = JSON.stringify(website);
 assert.ok(serializedWebsite.includes('"name":"enV"'));
 assert.doesNotMatch(serializedWebsite, /enV Digital Toolkit|enV Browser Toolkit|enV by chAs Technologies LLC/);
+const homepageEntity = pageSchema("enV", "Official enV website", "/")["@graph"][0];
+assert.equal(homepageEntity.isPartOf["@id"], websiteEntity["@id"]);
+assert.equal(homepageEntity.about["@id"], brand["@id"]);
+assert.equal(homepageEntity.publisher["@id"], organization["@id"]);
 
 const longTargetX = boundedToolSeoTitle("Advanced Matrix Formula Calculator — Solve for Determinant", " Online | enV");
 const longTargetY = boundedToolSeoTitle("Advanced Matrix Formula Calculator — Solve for Inverse", " Online | enV");
