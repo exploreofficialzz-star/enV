@@ -244,7 +244,7 @@ function Tools() {
                     {visibleMatches.map(({ tool }) => (
                       <div key={tool.id} className="min-w-0">
                         <ToolCard tool={tool} />
-                        {query.trim() ?  : null}
+                        
                       </div>
                     ))}
                   </div>
