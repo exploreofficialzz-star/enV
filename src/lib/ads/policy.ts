@@ -1,6 +1,6 @@
 import { classifyOfflineToolRecord } from "../offline/policy.mjs";
 import offlineEligibleTools from "../../data/offline-eligible-tools.json" with { type: "json" };
-import approvedToolAccessPrices from "../../data/billing-tool-access-approvals.json" with { type: "json" };
+import tokenAccessTools from "../../../apps/shared/token-access-tools.json" with { type: "json" };
 
 /** Tool-ID selection for the hybrid online-ad/offline-wallet boundary. */
 export type AdEnvironment = { toolIds?: string };
@@ -32,19 +32,9 @@ const OFFLINE_PROFILE_IDS = new Set(
     .map((profile) => profile.toolId),
 );
 
-type ApprovedAccessPrices = {
-  pricingVersion: string;
-  profiles: { toolId: string; subunitsPerSession: number; unitLabel: string; billingKey: string; pricingVersion: string; adFreeAccessEnabled: boolean }[];
-};
-const approvedAccessRegistry = approvedToolAccessPrices as ApprovedAccessPrices;
+type TokenAccessIndex = { toolCount: number; toolIds: string[] };
 const APPROVED_TOKEN_ACCESS_TOOL_IDS = new Set(
-  approvedAccessRegistry.profiles
-    .filter((profile) => profile.adFreeAccessEnabled === true &&
-      Number.isSafeInteger(profile.subunitsPerSession) && profile.subunitsPerSession > 0 &&
-      /^[a-z][a-z0-9 -]{0,39}$/.test(profile.unitLabel) &&
-      profile.billingKey.startsWith("local.") &&
-      profile.pricingVersion === approvedAccessRegistry.pricingVersion)
-    .map((profile) => profile.toolId),
+  (tokenAccessTools as TokenAccessIndex).toolIds.filter((toolId) => TOOL_ID_PATTERN.test(toolId)),
 );
 
 function parseAllowedToolIds(value?: string): Set<string> {
