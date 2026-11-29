@@ -161,7 +161,8 @@ const approvedPrices = approvals.profiles.filter((profile) => profile.adFreeAcce
 assert.equal(approvedPrices.length, 9_804, "Every approved local tool must have its owner-directed tariff.");
 assert.equal(approvals.toolCount, approvedPrices.length, "The tariff summary must match its approval entries.");
 assert.equal(sharedTokenTools.pricingVersion, approvals.pricingVersion, "Native online token access must use the same tariff version.");
-assert.deepEqual(sharedTokenTools.toolIds, approvedPrices.map((profile) => profile.toolId), "The compact client whitelist must exactly match the approved server tariff.");
+assert.equal(new Set(sharedTokenTools.toolIds).size, sharedTokenTools.toolIds.length, "The compact client whitelist must not contain duplicate tool IDs.");
+assert.deepEqual([...sharedTokenTools.toolIds].sort(), approvedPrices.map((profile) => profile.toolId).sort(), "The compact client whitelist must contain exactly the approved server tariff IDs.");
 const serverProfilesById = new Map([...billingProfiles.profiles, ...billingRuntimeProfiles.profiles].map((profile) => [profile.toolId, profile]));
 for (const profile of approvedPrices) {
   const source = serverProfilesById.get(profile.toolId);
