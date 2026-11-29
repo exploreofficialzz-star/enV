@@ -48,15 +48,15 @@ test("hybrid online/offline access uses only the explicitly selected tool-ID lis
   assert.equal(isHybridAccessToolId("average-speed-calculator", selected, tool({ category: "fitness" })), false);
   assert.equal(isHybridAccessToolId("finance-apr-calculator", { toolIds: "finance-apr-calculator" }, tool({ id: "finance-apr-calculator" })), false);
 });
-test("sensitive categories and disclaimers are excluded case-insensitively", () => {
+test("offline signed-allowance policy keeps its separate sensitive-topic restrictions", () => {
   for (const category of ["Health", "FINANCE", "Earnings", "FITNESS", "Personal"]) {
     const candidate = tool({ category });
-    assert.equal(isAdsterraQualifiedTool(candidate), false, category);
+    assert.equal(isAdsterraQualifiedTool(candidate), true, category);
     assert.equal(isHybridAccessToolId("average-speed-calculator", selected, candidate), false, category);
     assert.equal(isPaidHybridAccessToolId("average-speed-calculator", selected, candidate), false, category);
   }
   const sensitiveDisclaimer = tool({ disclaimer: "HEALTH" });
-  assert.equal(isAdsterraQualifiedTool(sensitiveDisclaimer), false);
+  assert.equal(isAdsterraQualifiedTool(sensitiveDisclaimer), true);
   assert.equal(isHybridAccessToolId("average-speed-calculator", selected, sensitiveDisclaimer), false);
   assert.equal(isPaidHybridAccessToolId("average-speed-calculator", selected, sensitiveDisclaimer), false);
 });
