@@ -84,6 +84,22 @@ function RootDocument() {
 
   useEffect(() => {
     let active = true;
+    let hadController = "serviceWorker" in navigator && Boolean(navigator.serviceWorker.controller);
+    let reloadingForWorkerUpdate = false;
+    const serviceWorkerContainer = "serviceWorker" in navigator ? navigator.serviceWorker : null;
+    const onControllerChange = () => {
+      if (!active || !serviceWorkerContainer) return;
+      // The first-ever controller claim should not force a reload. A later
+      // controller change means an updated worker has activated; reload once
+      // so an already-open tab drops its old JS bundle and cached route state.
+      if (hadController && !reloadingForWorkerUpdate) {
+        reloadingForWorkerUpdate = true;
+        window.location.reload();
+        return;
+      }
+      hadController = Boolean(serviceWorkerContainer.controller);
+    };
+    serviceWorkerContainer?.addEventListener("controllerchange", onControllerChange);
     try {
       // Keep enough timing entries to capture the first-visit static assets.
       performance.setResourceTimingBufferSize(2_000);
@@ -104,7 +120,10 @@ function RootDocument() {
       if (active) await prepareEnVOfflineShell();
     })().catch(() => undefined);
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+      serviceWorkerContainer?.removeEventListener("controllerchange", onControllerChange);
+    };
   }, []);
 
   return (
