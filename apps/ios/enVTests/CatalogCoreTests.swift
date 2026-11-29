@@ -345,6 +345,9 @@ final class CatalogCoreTests: XCTestCase {
         }
         XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(category: "studio")))
         XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(category: "labs")))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(id: "the-world-lab", name: "World Lab", category: "interactive")))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(id: "ux-ui-studio", name: "UI/UX Studio", category: "developer")))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(id: "ai-image-generator", name: "AI Image Generator", category: "image")))
         XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(description: "A sandbox for local experiments.")))
         XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(description: "A high-end video renderer.")))
         XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(description: "Premium video processing.")))
