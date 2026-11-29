@@ -34,6 +34,12 @@ class NativeAdsPolicyTest {
     )
 
     @Test
+    fun everyActiveToolRequiresMonetizedAccessEvenWhenItsPriceIsNotApproved() {
+        assertTrue(NativeAdsPolicy.requiresMonetizedAccess(tool()))
+        assertFalse(NativeAdsPolicy.requiresMonetizedAccess(tool().copy(status = "planned")))
+    }
+
+    @Test
     fun standardLocalToolsRemainEligible() {
         assertTrue(NativeAdsPolicy.isAdEligibleTool(tool()))
     }
