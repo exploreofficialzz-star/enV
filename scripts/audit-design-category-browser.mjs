@@ -83,25 +83,25 @@ for (const [browserName, browserType] of browserEntries) {
   const filterGradientseffects = page.getByRole("button", { name: "Gradients & effects", exact: true });
   await filterGradientseffects.focus();
   await page.keyboard.press("Enter");
-  await page.locator('a[href="/tools/design/shadow-builder"]').waitFor({ state: "visible" });
+  await page.locator('a[href="/tools/design/shadow-builder"]:visible').waitFor({ state: "visible" });
   assert.ok(await cards.count() > 7, "Effects filter should include the generated effect workflows");
 
   const filterUIcomponents = page.getByRole("button", { name: "UI components", exact: true });
   await filterUIcomponents.focus();
   await page.keyboard.press("Enter");
-  await page.locator('a[href="/tools/design/button-builder"]').waitFor({ state: "visible" });
+  await page.locator('a[href="/tools/design/button-builder"]:visible').waitFor({ state: "visible" });
   assert.ok(await cards.count() > 2, "Components filter should include generated component workflows");
 
   const filterSVGbackgrounds = page.getByRole("button", { name: "SVG & backgrounds", exact: true });
   await filterSVGbackgrounds.focus();
   await page.keyboard.press("Enter");
-  await page.locator('a[href="/tools/design/pattern-generator"]').waitFor({ state: "visible" });
+  await page.locator('a[href="/tools/design/pattern-generator"]:visible').waitFor({ state: "visible" });
   assert.ok(await cards.count() > 2, "SVG filter should include generated pattern and artwork workflows");
 
   const filterColorpalettes = page.getByRole("button", { name: "Color & palettes", exact: true });
   await filterColorpalettes.focus();
   await page.keyboard.press("Enter");
-  await page.locator('a[href="/tools/design/color-builder"]').waitFor({ state: "visible" });
+  await page.locator('a[href="/tools/design/color-builder"]:visible').waitFor({ state: "visible" });
   assert.ok(await cards.count() > 7, "Color filter should include generated color workflows");
 
   const filterAccessibility = page.getByRole("button", { name: "Accessibility", exact: true });
