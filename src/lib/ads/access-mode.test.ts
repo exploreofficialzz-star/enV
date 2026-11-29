@@ -5,6 +5,7 @@ import {
   ADSTERRA_TOKEN_FALLBACK_STORAGE_KEY,
   getAdsterraTokenFallback,
   setAdsterraTokenFallback,
+  shouldAutoFallbackToAdsterra,
 } from "./access-mode.ts";
 
 test("Adsterra token fallback is enabled by default", () => {
@@ -49,4 +50,14 @@ test("Adsterra fallback preference fails safely when browser storage is unavaila
   } finally {
     Object.defineProperty(globalThis, "window", { configurable: true, value: originalWindow });
   }
+});
+
+
+test("automatic Adsterra fallback is limited to confirmed insufficient token balances", () => {
+  assert.equal(shouldAutoFallbackToAdsterra("INSUFFICIENT_CREDITS", true, false), true);
+  assert.equal(shouldAutoFallbackToAdsterra("INSUFFICIENT_CREDITS", false, false), false);
+  assert.equal(shouldAutoFallbackToAdsterra("INSUFFICIENT_CREDITS", true, true), false);
+  assert.equal(shouldAutoFallbackToAdsterra("INTERNAL_ERROR", true, false), false);
+  assert.equal(shouldAutoFallbackToAdsterra("AUTH_REQUIRED", true, false), false);
+  assert.equal(shouldAutoFallbackToAdsterra(undefined, true, false), false);
 });
