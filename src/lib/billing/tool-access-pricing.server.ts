@@ -7,6 +7,8 @@ export type ApprovedToolAccessPrice = {
   unitLabel: string;
   pricingVersion: string;
   adFreeAccessEnabled: boolean;
+  billingKey: string;
+  pricingBasis: "owner-directed-local-operation-class" | "owner-directed-premium-local-floor";
 };
 
 type ApprovalRegistry = {
@@ -23,10 +25,18 @@ for (const profile of registry.profiles) {
   const billingProfile = profile ? getToolBillingProfile(profile.toolId) : undefined;
   if (!profile || !validToolId.test(profile.toolId) ||
       !billingProfile ||
-      !Number.isSafeInteger(profile.subunitsPerSession) || profile.subunitsPerSession < 1 ||
+      !billingProfile.billingKey.startsWith("local.") ||
+      billingProfile.pricingMode !== "per-unit-hypothesis" ||
+      !Number.isSafeInteger(billingProfile.provisionalSubunitsPerUnit) ||
+      billingProfile.provisionalSubunitsPerUnit < 1 ||
+      profile.billingKey !== billingProfile.billingKey ||
+      profile.unitLabel !== billingProfile.unitLabel ||
+      !Number.isSafeInteger(profile.subunitsPerSession) ||
+      profile.subunitsPerSession < billingProfile.provisionalSubunitsPerUnit ||
       profile.subunitsPerSession > 9_000_000_000_000 ||
       typeof profile.unitLabel !== "string" || !validUnitLabel.test(profile.unitLabel) ||
       typeof profile.pricingVersion !== "string" || profile.pricingVersion !== registry.pricingVersion ||
+      !["owner-directed-local-operation-class", "owner-directed-premium-local-floor"].includes(profile.pricingBasis) ||
       profile.adFreeAccessEnabled !== true ||
       approvedByToolId.has(profile.toolId)) {
     throw new Error("The reviewed per-tool access price registry contains an invalid, unknown, or duplicate approval.");
@@ -35,11 +45,12 @@ for (const profile of registry.profiles) {
 }
 
 /**
- * Online token pricing is authorized only by explicit entries in the reviewed
- * approval registry and a matching server-side tool profile. It is deliberately
- * independent from offline eligibility: future reviewed Studio, AI, cloud and
- * other tools can receive online prices without gaining an offline allowance.
- * The current registry contains only the 267 approved calculator prices.
+ * Online token pricing is authorized only by explicit entries in the local
+ * owner-directed tariff and a matching server-side local tool profile. The
+ * tariff uses the generated operation classes; Studio/Lab/AI/high-end local
+ * operations receive a one-token floor. Cloud/provider-priced and AI inference
+ * jobs remain unpriced until actual variable cost can be measured. This registry
+ * is independent from offline eligibility.
  */
 export function getApprovedToolAccessPrice(toolId: string): ApprovedToolAccessPrice | null {
   if (typeof toolId !== "string" || !validToolId.test(toolId)) return null;
