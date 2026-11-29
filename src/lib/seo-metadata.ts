@@ -50,6 +50,10 @@ export function seoPageHead(options: SeoPageOptions) {
   const imageAlt = options.imageAlt?.trim() || "enV practical tools and product information preview";
   const description = cleanMetaDescription(options.description);
   const type = options.type ?? "website";
+  const imagePath = image.split("?")[0].split("#")[0].toLowerCase();
+  const imageType = imagePath.endsWith(".jpg") || imagePath.endsWith(".jpeg")
+    ? "image/jpeg"
+    : imagePath.endsWith(".webp") ? "image/webp" : "image/png";
   // Structured data can include public user-generated content (e.g. comments).
   // Escape HTML-significant characters and JavaScript line separators so content
   // cannot terminate the JSON-LD script element when the HTML is rendered.
@@ -72,6 +76,8 @@ export function seoPageHead(options: SeoPageOptions) {
       { property: "og:description", content: description },
       { property: "og:url", content: url },
       { property: "og:image", content: image },
+      { property: "og:image:secure_url", content: image },
+      { property: "og:image:type", content: imageType },
       { property: "og:image:alt", content: imageAlt },
       ...(options.imageWidth && options.imageHeight ? [
         { property: "og:image:width", content: String(options.imageWidth) },
@@ -333,6 +339,7 @@ export function toolGuideSeoTitle(tool: ToolMeta, peers: readonly ToolMeta[] = [
 }
 
 export function canonicalToolPath(tool: ToolMeta): string {
+  if (tool.id === "break-even-calculator") return "/tools/business/finance-studio";
   const accessibilityStudio = ACCESSIBILITY_STUDIOS.find((studio) => studio.id === tool.id);
   if (accessibilityStudio && (tool.category !== "accessibility" || tool.slug !== accessibilityStudio.slug)) {
     return "/tools/accessibility/" + accessibilityStudio.slug;
@@ -345,6 +352,7 @@ export function canonicalToolPath(tool: ToolMeta): string {
 }
 
 export function canonicalToolName(tool: ToolMeta): string {
+  if (tool.id === "break-even-calculator") return "Finance Metrics Studio";
   const accessibilityStudio = ACCESSIBILITY_STUDIOS.find((studio) => studio.id === tool.id);
   if (accessibilityStudio && (tool.category !== "accessibility" || tool.slug !== accessibilityStudio.slug)) {
     return accessibilityStudio.name;

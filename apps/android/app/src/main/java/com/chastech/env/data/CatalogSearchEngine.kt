@@ -45,51 +45,39 @@ internal class CatalogSearchEngine(private val catalog: Catalog) {
             size > SEARCH_CACHE_LIMIT
     }
 
-    private fun buildCandidates(includeRelatedReferences: Boolean): List<ToolRecord> {
-        val source = if (includeRelatedReferences) catalog.tools + catalog.relatedReferenceTools else catalog.tools
-        return source.filter { tool ->
-            tool.category != "accessibility" && tool.tags.none { it == "developer-studio" }
-        } + catalog.accessibilityDiscoveryTools().filter { it.category == "accessibility" } + catalog.developerStudioTools()
-    }
+    private fun buildCandidates(includeRelatedReferences: Boolean): List<ToolRecord> =
+        catalog.searchableToolsForSearch(includeRelatedReferences)
+            .filterNot { it.id in webOnlySearchReferenceIds }
 
     @Synchronized
     fun prepare() {
+        // Warm the authoritative IDF/ranking index and the lightweight prefix index off the UI thread.
+        catalog.webSearchIndex(includeRelatedReferences = false)
+        catalog.webSearchIndex(includeRelatedReferences = true)
         indexFor(includeRelatedReferences = false)
         indexFor(includeRelatedReferences = true)
     }
 
     @Synchronized
     fun search(query: String, limit: Int, includeRelatedReferences: Boolean): List<ToolRecord> {
-        val q = query.trim().lowercase()
-        val key = q + "\u0000" + limit + "\u0000" + if (includeRelatedReferences) "1" else "0"
+        if (limit <= 0) return emptyList()
+        val normalizedQuery = query.trim().lowercase(Locale.ROOT)
+        val key = normalizedQuery + "\u0000" + limit + "\u0000" + if (includeRelatedReferences) "1" else "0"
         fullSearchResults[key]?.let { return it }
 
-        val candidates = if (includeRelatedReferences) candidatesWithRelated else candidatesWithoutRelated
-        if (q.isEmpty()) {
-            return candidates.sortedByDescending { it.popularity }.take(limit).also { fullSearchResults[key] = it }
+        // Use the same deterministic native index as discovery ranking. This cache is
+        // deliberately only a performance layer; it does not introduce a second scorer.
+        val expandedLimit = if (limit > Int.MAX_VALUE - webOnlySearchReferenceIds.size) {
+            Int.MAX_VALUE
+        } else {
+            limit + webOnlySearchReferenceIds.size
         }
-        val tokens = q.split(Regex("[^a-z0-9%+]+")).filter { it.length > 1 || it == "%" }
-        val expanded = (tokens + tokens.flatMap { webSearchSynonyms[it].orEmpty() }).toSet()
-        fun score(tool: ToolRecord): Int {
-            val name = tool.name.lowercase()
-            if (name == q || tool.id == q) return 2000 + tool.popularity
-            if (name.startsWith(q)) return 1400 + tool.popularity
-            if (tool.id.contains(q) || name.contains(q)) return 1000 + tool.popularity
-            val hay = listOf(tool.name, tool.description, tool.category, tool.subcategory.orEmpty(), tool.id)
-                .plus(tool.keywords).plus(tool.tags).joinToString(" ").lowercase()
-            var hits = 0
-            expanded.forEach { token ->
-                if (name.contains(token)) hits += 8
-                else if (tool.keywords.any { it.lowercase().contains(token) }) hits += 5
-                else if (hay.contains(token)) hits += 2
-            }
-            return if (hits == 0) 0 else hits * 40 + tool.popularity
-        }
-        val results = candidates.map { it to score(it) }
-            .filter { it.second > 0 }
-            .sortedByDescending { it.second }
+        val results = catalog.webSearchIndex(includeRelatedReferences)
+            .search(normalizedQuery, expandedLimit)
+            .asSequence()
+            .filterNot { it.id in webOnlySearchReferenceIds }
             .take(limit)
-            .map { it.first }
+            .toList()
         fullSearchResults[key] = results
         return results
     }
