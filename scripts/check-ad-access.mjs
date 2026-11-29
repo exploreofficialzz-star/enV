@@ -85,11 +85,12 @@ assert.match(gate, /shouldAutoFallbackToAdsterra\(result\.errorCode, allowAdFall
 assert.match(accessMode, /errorCode === "INSUFFICIENT_CREDITS" && enabled && !tokenOnlyAccess/, "Reservation and authentication failures must never silently switch a signed-in user to ads.");
 assert.match(gate, /return null;/, "The access controller must have no visible UI.");
 assert.doesNotMatch(gate, /<section|<button|<Link|<dialog/, "The access controller must not render a card, chooser, or popup.");
-assert.match(gate, /Create an enV account/, "Guests must be able to create an account when ads cannot be used.");
-assert.match(gate, /Add enV tokens in Wallet/, "Signed-in users must have a direct Wallet route.");
-assert.doesNotMatch(gate, /Continue with enV tokens|Allow ads and continue|Adsterra/i, "The hidden access controller must not contain user-facing provider labels or access choices.");
-assert.match(gate, /This tool stays locked while you are offline/, "Offline access must remain locked until the separate allowance system is approved.");
-assert.match(gate, /user && tokenAccessAvailable/, "The token action must only appear for a signed-in user with an approved tool price.");
+assert.doesNotMatch(gate, /Create an enV account|Add enV tokens in Wallet|Continue with enV tokens|Allow ads and continue|Adsterra/i, "The hidden access controller must not contain visible access messages or provider labels.");
+assert.match(shell, /Sign in to use this tool with enV tokens/, "Guests of token-only tools receive a sign-in message only after attempting to run.");
+assert.match(shell, /Your enV Wallet does not have enough tokens for this tool/, "Token-only balance failures receive an on-demand Wallet message.");
+assert.match(shell, /Enable optional advertising in Privacy preferences, or sign in to use enV tokens/, "Guests without saved advertising consent receive an on-demand neutral message.");
+assert.match(shell, /Reconnect to verify access/, "Offline access failure is explained only after a blocked tool action.");
+assert.match(shell, /autoUseTokens=\\{Boolean\\(accessUser && tokenAccessAvailable && applicationOnline\\)\\}/, "Approved token prices are checked silently for signed-in online users.");
 assert.match(gate, /onAccessFailure/, "The hidden access controller must report a blocked reason for an on-demand message.");
 assert.match(gate, /accessUnlocked/, "The hidden access controller must prepare a new reservation after a paid run finishes.");
 assert.match(placementAccess, /ADSTERRA_ACCESS_LOAD_TIMEOUT_MS = 15_000/, "Adsterra access must use a bounded placement-load timeout.");
