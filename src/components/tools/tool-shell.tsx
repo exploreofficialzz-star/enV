@@ -3,10 +3,9 @@ import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, Heart, Maximize2, Minimiz
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { disclaimerText } from "@/lib/content";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
-import { ToolAccessGate } from "@/components/tools/tool-access-gate";
+import { ToolAccessGate, type ToolAccessFailureReason } from "@/components/tools/tool-access-gate";
 import { ADSTERRA_ACCESS_LOAD_TIMEOUT_MS } from "@/lib/ads/placement-access";
 import { ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT, getAdsterraTokenFallback } from "@/lib/ads/access-mode";
-import { waitForAdsterraPlacement } from "@/lib/ads/placement-access";
 import { recordAnalyticsEvent, recordToolExecutionResult } from "@/lib/analytics/client";
 import { toolDocumentationPath } from "@/lib/tool-documentation";
 import { getRelatedTools, toolPath } from "@/lib/registry";
@@ -27,7 +26,7 @@ import {
 } from "@/components/ads/adsterra-ad";
 import { hasApprovedToolAccessPrice, isAdsterraQualifiedTool, isApplicationOnline, isHybridAccessToolId } from "@/lib/ads/policy";
 import { getSelectedWebOfflineAllowanceId } from "@/lib/billing/offline-client";
-import { ADSTERRA_CONSENT_STORAGE_KEY, getAdsterraConsent, setAdsterraConsent } from "@/lib/ads/adsterra";
+import { ADSTERRA_CONSENT_STORAGE_KEY, getAdsterraConsent } from "@/lib/ads/adsterra";
 import type { PublicCommunityFeed } from "@/lib/community/public-feed.functions";
 import { ToolExecutionTelemetryContext, type ToolExecutionTelemetry, type ToolExecutionOutcome } from "@/components/tools/tool-execution-context";
 import { UnderProductionDialog } from "@/components/tools/under-production";
@@ -64,6 +63,9 @@ export function ToolShell({
   const tokenOnlyGateEnabled = accessGateEnabled && tool.status === "active" && !toolAdEligible;
   const toolAccessGateRequired = adAccessGateEnabled || tokenOnlyGateEnabled;
   const [toolAccessUnlocked, setToolAccessUnlocked] = useState(false);
+  const [toolAccessFailure, setToolAccessFailure] = useState<ToolAccessFailureReason | null>(null);
+  const [accessNotice, setAccessNotice] = useState<string | null>(null);
+  const accessNoticeTimerRef = useRef<number | null>(null);
   const [applicationOnline, setApplicationOnline] = useState(() =>
     typeof navigator === "undefined" ? true : navigator.onLine
   );
@@ -103,7 +105,6 @@ export function ToolShell({
       window.removeEventListener("storage", syncFromStorage);
     };
   }, []);
-  const adsterraAccessAvailable = adsterraQualified && applicationOnline;
   const offlineAllowanceAccessAvailable = !applicationOnline &&
     isHybridAccessToolId(tool.id, { toolIds: accessToolIds }, tool) &&
     (() => {
@@ -119,24 +120,6 @@ export function ToolShell({
     Boolean(accessUser && tokenAccessAvailable && !forceAdsterraFallback)
   );
   const adsterraAdsEnabled = adsterraQualified && adsterraConsent === "granted" && !holdingAdsForTokenCheck;
-
-  const continueWithAdsterra = async (): Promise<boolean> => {
-    if (!adsterraAccessAvailable) return false;
-    setForceAdsterraFallback(true);
-    setAdsterraLoadFailed(false);
-    if (adsterraConsent !== "granted" && !setAdsterraConsent("granted")) return false;
-    setAdsterraConsentState("granted");
-    if (adsterraPlacementLoaded) return true;
-    const loaded = await waitForAdsterraPlacement(window);
-    if (loaded) {
-      setAdsterraPlacementLoaded(true);
-      setAdsterraLoadFailed(false);
-      setToolAccessUnlocked(true);
-    } else {
-      setAdsterraLoadFailed(true);
-    }
-    return loaded;
-  };
 
   useEffect(() => {
     const syncFallback = () => setAdsterraFallbackEnabled(getAdsterraTokenFallback());
@@ -161,6 +144,8 @@ export function ToolShell({
       setAdsterraPlacementLoaded(true);
       setAdsterraLoadFailed(false);
       setToolAccessUnlocked(true);
+      setToolAccessFailure(null);
+      setAccessNotice(null);
     };
     const onPlacementFailed = () => setAdsterraLoadFailed(true);
     window.addEventListener("env:adsterra-placement-loaded", onPlacementLoaded);
@@ -175,6 +160,53 @@ export function ToolShell({
       window.removeEventListener("env:adsterra-placement-failed", onPlacementFailed);
     };
   }, [adAccessGateEnabled, adsterraAdsEnabled]);
+
+  const showAccessNotice = useCallback((message: string) => {
+    setAccessNotice(message);
+    if (accessNoticeTimerRef.current !== null) window.clearTimeout(accessNoticeTimerRef.current);
+    accessNoticeTimerRef.current = window.setTimeout(() => {
+      setAccessNotice(null);
+      accessNoticeTimerRef.current = null;
+    }, 4_500);
+  }, []);
+
+  useEffect(() => () => {
+    if (accessNoticeTimerRef.current !== null) window.clearTimeout(accessNoticeTimerRef.current);
+  }, []);
+
+  const updateToolAccessFailure = useCallback((reason: ToolAccessFailureReason | null) => {
+    setToolAccessFailure(reason);
+  }, []);
+
+  const accessBlockedMessage = () => {
+    if (!applicationOnline) {
+      return "Reconnect to verify access. Offline access is not available for this tool on this device.";
+    }
+    if (accessAuthPending) return "Checking your enV account. Try again in a moment.";
+    if (toolAccessFailure === "verification_failed") {
+      return "enV could not verify access. No tokens were charged. Please retry.";
+    }
+    if (tokenOnlyGateEnabled) {
+      if (!accessUser) return "Sign in to use this tool with enV tokens.";
+      if (!tokenAccessAvailable) return "This tool's token price is not approved yet. No tokens have been charged.";
+      if (toolAccessFailure === "insufficient_tokens") return "Your enV Wallet does not have enough tokens for this tool. Add tokens to continue.";
+      return "Your enV access is still being checked. Try again in a moment.";
+    }
+    if (accessUser && tokenAccessAvailable && toolAccessFailure === "insufficient_tokens") {
+      if (adsterraLoadFailed) return "Your enV Wallet balance is not enough, and advertising could not load. Add tokens in Wallet or try again later.";
+      if (!adsterraFallbackEnabled) return "Your enV Wallet balance is not enough. Add tokens in Wallet or enable advertising fallback in Settings.";
+      if (adsterraConsent !== "granted") return "Your enV Wallet balance is not enough. Add tokens in Wallet or allow optional advertising in Privacy preferences.";
+    }
+    if (adsterraLoadFailed) return "Advertising could not load in this browser. Please retry later or sign in and use enV tokens.";
+    if (adsterraConsent !== "granted") return "Enable optional advertising in Privacy preferences, or sign in to use enV tokens.";
+    return "Your access is still being verified. Try again in a moment.";
+  };
+
+  const blockToolAction = (event: React.SyntheticEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    showAccessNotice(accessBlockedMessage());
+  };
 
   const enableAdsterraFallback = useCallback(() => {
     if (!toolAdEligible || tokenOnlyGateEnabled) return;
@@ -254,6 +286,8 @@ export function ToolShell({
       tokenReservationRef.current = reservationId;
       tokenReservationFinalizedRef.current = false;
     }
+    setToolAccessFailure(null);
+    setAccessNotice(null);
     setToolAccessUnlocked(true);
   }, []);
 
@@ -348,6 +382,8 @@ export function ToolShell({
     lastExecutionStartAtRef.current = 0;
     toolViewedAtRef.current = Date.now();
     setToolAccessUnlocked(false);
+    setToolAccessFailure(null);
+    setAccessNotice(null);
     setAdsterraPlacementLoaded(false);
     setAdsterraLoadFailed(false);
     setForceAdsterraFallback(false);
@@ -511,7 +547,7 @@ export function ToolShell({
               <button
                 type="button"
                 onClick={() => void toggleFullscreen()}
-                disabled={(isMusicSandbox && !prefsHydrated) || (toolAccessGateRequired && !toolAccessCurrentlyUnlocked)}
+                disabled={isMusicSandbox && !prefsHydrated}
                 className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-border text-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 aria-label={isFullscreen ? `Exit full screen for ${tool.name}` : `View ${tool.name} in full screen`}
                 title={isFullscreen ? "Exit full screen" : "View tool in full screen"}
@@ -564,40 +600,56 @@ export function ToolShell({
           if (!action || (action instanceof HTMLButtonElement && action.disabled)) return;
           const label = [action.getAttribute("aria-label"), action.getAttribute("title"), action.textContent].filter(Boolean).join(" ");
           if (/\b(run|calculate|convert|generate|analy[sz]e|process|format|validate|inspect|scan|encode|decode|resize|compress|extract|transcribe|create|execute|search|lookup|compare|merge|split|apply|build|render|submit|start)\b/i.test(label)) {
+            if (toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
+              blockToolAction(event);
+              return;
+            }
             startToolExecution("action_button");
           }
         }}
-        onSubmitCapture={() => {
+        onSubmitCapture={(event) => {
+          if (toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
+            blockToolAction(event);
+            return;
+          }
           startToolExecution("form_submit");
         }}
+        onChangeCapture={(event) => {
+          const target = event.target;
+          if (target instanceof HTMLInputElement && target.type === "file" && toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
+            blockToolAction(event);
+          }
+        }}
       >
-        {toolAccessGateRequired && !toolAccessCurrentlyUnlocked ? (
+        {toolAccessGateRequired ? (
           <ToolAccessGate
             toolId={tool.id}
-            toolName={tool.name}
             tokenOnlyAccess={tokenOnlyGateEnabled}
             user={accessUser}
             authPending={accessAuthPending}
             online={applicationOnline}
             tokenAccessAvailable={tokenAccessAvailable}
-            adsterraAvailable={adsterraAccessAvailable}
-            advertisingConsent={adsterraConsent}
-            adsterraLoadFailed={adsterraLoadFailed}
-            adsterraLoadPending={adsterraAdsEnabled && adAccessGateEnabled && !adsterraPlacementLoaded && !adsterraLoadFailed}
             autoUseTokens={Boolean(accessUser && tokenAccessAvailable && applicationOnline)}
             allowAdFallback={adsterraFallbackEnabled || !accessUser || !tokenAccessAvailable}
+            accessUnlocked={toolAccessCurrentlyUnlocked}
             onTokenFallbackToAds={enableAdsterraFallback}
-            onContinueWithAdsterra={continueWithAdsterra}
             onUseTokens={tokenAccessRequest}
             onReleaseTokenAccess={releasePendingTokenAccess}
+            onAccessFailure={updateToolAccessFailure}
             onUnlocked={grantToolAccess}
           />
-        ) : (
-          <ToolExecutionTelemetryContext.Provider value={executionTelemetry}>
-            {toolContent}
-          </ToolExecutionTelemetryContext.Provider>
-        )}
-        {(!toolAccessGateRequired || toolAccessCurrentlyUnlocked) && !isFullscreen && tool.category !== "creators" ? <ToolCommunityPanel toolId={tool.id} discussionHref={"/community" + toolPath(tool)} initialFeed={initialCommunityFeed} /> : null}
+        ) : null}
+        <ToolExecutionTelemetryContext.Provider value={executionTelemetry}>
+          {toolContent}
+        </ToolExecutionTelemetryContext.Provider>
+        {accessNotice ? (
+          <div className="pointer-events-none fixed inset-x-4 top-20 z-[100] mx-auto max-w-lg" role="status" aria-live="polite">
+            <p className="rounded-xl border border-border bg-surface px-4 py-3 text-sm leading-5 text-fg shadow-lg">
+              {accessNotice}
+            </p>
+          </div>
+        ) : null}
+        {!isFullscreen && tool.category !== "creators" ? <ToolCommunityPanel toolId={tool.id} discussionHref={"/community" + toolPath(tool)} initialFeed={initialCommunityFeed} /> : null}
       </section>
 
       {!isFullscreen && adsterraAdsEnabled ? (
