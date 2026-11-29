@@ -226,7 +226,6 @@ export function ToolShell({
       reservedTokens: payload.data.reservedTokens ?? 0,
       unitLabel: payload.data.unitLabel ?? "run",
     };
-  };
   }, [accessUser, tool.id]);
 
   const finalizeTokenReservation = useCallback(async (outcome: ToolExecutionOutcome) => {
