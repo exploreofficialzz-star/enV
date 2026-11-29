@@ -56,6 +56,9 @@ assert.match(shell, /isAdsterraQualifiedTool\(tool\)/, "Adsterra eligibility mus
 assert.match(shell, /const adAccessGateEnabled =\s*accessGateEnabled && toolAdEligible;/, "Ad-eligible tools must use the Adsterra access gate.");
 assert.match(shell, /const tokenOnlyGateEnabled = accessGateEnabled && tool\.status === "active" && !toolAdEligible;/, "Ad-excluded active Web tools must use the token-only access gate.");
 assert.match(shell, /isHybridAccessToolId\(tool\.id[\s\S]*getSelectedWebOfflineAllowanceId\(\)/, "Offline access must require a selected, allowlisted offline allowance.");
+assert.match(shell, /isApplicationOnline\(\)/, "Online access must verify enV origin reachability rather than trusting navigator.onLine.");
+assert.match(shell, /const offlineAllowanceAccessAvailable = !applicationOnline/, "A signed offline allowance must take over when the enV origin cannot be reached.");
+assert.match(shell, /online=\{applicationOnline\}/, "The access gate must use verified origin reachability.");
 assert.match(shell, /toolAccessGateRequired = adAccessGateEnabled \|\| tokenOnlyGateEnabled/, "Every access-controlled Web tool must render its appropriate gate.");
 assert.match(shell, /const tokenAccessAvailable = hasApprovedToolAccessPrice\(tool\.id\)/, "Online token access must use separately approved prices, independently of offline eligibility.");
 assert.doesNotMatch(shell, /adAccessGateEnabled =\s*import\.meta\.env\.VITE_AD_ACCESS_GATE_ENABLED === "true" &&\s*toolAdEligible &&\s*isPaidHybridAccessToolId/, "An approved token-price list must never narrow the Adsterra access gate.");
