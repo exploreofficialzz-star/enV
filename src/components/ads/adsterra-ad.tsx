@@ -3,7 +3,6 @@ import { isApplicationOnline } from "@/lib/ads/policy";
 import {
   ADSTERRA_BANNER_UNITS,
   ADSTERRA_NATIVE_BANNER,
-  ADSTERRA_SMARTLINK_URL,
   canRequestAdsterraAds,
   getAdsterraConsent,
   isAdsterraEnabled,
