@@ -221,7 +221,7 @@ assert.match(iosTools, /Image\(systemName: isToolFullscreen \? "arrow\.down\.rig
 assert.match(androidHome, /Popup\(alignment = Alignment\.TopStart, offset = IntOffset\(0, with\(LocalDensity\.current\)/);
 assert.match(iosHome, /\.overlay\(alignment: \.top\)[\s\S]*?if isHomeSearchFocused && hasSearchText[\s\S]*?\.zIndex\(isHomeSearchFocused && hasSearchText/);
 assert.match(webSearchBox, /className="absolute z-20 mt-2 w-full/);
-assert.match(webSearchBox, /ArrowRight className="size-4 shrink-0"/);
+assert.match(webSearchBox, /ArrowRight className="size-4 shrink-0 text-subtle"/);
 assert.match(androidSearchSuggestion, /EnVToolAppIcon\(tool, size = 32\.dp\)[\s\S]*?EnVIcon\("ArrowRight", Modifier\.size\(16\.dp\)/, "Android search suggestions must show tool icon tiles.");
 assert.match(iosSearchSuggestion, /EnVToolAppIcon\(tool: tool, size: 32\)[\s\S]*?EnVIcon\(name: "ArrowRight", size: 16, tint: \.envInk\)/, "iOS search suggestions must show tool icon tiles.");
 assert.match(androidHome, /shape = RoundedCornerShape\(percent = 50\)/, "Android hero search should use a capsule shape");
@@ -304,7 +304,9 @@ assert.match(themeHook, /useIsomorphicLayoutEffect\(\(\) => \{\s*if \(!hydrated\
 assert.match(webHome, /className="mx-auto mt-4 h-\[112px\] min-h-\[112px\] w-full max-w-3xl shrink-0/);
 assert.match(androidHome, /MostUsedToolsTray\(mostUsed, onTool, homeSurface2, Modifier\.fillMaxWidth\(\)\)/);
 assert.ok(!/HomeMostUsedToolsTray\(tools: mostUsedTools\)[\s\S]{0,120}\.padding\(\.horizontal, 8\)/.test(iosHome), "iOS personal tray should not have an extra inset relative to search");
-assert.ok(webHome.indexOf("Total token = 100") < webHome.indexOf("<MostUsedToolsTray") && webHome.indexOf("<MostUsedToolsTray") < webHome.indexOf('<h1 className="mt-6'), "Web home order should be AI/token, personal tray, then the hero headline");
+assert.match(webHome, /to="\/tokens" aria-label="Open token dashboard"/, "Web home token shortcut must use the current Token Dashboard label and route");
+assert.doesNotMatch(webHome, /Total token\s*=/, "Web home should not show the old token-equivalent copy");
+assert.ok(webHome.indexOf('to="/agent"') < webHome.indexOf('to="/tokens"') && webHome.indexOf('to="/tokens"') < webHome.indexOf("<MostUsedToolsTray"), "Web home order should be AI Agent, Total token, then the personal tray");
 const androidAiAgent = androidHome.indexOf('HomePreviewBar("AI Agent"');
 const androidTokenDashboard = androidHome.indexOf('HomePreviewBar("Total token"');
 const androidPersonalTray = androidHome.indexOf("MostUsedToolsTray(mostUsed");
