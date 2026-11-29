@@ -64,6 +64,7 @@ export function ToolShell({
   const toolAccessGateRequired = adAccessGateEnabled || tokenOnlyGateEnabled;
   const [toolAccessUnlocked, setToolAccessUnlocked] = useState(false);
   const [toolAccessFailure, setToolAccessFailure] = useState<ToolAccessFailureReason | null>(null);
+  const [accessAttemptNonce, setAccessAttemptNonce] = useState(0);
   const [accessNotice, setAccessNotice] = useState<string | null>(null);
   const accessNoticeTimerRef = useRef<number | null>(null);
   const [applicationOnline, setApplicationOnline] = useState(() =>
@@ -205,6 +206,7 @@ export function ToolShell({
   const blockToolAction = (event: React.SyntheticEvent) => {
     event.preventDefault();
     event.stopPropagation();
+    setAccessAttemptNonce((value) => value + 1);
     showAccessNotice(accessBlockedMessage());
   };
 
@@ -273,11 +275,11 @@ export function ToolShell({
         // Fail closed: don't allow a second paid run while settlement is unresolved.
         tokenReservationFinalizedRef.current = false;
       }
-      setToolAccessUnlocked(false);
+      if (reservationId) setToolAccessUnlocked(false);
     } catch {
       // Keep the reservation attached until pagehide can attempt a release.
       tokenReservationFinalizedRef.current = false;
-      setToolAccessUnlocked(false);
+      if (reservationId) setToolAccessUnlocked(false);
     }
   }, [tool.id]);
 
@@ -632,6 +634,7 @@ export function ToolShell({
             autoUseTokens={Boolean(accessUser && tokenAccessAvailable && applicationOnline)}
             allowAdFallback={adsterraFallbackEnabled || !accessUser || !tokenAccessAvailable}
             accessUnlocked={toolAccessCurrentlyUnlocked}
+            accessAttemptNonce={accessAttemptNonce}
             onTokenFallbackToAds={enableAdsterraFallback}
             onUseTokens={tokenAccessRequest}
             onReleaseTokenAccess={releasePendingTokenAccess}
