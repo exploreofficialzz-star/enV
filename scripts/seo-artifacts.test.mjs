@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 
@@ -17,4 +18,48 @@ test("generated SEO discovery artifacts satisfy platform indexing and AI crawler
     throw error;
   }
   assert.match(output, /SEO artifact checks passed/);
+});
+
+
+function jpegDimensions(bytes) {
+  const startOfFrameMarkers = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+  let offset = 2;
+  while (offset + 9 < bytes.length) {
+    if (bytes[offset] !== 0xff) {
+      offset += 1;
+      continue;
+    }
+    while (bytes[offset] === 0xff) offset += 1;
+    const marker = bytes[offset];
+    offset += 1;
+    if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    if (offset + 2 > bytes.length) break;
+    const segmentLength = bytes.readUInt16BE(offset);
+    if (segmentLength < 2 || offset + segmentLength > bytes.length) break;
+    if (startOfFrameMarkers.has(marker)) {
+      return {
+        height: bytes.readUInt16BE(offset + 3),
+        width: bytes.readUInt16BE(offset + 5),
+      };
+    }
+    offset += segmentLength;
+  }
+  return null;
+}
+
+test("homepage shares the official, compact enV brand card with complete image metadata", () => {
+  const artwork = readFileSync(new URL("../public/og.jpg", import.meta.url));
+  const cards = readFileSync(new URL("../src/lib/seo-social-cards.ts", import.meta.url), "utf8");
+  const metadata = readFileSync(new URL("../src/lib/seo-metadata.ts", import.meta.url), "utf8");
+  const generator = readFileSync(new URL("./social-card-images.mjs", import.meta.url), "utf8");
+
+  assert.deepEqual([...artwork.subarray(0, 3)], [0xff, 0xd8, 0xff], "the public brand asset must be a real JPEG");
+  assert.ok(artwork.length > 0 && artwork.length < 600 * 1024, "the share image must remain under WhatsApp's 600 KB guidance");
+  assert.deepEqual(jpegDimensions(artwork), { width: 1200, height: 630 }, "the public card must use the 1200×630 large-preview dimensions");
+  assert.ok(cards.includes('image: SITE_ORIGIN + "/og.jpg"'), "the homepage must reference the official public enV brand artwork");
+  assert.ok(!cards.includes("/og/cards/home.png"), "the homepage must not return the generic generated terminal card");
+  assert.match(metadata, /og:image:secure_url/);
+  assert.match(metadata, /og:image:type/);
+  assert.match(metadata, /twitter:image:alt/);
+  assert.ok(!generator.includes("public/og/cards/home.png"), "the build must not regenerate the rejected homepage card");
 });

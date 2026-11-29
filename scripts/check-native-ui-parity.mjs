@@ -127,6 +127,7 @@ assert.match(iosTools, /\.font\(\.envScaled\(size: 14, weight: \.semibold\)\)/);
 assert.match(iosTools, /\.font\(\.envScaled\(size: 10, weight: \.medium\)\)/);
 assert.match(iosAssistant, /\.font\(\.envScaled\(size: 14, weight: \.semibold\)\)/);
 assert.match(android, /headlineSmall\.copy\(fontSize = if \(compact\) 24\.sp else 30\.sp, lineHeight = if \(compact\) 30\.sp else 36\.sp\)/, "Android tool headings must scale between compact and regular layouts");
+assert.match(android, /tool\.name, style = MaterialTheme\.typography\.headlineSmall\.copy\(fontSize = if \(compact\) 24\.sp else 30\.sp, lineHeight = if \(compact\) 30\.sp else 36\.sp\)/, "Native tool detail headings must adapt between compact and regular layouts.");
 assert.match(android, /contentPadding = PaddingValues\(horizontal = 16\.dp, vertical = 40\.dp\),\s*verticalArrangement = Arrangement\.spacedBy\(24\.dp\)/);
 assert.match(android, /headlineSmall\.copy\(fontSize = 30\.sp\), fontWeight = FontWeight\.Normal, color = MaterialTheme\.colorScheme\.primary/);
 
@@ -306,8 +307,28 @@ assert.ok(!/HomeMostUsedToolsTray\(tools: mostUsedTools\)[\s\S]{0,120}\.padding\
 assert.match(webHome, /to="\/tokens" aria-label="Open token dashboard"/, "Web home token shortcut must use the current Token Dashboard label and route");
 assert.doesNotMatch(webHome, /Total token\s*=/, "Web home should not show the old token-equivalent copy");
 assert.ok(webHome.indexOf('to="/agent"') < webHome.indexOf('to="/tokens"') && webHome.indexOf('to="/tokens"') < webHome.indexOf("<MostUsedToolsTray"), "Web home order should be AI Agent, Total token, then the personal tray");
-assert.ok(androidHome.indexOf('HomePreviewBar("Total token = 100"') < androidHome.indexOf("MostUsedToolsTray(mostUsed") && androidHome.indexOf("MostUsedToolsTray(mostUsed") < androidHome.indexOf('Text("A focused toolkit'), "Android home order should be AI/token, personal tray, then the hero headline");
-assert.ok(iosHome.indexOf('HomePreviewBar(title: "Total token = 100")') < iosHome.indexOf("HomeMostUsedToolsTray(tools: mostUsedTools)") && iosHome.indexOf("HomeMostUsedToolsTray(tools: mostUsedTools)") < iosHome.indexOf('Text("A focused toolkit'), "iOS home order should be AI/token, personal tray, then the hero headline");
+const androidAiAgent = androidHome.indexOf('HomePreviewBar("AI Agent"');
+const androidTokenDashboard = androidHome.indexOf('HomePreviewBar("Total token"');
+const androidPersonalTray = androidHome.indexOf("MostUsedToolsTray(mostUsed");
+const androidTrendingSection = androidHome.indexOf('SectionTitle("Trending tools"');
+assert.ok(
+  androidAiAgent >= 0 &&
+    androidTokenDashboard > androidAiAgent &&
+    androidPersonalTray > androidTokenDashboard &&
+    androidTrendingSection > androidPersonalTray,
+  "Android home order should be AI Agent, token dashboard, personal tray, then Trending tools",
+);
+const iosAiAgent = iosHome.indexOf('HomePreviewBar(title: "AI Agent"');
+const iosTokenDashboard = iosHome.indexOf('HomePreviewBar(title: "Total token"');
+const iosPersonalTray = iosHome.indexOf("HomeMostUsedToolsTray(tools: mostUsedTools)");
+const iosTrendingSection = iosHome.indexOf('enVCharacterSpacedText("Trending tools")');
+assert.ok(
+  iosAiAgent >= 0 &&
+    iosTokenDashboard > iosAiAgent &&
+    iosPersonalTray > iosTokenDashboard &&
+    iosTrendingSection > iosPersonalTray,
+  "iOS home order should be AI Agent, token dashboard, personal tray, then Trending tools",
+);
 assert.match(webHome, /h-\[112px\].*min-h-\[112px\].*w-full.*max-w-3xl.*shrink-0.*rounded-\[28px\]/, "Web personal shortcuts tray must retain its full fixed size when shortcuts are sparse");
 assert.match(androidHome, /MostUsedToolsTray[\s\S]*?height\(112\.dp\)/);
 assert.match(webHome, /tools\.map\(\(tool, index\) => <ToolCard key=\{tool\.id\} tool=\{tool\} className=\{index >= 6 \? "hidden sm:flex" : ""\} \/>\)/, "Web Home should show six Trending cards on mobile and twelve at tablet/desktop widths");
