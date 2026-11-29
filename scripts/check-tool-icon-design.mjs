@@ -5,6 +5,10 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const catalog = JSON.parse(readFileSync(path.join(root, "apps/shared/catalog.json"), "utf8"));
+const runtimeRegistrySource = readFileSync(path.join(root, "src/lib/registry.ts"), "utf8");
+const developerStudioSource = readFileSync(path.join(root, "src/lib/developer-studios-catalog.ts"), "utf8");
+const datetimeCatalogSource = readFileSync(path.join(root, "src/lib/datetime/catalog-tools.ts"), "utf8");
+const accessibilityStudioSource = readFileSync(path.join(root, "src/lib/accessibility-studios.ts"), "utf8");
 const iconSource = readFileSync(path.join(root, "src/lib/icons.ts"), "utf8");
 const toolIconDesign = readFileSync(path.join(root, "src/lib/tool-icon-design.ts"), "utf8");
 const webTile = readFileSync(path.join(root, "src/components/tools/tool-app-icon.tsx"), "utf8");
@@ -57,6 +61,18 @@ const requiredIcons = new Set([
   ...catalog.categories.map((category) => category.icon),
   ...systemIcons,
 ]);
+const generatedRuntimeIconSources = [
+  runtimeRegistrySource,
+  developerStudioSource,
+  datetimeCatalogSource,
+  accessibilityStudioSource,
+];
+const generatedRuntimeIcons = generatedRuntimeIconSources.flatMap((source) =>
+  [...source.matchAll(/\bicon\s*:\s*["']([^"']+)["']/g)].map((match) => match[1]),
+);
+for (const name of generatedRuntimeIcons) {
+  assert.ok(mapped.has(name), "Web icon map is missing generated runtime tool icon " + name + ".");
+}
 for (const name of requiredIcons) {
   assert.ok(mapped.has(name), `Web icon map is missing ${name}.`);
   const asset = path.join(root, "apps/shared/native-icons/icons", `${assetName(name)}.png`);
