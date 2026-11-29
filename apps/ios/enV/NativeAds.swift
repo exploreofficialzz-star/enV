@@ -79,13 +79,33 @@ enum NativeAdsPolicy {
         }.map(\.toolId))
     }()
 
+    private struct ApprovedTokenPriceIndex: Decodable {
+        struct Profile: Decodable {
+            let toolId: String
+            let subunitsPerSession: Int
+        }
+        let profiles: [Profile]
+    }
+
+    private static let approvedTokenAccessIDs: Set<String> = {
+        guard let url = Bundle.main.url(forResource: "token-access-prices", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let registry = try? JSONDecoder().decode(ApprovedTokenPriceIndex.self, from: data) else { return [] }
+        return Set(registry.profiles.filter { $0.subunitsPerSession > 0 }.map(\.toolId))
+    }()
+
     /// All active native tools require monetized access while native ads remain disabled.
-    /// The narrower token registry determines whether a reviewed price is available.
     static func requiresMonetizedAccess(_ tool: Tool) -> Bool {
         tool.status == "active"
     }
 
+    /// Online reservation is permitted only for an explicitly approved per-tool price.
     static func isTokenAccessTool(_ tool: Tool) -> Bool {
+        tool.status == "active" && approvedTokenAccessIDs.contains(tool.id)
+    }
+
+    /// Offline token metering is the narrower device-local cohort with a signed allowance.
+    static func isOfflineAllowanceTool(_ tool: Tool) -> Bool {
         let restrictedDisclaimers: Set<String> = ["health", "finance", "earnings"]
         let restrictedCategories: Set<String> = ["health", "finance", "earnings", "fitness", "personal"]
         return crossPlatformMeteredIDs.contains(tool.id) &&
@@ -98,9 +118,8 @@ enum NativeAdsPolicy {
             (tool.disclaimer.map { !restrictedDisclaimers.contains($0.lowercased()) } ?? true)
     }
 
-    /// Offline token metering does not depend on native AdMob or GAM settings.
     static func isHybridTool(_ tool: Tool) -> Bool {
-        isTokenAccessTool(tool)
+        isOfflineAllowanceTool(tool)
     }
 
     /// Native ad eligibility is separate from offline-wallet qualification.
@@ -385,9 +404,33 @@ struct NativeRewardedToolAccessGate<Content: View>: View {
                 .background(Color.envSurface2, in: RoundedRectangle(cornerRadius: 14))
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.envBorder, lineWidth: 1))
             } else if !reachability.hasNetwork || (originCheckComplete && !originReachable) {
-                // Approved local tools may continue only through their signed offline allowance.
-                content()
-                    .environment(\.nativeToolAccessCompletion, completeTokenSession)
+                if NativeAdsPolicy.isHybridTool(tool) {
+                    // Approved local tools may continue only through their signed offline allowance.
+                    content()
+                        .environment(\.nativeToolAccessCompletion, completeTokenSession)
+                } else {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Connect to use " + tool.name)
+                            .font(.envScaled(size: 19, weight: .semibold))
+                            .foregroundStyle(Color.envInk)
+                        Text("This tool has an approved online token price, but no offline allowance is available for it. Reconnect to verify access.")
+                            .font(.envScaled(size: 14, weight: .regular))
+                            .foregroundStyle(Color.envMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button(action: onOpenWallet) {
+                            Text("Open Wallet")
+                                .font(.envScaled(size: 14, weight: .semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.envBorder, lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(20)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.envSurface2, in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.envBorder, lineWidth: 1))
+                }
             } else if !originCheckComplete {
                 ProgressView("Checking enV connection…")
                     .frame(maxWidth: .infinity, alignment: .leading)
