@@ -7,6 +7,7 @@ const root = read("src/routes/__root.tsx");
 const shell = read("src/components/tools/tool-shell.tsx");
 const gate = read("src/components/tools/tool-access-gate.tsx");
 const settings = read("src/routes/settings.tsx");
+const accessMode = read("src/lib/ads/access-mode.ts");
 const placementAccess = read("src/lib/ads/placement-access.ts");
 const adsterra = read("src/lib/ads/adsterra.ts");
 const adsterraView = read("src/components/ads/adsterra-ad.tsx");
@@ -75,6 +76,8 @@ assert.match(gate, /online: boolean/, "The access gate must model online state e
 assert.match(gate, /tokenAccessAvailable: boolean/, "The access gate must model approved token availability explicitly.");
 assert.match(gate, /autoUseTokens/, "Signed-in users with approved prices must receive automatic token-first access.");
 assert.match(gate, /onTokenFallbackToAds/, "Insufficient token balances may use the configured Adsterra fallback.");
+assert.match(gate, /shouldAutoFallbackToAdsterra\(result\.errorCode, allowAdFallback, tokenOnlyAccess\)/, "Automatic ad fallback must require a confirmed insufficient-balance response.");
+assert.match(accessMode, /errorCode === "INSUFFICIENT_CREDITS" && enabled && !tokenOnlyAccess/, "Reservation and authentication failures must never silently switch a signed-in user to ads.");
 assert.match(gate, /logo-header-transparent\.png/);
 assert.match(gate, /logo-header-dark\.png/);
 assert.match(gate, /Allow ads and continue/, "Guests must be able to explicitly allow Adsterra access.");
