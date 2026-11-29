@@ -250,8 +250,8 @@ export function AdFreeAfterThreeVisitsDialog({
         <h2 id="env-ad-free-offer-title" className="text-xl font-semibold">Ready to go ad-free?</h2>
         <p className="mt-2 text-sm leading-6 text-muted">
           {signedIn
-            ? "Adsterra placements loaded during three eligible tool visits. This local count is not a verified publisher impression or video completion. Your current visit stays free. Add enV tokens in Wallet to use automatic token-first access on future visits. Eligible tools may still use Adsterra as a fallback when your Settings preference and advertising consent allow it."
-            : "Adsterra placements loaded during three eligible tool visits. This local count is not a verified publisher impression or video completion. Your current visit stays free. Create an enV account or sign in to have your approved token balance checked first on future visits. Eligible tools may still use Adsterra as a fallback when your Settings preference and advertising consent allow it."}
+            ? "This tool is ad-supported. You have used it with ads on three eligible visits. Your current visit stays free. Add enV tokens in Wallet for automatic token-first access on future visits. Ads may remain available as a fallback on eligible tools when your Settings preference allows them."
+            : "This tool is ad-supported. You have used it with ads on three eligible visits. Your current visit stays free. Create an enV account or sign in to have your approved token balance checked first on future visits. Ads may remain available as a fallback on eligible tools when your Settings preference allows them."}
         </p>
         <div className="mt-5 flex flex-col gap-2">
           {signedIn ? (
@@ -269,7 +269,7 @@ export function AdFreeAfterThreeVisitsDialog({
             </>
           )}
           <button type="button" onClick={onClose} className="min-h-10 rounded-lg border border-border px-4 py-2 text-sm font-medium text-fg hover:bg-surface-2">
-            Keep using Adsterra
+            Continue with ads
           </button>
         </div>
       </section>
