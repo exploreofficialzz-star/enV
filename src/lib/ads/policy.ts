@@ -81,7 +81,12 @@ export function isHybridAccessToolId(toolId: string, env: AdEnvironment, tool: A
   return parseAllowedToolIds(env.toolIds).has(toolId) && isEligibleHybridToolRecord(toolId, tool);
 }
 
-/** Paid access is limited to the exact manually approved token-price registry. */
+/** Online token access follows manually approved prices, independently from offline eligibility. */
+export function hasApprovedToolAccessPrice(toolId: string): boolean {
+  return TOOL_ID_PATTERN.test(toolId) && APPROVED_TOKEN_ACCESS_TOOL_IDS.has(toolId);
+}
+
+/** Hybrid access is the narrower selected cohort with a signed offline allowance. */
 export function isPaidHybridAccessToolId(toolId: string, env: AdEnvironment, tool: AdEligibleTool): boolean {
   return APPROVED_TOKEN_ACCESS_TOOL_IDS.has(toolId) &&
     parseAllowedToolIds(env.toolIds).has(toolId) &&
