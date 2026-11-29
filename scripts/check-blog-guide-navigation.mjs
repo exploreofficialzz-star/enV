@@ -33,8 +33,8 @@ try {
   const sitemapResponse = await page.request.get(new URL("/sitemap.xml", baseUrl).href, { timeout: 30_000 });
   assert.equal(sitemapResponse.status(), 200, "The public sitemap must load so every category route can be checked.");
   const sitemapXml = await sitemapResponse.text();
-  const categoryPaths = [...sitemapXml.matchAll(/<loc>https?:\\/\\/[^<]+(\\/tools\\/[a-z0-9-]+\\/?)<\\/loc>/gi)]
-    .map((match) => match[1].replace(/\\/$/, ""))
+  const categoryPaths = [...sitemapXml.matchAll(/<loc>https?:\/\/[^<]+(\/tools\/[a-z0-9-]+\/?)<\/loc>/gi)]
+    .map((match) => match[1].replace(/\/$/, ""))
     .filter((path, index, all) => path !== "/tools" && all.indexOf(path) === index)
     .sort();
   assert.ok(categoryPaths.length >= 20, `Expected the sitemap to expose the category routes; found ${categoryPaths.length}.`);
