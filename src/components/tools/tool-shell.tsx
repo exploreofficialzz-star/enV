@@ -622,6 +622,11 @@ export function ToolShell({
             blockToolAction(event);
           }
         }}
+        onDropCapture={(event) => {
+          if (toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
+            blockToolAction(event);
+          }
+        }}
       >
         {toolAccessGateRequired ? (
           <ToolAccessGate
