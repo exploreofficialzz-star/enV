@@ -93,13 +93,12 @@ internal object NativeAdsPolicy {
     private fun approvedTokenAccessIds(context: Context): Set<String> {
         cachedApprovedTokenAccessIds?.let { return it }
         val loaded = runCatching {
-            val json = JSONObject(context.assets.open("token-access-prices.json").bufferedReader().use { it.readText() })
-            val profiles = json.getJSONArray("profiles")
+            val json = JSONObject(context.assets.open("token-access-tools.json").bufferedReader().use { it.readText() })
+            val toolIds = json.getJSONArray("toolIds")
             buildSet {
-                for (index in 0 until profiles.length()) {
-                    val profile = profiles.getJSONObject(index)
-                    val toolId = profile.optString("toolId")
-                    if (toolIdPattern.matches(toolId) && profile.optLong("subunitsPerSession") > 0) add(toolId)
+                for (index in 0 until toolIds.length()) {
+                    val toolId = toolIds.optString(index)
+                    if (toolIdPattern.matches(toolId)) add(toolId)
                 }
             }
         }.getOrDefault(emptySet())
