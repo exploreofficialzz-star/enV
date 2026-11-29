@@ -24,7 +24,7 @@ import {
   AdsterraNativeBanner,
   AdsterraResponsiveBanner,
 } from "@/components/ads/adsterra-ad";
-import { isAdsterraQualifiedTool, isHybridAccessToolId, isPaidHybridAccessToolId } from "@/lib/ads/policy";
+import { hasApprovedToolAccessPrice, isAdsterraQualifiedTool, isHybridAccessToolId } from "@/lib/ads/policy";
 import { getSelectedWebOfflineAllowanceId } from "@/lib/billing/offline-client";
 import { ADSTERRA_CONSENT_STORAGE_KEY, getAdsterraConsent, setAdsterraConsent } from "@/lib/ads/adsterra";
 import type { PublicCommunityFeed } from "@/lib/community/public-feed.functions";
@@ -59,7 +59,7 @@ export function ToolShell({
     ? accessPreferenceState.value
     : getToolAccessPreference(tool.id);
   const accessToolIds = String(import.meta.env.VITE_AD_ACCESS_TOOL_IDS ?? "");
-  const tokenAccessAvailable = isPaidHybridAccessToolId(tool.id, { toolIds: accessToolIds }, tool);
+  const tokenAccessAvailable = hasApprovedToolAccessPrice(tool.id);
   const accessGateEnabled = import.meta.env.VITE_AD_ACCESS_GATE_ENABLED === "true";
   const adAccessGateEnabled = accessGateEnabled && toolAdEligible;
   // Ad-excluded active tools are token-only. They must not bypass the access gate
