@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   ADSTERRA_BANNER_UNITS,
   ADSTERRA_NATIVE_BANNER,
+  ADSTERRA_SMARTLINK_URL,
   canRequestAdsterraAds,
 } from "./adsterra.ts";
 
@@ -28,3 +29,7 @@ test("Adsterra requests require deployment enablement, explicit advertising cons
 });
 
 
+
+test("Smartlink monetization retains the exact publisher URL for an explicit visitor click", () => {
+  assert.equal(ADSTERRA_SMARTLINK_URL, "https://araplhn.org/4/ae13eae40d577a3e29863b4ca80a9f2e");
+});

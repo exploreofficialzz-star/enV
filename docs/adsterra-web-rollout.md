@@ -12,9 +12,9 @@ The supplied Web placements are:
 | Responsive desktop 728x90 | 32202131 | Above the tool interface |
 | 300x250 banner | 32202127 | Below the tool interface |
 | Native banner | 32202120 | Below the tool interface |
-| Smartlink | Publisher-supplied URL in `src/lib/ads/adsterra.ts` | Explicit user click only; never opened automatically by copy, download, or execution actions |
+| Smartlink | `https://araplhn.org/4/ae13eae40d577a3e29863b4ca80a9f2e` | Discreet, neutral “Explore” link on eligible tool pages; explicit user click only |
 
-Adsterra publicly offers banner, native, social-bar, popunder and Smartlink formats. The current enV rollout uses the supplied banner/native units and Smartlink URL; no popunder or social-bar script is enabled. https://adsterra.com/publishers/
+Adsterra publicly offers banner, native, social-bar, popunder and Smartlink formats. The current enV rollout uses the supplied banner/native units and Smartlink URL; the Smartlink remains active with a small “Advertisement / Explore” presentation, while no popunder or social-bar script is enabled. https://adsterra.com/publishers/
 
 ## Placement and consent rules
 
@@ -23,7 +23,7 @@ Adsterra publicly offers banner, native, social-bar, popunder and Smartlink form
 - Placements load only on eligible active Web tool pages while the same-origin enV site is reachable. Home, the All tools directory, and Blog pages do not render these placements.
 - AI, Studio, Labs/Sandbox and restricted sensitive topics remain excluded by the shared tool eligibility policy.
 - Withdrawing advertising consent reloads the page so provider-installed scripts and listeners from the previous consent state are not reused.
-- Smartlink navigation is never attached to unrelated tool actions. It may only be opened by a labelled link the visitor chooses.
+- Smartlink remains a monetization placement and is available through a discreet, neutral “Explore” link. Its navigation is never attached to unrelated tool actions and occurs only when the visitor chooses the link. The old “Sponsored link / Visit sponsor offer” and explanatory prompt copy is not displayed.
 
 ## Selected tool access and the three-visit offer
 

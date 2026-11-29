@@ -91,9 +91,16 @@ assert.match(adsterra, /32202127/, "The publisher-supplied 300x250 placement mus
 assert.match(adsterra, /32202130/, "The publisher-supplied mobile responsive placement must be retained.");
 assert.match(adsterra, /32202131/, "The publisher-supplied desktop responsive placement must be retained.");
 assert.match(adsterra, /32202120/, "The publisher-supplied native Web placement must be retained.");
-assert.doesNotMatch(adsterra, /ADSTERRA_SMARTLINK_URL|window\.open\(/, "The retired Smartlink configuration must be absent.");
+assert.ok(adsterra.includes("ADSTERRA_SMARTLINK_URL"), "The publisher-supplied Smartlink must remain configured.");
+assert.ok(adsterra.includes("https://araplhn.org/4/ae13eae40d577a3e29863b4ca80a9f2e"), "The original publisher Smartlink destination must be retained exactly.");
+assert.doesNotMatch(adsterra, /window\.open\(/, "Smartlink navigation must not happen automatically.");
 assert.match(adsterraView, /env:adsterra-placement-loaded/, "A script-load event must be emitted only after Adsterra's placement script loads.");
-assert.doesNotMatch(adsterraView, /AdsterraSmartlink|Sponsored link|Visit sponsor offer|does not unlock tools/, "The misleading sponsor Smartlink card and explanatory copy must be absent.");
+assert.ok(adsterraView.includes("export function AdsterraSmartlink"), "The monetized Smartlink placement must remain available.");
+assert.ok(adsterraView.includes("href={ADSTERRA_SMARTLINK_URL}"), "The Smartlink must require an explicit visitor click.");
+assert.match(adsterraView, /Explore/, "The Smartlink uses neutral, non-pushy link copy.");
+assert.match(adsterraView, /rel="nofollow sponsored noopener noreferrer"/, "The Smartlink must identify its sponsored relationship.");
+assert.doesNotMatch(adsterraView, /Sponsored link|Visit sponsor offer|Opens an advertiser page in a new tab|does not unlock tools/, "The old pushy sponsor copy must stay removed.");
+assert.match(shell, /AdsterraSmartlink/, "Eligible Web tool pages must keep rendering the Smartlink placement.");
 assert.match(progress, /AD_SUPPORTED_VISITS_BEFORE_AD_FREE_OFFER = 3/, "The local offer threshold must remain three ad-supported visits.");
 assert.match(progress, /30 \* 24 \* 60 \* 60 \* 1_000/, "The visit cadence must use a rolling 30-day window.");
 assert.match(progress, /not a publisher-confirmed impression,\s*\*\s*click, or rewarded-video completion/, "Visit records must not be treated as verified publisher or billing evidence.");
