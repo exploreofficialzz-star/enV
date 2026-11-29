@@ -72,6 +72,13 @@ class NativeAdsPolicyTest {
     }
 
     @Test
+    fun requestedWorldLabUiUxStudioAndAiToolsAreExcluded() {
+        assertFalse(NativeAdsPolicy.isAdEligibleTool(tool(id = "the-world-lab", name = "World Lab", category = "interactive")))
+        assertFalse(NativeAdsPolicy.isAdEligibleTool(tool(id = "ux-ui-studio", name = "UI/UX Studio", category = "developer")))
+        assertFalse(NativeAdsPolicy.isAdEligibleTool(tool(id = "ai-image-generator", name = "AI Image Generator", category = "image", engineType = "ai")))
+    }
+
+    @Test
     fun premiumAndFrontierClassificationsAreCheckedAcrossMetadata() {
         assertFalse(NativeAdsPolicy.isAdEligibleTool(tool(description = "High-end video rendering.")))
         assertFalse(NativeAdsPolicy.isAdEligibleTool(tool(description = "Premium video processing.")))
