@@ -340,6 +340,9 @@ final class CatalogCoreTests: XCTestCase {
         XCTAssertTrue(NativeAdsPolicy.requiresMonetizedAccess(adTool()))
         XCTAssertFalse(NativeAdsPolicy.requiresMonetizedAccess(adTool(status: "planned")))
         XCTAssertTrue(NativeAdsPolicy.isAdEligibleTool(adTool()))
+        for category in ["health", "finance", "earnings", "fitness", "personal", "developer", "accessibility", "files", "audio", "video"] {
+            XCTAssertTrue(NativeAdsPolicy.isAdEligibleTool(adTool(category: category)), "Unexpected ad exclusion for \\(category)")
+        }
         XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(category: "studio")))
         XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(category: "labs")))
         XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(description: "A sandbox for local experiments.")))
