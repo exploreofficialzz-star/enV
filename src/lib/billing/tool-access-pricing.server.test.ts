@@ -40,8 +40,12 @@ const expectedLocalProfiles = profileRows.filter((profile) =>
 );
 
 test("all active local tools have an owner-directed online tariff independent of offline eligibility", () => {
-  assert.equal(expectedLocalProfiles.length, 9_804);
-  assert.equal(approvals.profiles.length, expectedLocalProfiles.length);
+  const expectedToolIds = expectedLocalProfiles.map((profile) => profile.toolId).sort();
+  assert.ok(expectedToolIds.length > 0, "The generated local profile set must not be empty.");
+  assert.equal(new Set(expectedToolIds).size, expectedToolIds.length, "Generated local profiles must have unique tool IDs.");
+  assert.equal(approvals.profiles.length, expectedToolIds.length);
+  assert.deepEqual(approvals.profiles.map((profile) => profile.toolId).sort(), expectedToolIds,
+    "The owner-directed tariff must exactly cover the generated local profile IDs.");
   assert.match(approvals.pricingVersion, /^env-tool-access-local-catalog-v\d+$/);
   assert.match(approvals.approvalBasis, /Owner-directed initial local tariff/);
   assert.deepEqual(getToolAccessPricingSummary(), {
