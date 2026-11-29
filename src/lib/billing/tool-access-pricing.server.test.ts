@@ -1,32 +1,39 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import approvedPrices from "../../data/billing-tool-access-approvals.json" with { type: "json" };
 import offlineEligibleTools from "../../data/offline-eligible-tools.json" with { type: "json" };
+import { getToolBillingProfile } from "./tool-profiles.server.ts";
 import { getApprovedToolAccessPrice, getToolAccessPricingSummary, isToolAccessBillingEnabled } from "./tool-access-pricing.server.ts";
 
-test("only the existing cross-platform local calculator tariff is approved for ad-free access", () => {
-  const expected = (offlineEligibleTools as {
-    profiles: { toolId: string; billingKey: string; subunitsPerUnit: number; platforms: string[] }[];
-  }).profiles.filter((profile) =>
-    profile.billingKey === "local.calculator" &&
-    profile.subunitsPerUnit === 100 &&
-    ["web", "android", "ios"].every((platform) => profile.platforms.includes(platform))
-  );
+const approvals = approvedPrices as {
+  pricingVersion: string;
+  profiles: { toolId: string; subunitsPerSession: number; unitLabel: string; pricingVersion: string; adFreeAccessEnabled: boolean }[];
+};
 
-  assert.equal(expected.length, 267);
+test("online access uses only explicit reviewed prices, independently of offline eligibility", () => {
+  const expected = approvals.profiles.filter((profile) => profile.adFreeAccessEnabled === true);
+
+  assert.equal(expected.length, approvals.profiles.length);
+  assert.ok(expected.length > 0);
   assert.deepEqual(getToolAccessPricingSummary(), {
-    pricingVersion: "env-tool-access-local-calculator-v1",
+    pricingVersion: approvals.pricingVersion,
     approvedToolCount: expected.length,
   });
 
   for (const profile of expected) {
-    assert.deepEqual(getApprovedToolAccessPrice(profile.toolId), {
-      toolId: profile.toolId,
-      subunitsPerSession: profile.subunitsPerUnit,
-      unitLabel: "calculation",
-      pricingVersion: "env-tool-access-local-calculator-v1",
-      adFreeAccessEnabled: true,
-    });
+    assert.ok(getToolBillingProfile(profile.toolId), `Approved price has no billing profile: ${profile.toolId}`);
+    assert.deepEqual(getApprovedToolAccessPrice(profile.toolId), profile);
   }
+
+  // The offline cohort is intentionally narrower and remains a separate signed allowance policy.
+  const offline = (offlineEligibleTools as {
+    profiles: { toolId: string; billingKey: string; subunitsPerUnit: number; platforms: string[] }[];
+  }).profiles;
+  assert.equal(offline.length, 267);
+  assert.ok(offline.every((profile) =>
+    profile.billingKey.startsWith("local.") &&
+    ["web", "android", "ios"].every((platform) => profile.platforms.includes(platform))
+  ));
 });
 
 test("unreviewed, unknown and malformed tool IDs do not resolve to an approved price", () => {
@@ -35,7 +42,6 @@ test("unreviewed, unknown and malformed tool IDs do not resolve to an approved p
   assert.equal(getApprovedToolAccessPrice("../wallet"), null);
   assert.equal(getApprovedToolAccessPrice(""), null);
 });
-
 
 test("new token reservations require every explicit billing launch approval", () => {
   const enabled = {
