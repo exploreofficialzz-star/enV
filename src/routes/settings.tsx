@@ -156,7 +156,7 @@ function Settings() {
                 <div className="min-w-0 flex-1">
                   <h2 id="tool-access-heading" className="text-lg font-semibold text-fg">Tool access</h2>
                   <p className="mt-1 text-sm leading-6 text-muted">
-                    enV checks your approved token balance first. This setting controls whether eligible tools may use advertising when your balance cannot cover a tool's price. Your choice in Privacy preferences is still required.
+                    enV always checks your available tokens first. Advertising is used only on supported tools when you turn it on here and allow optional advertising in Privacy preferences.
                   </p>
                 </div>
               </div>
@@ -168,14 +168,14 @@ function Settings() {
                   className="mt-1 size-4 shrink-0 accent-[var(--color-accent)]"
                 />
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-fg">Allow advertising when enV tokens are not enough</span>
+                  <span className="block text-sm font-semibold text-fg">Use ads on supported tools</span>
                   <span className="mt-1 block text-xs leading-5 text-muted">
-                    When enabled, eligible tools can use ads after an insufficient token balance. Studio, Labs, AI, World Lab and UI/UX Studio remain token-only.
+                    When enabled, supported tools may use advertising if your token balance cannot cover the price. Studio, Labs, AI, World Lab and UI/UX Studio remain token-only.
                   </span>
                 </span>
               </label>
               {accessPreferenceError ? <p className="mt-3 text-xs text-danger" role="alert">{accessPreferenceError}</p> : null}
-              <p className="mt-3 text-xs leading-5 text-muted">Saved on this device. Guests can still use consented ad-supported tools.</p>
+              <p className="mt-3 text-xs leading-5 text-muted">Off by default. Saved on this device. Privacy consent is also required.</p>
             </section>
 
             <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6" aria-labelledby="accessibility-heading">
