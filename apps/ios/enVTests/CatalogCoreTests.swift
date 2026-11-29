@@ -310,6 +310,14 @@ final class CatalogCoreTests: XCTestCase {
     }
 
 
+    func testNativeOnlinePriceApprovalIsIndependentFromOfflineAllowanceCohort() {
+        let reviewedOnlinePrices: Set<String> = ["premium-video-renderer", "ai-studio"]
+        XCTAssertTrue(NativeAdsPolicy.hasApprovedTokenPrice("premium-video-renderer", approvedToolIDs: reviewedOnlinePrices))
+        XCTAssertTrue(NativeAdsPolicy.hasApprovedTokenPrice("ai-studio", approvedToolIDs: reviewedOnlinePrices))
+        XCTAssertFalse(NativeAdsPolicy.hasApprovedTokenPrice("premium-video-renderer", approvedToolIDs: []))
+        XCTAssertFalse(NativeAdsPolicy.hasApprovedTokenPrice("../wallet", approvedToolIDs: reviewedOnlinePrices))
+    }
+
     func testNativeAdEligibilityExcludesStudioLabSandboxAndPremiumFrontierTools() {
         func adTool(
             id: String = "video-settings",
