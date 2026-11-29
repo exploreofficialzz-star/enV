@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { disclaimerText } from "@/lib/content";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { ToolAccessGate, AdFreeAfterThreeVisitsDialog } from "@/components/tools/tool-access-gate";
-import { recordBrowserAdSupportedVisit } from "@/lib/ads/ad-supported-progress";
 import { ADSTERRA_ACCESS_LOAD_TIMEOUT_MS } from "@/lib/ads/placement-access";
 import { ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT, getAdsterraTokenFallback } from "@/lib/ads/access-mode";
 import { waitForAdsterraPlacement } from "@/lib/ads/placement-access";
@@ -65,7 +64,6 @@ export function ToolShell({
   const tokenOnlyGateEnabled = accessGateEnabled && tool.status === "active" && !toolAdEligible;
   const toolAccessGateRequired = adAccessGateEnabled || tokenOnlyGateEnabled;
   const [toolAccessUnlocked, setToolAccessUnlocked] = useState(false);
-  const [showAdFreeOffer, setShowAdFreeOffer] = useState(false);
   const [applicationOnline, setApplicationOnline] = useState(() =>
     typeof navigator === "undefined" ? true : navigator.onLine
   );
@@ -163,10 +161,6 @@ export function ToolShell({
       setAdsterraPlacementLoaded(true);
       setAdsterraLoadFailed(false);
       setToolAccessUnlocked(true);
-      // Count all ad-supported visitors, including signed-in users who exhausted
-      // their token balance and are using the permitted Adsterra fallback.
-      const progress = recordBrowserAdSupportedVisit(tool.id);
-      if (progress?.shouldShowAdFreeOffer) setShowAdFreeOffer(true);
     };
     const onPlacementFailed = () => setAdsterraLoadFailed(true);
     window.addEventListener("env:adsterra-placement-loaded", onPlacementLoaded);
@@ -180,7 +174,7 @@ export function ToolShell({
       window.removeEventListener("env:adsterra-placement-loaded", onPlacementLoaded);
       window.removeEventListener("env:adsterra-placement-failed", onPlacementFailed);
     };
-  }, [adAccessGateEnabled, adsterraAdsEnabled, accessUser, tool.id]);
+  }, [adAccessGateEnabled, adsterraAdsEnabled]);
 
   const enableAdsterraFallback = useCallback(() => {
     if (!toolAdEligible || tokenOnlyGateEnabled) return;
@@ -354,7 +348,6 @@ export function ToolShell({
     lastExecutionStartAtRef.current = 0;
     toolViewedAtRef.current = Date.now();
     setToolAccessUnlocked(false);
-    setShowAdFreeOffer(false);
     setAdsterraPlacementLoaded(false);
     setAdsterraLoadFailed(false);
     setForceAdsterraFallback(false);
@@ -683,11 +676,6 @@ export function ToolShell({
       ) : null}
         </>
       ) : null}
-      <AdFreeAfterThreeVisitsDialog
-        open={showAdFreeOffer}
-        signedIn={Boolean(accessUser)}
-        onClose={() => setShowAdFreeOffer(false)}
-      />
       <UnderProductionDialog
         open={productionTool !== null}
         toolName={productionTool?.name ?? "This tool"}
