@@ -160,6 +160,7 @@ fun NativeToolCommunityPanel(toolId: String) {
     var loading by rememberSaveable(toolId) { mutableStateOf(true) }
     var enabled by remember(toolId) { mutableStateOf(true) }
     var sending by rememberSaveable(toolId) { mutableStateOf(false) }
+    var reactionPending by rememberSaveable(toolId) { mutableStateOf(false) }
     var showComments by rememberSaveable(toolId) { mutableStateOf(false) }
     var commentText by rememberSaveable(toolId) { mutableStateOf("") }
     var publicIdentity by rememberSaveable(toolId) { mutableStateOf(false) }
@@ -177,11 +178,16 @@ fun NativeToolCommunityPanel(toolId: String) {
         scope.launch {
             loading = true
             try {
-                feed = withContext(Dispatchers.IO) { NativeCommunityApi.feed(toolId, visitorId) }
-                withContext(Dispatchers.IO) {
+                val serverFeed = withContext(Dispatchers.IO) { NativeCommunityApi.feed(toolId, visitorId) }
+                // Optimistically reflect the view before posting; reconcile if the server
+                // deduplicates this visitor or if the write fails.
+                feed = serverFeed.copy(views = serverFeed.views + 1)
+                val viewResult = withContext(Dispatchers.IO) {
                     NativeCommunityApi.post("/api/community/view", JSONObject().put("toolId", toolId).put("visitorId", visitorId))
                 }
-                feed = withContext(Dispatchers.IO) { NativeCommunityApi.feed(toolId, visitorId) }
+                if (!viewResult.optBoolean("recorded")) {
+                    feed = withContext(Dispatchers.IO) { NativeCommunityApi.feed(toolId, visitorId) }
+                }
                 error = null
             } catch (failure: Exception) {
                 val message = failure.message ?: "Engagement is temporarily unavailable."
@@ -210,6 +216,17 @@ fun NativeToolCommunityPanel(toolId: String) {
     if (!enabled) return
 
     fun sendReaction(reaction: String) {
+        val previous = feed ?: return
+        if (reactionPending || loading) return
+        val nextReaction = if (previous.myReaction == reaction) null else reaction
+        val nextLikes = (previous.likes - if (previous.myReaction == "like") 1 else 0 +
+            if (nextReaction == "like") 1 else 0).coerceAtLeast(0)
+        val nextDislikes = (previous.dislikes - if (previous.myReaction == "dislike") 1 else 0 +
+            if (nextReaction == "dislike") 1 else 0).coerceAtLeast(0)
+        // Update selected state and both counters before the network request.
+        feed = previous.copy(myReaction = nextReaction, likes = nextLikes, dislikes = nextDislikes)
+        reactionPending = true
+        error = null
         scope.launch {
             try {
                 withContext(Dispatchers.IO) {
@@ -218,7 +235,12 @@ fun NativeToolCommunityPanel(toolId: String) {
                 NativeAnalytics.record(context, "reaction_created", toolId, "success")
                 feed = withContext(Dispatchers.IO) { NativeCommunityApi.feed(toolId, visitorId) }
                 error = null
-            } catch (failure: Exception) { error = failure.message ?: "Your reaction could not be saved." }
+            } catch (failure: Exception) {
+                feed = previous
+                error = failure.message ?: "Your reaction could not be saved."
+            } finally {
+                reactionPending = false
+            }
         }
     }
 
@@ -259,28 +281,50 @@ fun NativeToolCommunityPanel(toolId: String) {
     }
 
     fun submitComment() {
-        if (commentText.isBlank() || sending) return
+        val submittedBody = commentText.trim()
+        if (submittedBody.isEmpty() || sending) return
         val publicAccountIdentity = accountSignedIn && publicIdentity
+        val parentId = replyTo
+        val previous = feed
+        val pendingId = "pending-" + UUID.randomUUID().toString()
+        if (previous != null) {
+            val pendingComment = NativeCommunityComment(
+                id = pendingId,
+                parentId = parentId,
+                body = submittedBody,
+                author = if (publicAccountIdentity) displayName.trim().ifBlank { "enV member" } else "Anonymous",
+                isMine = true,
+            )
+            feed = previous.copy(
+                comments = previous.comments + pendingComment,
+                commentCount = previous.commentCount + 1,
+            )
+        }
+        commentText = ""
+        replyTo = null
         sending = true
+        error = null
         scope.launch {
             try {
                 val payload = JSONObject()
                     .put("toolId", toolId)
                     .put("visitorId", visitorId)
                     .put("idempotencyKey", UUID.randomUUID().toString())
-                    .put("body", commentText.trim())
+                    .put("body", submittedBody)
                     .put("identityMode", if (publicAccountIdentity) "public" else "anonymous")
                     .put("displayName", if (publicAccountIdentity) displayName.trim() else JSONObject.NULL)
-                    .put("parentId", replyTo ?: JSONObject.NULL)
+                    .put("parentId", parentId ?: JSONObject.NULL)
                 withContext(Dispatchers.IO) { NativeCommunityApi.post("/api/community/comments", payload) }
                 NativeAnalytics.record(context, "comment_created", toolId, "success")
-                commentText = ""
-                replyTo = null
                 notice = "Comment posted."
                 feed = withContext(Dispatchers.IO) { NativeCommunityApi.feed(toolId, visitorId) }
                 error = null
-            } catch (failure: Exception) { error = failure.message ?: "Your comment could not be posted." }
-            finally { sending = false }
+            } catch (failure: Exception) {
+                feed = previous
+                commentText = submittedBody
+                replyTo = parentId
+                error = failure.message ?: "Your comment could not be posted."
+            } finally { sending = false }
         }
     }
 
@@ -294,7 +338,7 @@ fun NativeToolCommunityPanel(toolId: String) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = { sendReaction("like") },
-                    enabled = !loading,
+                    enabled = !loading && !reactionPending,
                     modifier = Modifier.weight(1f),
                     shape = CircleShape,
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 12.dp),
