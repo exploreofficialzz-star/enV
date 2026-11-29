@@ -56,10 +56,6 @@ export function isAdsterraQualifiedTool(tool: AdEligibleTool): boolean {
   ].join(" ").replace(/[-_]+/g, " ");
   return tool.status === "active" &&
     !ADSTERRA_EXCLUDED_CATEGORIES.has(category) &&
-    !RESTRICTED_CATEGORIES.has(category) &&
-    !tool.id.startsWith("finance-") &&
-    !(tool.disclaimer && RESTRICTED_DISCLAIMERS.has(tool.disclaimer.toLowerCase())) &&
-    tool.engine.type.toLowerCase() !== "ai" &&
     !ADSTERRA_EXCLUDED_CONCEPTS.test(descriptiveIdentity);
 }
 
