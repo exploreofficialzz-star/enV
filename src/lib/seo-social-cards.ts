@@ -3,16 +3,6 @@ import type { ToolMeta } from "@/types/tool";
 export const SOCIAL_CARD_WIDTH = 1200;
 export const SOCIAL_CARD_HEIGHT = 630;
 const SITE_ORIGIN = "https://envtools.store";
-const representativeToolIdsCache = new WeakMap<readonly ToolMeta[], ReadonlySet<string>>();
-
-function representativeToolIds(tools: readonly ToolMeta[]): ReadonlySet<string> {
-  const cached = representativeToolIdsCache.get(tools);
-  if (cached) return cached;
-  const ids = new Set(socialCardRepresentativeTools(tools).map((tool) => tool.id));
-  representativeToolIdsCache.set(tools, ids);
-  return ids;
-}
-
 export type SocialCardMetadata = {
   image: string;
   imageAlt: string;
@@ -64,15 +54,11 @@ export function toolSocialCard(
   canonicalTools: readonly ToolMeta[],
   kind: "tools" | "guides" = "tools",
 ): SocialCardMetadata {
-  const isRepresentative = representativeToolIds(canonicalTools).has(tool.id);
-  const imagePath = isRepresentative
-    ? "/og/cards/" + kind + "/" + encodeURIComponent(tool.id) + ".png"
-    : "/og/cards/categories/" + encodeURIComponent(tool.category) + ".png";
+  void canonicalTools;
+  const label = kind === "guides" ? "usage guide for " : "tool preview for ";
   return {
-    image: SITE_ORIGIN + imagePath,
-    imageAlt: isRepresentative
-      ? (kind === "guides" ? "enV usage guide preview for " : "enV preview for ") + tool.name
-      : "enV category preview for " + tool.category,
+    image: SITE_ORIGIN + "/og/" + kind + "/" + encodeURIComponent(tool.id) + ".png?v=3",
+    imageAlt: "enV " + label + tool.name + ", with its own tool icon and " + tool.category + " details",
     imageWidth: SOCIAL_CARD_WIDTH,
     imageHeight: SOCIAL_CARD_HEIGHT,
   };
