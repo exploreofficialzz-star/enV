@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import approvedPrices from "../../data/billing-tool-access-approvals.json" with { type: "json" };
-import billingProfiles from "../../data/billing-profile-index.json" with { type: "json" };
+import billingProfiles from "../../data/billing-profiles.json" with { type: "json" };
 import runtimeProfiles from "../../data/billing-profile-runtime-extensions.json" with { type: "json" };
 import offlineEligibleTools from "../../data/offline-eligible-tools.json" with { type: "json" };
 import { getToolBillingProfile } from "./tool-profiles.server.ts";
@@ -28,7 +28,8 @@ const approvals = approvedPrices as {
   }[];
 };
 const profileRows = [
-  ...(billingProfiles as { profiles: LocalBillingProfile[] }).profiles,
+  ...(billingProfiles as { profiles: (LocalBillingProfile & { toolStatus?: string })[] }).profiles
+    .filter((profile) => profile.toolStatus === "active"),
   ...(runtimeProfiles as { profiles: LocalBillingProfile[] }).profiles,
 ];
 const expectedLocalProfiles = profileRows.filter((profile) =>
