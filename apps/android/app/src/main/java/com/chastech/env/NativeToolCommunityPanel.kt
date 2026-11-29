@@ -177,8 +177,10 @@ fun NativeToolCommunityPanel(toolId: String) {
     fun refresh() {
         scope.launch {
             loading = true
+            var stableServerFeed: NativeCommunityFeed? = null
             try {
                 val serverFeed = withContext(Dispatchers.IO) { NativeCommunityApi.feed(toolId, visitorId) }
+                stableServerFeed = serverFeed
                 // Optimistically reflect the view before posting; reconcile if the server
                 // deduplicates this visitor or if the write fails.
                 feed = serverFeed.copy(views = serverFeed.views + 1)
@@ -190,6 +192,7 @@ fun NativeToolCommunityPanel(toolId: String) {
                 }
                 error = null
             } catch (failure: Exception) {
+                if (stableServerFeed != null) feed = stableServerFeed
                 val message = failure.message ?: "Engagement is temporarily unavailable."
                 if (message.contains("not enabled", ignoreCase = true)) enabled = false
                 else error = message
@@ -219,10 +222,12 @@ fun NativeToolCommunityPanel(toolId: String) {
         val previous = feed ?: return
         if (reactionPending || loading) return
         val nextReaction = if (previous.myReaction == reaction) null else reaction
-        val nextLikes = (previous.likes - if (previous.myReaction == "like") 1 else 0 +
-            if (nextReaction == "like") 1 else 0).coerceAtLeast(0)
-        val nextDislikes = (previous.dislikes - if (previous.myReaction == "dislike") 1 else 0 +
-            if (nextReaction == "dislike") 1 else 0).coerceAtLeast(0)
+        val nextLikes = (previous.likes -
+            (if (previous.myReaction == "like") 1 else 0) +
+            (if (nextReaction == "like") 1 else 0)).coerceAtLeast(0)
+        val nextDislikes = (previous.dislikes -
+            (if (previous.myReaction == "dislike") 1 else 0) +
+            (if (nextReaction == "dislike") 1 else 0)).coerceAtLeast(0)
         // Update selected state and both counters before the network request.
         feed = previous.copy(myReaction = nextReaction, likes = nextLikes, dislikes = nextDislikes)
         reactionPending = true
