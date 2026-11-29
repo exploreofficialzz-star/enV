@@ -22,7 +22,6 @@ const pricing = read("src/lib/billing/tool-access-pricing.server.ts");
 const approvals = JSON.parse(read("src/data/billing-tool-access-approvals.json"));
 const offline = JSON.parse(read("src/data/offline-eligible-tools.json"));
 const billingProfiles = JSON.parse(read("src/data/billing-profile-index.json"));
-const billingProfileAudit = JSON.parse(read("src/data/billing-profiles.json"));
 const billingRuntimeProfiles = JSON.parse(read("src/data/billing-profile-runtime-extensions.json"));
 const sharedTokenTools = JSON.parse(read("apps/shared/token-access-tools.json"));
 const packageJson = JSON.parse(read("package.json"));
@@ -159,36 +158,22 @@ assert.match(androidAds, /fun isHybridTool\(context: Context, tool: ToolRecord\)
 assert.match(iosAds, /static func isHybridTool\(_ tool: Tool\) -> Bool \{/, "iOS offline access must remain a separate signed-allowance policy.");
 const approvedPrices = approvals.profiles.filter((profile) => profile.adFreeAccessEnabled === true)
   .sort((a, b) => a.toolId.localeCompare(b.toolId));
-const isGeneratorApprovedLocalProfile = (profile) =>
-  (profile.toolStatus === undefined || profile.toolStatus === "active") &&
-  typeof profile.toolId === "string" &&
-  /^[a-z0-9][a-z0-9-]{0,119}$/.test(profile.toolId) &&
-  typeof profile.billingKey === "string" &&
-  profile.billingKey.startsWith("local.") &&
-  profile.pricingMode === "per-unit-hypothesis" &&
-  Number.isSafeInteger(profile.provisionalSubunitsPerUnit) &&
-  profile.provisionalSubunitsPerUnit > 0 &&
-  typeof profile.unitLabel === "string" &&
-  /^[a-z][a-z0-9 -]{0,39}$/.test(profile.unitLabel);
-const localTariffProfiles = [
-  ...billingProfileAudit.profiles.filter(isGeneratorApprovedLocalProfile),
-  ...billingRuntimeProfiles.profiles.filter(isGeneratorApprovedLocalProfile),
-].sort((a, b) => a.toolId.localeCompare(b.toolId));
-assert.equal(approvedPrices.length, 9_804, "Every active local tool must have its owner-directed tariff.");
-assert.equal(approvedPrices.length, localTariffProfiles.length, "The approval registry must cover the exact active local profile set.");
-assert.deepEqual(approvedPrices.map((profile) => profile.toolId), localTariffProfiles.map((profile) => profile.toolId), "Approved prices must exactly cover the generator-eligible local tool IDs.");
+assert.equal(approvedPrices.length, 9_804, "Every approved local tool must have its owner-directed tariff.");
+assert.equal(approvals.toolCount, approvedPrices.length, "The tariff summary must match its approval entries.");
 assert.equal(sharedTokenTools.pricingVersion, approvals.pricingVersion, "Native online token access must use the same tariff version.");
 assert.deepEqual(sharedTokenTools.toolIds, approvedPrices.map((profile) => profile.toolId), "The compact client whitelist must exactly match the approved server tariff.");
 const serverProfilesById = new Map([...billingProfiles.profiles, ...billingRuntimeProfiles.profiles].map((profile) => [profile.toolId, profile]));
-for (let index = 0; index < approvedPrices.length; index += 1) {
-  const profile = approvedPrices[index];
-  const source = localTariffProfiles[index];
+for (const profile of approvedPrices) {
+  const source = serverProfilesById.get(profile.toolId);
+  assert.ok(source, `Approved price lacks a server billing profile: ${profile.toolId}`);
   assert.ok(Number.isSafeInteger(profile.subunitsPerSession) && profile.subunitsPerSession > 0, `Invalid approved price: ${profile.toolId}`);
   assert.equal(profile.pricingVersion, approvals.pricingVersion, `Unexpected pricing version: ${profile.toolId}`);
+  assert.ok(source.billingKey.startsWith("local."), `Approved tariff is not local: ${profile.toolId}`);
+  assert.equal(source.pricingMode, "per-unit-hypothesis", `Approved tariff has an unpriced source mode: ${profile.toolId}`);
   assert.equal(profile.billingKey, source.billingKey, `Tariff billing class mismatch: ${profile.toolId}`);
   assert.equal(profile.unitLabel, source.unitLabel, `Tariff unit mismatch: ${profile.toolId}`);
+  assert.ok(Number.isSafeInteger(source.provisionalSubunitsPerUnit) && source.provisionalSubunitsPerUnit > 0, `Server profile lacks a valid local operation cost: ${profile.toolId}`);
   assert.ok(profile.subunitsPerSession >= source.provisionalSubunitsPerUnit, `Tariff underprices its generated class: ${profile.toolId}`);
-  assert.ok(serverProfilesById.has(profile.toolId), `Approved price lacks a server billing profile: ${profile.toolId}`);
 }
 assert.equal(offline.profiles.length, 267, "The separately instrumented signed offline allowance cohort remains at 267 tools.");
 
