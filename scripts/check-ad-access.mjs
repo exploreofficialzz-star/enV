@@ -85,7 +85,7 @@ assert.match(gate, /shouldAutoFallbackToAdsterra\(result\.errorCode, allowAdFall
 assert.match(accessMode, /errorCode === "INSUFFICIENT_CREDITS" && enabled && !tokenOnlyAccess/, "Reservation and authentication failures must never silently switch a signed-in user to ads.");
 assert.match(gate, /return null;/, "The access controller must have no visible UI.");
 assert.doesNotMatch(gate, /<section|<button|<Link|<dialog/, "The access controller must not render a card, chooser, or popup.");
-assert.doesNotMatch(gate, /Create an enV account|Add enV tokens in Wallet|Continue with enV tokens|Allow ads and continue|Adsterra/i, "The hidden access controller must not contain visible access messages or provider labels.");
+assert.doesNotMatch(gate, /Create an enV account|Add enV tokens in Wallet|Continue with enV tokens|Allow ads and continue|Continue with Adsterra|Allow Adsterra/i, "The hidden access controller must not contain visible access messages or provider labels.");
 assert.match(shell, /Sign in to use this tool with enV tokens/, "Guests of token-only tools receive a sign-in message only after attempting to run.");
 assert.match(shell, /Your enV Wallet does not have enough tokens for this tool/, "Token-only balance failures receive an on-demand Wallet message.");
 assert.match(shell, /Enable optional advertising in Privacy preferences, or sign in to use enV tokens/, "Guests without saved advertising consent receive an on-demand neutral message.");
