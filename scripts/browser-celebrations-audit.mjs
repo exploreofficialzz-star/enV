@@ -140,8 +140,10 @@ try {
         assert.equal(await frame.locator('a[href="https://example.org/rsvp"]').count(), 1, "Invitation RSVP link missing");
       }
       if (tool.id.endsWith("interactive-card") || tool.id.endsWith("reveal-page") || tool.id.endsWith("surprise-page")) {
-        await frame.locator("button[data-reveal]").click();
+        const reveal = frame.locator("details.reveal-toggle");
+        await reveal.locator("summary").click();
         await frame.locator("[data-reveal-content]").waitFor({ state: "visible" });
+        assert.equal(await reveal.evaluate((node) => node.open), true, `${tool.id}: native reveal disclosure should open`);
       }
       if (tool.id.endsWith("quiz-generator")) {
         await frame.locator('button[data-choice]').filter({ hasText: "2030" }).click();
