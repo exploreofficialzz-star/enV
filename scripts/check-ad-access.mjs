@@ -112,7 +112,7 @@ assert.match(policyTests, /World Lab/);
 assert.match(policyTests, /UI\/UX Studio/);
 const webAdPolicy = policy.split("export function isAdsterraQualifiedTool")[1]?.split("function isEligibleHybridToolRecord")[0] ?? "";
 assert.doesNotMatch(webAdPolicy, /RESTRICTED_CATEGORIES|RESTRICTED_DISCLAIMERS|finance-/, "Sensitive/offline-only restrictions must not silently remove other tools from Web ads.");
-assert.match(policyTests, /paid access remains restricted to manual prices/i, "Paid access must be protected by explicit price approval tests.");
+assert.match(policyTests, /all approved local tools have online token prices independently from offline eligibility/i, "All online-priced local tools must use the explicit approved tariff.");
 assert.match(privacy, /Adsterra advertising/, "The Web privacy notice must disclose the active provider.");
 assert.doesNotMatch(privacy, /Google AdSense|Google Ad Manager|AdMob|UMP/, "The Web privacy policy must not describe Google ads as the active provider.");
 assert.match(consent, /getAdsterraConsent|setAdsterraConsent/, "Visitors must be able to grant, deny, and withdraw Adsterra consent.");
