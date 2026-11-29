@@ -79,19 +79,17 @@ enum NativeAdsPolicy {
         }.map(\.toolId))
     }()
 
-    private struct ApprovedTokenPriceIndex: Decodable {
-        struct Profile: Decodable {
-            let toolId: String
-            let subunitsPerSession: Int
-        }
-        let profiles: [Profile]
+    private struct TokenAccessIndex: Decodable {
+        let toolIds: [String]
     }
 
     private static let approvedTokenAccessIDs: Set<String> = {
-        guard let url = Bundle.main.url(forResource: "token-access-prices", withExtension: "json"),
+        guard let url = Bundle.main.url(forResource: "token-access-tools", withExtension: "json"),
               let data = try? Data(contentsOf: url),
-              let registry = try? JSONDecoder().decode(ApprovedTokenPriceIndex.self, from: data) else { return [] }
-        return Set(registry.profiles.filter { $0.subunitsPerSession > 0 }.map(\.toolId))
+              let registry = try? JSONDecoder().decode(TokenAccessIndex.self, from: data) else { return [] }
+        return Set(registry.toolIds.filter {
+            $0.range(of: "^[a-z0-9][a-z0-9-]{0,119}$", options: .regularExpression) != nil
+        })
     }()
 
     /// All active native tools require monetized access while native ads remain disabled.
