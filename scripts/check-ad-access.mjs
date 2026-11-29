@@ -20,6 +20,8 @@ const accessRoute = read("server/routes/api/billing/tool-access.post.ts");
 const pricing = read("src/lib/billing/tool-access-pricing.server.ts");
 const approvals = JSON.parse(read("src/data/billing-tool-access-approvals.json"));
 const offline = JSON.parse(read("src/data/offline-eligible-tools.json"));
+const billingProfiles = JSON.parse(read("src/data/billing-profile-index.json"));
+const sharedTokenPrices = JSON.parse(read("apps/shared/token-access-prices.json"));
 const env = read(".env.example");
 const adsTxt = read("public/ads.txt");
 const androidAds = read("apps/android/app/src/main/java/com/chastech/env/NativeAds.kt");
@@ -112,14 +114,20 @@ assert.match(accessRoute, /getApprovedToolAccessPrice/, "The online token route 
 assert.match(accessRoute, /reserveCredits/, "The online token route must reserve server-priced funds before unlocking.");
 assert.match(accessRoute, /settleReservationAtReservedAmount/, "The online token route must settle only the reserved price after success.");
 assert.match(accessRoute, /releaseReservation/, "The online token route must release failed or abandoned reservations.");
-assert.equal(approvals.profiles.filter((profile) => profile.adFreeAccessEnabled === true).length, 267, "The reviewed access-price registry must contain exactly 267 approved tools.");
-for (const profile of approvals.profiles.filter((entry) => entry.adFreeAccessEnabled === true)) {
+const approvedPrices = approvals.profiles.filter((profile) => profile.adFreeAccessEnabled === true)
+  .sort((a, b) => a.toolId.localeCompare(b.toolId));
+assert.ok(approvedPrices.length > 0, "At least one manually reviewed online token price must exist.");
+assert.equal(sharedTokenPrices.pricingVersion, approvals.pricingVersion, "Native token price manifest must use the reviewed registry version.");
+assert.deepEqual(sharedTokenPrices.profiles, approvedPrices.map(({ toolId, subunitsPerSession, unitLabel, pricingVersion }) => ({
+  toolId, subunitsPerSession, unitLabel, pricingVersion,
+})), "Native online token prices must exactly match the manually approved Web registry.");
+const billingProfileIds = new Set(billingProfiles.profiles.map((profile) => profile.toolId));
+for (const profile of approvedPrices) {
   assert.ok(Number.isSafeInteger(profile.subunitsPerSession) && profile.subunitsPerSession > 0, `Invalid approved price: ${profile.toolId}`);
-  assert.equal(profile.pricingVersion, "env-tool-access-local-calculator-v1", `Unexpected pricing version: ${profile.toolId}`);
-  const offlineProfile = offline.profiles.find((entry) => entry.toolId === profile.toolId);
-  assert.ok(offlineProfile, `Paid tool lacks an offline profile: ${profile.toolId}`);
-  assert.ok(["web", "android", "ios"].every((platform) => offlineProfile.platforms.includes(platform)), `Paid tool lacks cross-platform support: ${profile.toolId}`);
+  assert.equal(profile.pricingVersion, approvals.pricingVersion, `Unexpected pricing version: ${profile.toolId}`);
+  assert.ok(billingProfileIds.has(profile.toolId), `Approved price lacks a server billing profile: ${profile.toolId}`);
 }
+assert.equal(offline.profiles.length, 267, "The separately instrumented signed offline allowance cohort remains at 267 tools.");
 
 assert.match(env, /VITE_ADSTERRA_ENABLED=false/, "The checked-in Adsterra flag must remain off by default.");
 assert.match(env, /VITE_AD_ACCESS_GATE_ENABLED=false/, "The selected-tool access gate must remain off by default.");
@@ -135,6 +143,8 @@ assert.match(androidAdsPolicyTests, /premiumAndFrontierClassificationsAreChecked
 assert.match(androidAds, /fun requiresMonetizedAccess\(tool: ToolRecord\): Boolean = tool\.status == "active"/, "All active Android tools must be access-controlled.");
 assert.match(androidAds, /if \(!NativeAdsPolicy\.isTokenAccessTool\(context, tool\)\)/, "Unpriced Android tools must remain locked.");
 assert.match(androidAdsPolicyTests, /everyActiveToolRequiresMonetizedAccessEvenWhenItsPriceIsNotApproved/, "Android needs regression coverage for unpriced active tools.");
+assert.match(androidAds, /token-access-prices\.json/, "Android online token access must load the shared approved-price manifest.");
+assert.match(androidAds, /approvedTokenAccessIds/, "Android online token access must be derived from the explicit approved-price registry.");
 assert.match(androidAds, /fun isTokenAccessTool\(context: Context, tool: ToolRecord\)/);
 assert.match(androidAds, /isTokenAccessTool/);
 assert.match(androidAds, /NativeAdsPolicy\.isTokenAccessTool\(context, tool\)/);
@@ -147,9 +157,14 @@ assert.match(androidMain, /onFinished = \{ success -> latestCompletionCallback\(
 assert.match(androidMain, /journal\.beginOperation\(context, allowanceId, tool\.id\)/);
 assert.match(androidGradle, /ENV_ADS_ENABLED.*?: "false"/);
 assert.match(androidAds, /crossPlatformMeteredIds/);
+assert.match(androidAds, /fun isHybridTool\(context: Context, tool: ToolRecord\): Boolean/, "Android offline access must remain a separate signed-allowance policy.");
 assert.match(iosAds, /static func requiresMonetizedAccess\(_ tool: Tool\) -> Bool/, "All active iOS tools must be access-controlled.");
 assert.match(iosAds, /else if !isConfigured[\s\S]*individual token price has not been approved/, "Unpriced iOS tools must remain locked.");
 assert.match(iosAdsPolicyTests, /requiresMonetizedAccess\(adTool\(\)\)/, "iOS needs regression coverage for active-tool access control.");
+assert.match(iosAds, /forResource: "token-access-prices"/, "iOS online token access must load the shared approved-price manifest.");
+assert.match(iosAds, /approvedTokenAccessIDs/, "iOS online token access must be derived from the explicit approved-price registry.");
+assert.match(iosProject, /token-access-prices\.json in Resources/, "The shared token-price manifest must be bundled in the iOS app.");
+assert.match(iosAds, /static func isOfflineAllowanceTool\(_ tool: Tool\) -> Bool/, "iOS offline eligibility must remain independent from online token pricing.");
 assert.match(iosAds, /static func isTokenAccessTool\(_ tool: Tool\) -> Bool/);
 assert.match(iosAds, /NativeAdsPolicy\.isTokenAccessTool\(tool\)/);
 assert.match(iosAds, /reserveTokenAccess\(\)/);
@@ -159,6 +174,7 @@ assert.match(iosToolViews, /executionTracker\.onFinished = nativeToolAccessCompl
 assert.match(iosToolDestination, /NativeRewardedToolAccessGate\(tool: tool, onOpenWallet:/);
 assert.match(iosToolDestination, /informationRouter\.open\("wallet"\)/, "iOS token access must open the native Wallet screen.");
 assert.match(iosAds, /crossPlatformMeteredIDs/);
+assert.match(iosAds, /static func isHybridTool\(_ tool: Tool\) -> Bool/, "iOS offline access must remain a separate signed-allowance policy.");
 assert.match(androidAds, /tool\.description/, "Android ad exclusions must inspect tool descriptions.");
 assert.match(androidAds, /tool\.category/, "Android ad exclusions must inspect tool categories.");
 assert.ok(androidAds.includes("high[- ]?end|premium|frontier"), "Android must exclude high-end, premium and frontier tools from ads.");
