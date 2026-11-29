@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, Heart, Maximize2, Minimiz
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { disclaimerText } from "@/lib/content";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
-import { ToolAccessGate, AdFreeAfterThreeVisitsDialog } from "@/components/tools/tool-access-gate";
+import { ToolAccessGate } from "@/components/tools/tool-access-gate";
 import { ADSTERRA_ACCESS_LOAD_TIMEOUT_MS } from "@/lib/ads/placement-access";
 import { ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT, getAdsterraTokenFallback } from "@/lib/ads/access-mode";
 import { waitForAdsterraPlacement } from "@/lib/ads/placement-access";
