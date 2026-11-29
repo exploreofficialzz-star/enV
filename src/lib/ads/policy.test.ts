@@ -14,13 +14,24 @@ test("Adsterra qualification includes ordinary active tools across eligible cate
     assert.equal(isAdsterraQualifiedTool(tool({ category })), true, category);
   }
 });
-test("Adsterra qualification excludes sensitive categories and Studio, AI, Lab and Sandbox identities", () => {
-  for (const category of ["health", "finance", "earnings", "fitness", "personal", "ai", "lab", "labs", "studio", "studios"]) {
+test("Adsterra excludes only Studio, Labs, AI and high-end tool identities", () => {
+  for (const category of ["ai", "lab", "labs", "studio", "studios", "laboratory", "laboratories"]) {
     assert.equal(isAdsterraQualifiedTool(tool({ category })), false, category);
   }
+  assert.equal(isAdsterraQualifiedTool(tool({ id: "the-world-lab", name: "World Lab", category: "interactive" })), false);
+  assert.equal(isAdsterraQualifiedTool(tool({ id: "ux-ui-studio", name: "UI/UX Studio", category: "developer" })), false);
   assert.equal(isAdsterraQualifiedTool(tool({ id: "music-data-sandbox", name: "Music Data Sandbox", category: "audio" })), false);
+  assert.equal(isAdsterraQualifiedTool(tool({ name: "High End Video Renderer" })), false);
+  assert.equal(isAdsterraQualifiedTool(tool({ description: "AI-powered image generation." })), false);
   assert.equal(isAdsterraQualifiedTool(tool({ status: "planned" })), false);
-  assert.equal(isAdsterraQualifiedTool(tool({ disclaimer: "finance" })), false);
+});
+
+test("non-excluded ordinary and sensitive categories are not silently removed from Adsterra eligibility", () => {
+  for (const category of ["health", "finance", "earnings", "fitness", "personal", "developer", "accessibility", "files", "audio", "video"]) {
+    assert.equal(isAdsterraQualifiedTool(tool({ category })), true, category);
+  }
+  assert.equal(isAdsterraQualifiedTool(tool({ id: "finance-apr-calculator", category: "finance" })), true);
+  assert.equal(isAdsterraQualifiedTool(tool({ disclaimer: "finance" })), true);
 });
 test("ordinary ad-eligible tools do not need an approved token price to enter the Adsterra cohort", () => {
   const unpricedTool = tool({ id: "json-formatter", name: "JSON Formatter", engine: { type: "codec", id: "json-formatter" } });
