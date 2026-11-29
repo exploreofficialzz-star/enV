@@ -47,10 +47,9 @@ function Tools() {
   const search = Route.useSearch();
   const state = decodeDiscoveryState(search);
   const { q: query, filters, sort } = state;
-  const [draft, setDraft] = useState(query);
+  const [visibleByCategory, setVisibleByCategory] = useState<Record<string, number>>({});
 
   useEffect(() => {
-    setDraft(query);
     setVisibleByCategory({});
   }, [query]);
   const searchableCategoryIds = useMemo(() => new Set(all.map((tool) => tool.category)), [all]);
@@ -58,7 +57,6 @@ function Tools() {
     () => CATEGORIES.filter((category) => searchableCategoryIds.has(category.id)),
     [searchableCategoryIds],
   );
-  const [visibleByCategory, setVisibleByCategory] = useState<Record<string, number>>({});
   const eligibility = useMemo(
     () => buildEligibility(filters, discoveryAvailability),
     [filters.category, filters.platform, filters.execution, filters.processing, filters.signIn, filters.status],
@@ -115,8 +113,7 @@ function Tools() {
           <h1 className="shrink-0 text-2xl font-semibold sm:text-3xl">All tools</h1>
           <div className="ml-auto min-w-0 w-[52vw] shrink-0 max-w-[18rem]">
             <SearchBox
-              value={draft}
-              onValueChange={setDraft}
+              value={query}
               onEnter={(value) => updateDiscovery({ q: value })}
             />
           </div>
