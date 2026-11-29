@@ -79,6 +79,12 @@ enum NativeAdsPolicy {
         }.map(\.toolId))
     }()
 
+    /// All active native tools require monetized access while native ads remain disabled.
+    /// The narrower token registry determines whether a reviewed price is available.
+    static func requiresMonetizedAccess(_ tool: Tool) -> Bool {
+        tool.status == "active"
+    }
+
     static func isTokenAccessTool(_ tool: Tool) -> Bool {
         let restrictedDisclaimers: Set<String> = ["health", "finance", "earnings"]
         let restrictedCategories: Set<String> = ["health", "finance", "earnings", "fitness", "personal"]
@@ -351,9 +357,35 @@ struct NativeRewardedToolAccessGate<Content: View>: View {
 
     var body: some View {
         Group {
-            // Offline/origin-unreachable execution stays under the existing
-            // native signed allowance and journal checks.
-            if !isConfigured || !reachability.hasNetwork || (originCheckComplete && !originReachable) || unlocked {
+            // Active native tools are never free merely because their price is not
+            // yet in the approved registry. Preview/planned tools remain renderable.
+            if !NativeAdsPolicy.requiresMonetizedAccess(tool) || unlocked {
+                content()
+                    .environment(\.nativeToolAccessCompletion, completeTokenSession)
+            } else if !isConfigured {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Continue to " + tool.name)
+                        .font(.envScaled(size: 19, weight: .semibold))
+                        .foregroundStyle(Color.envInk)
+                    Text("This tool requires enV token access, but its individual token price has not been approved yet. It remains locked until its workload cost is reviewed.")
+                        .font(.envScaled(size: 14, weight: .regular))
+                        .foregroundStyle(Color.envMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button(action: onOpenWallet) {
+                        Text("Open Wallet / sign in")
+                            .font(.envScaled(size: 14, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.envBorder, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.envSurface2, in: RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.envBorder, lineWidth: 1))
+            } else if !reachability.hasNetwork || (originCheckComplete && !originReachable) {
+                // Approved local tools may continue only through their signed offline allowance.
                 content()
                     .environment(\.nativeToolAccessCompletion, completeTokenSession)
             } else if !originCheckComplete {
