@@ -1,6 +1,6 @@
 import { classifyOfflineToolRecord } from "../offline/policy.mjs";
 import offlineEligibleTools from "../../data/offline-eligible-tools.json" with { type: "json" };
-import approvedToolAccessPrices from "../../data/billing-tool-access-approvals.json" with { type: "json" };
+import tokenAccessTools from "../../../apps/shared/token-access-tools.json" with { type: "json" };
 
 /** Tool-ID selection for the hybrid online-ad/offline-wallet boundary. */
 export type AdEnvironment = { toolIds?: string };
@@ -8,6 +8,7 @@ export type AdEnvironment = { toolIds?: string };
 export type AdEligibleTool = {
   id: string;
   name?: string;
+  description?: string;
   category: string;
   subcategory?: string;
   keywords?: string[];
@@ -24,22 +25,16 @@ const TOOL_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,119}$/;
 const RESTRICTED_DISCLAIMERS = new Set(["health", "finance", "earnings"]);
 const RESTRICTED_CATEGORIES = new Set(["health", "finance", "earnings", "fitness", "personal"]);
 const ADSTERRA_EXCLUDED_CATEGORIES = new Set(["ai", "lab", "labs", "studio", "studios"]);
-const ADSTERRA_EXCLUDED_CONCEPTS = /\b(?:studio|studios|lab|labs|laboratory|laboratories|sandbox|ai|artificial intelligence)\b/i;
+const ADSTERRA_EXCLUDED_CONCEPTS = /\b(?:studio|studios|lab|labs|laboratory|laboratories|sandbox|ai|artificial intelligence|high[- ]?end|premium|frontier)\b/i;
 const OFFLINE_PROFILE_IDS = new Set(
   offlineEligibleTools.profiles
     .filter((profile) => profile.billingKey.startsWith("local.") && ["web", "android", "ios"].every((platform) => profile.platforms.includes(platform)))
     .map((profile) => profile.toolId),
 );
 
-type ApprovedAccessPrices = {
-  profiles: { toolId: string; subunitsPerSession: number; unitLabel: string; pricingVersion: string; adFreeAccessEnabled: boolean }[];
-};
+type TokenAccessIndex = { toolCount: number; toolIds: string[] };
 const APPROVED_TOKEN_ACCESS_TOOL_IDS = new Set(
-  (approvedToolAccessPrices as ApprovedAccessPrices).profiles
-    .filter((profile) => profile.adFreeAccessEnabled === true &&
-      Number.isSafeInteger(profile.subunitsPerSession) && profile.subunitsPerSession > 0 &&
-      profile.unitLabel === "calculation" && profile.pricingVersion === "env-tool-access-local-calculator-v1")
-    .map((profile) => profile.toolId),
+  (tokenAccessTools as TokenAccessIndex).toolIds.filter((toolId) => TOOL_ID_PATTERN.test(toolId)),
 );
 
 function parseAllowedToolIds(value?: string): Set<string> {
@@ -50,15 +45,11 @@ function parseAllowedToolIds(value?: string): Set<string> {
 export function isAdsterraQualifiedTool(tool: AdEligibleTool): boolean {
   const category = tool.category.toLowerCase();
   const descriptiveIdentity = [
-    category, tool.id, tool.name ?? "", tool.subcategory ?? "", tool.engine.id ?? "",
+    category, tool.id, tool.name ?? "", tool.description ?? "", tool.subcategory ?? "", tool.engine.id ?? "",
     ...(tool.tags ?? []), ...(tool.keywords ?? []),
   ].join(" ").replace(/[-_]+/g, " ");
   return tool.status === "active" &&
     !ADSTERRA_EXCLUDED_CATEGORIES.has(category) &&
-    !RESTRICTED_CATEGORIES.has(category) &&
-    !tool.id.startsWith("finance-") &&
-    !(tool.disclaimer && RESTRICTED_DISCLAIMERS.has(tool.disclaimer.toLowerCase())) &&
-    tool.engine.type.toLowerCase() !== "ai" &&
     !ADSTERRA_EXCLUDED_CONCEPTS.test(descriptiveIdentity);
 }
 
@@ -80,7 +71,12 @@ export function isHybridAccessToolId(toolId: string, env: AdEnvironment, tool: A
   return parseAllowedToolIds(env.toolIds).has(toolId) && isEligibleHybridToolRecord(toolId, tool);
 }
 
-/** Paid access is limited to the exact manually approved token-price registry. */
+/** Online token access follows manually approved prices, independently from offline eligibility. */
+export function hasApprovedToolAccessPrice(toolId: string): boolean {
+  return TOOL_ID_PATTERN.test(toolId) && APPROVED_TOKEN_ACCESS_TOOL_IDS.has(toolId);
+}
+
+/** Hybrid access is the narrower selected cohort with a signed offline allowance. */
 export function isPaidHybridAccessToolId(toolId: string, env: AdEnvironment, tool: AdEligibleTool): boolean {
   return APPROVED_TOKEN_ACCESS_TOOL_IDS.has(toolId) &&
     parseAllowedToolIds(env.toolIds).has(toolId) &&

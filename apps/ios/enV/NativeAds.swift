@@ -79,7 +79,37 @@ enum NativeAdsPolicy {
         }.map(\.toolId))
     }()
 
+    private struct TokenAccessIndex: Decodable {
+        let toolIds: [String]
+    }
+
+    private static let approvedTokenAccessIDs: Set<String> = {
+        guard let url = Bundle.main.url(forResource: "token-access-tools", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let registry = try? JSONDecoder().decode(TokenAccessIndex.self, from: data) else { return [] }
+        return Set(registry.toolIds.filter {
+            $0.range(of: "^[a-z0-9][a-z0-9-]{0,119}$", options: .regularExpression) != nil
+        })
+    }()
+
+    /// All active native tools require monetized access while native ads remain disabled.
+    static func requiresMonetizedAccess(_ tool: Tool) -> Bool {
+        tool.status == "active"
+    }
+
+    /// Pure policy helper so the online registry can be verified separately from offline access.
+    static func hasApprovedTokenPrice(_ toolId: String, approvedToolIDs: Set<String>) -> Bool {
+        toolId.range(of: "^[a-z0-9][a-z0-9-]{0,119}$", options: .regularExpression) != nil &&
+            approvedToolIDs.contains(toolId)
+    }
+
+    /// Online reservation is permitted only for an explicitly approved per-tool price.
     static func isTokenAccessTool(_ tool: Tool) -> Bool {
+        tool.status == "active" && hasApprovedTokenPrice(tool.id, approvedToolIDs: approvedTokenAccessIDs)
+    }
+
+    /// Offline token metering is the narrower device-local cohort with a signed allowance.
+    static func isOfflineAllowanceTool(_ tool: Tool) -> Bool {
         let restrictedDisclaimers: Set<String> = ["health", "finance", "earnings"]
         let restrictedCategories: Set<String> = ["health", "finance", "earnings", "fitness", "personal"]
         return crossPlatformMeteredIDs.contains(tool.id) &&
@@ -92,92 +122,26 @@ enum NativeAdsPolicy {
             (tool.disclaimer.map { !restrictedDisclaimers.contains($0.lowercased()) } ?? true)
     }
 
-    /// Offline token metering does not depend on native AdMob or GAM settings.
     static func isHybridTool(_ tool: Tool) -> Bool {
-        isTokenAccessTool(tool)
+        isOfflineAllowanceTool(tool)
     }
 
     /// Native ad eligibility is separate from offline-wallet qualification.
     /// This decides only whether an online banner may appear; it never grants
     /// offline tool execution or token-allowance access.
+    /// Apply only the requested Studio, Labs, AI and high-end exclusions.
     static func isAdEligibleTool(_ tool: Tool) -> Bool {
-        let restrictedDisclaimers: Set<String> = ["health", "finance", "earnings"]
-        let restrictedCategories: Set<String> = [
-            "health", "finance", "earnings", "fitness", "personal",
-            "ai", "developer", "accessibility", "lab", "labs"
-        ]
-        let localEngineTypes: Set<String> = [
-            "calculator", "converter", "datetime", "text", "codec", "color", "qr",
-            "barcode", "generator", "image", "cssgen", "mockup", "post", "device",
-            "seo", "file-converter", "developer", "pdf", "mime", "security",
-            "creator", "business", "audio", "network", "video", "document"
-        ]
-        let localCustomCategories: Set<String> = [
-            "career", "celebrations", "communication", "ecommerce", "events", "food",
-            "gaming", "interactive", "marketing", "mockups", "photography",
-            "productivity", "relationships", "screenshots", "social", "streaming", "files",
-            "travel", "webdesign"
-        ]
-        let localDocumentIDs: Set<String> = [
-            "pdf-merger", "pdf-metadata-viewer", "pdf-metadata-tool", "pdf-page-extractor",
-            "pdf-splitter", "pdf-rotator", "docx-text-extractor", "text-to-docx",
-            "txt-to-docx", "markdown-to-docx"
-        ]
-        let remoteAudioOperations: Set<String> = [
-            "server-mp3", "server-wav", "server-ogg", "server-flac", "server-volume",
-            "server-bitrate", "server-sample-rate", "server-channels", "server-merge"
-        ]
-        let remoteVideoOperations: Set<String> = [
-            "video-merge", "video-replace-audio", "video-to-mp4", "video-to-mp3",
-            "video-to-gif", "video-to-webm", "video-to-mov", "video-to-avi",
-            "video-resize", "video-crop", "video-rotate", "video-mute", "video-fps",
-            "video-bitrate", "video-resolution-presets", "video-audio-volume"
-        ]
-        let remoteToolIDs: Set<String> = [
-            "audio-to-mp3-server", "audio-to-wav-server", "audio-to-ogg-server",
-            "audio-to-flac-server", "audio-bitrate-converter", "audio-merger",
-            "audio-to-text", "audio-to-subtitles", "video-merger", "video-audio-replacer",
-            "video-to-mp4", "video-to-mp3", "video-to-gif", "video-to-webm", "video-to-mov",
-            "video-to-avi", "video-resize", "video-crop", "video-rotate", "video-mute",
-            "video-fps", "video-bitrate", "video-resolution-presets", "video-audio-volume",
-            "video-cropper", "video-to-text", "video-to-subtitles", "youtube-audio-extractor",
-            "url-media-inspector", "video-url-downloader", "youtube-video-downloader",
-            "tiktok-video-downloader", "facebook-video-downloader", "instagram-video-downloader",
-            "x-video-downloader", "whois-lookup", "dns-lookup", "website-screenshot",
-            "media-backend-checker"
-        ]
-
-        let engineType = (tool.engine.type ?? "").lowercased()
-        let operation = (tool.engine.op ?? "").lowercased()
-        let identity = ([tool.id, tool.name, tool.subcategory ?? "", engineType, tool.engine.id ?? ""] +
+        let identity = ([tool.id, tool.name, tool.description, tool.category, tool.subcategory ?? "", tool.engine.type ?? "", tool.engine.id ?? ""] +
                         tool.tags + tool.keywords)
             .joined(separator: " ")
             .replacingOccurrences(of: "-", with: " ")
             .replacingOccurrences(of: "_", with: " ")
             .lowercased()
         let excludedConcept = identity.range(
-            of: #"\b(studio|studios|lab|labs|laboratory|laboratories|sandbox|ai|artificial intelligence)\b"#,
+            of: #"\b(studio|studios|lab|labs|laboratory|laboratories|sandbox|ai|artificial intelligence|high[- ]?end|premium|frontier)\b"#,
             options: .regularExpression
         ) != nil
-        let localExecution = localEngineTypes.contains(engineType) ||
-            (engineType == "custom" && localCustomCategories.contains(tool.category)) ||
-            (engineType == "document-backend" && localDocumentIDs.contains(tool.id))
-        let remoteExecution = ["url-media", "url-media-info"].contains(engineType) ||
-            remoteAudioOperations.contains(operation) ||
-            remoteVideoOperations.contains(operation) ||
-            remoteToolIDs.contains(tool.id)
-
-        return tool.status == "active" &&
-            tool.clientSide &&
-            !tool.requiresBackend &&
-            !tool.requiresAuth &&
-            !restrictedCategories.contains(tool.category.lowercased()) &&
-            !tool.id.hasPrefix("finance-") &&
-            !(tool.disclaimer.map { restrictedDisclaimers.contains($0.lowercased()) } ?? false) &&
-            engineType != "ai" &&
-            localExecution &&
-            !remoteExecution &&
-            !excludedConcept
+        return tool.status == "active" && !excludedConcept
     }
 
     static func isApplicationOnline() async -> Bool {
@@ -350,11 +314,61 @@ struct NativeRewardedToolAccessGate<Content: View>: View {
 
     var body: some View {
         Group {
-            // Offline/origin-unreachable execution stays under the existing
-            // native signed allowance and journal checks.
-            if !isConfigured || !reachability.hasNetwork || (originCheckComplete && !originReachable) || unlocked {
+            // Active native tools are never free merely because their price is not
+            // yet in the approved registry. Preview/planned tools remain renderable.
+            if !NativeAdsPolicy.requiresMonetizedAccess(tool) || unlocked {
                 content()
                     .environment(\.nativeToolAccessCompletion, completeTokenSession)
+            } else if !isConfigured {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Continue to " + tool.name)
+                        .font(.envScaled(size: 19, weight: .semibold))
+                        .foregroundStyle(Color.envInk)
+                    Text("This tool requires enV token access, but its individual token price has not been approved yet. It remains locked until its workload cost is reviewed.")
+                        .font(.envScaled(size: 14, weight: .regular))
+                        .foregroundStyle(Color.envMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button(action: onOpenWallet) {
+                        Text("Open Wallet / sign in")
+                            .font(.envScaled(size: 14, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.envBorder, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.envSurface2, in: RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.envBorder, lineWidth: 1))
+            } else if !reachability.hasNetwork || (originCheckComplete && !originReachable) {
+                if NativeAdsPolicy.isHybridTool(tool) {
+                    // Approved local tools may continue only through their signed offline allowance.
+                    content()
+                        .environment(\.nativeToolAccessCompletion, completeTokenSession)
+                } else {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Connect to use " + tool.name)
+                            .font(.envScaled(size: 19, weight: .semibold))
+                            .foregroundStyle(Color.envInk)
+                        Text("This tool has an approved online token price, but no offline allowance is available for it. Reconnect to verify access.")
+                            .font(.envScaled(size: 14, weight: .regular))
+                            .foregroundStyle(Color.envMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button(action: onOpenWallet) {
+                            Text("Open Wallet")
+                                .font(.envScaled(size: 14, weight: .semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.envBorder, lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(20)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.envSurface2, in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.envBorder, lineWidth: 1))
+                }
             } else if !originCheckComplete {
                 ProgressView("Checking enV connection…")
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -464,4 +464,50 @@ final class CatalogCoreTests: XCTestCase {
         XCTAssertEqual(Set(recommendations), Set(["file-compare", "file-organizer"]))
     }
 
+
+    func testNativeOnlinePriceApprovalIsIndependentFromOfflineAllowanceCohort() {
+        let reviewedOnlinePrices: Set<String> = ["premium-video-renderer", "ai-studio"]
+        XCTAssertTrue(NativeAdsPolicy.hasApprovedTokenPrice("premium-video-renderer", approvedToolIDs: reviewedOnlinePrices))
+        XCTAssertTrue(NativeAdsPolicy.hasApprovedTokenPrice("ai-studio", approvedToolIDs: reviewedOnlinePrices))
+        XCTAssertFalse(NativeAdsPolicy.hasApprovedTokenPrice("premium-video-renderer", approvedToolIDs: []))
+        XCTAssertFalse(NativeAdsPolicy.hasApprovedTokenPrice("../wallet", approvedToolIDs: reviewedOnlinePrices))
+    }
+
+    func testNativeAdEligibilityExcludesStudioLabSandboxAndPremiumFrontierTools() {
+        func adTool(
+            id: String = "video-settings",
+            name: String = "Video Settings",
+            description: String = "Configure local playback settings.",
+            category: String = "video",
+            tags: [String] = [],
+            keywords: [String] = [],
+            status: String = "active"
+        ) -> Tool {
+            Tool(
+                id: id, name: name, slug: id, description: description, category: category,
+                subcategory: nil, keywords: keywords, tags: tags, icon: "Video",
+                popularity: 0, featured: false, clientSide: true, requiresBackend: false,
+                requiresAuth: false, status: status, disclaimer: nil, related: [],
+                engine: ToolEngine(type: "video", id: id, op: nil)
+            )
+        }
+
+        XCTAssertTrue(NativeAdsPolicy.requiresMonetizedAccess(adTool()))
+        XCTAssertFalse(NativeAdsPolicy.requiresMonetizedAccess(adTool(status: "planned")))
+        XCTAssertTrue(NativeAdsPolicy.isAdEligibleTool(adTool()))
+        for category in ["health", "finance", "earnings", "fitness", "personal", "developer", "accessibility", "files", "audio", "video"] {
+            XCTAssertTrue(NativeAdsPolicy.isAdEligibleTool(adTool(category: category)), "Unexpected ad exclusion for \(category)")
+        }
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(category: "studio")))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(category: "labs")))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(id: "the-world-lab", name: "World Lab", category: "interactive")))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(id: "ux-ui-studio", name: "UI/UX Studio", category: "developer")))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(id: "ai-image-generator", name: "AI Image Generator", category: "image")))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(description: "A sandbox for local experiments.")))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(description: "A high-end video renderer.")))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(description: "Premium video processing.")))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(tags: ["frontier"])))
+        XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(keywords: ["frontier model"])))
+    }
+
 }

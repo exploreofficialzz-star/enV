@@ -88,6 +88,23 @@ internal object NativeAdsPolicy {
     }
 
     @Volatile private var cachedCrossPlatformMeteredIds: Set<String>? = null
+    @Volatile private var cachedApprovedTokenAccessIds: Set<String>? = null
+
+    private fun approvedTokenAccessIds(context: Context): Set<String> {
+        cachedApprovedTokenAccessIds?.let { return it }
+        val loaded = runCatching {
+            val json = JSONObject(context.assets.open("token-access-tools.json").bufferedReader().use { it.readText() })
+            val toolIds = json.getJSONArray("toolIds")
+            buildSet {
+                for (index in 0 until toolIds.length()) {
+                    val toolId = toolIds.optString(index)
+                    if (toolIdPattern.matches(toolId)) add(toolId)
+                }
+            }
+        }.getOrDefault(emptySet())
+        synchronized(this) { cachedApprovedTokenAccessIds = loaded }
+        return loaded
+    }
 
     private fun crossPlatformMeteredIds(context: Context): Set<String> {
         cachedCrossPlatformMeteredIds?.let { return it }
@@ -111,7 +128,19 @@ internal object NativeAdsPolicy {
         return loaded
     }
 
-    fun isTokenAccessTool(context: Context, tool: ToolRecord): Boolean {
+    /** Every active native tool is access-controlled; the narrower token list only grants a usable price/allowance. */
+    fun requiresMonetizedAccess(tool: ToolRecord): Boolean = tool.status == "active"
+
+    /** Small pure policy helper shared with local JVM unit tests. */
+    internal fun hasApprovedTokenPrice(toolId: String, approvedIds: Set<String>): Boolean =
+        toolIdPattern.matches(toolId) && toolId in approvedIds
+
+    /** Online token reservation requires a price in the separately reviewed manifest. */
+    fun isTokenAccessTool(context: Context, tool: ToolRecord): Boolean =
+        tool.status == "active" && hasApprovedTokenPrice(tool.id, approvedTokenAccessIds(context))
+
+    /** Device-local execution is narrower and still requires a signed offline allowance. */
+    fun isHybridTool(context: Context, tool: ToolRecord): Boolean {
         val restrictedDisclaimers = setOf("health", "finance", "earnings")
         val restrictedCategories = setOf("health", "finance", "earnings", "fitness", "personal")
         return tool.id in crossPlatformMeteredIds(context) &&
@@ -124,93 +153,25 @@ internal object NativeAdsPolicy {
             (tool.disclaimer?.lowercase()?.let { it !in restrictedDisclaimers } ?: true)
     }
 
-    /** Offline metering is independent from the native AdMob/GAM launch flags. */
-    fun isHybridTool(context: Context, tool: ToolRecord): Boolean =
-        isTokenAccessTool(context, tool)
-
     /**
      * Native advertising eligibility is separate from the offline-wallet cohort.
      * Only active, public, device-local tools qualify; Studio, AI and Lab/Sandbox
      * experiences remain excluded. This policy never grants offline execution.
      */
+    /** Apply only the requested Studio, Labs, AI and high-end exclusions. */
+    /** Apply only the requested Studio, Labs, AI and high-end exclusions. */
     fun isAdEligibleTool(tool: ToolRecord): Boolean {
-        val restrictedDisclaimers = setOf("health", "finance", "earnings")
-        val restrictedCategories = setOf(
-            "health", "finance", "earnings", "fitness", "personal",
-            "ai", "developer", "accessibility", "lab", "labs",
-        )
-        val localEngineTypes = setOf(
-            "calculator", "converter", "datetime", "text", "codec", "color", "qr",
-            "barcode", "generator", "image", "cssgen", "mockup", "post", "device",
-            "seo", "file-converter", "developer", "pdf", "mime", "security",
-            "creator", "business", "audio", "network", "video", "document",
-        )
-        val localCustomCategories = setOf(
-            "career", "celebrations", "communication", "ecommerce", "events", "food",
-            "gaming", "interactive", "marketing", "mockups", "photography",
-            "productivity", "relationships", "screenshots", "social", "streaming", "files",
-            "travel", "webdesign",
-        )
-        val localDocumentIds = setOf(
-            "pdf-merger", "pdf-metadata-viewer", "pdf-metadata-tool", "pdf-page-extractor",
-            "pdf-splitter", "pdf-rotator", "docx-text-extractor", "text-to-docx",
-            "txt-to-docx", "markdown-to-docx",
-        )
-        val remoteAudioOperations = setOf(
-            "server-mp3", "server-wav", "server-ogg", "server-flac", "server-volume",
-            "server-bitrate", "server-sample-rate", "server-channels", "server-merge",
-        )
-        val remoteVideoOperations = setOf(
-            "video-merge", "video-replace-audio", "video-to-mp4", "video-to-mp3",
-            "video-to-gif", "video-to-webm", "video-to-mov", "video-to-avi",
-            "video-resize", "video-crop", "video-rotate", "video-mute", "video-fps",
-            "video-bitrate", "video-resolution-presets", "video-audio-volume",
-        )
-        val remoteToolIds = setOf(
-            "audio-to-mp3-server", "audio-to-wav-server", "audio-to-ogg-server",
-            "audio-to-flac-server", "audio-bitrate-converter", "audio-merger",
-            "audio-to-text", "audio-to-subtitles", "video-merger", "video-audio-replacer",
-            "video-to-mp4", "video-to-mp3", "video-to-gif", "video-to-webm", "video-to-mov",
-            "video-to-avi", "video-resize", "video-crop", "video-rotate", "video-mute",
-            "video-fps", "video-bitrate", "video-resolution-presets", "video-audio-volume",
-            "video-cropper", "video-to-text", "video-to-subtitles", "youtube-audio-extractor",
-            "url-media-inspector", "video-url-downloader", "youtube-video-downloader",
-            "tiktok-video-downloader", "facebook-video-downloader", "instagram-video-downloader",
-            "x-video-downloader", "whois-lookup", "dns-lookup", "website-screenshot",
-            "media-backend-checker",
-        )
-
-        val engineType = tool.engine.type.lowercase()
-        val operation = tool.engine.extras["op"]?.lowercase().orEmpty()
         val identity = (
-            listOf(tool.id, tool.name, tool.subcategory.orEmpty(), engineType, tool.engine.id) +
+            listOf(tool.id, tool.name, tool.description, tool.category, tool.subcategory.orEmpty(), tool.engine.type, tool.engine.id) +
                 tool.tags + tool.keywords
             ).joinToString(" ")
             .lowercase()
             .replace('-', ' ')
             .replace('_', ' ')
         val excludedConcept = Regex(
-            """\b(studio|studios|lab|labs|laboratory|laboratories|sandbox|ai|artificial intelligence)\b"""
+            """\b(studio|studios|lab|labs|laboratory|laboratories|sandbox|ai|artificial intelligence|high[- ]?end|premium|frontier)\b"""
         ).containsMatchIn(identity)
-        val localExecution = engineType in localEngineTypes ||
-            (engineType == "custom" && tool.category in localCustomCategories) ||
-            (engineType == "document-backend" && tool.id in localDocumentIds)
-        val remoteExecution = engineType in setOf("url-media", "url-media-info") ||
-            operation in remoteAudioOperations ||
-            operation in remoteVideoOperations ||
-            tool.id in remoteToolIds
-
-        return tool.status == "active" &&
-            tool.clientSide &&
-            !tool.requiresBackend &&
-            !tool.requiresAuth &&
-            tool.category.lowercase() !in restrictedCategories &&
-            !tool.id.startsWith("finance-") &&
-            (tool.disclaimer?.lowercase()?.let { it !in restrictedDisclaimers } ?: true) &&
-            engineType != "ai" &&
-            localExecution &&
-            !remoteExecution &&
-            !excludedConcept
+        return tool.status == "active" && !excludedConcept
     }
 
     suspend fun isApplicationOnline(context: Context): Boolean = withContext(Dispatchers.IO) {
@@ -448,10 +409,46 @@ internal fun NativeRewardedToolAccessGate(
         originCheckComplete = true
     }
 
-    // Offline or origin-unreachable runs remain governed by the existing
-    // signed allowance/journal path inside the native tool execution boundary.
-    if (preview || !NativeAdsPolicy.isTokenAccessTool(context, tool) || !network) {
+    // Preview tools remain renderable for screenshots. Every active production tool
+    // must pass token access because AdMob remains disabled. Unpriced tools fail closed.
+    if (preview || !NativeAdsPolicy.requiresMonetizedAccess(tool)) {
         content()
+        return
+    }
+    if (!NativeAdsPolicy.isTokenAccessTool(context, tool)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("Continue to " + tool.name, style = MaterialTheme.typography.titleMedium)
+            Text(
+                "This tool requires enV token access, but its individual token price has not been approved yet. It remains locked until its workload cost is reviewed.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(onClick = onOpenWallet, modifier = Modifier.fillMaxWidth()) {
+                Text("Open Wallet / sign in")
+            }
+        }
+        return
+    }
+    // Offline execution is supported only for the smaller, signed-allowance cohort.
+    if (!network) {
+        if (NativeAdsPolicy.isHybridTool(context, tool)) {
+            content()
+        } else {
+            Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Connect to use " + tool.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "This tool has an approved online token price, but no offline allowance is available for it. Reconnect to verify access.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(onClick = onOpenWallet, modifier = Modifier.fillMaxWidth()) {
+                    Text("Open Wallet")
+                }
+            }
+        }
         return
     }
     if (!originCheckComplete) {
@@ -460,8 +457,22 @@ internal fun NativeRewardedToolAccessGate(
         }
         return
     }
-    if (!network || !originReachable) {
-        content()
+    if (!originReachable) {
+        if (NativeAdsPolicy.isHybridTool(context, tool)) {
+            content()
+        } else {
+            Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Connect to use " + tool.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "enV could not verify this online token reservation, and this tool has no offline allowance. No tokens were charged.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(onClick = onOpenWallet, modifier = Modifier.fillMaxWidth()) {
+                    Text("Open Wallet")
+                }
+            }
+        }
         return
     }
 

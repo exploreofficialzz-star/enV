@@ -179,6 +179,36 @@ test("public comment text is safely escaped before JSON-LD is embedded in HTML",
   assert.ok(seoMetadata.includes(String.raw`.replace(/\u2029/g, "\\u2029")`));
 });
 
+test("likes and dislikes update optimistically before the server responds on every platform", () => {
+  assert.match(web, /setFeed\(\{ \.\.\.previous, myReaction: nextReaction, counts: \{ \.\.\.previous\.counts, likes, dislikes \} \}\)/);
+  assert.match(android, /feed = previous\.copy\(myReaction = nextReaction, likes = nextLikes, dislikes = nextDislikes\)/);
+  assert.match(android, /var reactionPending by rememberSaveable/);
+  const iosPanel = ios.split("struct ToolCommunityPanel: View")[1]?.split("struct ToolDestinationView: View")[0] ?? "";
+  assert.match(iosPanel, /feed = NativeCommunityFeedData\(toolId: previous\.toolId, counts: optimisticCounts, myReaction: nextReaction, comments: previous\.comments\)/);
+  assert.match(iosPanel, /@State private var isReacting = false/);
+  assert.match(web, /setFeed\(previous\)/);
+  assert.match(android, /feed = previous\s*\n\s*error = failure\.message/);
+  assert.match(iosPanel, /feed = previous\s*\n\s*errorMessage = error\.localizedDescription/);
+});
+
+test("view counts increment immediately and reconcile against server deduplication", () => {
+  assert.match(web, /views: current\.counts\.views \+ 1/);
+  assert.match(android, /feed = serverFeed\.copy\(views = serverFeed\.views \+ 1\)/);
+  const iosPanel = ios.split("struct ToolCommunityPanel: View")[1]?.split("struct ToolDestinationView: View")[0] ?? "";
+  assert.match(iosPanel, /views: data\.counts\.views \+ 1/);
+  assert.match(iosPanel, /feed = data\s*\n\s*throw error/);
+});
+
+test("comment text and counters appear immediately, with rollback on failure", () => {
+  assert.match(web, /counts: \{ \.\.\.previous\.counts, comments: previous\.counts\.comments \+ 1 \}/);
+  assert.match(android, /commentCount = previous\.commentCount \+ 1/);
+  assert.match(android, /feed = previous\s*\n\s*commentText = submittedBody/);
+  const iosPanel = ios.split("struct ToolCommunityPanel: View")[1]?.split("struct ToolDestinationView: View")[0] ?? "";
+  assert.match(iosPanel, /comments: previous\.counts\.comments \+ 1/);
+  assert.match(iosPanel, /comments: previous\.comments \+ \[optimisticComment\]/);
+  assert.match(iosPanel, /feed = previous\s*\n\s*commentText = text/);
+});
+
 test("engagement counters remain wired to likes, dislikes, comments and views", () => {
   assert.match(web, /counts\.likes/);
   assert.match(web, /counts\.dislikes/);

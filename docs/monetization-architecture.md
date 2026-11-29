@@ -1,17 +1,17 @@
 # enV monetization architecture — initiation release
 
-**Status:** foundation implemented; live purchases and token enforcement remain disabled.  
-**Pricing version:** `env-metering-preview-2026-10-18-v1`  
-**Catalogue coverage:** 10,025 Web catalogue tool entries at the time of profile generation. All 7,782 Android and 7,782 iOS native-engine inventory IDs also resolve to the shared profile registry.
+**Status:** The Web Adsterra access gate, local-tool token reservations, and cross-platform native token gates are implemented in the current integration branch. Production token top-ups are still blocked until the Nigerian Paystack secret is configured; the branch is not production-merged.  
+**Local tariff version:** `env-tool-access-local-catalog-v2`  
+**Coverage:** 9,804 active local tools have an online token price. 201 cloud/provider-priced profiles remain without a fixed price until actual variable costs are measured. The signed offline-allowance catalogue remains a separate 267-tool cohort; production `VITE_AD_ACCESS_TOOL_IDS` currently selects 66 of those IDs.
 
 ## Decisions locked for this release
 
-1. No advertising in this monetization plan. The policy sets `adsEligible: false` for every catalogue profile. Tool screens remain focused; revenue comes from token usage and optional premium capability access.
+1. Web uses Adsterra on eligible tool pages only. Studio, Labs, AI-related and high-end tools are excluded from ads and use token access instead. The homepage and navigation remain ad-free. AdSense and native AdMob remain disabled.
 2. A shared enV token wallet meters tool work and AI-agent workflows. The visible enV Token is a prepaid accounting unit, not an AI model token.
 3. The global reference value is fixed at 1 enV Token = USD $0.01 (100 enV Tokens = USD $1.00). This is a non-cash accounting reference, not withdrawable or transferable value. Paystack and Flutterwave local settlement amounts are derived server-side from a dated USD FX snapshot; local token-price overrides are not used.
 4. The ledger stores integer milli-tokens: 1 visible token = 1,000 subunits. This permits very small usage prices without floating-point arithmetic.
-5. The initial calculator hypothesis is 100 subunits per simple calculation: ten basic calculations = one token. This is illustrative and must be tested for usability before production.
-6. Local operations use provisional intensity classes. Cloud, AI and agent work require defensible all-in variable-cost measurements and a configured margin before the quote can return a numeric price. The code has a provisional 60% gross-margin target as a default, not an approved business setting; provider, gateway/store, infrastructure and other variable fees must be included in the cost model before production pricing is approved.
+5. The owner-directed local tariff uses operation classes rather than one universal price: calculators/text/conversions start at 100 subunits, general local operations at 200, basic image operations at 250, intensive image/audio operations at 500, and video plus local Studio/Lab/AI/high-end operations have a 1,000-subunit minimum. One visible token is 1,000 subunits. These are initial usage-price estimates, not measurements of device energy.
+6. The local operation-class tariff is available to the online access gate and charges only after a successful tool result. Cloud/provider-priced operations (including remote AI inference) remain unpriced until provider, retry, gateway/store, infrastructure and other variable costs can be measured. Do not copy a local per-operation rate onto a cloud/AI job.
 7. Premium is an entitlement for access to frontier models and genuinely advanced workflows; it is not unlimited computation. Metered work still consumes tokens.
 8. Purchased tokens are intended not to expire. Purchased and promotional tokens should be kept separately if promotions are later added. Store and jurisdictional terms apply.
 9. No real payment, top-up, voucher redemption, carrier-billing charge or token deduction is activated by these changes.
@@ -19,7 +19,9 @@
 ## Architecture
 
 - `src/lib/billing/catalog.ts`: central operation rules, reference-value conversions, quote logic and the public billing status.
-- `scripts/generate-billing-profiles.mjs`: classifies each tool from the authoritative catalogue fields. Re-run with `npm run generate:billing-profiles` when the catalogue changes.
+- `scripts/generate-billing-profiles.mjs`: classifies each tool from authoritative catalogue fields.
+- `scripts/generate-tool-access-approvals.mjs`: generates the owner-directed local tariff from the active local operation classes; Studio/Lab/AI/high-end local tools receive the 1,000-subunit minimum.
+- `scripts/export-token-access-prices.mjs`: exports a compact tool-ID whitelist for Web, Android and iOS. Actual price amounts stay server-side.
 - `src/data/billing-profiles.json`: full generated profile and audit reason for each tool.
 - `src/data/billing-profile-index.json`: compact runtime lookup by tool ID.
 - `docs/billing-tool-audit-2026-10-18.md`: profile counts, assumptions and required audit steps.
@@ -30,7 +32,8 @@
 - `server/routes/api/billing/wallet.get.ts`: authenticated wallet and ledger activity endpoint; requires configured account auth.
 - `server/routes/api/billing/purchases.post.ts`: server-side dispatch to Paystack only for customers in the configured Paystack merchant country, independently selected Flutterwave V4 methods only for non-Nigerian enabled country/currency profiles, or the existing Cryptomus adapter. Flutterwave is never a Paystack fallback. All routes remain fail-closed behind merchant approval, pricing and refund/dispute gates. See `docs/payment-provider-routing.md`.
 - `src/components/billing/tool-token-estimate.tsx`: Web tool-detail estimate, explicitly marked provisional and non-billable in this release.
-- Android/iOS/Web pricing and legal copy: aligned on token reference value, no disruptive ads, premium-vs-usage distinction and inactive purchases.
+- Android/iOS/Web all consult the same online token-access whitelist; token amounts and reservation approval are resolved on the server. Offline signed allowances use a separate manifest and journal.
+- Production launch flags are enabled, but Nigerian checkout cannot initialize until `PAYSTACK_SECRET_KEY` is set in the production environment. Do not paste that secret into chat.
 
 ## Per-tool profile rules
 
@@ -69,7 +72,7 @@ Before live billing is enabled, each chargeable handler must:
 6. Settle using recorded actual cost and the published margin rule, releasing unused reservation. Pause for explicit approval if work would exceed the authorized reservation.
 7. Refund or release tokens under explicit failed-job and cancellation rules; reconcile ledger totals against provider and store reports.
 
-The quote endpoint deliberately accepts `toolId` or `operationId` and not a client-provided provider cost. Premium access is derived from server-side entitlement state when auth is configured; a client-supplied premium flag is never trusted. The current response always marks `billingActive: false`.
+The online tool-access endpoint deliberately accepts a tool ID and resolves the price from the server-side tariff registry; it does not trust client-supplied prices, premium flags or wallet balances. New reservations require the launch, enforcement and refund/dispute controls. Cloud/AI quotes remain unavailable until measured provider costs are present.
 
 ## Security and accounting requirements
 

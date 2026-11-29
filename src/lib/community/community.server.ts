@@ -299,12 +299,27 @@ export async function deleteOwnCommunityComment(request: Request,input:unknown) 
   let body; try{body=validateCommunityDelete(input);}catch(e){throw new CommunityError("INVALID_COMMUNITY_DELETE",e instanceof Error?e.message:"Invalid delete request.",400);}
   const {actorDigest}=await actorFor(request,body.visitorId,secret);
   const sql=await getSql();
-  const rows=await sql.query(
-    "update tool_community_comments set moderation_status='removed',updated_at=now() where id=$1 and author_digest=$2 and moderation_status='visible' returning id",
-    [body.commentId,actorDigest],
-  );
-  if(!rows.length)throw new CommunityError("COMMUNITY_COMMENT_NOT_FOUND","The comment was not found or cannot be removed by this account.",404);
-  return {removed:true,commentId:body.commentId};
+  const removedCount = await sql.transaction(async tx => {
+    const owned = await tx.query<{ parent_id: string | null }>(
+      "select parent_id from tool_community_comments where id=$1 and author_digest=$2 and moderation_status='visible' for update",
+      [body.commentId,actorDigest],
+    );
+    if(!owned.length)return 0;
+    // Removing a root hides the whole thread. Remove its replies as well so the
+    // public comment total and the visible feed stay consistent.
+    const rows = owned[0]!.parent_id === null
+      ? await tx.query(
+          "update tool_community_comments set moderation_status='removed',updated_at=now() where (id=$1 or parent_id=$1) and moderation_status='visible' returning id",
+          [body.commentId],
+        )
+      : await tx.query(
+          "update tool_community_comments set moderation_status='removed',updated_at=now() where id=$1 and author_digest=$2 and moderation_status='visible' returning id",
+          [body.commentId,actorDigest],
+        );
+    return rows.length;
+  });
+  if(!removedCount)throw new CommunityError("COMMUNITY_COMMENT_NOT_FOUND","The comment was not found or cannot be removed by this account.",404);
+  return {removed:true,commentId:body.commentId,removedCount};
 }
 export async function reportCommunityComment(request: Request,input:unknown) {
   const secret=enabled();
