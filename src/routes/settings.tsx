@@ -156,7 +156,7 @@ function Settings() {
                 <div className="min-w-0 flex-1">
                   <h2 id="tool-access-heading" className="text-lg font-semibold text-fg">Tool access</h2>
                   <p className="mt-1 text-sm leading-6 text-muted">
-                    enV checks your approved token balance first. This setting controls whether eligible tools may use Adsterra when your balance cannot cover a tool's price. Your advertising consent is still required.
+                    enV checks your approved token balance first. This setting controls whether eligible tools may use advertising when your balance cannot cover a tool's price. Your choice in Privacy preferences is still required.
                   </p>
                 </div>
               </div>
@@ -168,9 +168,9 @@ function Settings() {
                   className="mt-1 size-4 shrink-0 accent-[var(--color-accent)]"
                 />
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-fg">Allow Adsterra when enV tokens are not enough</span>
+                  <span className="block text-sm font-semibold text-fg">Allow advertising when enV tokens are not enough</span>
                   <span className="mt-1 block text-xs leading-5 text-muted">
-                    When enabled, Adsterra-supported tools can switch to ads after an insufficient token balance. Studio, Labs, AI, World Lab and UI/UX Studio remain token-only.
+                    When enabled, eligible tools can use ads after an insufficient token balance. Studio, Labs, AI, World Lab and UI/UX Studio remain token-only.
                   </span>
                 </span>
               </label>
