@@ -102,7 +102,11 @@ assert.match(policyTests, /description: "Premium video rendering/, "Web ad exclu
 assert.ok(policy.includes("high[- ]?end|premium|frontier"), "High-end, premium and frontier tools must remain excluded from Adsterra.");
 assert.match(policy, /isHybridAccessToolId/, "The selected hybrid cohort must retain its independent offline allowance boundary.");
 assert.match(policy, /isPaidHybridAccessToolId/, "The paid token cohort must remain separate from ad rendering.");
-assert.match(policyTests, /Adsterra qualification excludes sensitive categories/, "Sensitive-topic ad exclusions must be regression-tested.");
+assert.match(policyTests, /Adsterra excludes only Studio, Labs, AI and high-end tool identities/, "The Web ad exclusion set must match the requested tool groups.");
+assert.match(policyTests, /World Lab/);
+assert.match(policyTests, /UI\/UX Studio/);
+const webAdPolicy = policy.split("export function isAdsterraQualifiedTool")[1]?.split("function isEligibleHybridToolRecord")[0] ?? "";
+assert.doesNotMatch(webAdPolicy, /RESTRICTED_CATEGORIES|RESTRICTED_DISCLAIMERS|finance-/, "Sensitive/offline-only restrictions must not silently remove other tools from Web ads.");
 assert.match(policyTests, /paid access remains restricted to manual prices/i, "Paid access must be protected by explicit price approval tests.");
 assert.match(privacy, /Adsterra advertising/, "The Web privacy notice must disclose the active provider.");
 assert.doesNotMatch(privacy, /Google AdSense|Google Ad Manager|AdMob|UMP/, "The Web privacy policy must not describe Google ads as the active provider.");
@@ -155,6 +159,12 @@ assert.ok(androidAds.includes('"studio", "studios"') && androidAds.includes('"la
 assert.ok(iosAds.includes('"studio", "studios"') && iosAds.includes('"laboratory", "laboratories", "sandbox"'), "iOS ad eligibility must exclude Studio, Labs and Sandbox.");
 assert.ok(androidAds.includes("high[- ]?end|premium|frontier"), "Android ad eligibility must exclude high-end, premium and frontier tools.");
 assert.ok(iosAds.includes("high[- ]?end|premium|frontier"), "iOS ad eligibility must exclude high-end, premium and frontier tools.");
+const androidAdPolicy = androidAds.split("fun isAdEligibleTool(tool: ToolRecord): Boolean {")[1]?.split("suspend fun isApplicationOnline")[0] ?? "";
+const iosAdPolicy = iosAds.split("static func isAdEligibleTool(_ tool: Tool) -> Bool {")[1]?.split("static func isApplicationOnline")[0] ?? "";
+assert.doesNotMatch(androidAdPolicy, /restrictedCategories|restrictedDisclaimers|localExecution|remoteExecution|finance-/, "Android ads must not exclude unrequested categories or execution types.");
+assert.doesNotMatch(iosAdPolicy, /restrictedCategories|restrictedDisclaimers|localExecution|remoteExecution|finance-/, "iOS ads must not exclude unrequested categories or execution types.");
+assert.match(androidAdsPolicyTests, /requestedWorldLabUiUxStudioAndAiToolsAreExcluded/);
+assert.match(iosAdsPolicyTests, /the-world-lab[\s\S]*ux-ui-studio[\s\S]*ai-image-generator/);
 assert.match(androidAdsPolicyTests, /premiumAndFrontierClassificationsAreCheckedAcrossMetadata/, "Android ad exclusions require regression coverage.");
 assert.match(androidAds, /fun requiresMonetizedAccess\(tool: ToolRecord\): Boolean = tool\.status == "active"/, "All active Android tools must be access-controlled.");
 assert.match(androidAds, /if \(!NativeAdsPolicy\.isTokenAccessTool\(context, tool\)\)/, "Unpriced Android tools must remain locked.");
