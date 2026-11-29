@@ -51,7 +51,7 @@ assert.match(shell, /AdsterraBanner key=\{`\$\{tool\.id\}-300x250`\} format="300
 assert.match(shell, /AdsterraNativeBanner/, "Qualified Web tools must mount the supplied native banner.");
 assert.match(shell, /AdsterraSmartlink/, "Eligible Web tool pages must retain the monetized Smartlink placement.");
 assert.match(shell, /recordBrowserAdSupportedVisit\(tool\.id\)/, "The local visit cadence must be recorded against the current tool.");
-assert.match(shell, /if \(!adAccessGateEnabled \|\| !adsterraAdsEnabled\) return/, "The three-visit offer must count only access-gated Adsterra-supported tool visits.");
+assert.match(shell, /if \(!adAccessGateEnabled \|\| !adsterraAdsEnabled\) \{/, "The three-visit offer must count only access-gated Adsterra-supported tool visits.");
 assert.match(shell, /window\.addEventListener\("env:adsterra-placement-loaded"/, "The visit counter must wait for a successful placement script load.");
 assert.match(shell, /setAdsterraConsent\("granted"\)/, "Adsterra access must follow an explicit advertising choice.");
 assert.match(shell, /getAdsterraTokenFallback/, "Tool access must read the Settings ad-fallback preference.");
