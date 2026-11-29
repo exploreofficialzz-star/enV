@@ -9,6 +9,7 @@ type ToolAccessResult =
 
 export function ToolAccessGate({
   toolName,
+  tokenOnlyAccess,
   user,
   authPending,
   online,
@@ -23,6 +24,7 @@ export function ToolAccessGate({
   onUnlocked,
 }: {
   toolName: string;
+  tokenOnlyAccess: boolean;
   user: AppUser | null;
   authPending: boolean;
   online: boolean;
@@ -89,8 +91,9 @@ export function ToolAccessGate({
       <div className="space-y-2">
         <h2 className="text-lg font-semibold text-fg">Continue to {toolName}</h2>
         <p className="text-sm leading-6 text-muted">
-          Continue with Adsterra-supported access, or use enV tokens where this tool has an individually reviewed price.
-          This tool unlocks only after an Adsterra placement script loads. A successful script load is not a verified impression or video completion.
+          {tokenOnlyAccess
+            ? "This tool is excluded from advertising and requires enV token access. It unlocks only when its per-tool price has been approved."
+            : "Continue with Adsterra-supported access, or use enV tokens where this tool has an individually reviewed price. This tool unlocks only after an Adsterra placement script loads. A script load is not a verified impression or video completion."}
         </p>
       </div>
 
@@ -102,7 +105,7 @@ export function ToolAccessGate({
         <p className="text-sm text-muted" role="status">Checking your account…</p>
       ) : (
         <div className="flex w-full max-w-sm flex-col gap-2">
-          {preference === "ads" && adsterraAvailable ? (
+          {!tokenOnlyAccess && preference === "ads" && adsterraAvailable ? (
             <button
               type="button"
               onClick={continueWithAdsterra}
@@ -113,7 +116,7 @@ export function ToolAccessGate({
             </button>
           ) : null}
 
-          {preference === "ads" && !adsterraAvailable ? (
+          {!tokenOnlyAccess && preference === "ads" && !adsterraAvailable ? (
             <p className="text-xs leading-5 text-muted">
               Adsterra-supported access is unavailable right now. Retry when a placement can load, or use the approved token option when one is listed.
             </p>
@@ -133,7 +136,9 @@ export function ToolAccessGate({
             </button>
           ) : user ? (
             <p className="text-xs leading-5 text-muted" role="status">
-              This tool does not yet have an approved token price. Its price will appear here after workload costs are measured and reviewed.
+              {tokenOnlyAccess
+                ? "This token-only tool does not yet have an approved price. It remains locked until its workload costs are measured and reviewed."
+                : "This tool does not yet have an approved token price. Its price will appear here after workload costs are measured and reviewed."}
             </p>
           ) : (
             <>
@@ -149,7 +154,7 @@ export function ToolAccessGate({
             </>
           )}
 
-          {preference === "tokens" ? (
+          {!tokenOnlyAccess && preference === "tokens" ? (
             <button
               type="button"
               onClick={() => onPreferenceChange("ads")}
