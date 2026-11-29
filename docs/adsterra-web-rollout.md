@@ -33,7 +33,7 @@ Signed-in users with an approved price are checked automatically and use enV tok
 
 For now, ad-supported access has **no visit quota and no time-based usage cutoff**. The three-visit upsell and its local visit counter have been removed. A successfully loaded ad-supported visit remains unlocked for that visit; subsequent visits follow the same consent and placement checks. Placement-load timeout handling is only a safeguard against a blocked or failed ad request, not a limit on how long a visitor may use an unlocked tool.
 
-Adsterra's publisher reporting API exposes aggregate reporting such as impressions, clicks, CTR, CPM and revenue. It is not a documented per-user rewarded-ad completion callback. https://adsterra.com/blog/how-to-use-adsterra-publishers-api/ Therefore enV does **not** describe banners, clicks, Smartlink opens or script loads as completed rewarded videos, and no local visit counter is used as billing evidence or a server reward.
+Adsterra's publisher reporting API exposes aggregate reporting such as impressions, clicks, CTR, CPM and revenue. It is not a documented per-user rewarded-video completion callback. https://adsterra.com/blog/how-to-use-adsterra-publishers-api/ Therefore enV does **not** describe banners, clicks, Smartlink opens or script loads as completed rewarded videos, and no local visit counter is used as billing evidence or a server reward.
 
 ## Native Android and iOS pre-launch posture
 
