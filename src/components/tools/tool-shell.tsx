@@ -24,7 +24,8 @@ import {
   AdsterraNativeBanner,
   AdsterraResponsiveBanner,
 } from "@/components/ads/adsterra-ad";
-import { isAdsterraQualifiedTool, isPaidHybridAccessToolId } from "@/lib/ads/policy";
+import { isAdsterraQualifiedTool, isHybridAccessToolId, isPaidHybridAccessToolId } from "@/lib/ads/policy";
+import { getSelectedWebOfflineAllowanceId } from "@/lib/billing/offline-client";
 import { ADSTERRA_CONSENT_STORAGE_KEY, getAdsterraConsent, setAdsterraConsent } from "@/lib/ads/adsterra";
 import type { PublicCommunityFeed } from "@/lib/community/public-feed.functions";
 import { ToolExecutionTelemetryContext, type ToolExecutionTelemetry, type ToolExecutionOutcome } from "@/components/tools/tool-execution-context";
@@ -59,8 +60,12 @@ export function ToolShell({
     : getToolAccessPreference(tool.id);
   const accessToolIds = String(import.meta.env.VITE_AD_ACCESS_TOOL_IDS ?? "");
   const tokenAccessAvailable = isPaidHybridAccessToolId(tool.id, { toolIds: accessToolIds }, tool);
-  const adAccessGateEnabled =
-    import.meta.env.VITE_AD_ACCESS_GATE_ENABLED === "true" && toolAdEligible;
+  const accessGateEnabled = import.meta.env.VITE_AD_ACCESS_GATE_ENABLED === "true";
+  const adAccessGateEnabled = accessGateEnabled && toolAdEligible;
+  // Ad-excluded active tools are token-only. They must not bypass the access gate
+  // merely because they are not eligible for the Web advertising provider.
+  const tokenOnlyGateEnabled = accessGateEnabled && tool.status === "active" && !toolAdEligible;
+  const toolAccessGateRequired = adAccessGateEnabled || tokenOnlyGateEnabled;
   const [toolAccessUnlocked, setToolAccessUnlocked] = useState(false);
   const [showAdFreeOffer, setShowAdFreeOffer] = useState(false);
   const [browserOnline, setBrowserOnline] = useState(() =>
@@ -91,7 +96,14 @@ export function ToolShell({
     };
   }, []);
   const adsterraAccessAvailable = adsterraQualified && browserOnline;
-  const toolAccessCurrentlyUnlocked = !adAccessGateEnabled || (browserOnline && toolAccessUnlocked);
+  const offlineAllowanceAccessAvailable = !browserOnline &&
+    isHybridAccessToolId(tool.id, { toolIds: accessToolIds }, tool) &&
+    (() => {
+      try { return Boolean(getSelectedWebOfflineAllowanceId()); }
+      catch { return false; }
+    })();
+  const toolAccessCurrentlyUnlocked = !toolAccessGateRequired ||
+    (browserOnline ? toolAccessUnlocked : offlineAllowanceAccessAvailable);
   const adsterraAdsEnabled = adsterraQualified && adsterraConsent === "granted" &&
     (!adAccessGateEnabled || accessPreference === "ads");
   const continueWithAdsterra = async (): Promise<boolean> => {
@@ -447,7 +459,7 @@ export function ToolShell({
               <button
                 type="button"
                 onClick={() => void toggleFullscreen()}
-                disabled={(isMusicSandbox && !prefsHydrated) || (adAccessGateEnabled && !toolAccessCurrentlyUnlocked)}
+                disabled={(isMusicSandbox && !prefsHydrated) || (toolAccessGateRequired && !toolAccessCurrentlyUnlocked)}
                 className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-border text-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 aria-label={isFullscreen ? `Exit full screen for ${tool.name}` : `View ${tool.name} in full screen`}
                 title={isFullscreen ? "Exit full screen" : "View tool in full screen"}
@@ -507,9 +519,10 @@ export function ToolShell({
           startToolExecution("form_submit");
         }}
       >
-        {adAccessGateEnabled && !toolAccessCurrentlyUnlocked ? (
+        {toolAccessGateRequired && !toolAccessCurrentlyUnlocked ? (
           <ToolAccessGate
             toolName={tool.name}
+            tokenOnlyAccess={tokenOnlyGateEnabled}
             user={accessUser}
             authPending={accessAuthPending}
             online={browserOnline}
@@ -528,7 +541,7 @@ export function ToolShell({
             {toolContent}
           </ToolExecutionTelemetryContext.Provider>
         )}
-        {(!adAccessGateEnabled || toolAccessCurrentlyUnlocked) && !isFullscreen && tool.category !== "creators" ? <ToolCommunityPanel toolId={tool.id} discussionHref={"/community" + toolPath(tool)} initialFeed={initialCommunityFeed} /> : null}
+        {(!toolAccessGateRequired || toolAccessCurrentlyUnlocked) && !isFullscreen && tool.category !== "creators" ? <ToolCommunityPanel toolId={tool.id} discussionHref={"/community" + toolPath(tool)} initialFeed={initialCommunityFeed} /> : null}
       </section>
 
       {!isFullscreen && adsterraAdsEnabled ? (
