@@ -4,7 +4,8 @@ import { SEO_CANONICAL_ORIGIN, SEO_REDIRECT_HOSTS } from "./seo-domain-policy.mj
 import { DEPLOYMENT_WAIT_TIMEOUT_MS, waitForHomepageDeployment as waitForMatchingHomepageDeployment } from "./live-seo-deployment-wait.mjs";
 
 const ORIGIN = SEO_CANONICAL_ORIGIN;
-const EXPECTED_HOMEPAGE_TITLE = "enV | Tools for everyday tasks";
+const EXPECTED_HOMEPAGE_TITLE = "enV | Online Tools, Calculators & Utilities";
+const EXPECTED_HOMEPAGE_DESCRIPTION = "Explore enV at envtools.store for online calculators, converters, creative tools, media utilities and developer resources across Web, Android and iOS.";
 const EXPECTED_BUILD_SHA = process.env.GITHUB_SHA?.trim() ?? "";
 const USER_AGENT = "enV-production-seo-smoke/1.0";
 const failures = [];
@@ -280,7 +281,7 @@ async function checkRenderedRoute(path, schema) {
   assert(title.length >= 8 && title.length <= 65, path + " title is missing or exceeds 65 characters (" + title.length + ")");
   if (path === "/") {
     assert(title === EXPECTED_HOMEPAGE_TITLE, "Homepage title must use the canonical enV product identity: " + title);
-    assert(description.includes("Find a tool for the task you are working on."), "Homepage description must explain the product in plain language.");
+    assert(description === EXPECTED_HOMEPAGE_DESCRIPTION, "Homepage description must associate enV with its canonical domain and actual tool categories.");
   }
   assert(description.length >= 40 && description.length <= 170, path + " has an invalid description length (" + description.length + ")");
   assert(robots && !robots.includes("noindex"), path + " should be indexable but has robots=" + robots);
@@ -289,7 +290,10 @@ async function checkRenderedRoute(path, schema) {
   assert(ogTitle === title, path + " Open Graph title does not match its page title");
   assert(ogUrl === canonical, path + " Open Graph URL does not match its canonical URL");
   assert(twitterTitle === title, path + " Twitter title does not match its page title");
-  assert(ogImage.startsWith(ORIGIN + "/og/cards/"), path + " social image must use a generated canonical-host card: " + ogImage);
+  const expectedImagePrefixes = [ORIGIN + "/og/cards/", ORIGIN + "/og/tools/", ORIGIN + "/og/guides/"];
+  const homepageImage = path === "/" && ogImage === ORIGIN + "/og.jpg";
+  assert(homepageImage || expectedImagePrefixes.some((prefix) => ogImage.startsWith(prefix)),
+    path + " social image must use the official enV brand image or a generated canonical-host card: " + ogImage);
   assert(twitterImage === ogImage, path + " Twitter image does not match the Open Graph image");
   assert(Boolean(ogImageAlt) && ogImageAlt.length >= 12, path + " is missing descriptive Open Graph image alternative text");
   assert(twitterImageAlt === ogImageAlt, path + " Twitter image alternative text does not match Open Graph");
@@ -298,9 +302,15 @@ async function checkRenderedRoute(path, schema) {
   const imageBytes = Buffer.from(await imageResponse.arrayBuffer());
   const imageContentType = imageResponse.headers.get("content-type")?.toLowerCase() ?? "";
   assert(imageResponse.status === 200, path + " social image returned HTTP " + imageResponse.status);
-  assert(imageContentType.includes("image/png"), path + " social image has unexpected content type " + imageContentType);
-  assert(imageBytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), path + " social image is not a valid PNG");
-  assert(imageBytes.readUInt32BE(16) === 1200 && imageBytes.readUInt32BE(20) === 630, path + " social image bytes do not match the declared 1200x630 dimensions");
+  if (homepageImage) {
+    assert(imageContentType.includes("image/jpeg"), path + " official brand image has unexpected content type " + imageContentType);
+    assert(imageBytes.length > 1_024 && imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff,
+      path + " official brand image is not a valid JPEG");
+  } else {
+    assert(imageContentType.includes("image/png"), path + " social card has unexpected content type " + imageContentType);
+    assert(imageBytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), path + " social card is not a valid PNG");
+    assert(imageBytes.readUInt32BE(16) === 1200 && imageBytes.readUInt32BE(20) === 630, path + " social card bytes do not match the declared 1200x630 dimensions");
+  }
   assert(jsonLd.some((json) => json.includes('"@type":"' + schema + '"') || json.includes('"@type": "' + schema + '"')),
     path + " is missing JSON-LD schema type " + schema);
   if (path === "/tools/files/zip-any-file") {
