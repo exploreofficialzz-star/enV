@@ -90,12 +90,14 @@ assert.match(shell, /Sign in to use this tool with enV tokens/, "Guests of token
 assert.match(shell, /Your enV Wallet does not have enough tokens for this tool/, "Token-only balance failures receive an on-demand Wallet message.");
 assert.match(shell, /Enable optional advertising in Privacy preferences, or sign in to use enV tokens/, "Guests without saved advertising consent receive an on-demand neutral message.");
 assert.match(shell, /Reconnect to verify access/, "Offline access failure is explained only after a blocked tool action.");
-assert.match(shell, /autoUseTokens=\\{Boolean\\(accessUser && tokenAccessAvailable && applicationOnline\\)\\}/, "Approved token prices are checked silently for signed-in online users.");
+assert.match(shell, /autoUseTokens=\{Boolean\(accessUser && tokenAccessAvailable && applicationOnline\)\}/, "Approved token prices are checked silently for signed-in online users.");
 assert.match(gate, /onAccessFailure/, "The hidden access controller must report a blocked reason for an on-demand message.");
 assert.match(gate, /accessUnlocked/, "The hidden access controller must prepare a new reservation after a paid run finishes.");
 assert.match(placementAccess, /ADSTERRA_ACCESS_LOAD_TIMEOUT_MS = 15_000/, "Adsterra access must use a bounded placement-load timeout.");
 assert.match(placementAccess, /removeEventListener/, "The placement-load waiter must remove its listener after success or timeout.");
-assert.match(shell, /waitForAdsterraPlacement\(window\)/, "The Web tool shell must keep access locked until a placement reports load.");
+assert.match(shell, /window\.addEventListener\("env:adsterra-placement-loaded"/, "Ad-supported access unlocks silently after the permitted placement reports loaded.");
+assert.match(shell, /setAccessAttemptNonce\(\(value\) => value \+ 1\)/, "A new token reservation is retried only after the user attempts a blocked action.");
+assert.match(gate, /accessAttemptNonce/, "The headless token checker must support a fresh attempt for a new user action.");
 assert.match(gate, /onUseTokens/, "The access gate must preserve the approved token route.");
 assert.match(gate, /onReleaseTokenAccess/, "The access gate must release an unconfirmed reservation.");
 assert.match(shell, /Enable optional advertising in Privacy preferences, or sign in to use enV tokens/, "Guests without consent receive a neutral message only when they attempt to run a tool.");
