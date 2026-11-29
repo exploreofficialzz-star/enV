@@ -324,7 +324,7 @@ struct NativeRewardedToolAccessGate<Content: View>: View {
                     Text("Continue to " + tool.name)
                         .font(.envScaled(size: 19, weight: .semibold))
                         .foregroundStyle(Color.envInk)
-                    Text("This tool requires enV token access, but its individual token price has not been approved yet. It remains locked until its workload cost is reviewed.")
+                    Text("This tool is temporarily unavailable. Please try again later.")
                         .font(.envScaled(size: 14, weight: .regular))
                         .foregroundStyle(Color.envMuted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -351,7 +351,7 @@ struct NativeRewardedToolAccessGate<Content: View>: View {
                         Text("Connect to use " + tool.name)
                             .font(.envScaled(size: 19, weight: .semibold))
                             .foregroundStyle(Color.envInk)
-                        Text("This tool has an approved online token price, but no offline allowance is available for it. Reconnect to verify access.")
+                        Text("Reconnect to continue using this tool.")
                             .font(.envScaled(size: 14, weight: .regular))
                             .foregroundStyle(Color.envMuted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -379,8 +379,8 @@ struct NativeRewardedToolAccessGate<Content: View>: View {
                         .font(.envScaled(size: 19, weight: .semibold))
                         .foregroundStyle(Color.envInk)
                     Text(NativeAdsPolicy.rewardedAdsConfigured
-                        ? "Watch a complete rewarded video to use this tool for this visit, or use the reviewed enV token price for ad-free access."
-                        : "Use the reviewed enV token price for online access. Sign in and pair this device from your Wallet before reserving tokens.")
+                        ? "Use an approved ad-supported visit or sign in and use enV tokens for access."
+                        : "Sign in and pair this device from your Wallet to use enV tokens for this tool.")
                         .font(.envScaled(size: 14, weight: .regular))
                         .foregroundStyle(Color.envMuted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -410,7 +410,7 @@ struct NativeRewardedToolAccessGate<Content: View>: View {
                     }
 
                     Button(action: { Task { await reserveTokenAccess() } }) {
-                        Text(busy ? "Checking reviewed token price…" : "Use enV tokens (ad-free)")
+                        Text(busy ? "Checking access…" : "Use enV tokens (ad-free)")
                             .font(.envScaled(size: 14, weight: .semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
