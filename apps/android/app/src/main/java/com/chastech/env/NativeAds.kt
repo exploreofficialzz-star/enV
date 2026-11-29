@@ -469,7 +469,7 @@ internal fun NativeRewardedToolAccessGate(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OutlinedButton(onClick = onOpenWallet, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = onOpenWallet, modifier = Modifier.fillMaxWidth()) {
                 Text("Open Wallet / sign in")
             }
         }
