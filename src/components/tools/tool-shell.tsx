@@ -187,6 +187,9 @@ export function ToolShell({
     if (toolAccessFailure === "verification_failed") {
       return "enV could not verify access. No tokens were charged. Please retry.";
     }
+    if (accessUser && tokenAccessAvailable && toolAccessFailure !== "insufficient_tokens") {
+      return "Checking your enV access. Try again in a moment.";
+    }
     if (tokenOnlyGateEnabled) {
       if (!accessUser) return "Sign in to use this tool with enV tokens.";
       if (!tokenAccessAvailable) return "This tool's token price is not approved yet. No tokens have been charged.";
