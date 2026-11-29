@@ -48,12 +48,13 @@ test("browser chrome metadata follows the active light or dark theme", () => {
   assert.match(theme, /dark \? "#000000" : "#ffffff"/);
 });
 
-test("All Tools preserves discovery URL state, filters results, and progressively expands category sections", () => {
+test("All Tools preserves discovery URL state, filter-aware ranking, and progressively expands categories", () => {
   const tools = readFileSync(join(PROJECT_ROOT, "src/routes/tools/index.tsx"), "utf8");
   assert.match(tools, /flex items-center gap-4/);
   assert.match(tools, /w-\[52vw\] shrink-0 max-w-\[18rem\]/);
-  assert.match(tools, /const \[draft, setDraft\] = useState\(query\)/);
-  assert.match(tools, /<SearchBox[\s\S]*?value=\{draft\}[\s\S]*?onValueChange=\{setDraft\}[\s\S]*?onEnter=/);
+  assert.doesNotMatch(tools, /const \[draft, setDraft\] = useState\(query\)/);
+  assert.match(tools, /<SearchBox[\s\S]*?value=\{query\}[\s\S]*?onEnter=/);
+  assert.doesNotMatch(tools, /onValueChange=\{setDraft\}/);
   assert.match(tools, /searchToolResultsCached\(all, query, all\.length, \{ filter: eligibility, includeReasons: false \}\)/);
   assert.match(tools, /validateSearch: \(search: Record<string, unknown>\) => encodeDiscoveryState\(decodeDiscoveryState\(search\)\)/);
   assert.match(tools, /const search = Route\.useSearch\(\)/);
@@ -100,7 +101,9 @@ test("Home search shows fast indexed suggestions and opens full results only on 
   const home = readFileSync(join(PROJECT_ROOT, "src/routes/index.tsx"), "utf8");
   const searchBox = readFileSync(join(PROJECT_ROOT, "src/components/tools/search-box.tsx"), "utf8");
   const brand = readFileSync(join(PROJECT_ROOT, "src/components/brand/logo.tsx"), "utf8");
-  assert.match(home, /<SearchBox[\s\S]*?onValueChange=\{setQuery\}[\s\S]*?onEnter=\{openSearchResults\}/);
+  assert.match(home, /<SearchBox[\s\S]*?onValueChange=\{\(value\) => \{ queryRef\.current = value; \}\}[\s\S]*?onEnter=\{openSearchResults\}/);
+  assert.doesNotMatch(home, /const \[query, setQuery\] = useState/);
+  assert.match(home, /openSearchResults\(queryRef\.current\)/);
   assert.match(home, /hidePlaceholderOnFocus/);
   assert.match(home, /to: "\/search", search: \{ q: searchQuery\.trim\(\) \}/);
   assert.doesNotMatch(home, /navigate\(\{ to: "\/tools"/);
@@ -108,7 +111,11 @@ test("Home search shows fast indexed suggestions and opens full results only on 
   assert.doesNotMatch(home, /hidden md:flex/);
   assert.match(home, /leading=\{<Logo size="search"/);
   assert.match(brand, /search: "h-9 w-14"/);
-  assert.match(searchBox, /onChange=\{\(e\) => \{\s*setQ\(e\.target\.value\);\s*setSuggestions\(\[\]\);\s*setActiveIndex\(-1\);\s*setOpen\(true\);/);
+  assert.match(searchBox, /const externallyControlled = value !== undefined && onValueChange !== undefined/);
+  assert.match(searchBox, /if \(!externallyControlled\) setInner\(next\)/);
+  assert.match(searchBox, /onValueChange\?\.\(next\)/);
+  assert.match(searchBox, /setQ\(e\.target\.value\)/);
+  assert.match(searchBox, /\}, 80\);/);
   assert.match(searchBox, /const searchable = useMemo\(\(\) => getSearchableTools\(\), \[\]\)/);
   assert.match(searchBox, /prepareToolSuggestions\(searchable\)/);
   assert.match(searchBox, /suggestTools\(searchable, q, 8\)/);
@@ -120,8 +127,9 @@ test("Home search shows fast indexed suggestions and opens full results only on 
   assert.doesNotMatch(searchBox, /searchToolResults\s*\(|searchTools\s*\(/);
   assert.match(searchBox, /placeholder=\{hidePlaceholderOnFocus && focused \? "" : placeholder\}/);
   assert.match(searchBox, /setFocused\(true\);\s*setOpen\(true\);/);
-  assert.match(searchBox, /See more results/);
+  assert.match(searchBox, /Search all tools for/);
   assert.match(searchBox, /nav\(\{ to: "\/search", search: \{ q \} \}\)/);
+  assert.match(searchBox, /if \(value !== undefined && !externallyControlled\) setInner\(value\)/);
 });
 
 test("AI Agent uses the secured backend task, while overflow navigation prioritizes Account and Wallet", () => {
