@@ -4,6 +4,8 @@ import { resolve } from "node:path";
 
 const read = (path) => readFileSync(resolve(path), "utf8");
 const root = read("src/routes/__root.tsx");
+const serviceWorker = read("public/env-sw.js");
+const serviceWorkerNavigationTests = read("scripts/offline/service-worker-navigation-runtime.test.mjs");
 const shell = read("src/components/tools/tool-shell.tsx");
 const gate = read("src/components/tools/tool-access-gate.tsx");
 const settings = read("src/routes/settings.tsx");
@@ -52,11 +54,21 @@ assert.match(shell, /AdsterraSmartlink/, "Eligible Web tool pages must retain th
 assert.doesNotMatch(shell, /recordBrowserAdSupportedVisit|showAdFreeOffer|AdFreeAfterThreeVisitsDialog/, "Ad-supported tool access must not have a visit-based cutoff or upsell.");
 assert.doesNotMatch(gate, /AdFreeAfterThreeVisitsDialog|three eligible visits|3 ad-supported visits|current visit stays free/i, "Tool access must remain available on the ad-supported path without a visit quota prompt.");
 assert.match(shell, /window\.addEventListener\("env:adsterra-placement-loaded"/, "The tool gate must unlock only after a successful ad-placement load.");
+assert.match(root, /controllerchange/, "Open tabs must detect when the updated service worker takes control.");
+assert.match(root, /window\.location\.reload\(\)/, "An open tab reloads after an updated service worker takes control.");
+assert.match(serviceWorker, /env-web-shell-v6/);
+assert.match(serviceWorker, /env-web-navigation-v6/);
+assert.match(serviceWorkerNavigationTests, /env-web-navigation-v5[\s\S]*must be purged/, "The v5 navigation cache must be removed when v6 activates.");
 assert.match(shell, /getAdsterraConsent/, "Advertising consent must be read from the standard Privacy preferences.");
 assert.match(shell, /getAdsterraTokenFallback/, "Tool access must read the Settings ad-fallback preference.");
 assert.match(shell, /autoUseTokens=\{Boolean\(accessUser && tokenAccessAvailable && applicationOnline\)\}/, "Approved token prices must be attempted automatically for signed-in online users.");
 assert.match(shell, /holdingAdsForTokenCheck/, "Ad placements must stay unloaded while an approved token reservation is pending.");
-assert.match(settings, /Allow advertising when enV tokens are not enough/, "Settings must expose the device-local advertising fallback preference without provider branding.");
+assert.match(shell, /adsterraQualified && adsterraFallbackEnabled && adsterraConsent === "granted"/, "Ads may load only on eligible tools after the user opts in and allows Privacy consent.");
+assert.match(shell, /allowAdFallback=\{adsterraFallbackEnabled\}/, "Automatic ad fallback must require the explicit Settings opt-in.");
+assert.match(accessMode, /localStorage\.getItem\(ADSTERRA_TOKEN_FALLBACK_STORAGE_KEY\) === "true"/, "Missing Settings preference must not opt a user into ads.");
+assert.match(shell, /accessUser && tokenAccessAvailable && toolAccessFailure !== "insufficient_tokens"[\s\S]*return null;/, "Pending approved token access must not display a message.");
+assert.match(settings, /Use ads on supported tools/, "Settings must expose an explicit opt-in for advertising on supported tools.");
+assert.match(settings, /Off by default/, "Advertising must remain off until the user selects it in Settings.");
 assert.match(shell, /isAdsterraQualifiedTool\(tool\)/, "Adsterra eligibility must use the explicitly requested Studio/Labs/AI/high-end exclusions.");
 assert.match(shell, /const adAccessGateEnabled =\s*accessGateEnabled && toolAdEligible;/, "Ad-eligible tools must use the Adsterra access gate.");
 assert.match(shell, /const tokenOnlyGateEnabled = accessGateEnabled && tool\.status === "active" && !toolAdEligible;/, "Ad-excluded active Web tools must use the token-only access gate.");
@@ -89,9 +101,9 @@ assert.doesNotMatch(gate, /<section|<button|<Link|<dialog/, "The access controll
 assert.doesNotMatch(gate, /Create an enV account|Add enV tokens in Wallet|Continue with enV tokens|Allow ads and continue|Continue with Adsterra|Allow Adsterra/i, "The hidden access controller must not contain visible access messages or provider labels.");
 assert.match(shell, /Sign in to use this tool with enV tokens/, "Guests of token-only tools receive a sign-in message only after attempting to run.");
 assert.match(shell, /Your enV Wallet does not have enough tokens for this tool/, "Token-only balance failures receive an on-demand Wallet message.");
-assert.match(shell, /Checking your enV access\. Try again in a moment\./, "Signed-in users with an approved price are not told to enable ads while their token check is pending.");
-assert.match(shell, /Enable optional advertising in Privacy preferences, or sign in to use enV tokens/, "Guests without saved advertising consent receive an on-demand neutral message.");
-assert.match(shell, /Reconnect to verify access/, "Offline access failure is explained only after a blocked tool action.");
+assert.doesNotMatch(shell, /Checking your enV access|token price is not approved yet|still being reviewed/i, "Pending access and internal price review diagnostics must not be exposed to users.");
+assert.match(shell, /Sign in to use enV tokens, or turn on ads for supported tools in Settings/, "Guests receive access guidance only after they attempt a blocked action.");
+assert.match(shell, /Reconnect to continue/, "Offline access failure is explained only after an attempted tool action.");
 assert.match(shell, /autoUseTokens=\{Boolean\(accessUser && tokenAccessAvailable && applicationOnline\)\}/, "Approved token prices are checked silently for signed-in online users.");
 assert.match(gate, /onAccessFailure/, "The hidden access controller must report a blocked reason for an on-demand message.");
 assert.match(gate, /accessUnlocked/, "The hidden access controller must prepare a new reservation after a paid run finishes.");
@@ -102,7 +114,15 @@ assert.match(shell, /setAccessAttemptNonce\(\(value\) => value \+ 1\)/, "A new t
 assert.match(gate, /accessAttemptNonce/, "The headless token checker must support a fresh attempt for a new user action.");
 assert.match(gate, /onUseTokens/, "The access gate must preserve the approved token route.");
 assert.match(gate, /onReleaseTokenAccess/, "The access gate must release an unconfirmed reservation.");
-assert.match(shell, /Enable optional advertising in Privacy preferences, or sign in to use enV tokens/, "Guests without consent receive a neutral message only when they attempt to run a tool.");
+const studioTariffs = new Map(approvals.profiles.map((profile) => [profile.toolId, profile]));
+for (const toolId of ["music-studio", "music-live-video-studio", "audio-analyze-studio", "audio-convert-studio", "camera-studio", "scene-studio"]) {
+  const tariff = studioTariffs.get(toolId);
+  assert.ok(tariff, `Studio tool must have an approved token price: ${toolId}`);
+  assert.equal(tariff.adFreeAccessEnabled, true, toolId);
+  assert.ok(tariff.subunitsPerSession >= 1_000, `Studio token floor must be present: ${toolId}`);
+  assert.ok(sharedTokenTools.toolIds.includes(toolId), `Studio tool must be in the client token manifest: ${toolId}`);
+}
+assert.match(shell, /Sign in to use enV tokens, or turn on ads for supported tools in Settings/, "Guests receive access guidance only after they attempt a blocked action.");
 
 assert.match(adsterra, /32202127/, "The publisher-supplied 300x250 placement must be retained.");
 assert.match(adsterra, /32202130/, "The publisher-supplied mobile responsive placement must be retained.");
@@ -219,7 +239,9 @@ assert.match(androidGradle, /ENV_ADS_ENABLED.*?: "false"/);
 assert.match(androidAds, /crossPlatformMeteredIds/);
 assert.match(androidAds, /fun isHybridTool\(context: Context, tool: ToolRecord\): Boolean/, "Android offline access must remain a separate signed-allowance policy.");
 assert.match(iosAds, /static func requiresMonetizedAccess\(_ tool: Tool\) -> Bool/, "All active iOS tools must be access-controlled.");
-assert.match(iosAds, /else if !isConfigured[\s\S]*individual token price has not been approved/, "Unpriced iOS tools must remain locked.");
+assert.match(iosAds, /else if !isConfigured[\s\S]*temporarily unavailable/, "Unpriced active iOS tools must fail closed with a user-safe message.");
+assert.doesNotMatch(androidAds, /individual token price has not been approved yet|workload cost is reviewed/i, "Android must not expose internal tariff-review diagnostics.");
+assert.doesNotMatch(iosAds, /individual token price has not been approved yet|workload cost is reviewed/i, "iOS must not expose internal tariff-review diagnostics.");
 assert.match(iosAdsPolicyTests, /requiresMonetizedAccess\(adTool\(\)\)/, "iOS needs regression coverage for active-tool access control.");
 assert.match(iosAds, /forResource: "token-access-tools"/, "iOS online token access must load the compact approved tool-ID manifest.");
 assert.match(iosAds, /approvedTokenAccessIDs/, "iOS online token access must be derived from the explicit approved-price registry.");
