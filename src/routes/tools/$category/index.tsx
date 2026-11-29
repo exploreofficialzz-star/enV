@@ -151,7 +151,7 @@ function Category() {
               </>
             )}
           </>}
-          {publicTools.length > 0 ? (
+          {category !== "video" && publicTools.length > 0 ? (
             <details className="mt-8 rounded-xl border border-border bg-surface p-4">
               <summary className="cursor-pointer text-sm font-semibold text-accent">
                 Browse all {meta?.name ?? category} tools ({publicTools.length})
