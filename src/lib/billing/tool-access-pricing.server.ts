@@ -1,5 +1,5 @@
 import approvedPrices from "../../data/billing-tool-access-approvals.json" with { type: "json" };
-import offlineEligibleTools from "../../data/offline-eligible-tools.json" with { type: "json" };
+import { getToolBillingProfile } from "./tool-profiles.server.ts";
 
 export type ApprovedToolAccessPrice = {
   toolId: string;
@@ -7,6 +7,8 @@ export type ApprovedToolAccessPrice = {
   unitLabel: string;
   pricingVersion: string;
   adFreeAccessEnabled: boolean;
+  billingKey: string;
+  pricingBasis: "owner-directed-local-operation-class" | "owner-directed-premium-local-floor";
 };
 
 type ApprovalRegistry = {
@@ -15,34 +17,40 @@ type ApprovalRegistry = {
 };
 
 const registry = approvedPrices as ApprovalRegistry;
-type OfflineEligibleRegistry = { profiles: { toolId: string; billingKey: string; subunitsPerUnit: number; platforms: string[] }[] };
-const offlineProfiles = new Map((offlineEligibleTools as OfflineEligibleRegistry).profiles.map((profile) => [profile.toolId, profile]));
 const validToolId = /^[a-z0-9][a-z0-9-]{0,119}$/;
+const validUnitLabel = /^[a-z][a-z0-9 -]{0,39}$/;
 const approvedByToolId = new Map<string, ApprovedToolAccessPrice>();
 
 for (const profile of registry.profiles) {
-  const offlineProfile = profile ? offlineProfiles.get(profile.toolId) : undefined;
+  const billingProfile = profile ? getToolBillingProfile(profile.toolId) : undefined;
   if (!profile || !validToolId.test(profile.toolId) ||
-      !Number.isSafeInteger(profile.subunitsPerSession) || profile.subunitsPerSession < 1 ||
+      !billingProfile ||
+      !billingProfile.billingKey.startsWith("local.") ||
+      billingProfile.pricingMode !== "per-unit-hypothesis" ||
+      !Number.isSafeInteger(billingProfile.provisionalSubunitsPerUnit) ||
+      billingProfile.provisionalSubunitsPerUnit < 1 ||
+      profile.billingKey !== billingProfile.billingKey ||
+      profile.unitLabel !== billingProfile.unitLabel ||
+      !Number.isSafeInteger(profile.subunitsPerSession) ||
+      profile.subunitsPerSession < billingProfile.provisionalSubunitsPerUnit ||
       profile.subunitsPerSession > 9_000_000_000_000 ||
-      typeof profile.unitLabel !== "string" || profile.unitLabel !== "calculation" ||
+      typeof profile.unitLabel !== "string" || !validUnitLabel.test(profile.unitLabel) ||
       typeof profile.pricingVersion !== "string" || profile.pricingVersion !== registry.pricingVersion ||
+      !["owner-directed-local-operation-class", "owner-directed-premium-local-floor"].includes(profile.pricingBasis) ||
       profile.adFreeAccessEnabled !== true ||
-      !offlineProfile ||
-      offlineProfile.billingKey !== "local.calculator" ||
-      offlineProfile.subunitsPerUnit !== profile.subunitsPerSession ||
-      !["web", "android", "ios"].every((platform) => offlineProfile.platforms.includes(platform)) ||
       approvedByToolId.has(profile.toolId)) {
-    throw new Error("The reviewed per-tool access price registry contains an invalid or duplicate approval.");
+    throw new Error("The reviewed per-tool access price registry contains an invalid, unknown, or duplicate approval.");
   }
   approvedByToolId.set(profile.toolId, profile);
 }
 
 /**
- * This static registry approves only the existing cross-platform local-calculator
- * cohort, at its canonical 100-milli-token per-calculation rate. Each price is
- * cross-checked against the current offline-eligibility registry; provisional
- * cloud, AI, media and generic tool profiles can never activate paid access.
+ * Online token pricing is authorized only by explicit entries in the local
+ * owner-directed tariff and a matching server-side local tool profile. The
+ * tariff uses the generated operation classes; Studio/Lab/AI/high-end local
+ * operations receive a one-token floor. Cloud/provider-priced and AI inference
+ * jobs remain unpriced until actual variable cost can be measured. This registry
+ * is independent from offline eligibility.
  */
 export function getApprovedToolAccessPrice(toolId: string): ApprovedToolAccessPrice | null {
   if (typeof toolId !== "string" || !validToolId.test(toolId)) return null;
@@ -54,4 +62,20 @@ export function getToolAccessPricingSummary() {
     pricingVersion: registry.pricingVersion,
     approvedToolCount: approvedByToolId.size,
   };
+}
+
+
+/** New token reservations fail closed unless all billing release controls are explicitly approved. */
+export type ToolAccessBillingEnvironment = {
+  BILLING_LAUNCH_ENABLED?: string;
+  BILLING_ENFORCEMENT_ENABLED?: string;
+  BILLING_REFUND_DISPUTE_HANDLING_APPROVED?: string;
+};
+
+export function isToolAccessBillingEnabled(
+  env: ToolAccessBillingEnvironment = process.env,
+): boolean {
+  return env.BILLING_LAUNCH_ENABLED === "true" &&
+    env.BILLING_ENFORCEMENT_ENABLED === "true" &&
+    env.BILLING_REFUND_DISPUTE_HANDLING_APPROVED === "true";
 }

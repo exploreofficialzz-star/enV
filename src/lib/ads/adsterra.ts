@@ -32,8 +32,6 @@ export const ADSTERRA_NATIVE_BANNER = {
   src: "https://bauval.org/21/78a40bc1026f57ead96fcab42af6c0b0",
 } as const;
 
-export const ADSTERRA_SMARTLINK_URL = "https://araplhn.org/4/ae13eae40d577a3e29863b4ca80a9f2e";
-
 export type AdsterraBannerFormat = keyof typeof ADSTERRA_BANNER_UNITS;
 
 /**
