@@ -93,7 +93,7 @@
         D30000000000000000000002 /* OfflineWalletJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000002 /* OfflineWalletJournal.swift */; };
         D30000000000000000000003 /* offline-eligible-tools.json in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000003 /* offline-eligible-tools.json */; };
         D30000000000000000000004 /* OfflineWalletNativeAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000004 /* OfflineWalletNativeAPI.swift */; };
-        D30000000000000000000005 /* token-access-prices.json in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000005 /* token-access-prices.json */; };
+        D30000000000000000000005 /* token-access-tools.json in Resources */ = {isa = PBXBuildFile; fileRef = D40000000000000000000005 /* token-access-tools.json */; };
         D50000000000000000000001 /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = D50000000000000000000002 /* libsqlite3.tbd */; };
         D60000000000000000000001 /* OfflineWalletProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D60000000000000000000003 /* OfflineWalletProtocolTests.swift */; };
         D60000000000000000000002 /* offline-protocol-v1-fixtures.json in Test Resources */ = {isa = PBXBuildFile; fileRef = D60000000000000000000004 /* offline-protocol-v1-fixtures.json */; };
@@ -190,7 +190,7 @@
         D40000000000000000000002 /* OfflineWalletJournal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineWalletJournal.swift; sourceTree = "<group>"; };
         D40000000000000000000003 /* offline-eligible-tools.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = offline-eligible-tools.json; path = ../shared/offline-eligible-tools.json; sourceTree = "<group>"; };
         D40000000000000000000004 /* OfflineWalletNativeAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineWalletNativeAPI.swift; sourceTree = "<group>"; };
-        D40000000000000000000005 /* token-access-prices.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = token-access-prices.json; path = ../shared/token-access-prices.json; sourceTree = "<group>"; };
+        D40000000000000000000005 /* token-access-tools.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = token-access-tools.json; path = ../shared/token-access-tools.json; sourceTree = "<group>"; };
         D50000000000000000000002 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
         D60000000000000000000003 /* OfflineWalletProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineWalletProtocolTests.swift; sourceTree = "<group>"; };
         D60000000000000000000004 /* offline-protocol-v1-fixtures.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = offline-protocol-v1-fixtures.json; path = ../shared/offline-protocol-v1-fixtures.json; sourceTree = "<group>"; };
@@ -224,7 +224,7 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-	F00000000000000000000000 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (EA0000000000000000000007 /* game-presets in Resources */,E26000000000000000000001 /* Studio Resources in Resources */,161616161616161616161616 /* catalog.json in Resources */,76C612C7171249D4BA242035 /* native-icons in Resources */,A30000000000000000000002 /* Assets.xcassets in Resources */,D30000000000000000000003 /* offline-eligible-tools.json in Resources */,D30000000000000000000005 /* token-access-prices.json in Resources */,); runOnlyForDeploymentPostprocessing = 0; };
+	F00000000000000000000000 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (EA0000000000000000000007 /* game-presets in Resources */,E26000000000000000000001 /* Studio Resources in Resources */,161616161616161616161616 /* catalog.json in Resources */,76C612C7171249D4BA242035 /* native-icons in Resources */,A30000000000000000000002 /* Assets.xcassets in Resources */,D30000000000000000000003 /* offline-eligible-tools.json in Resources */,D30000000000000000000005 /* token-access-tools.json in Resources */,); runOnlyForDeploymentPostprocessing = 0; };
 		9B0000000000000000000008 /* enVUITests Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
         D60000000000000000000005 /* enVTests Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (EA0000000000000000000003,EA0000000000000000000012 /* world-lab-project-v1.json in Test Resources */,D60000000000000000000002 /* offline-protocol-v1-fixtures.json in Test Resources */,); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
