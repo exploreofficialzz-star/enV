@@ -30,23 +30,43 @@ try {
     0,
     "The Blogs & Guides index must not render a duplicate Browse all accordion.",
   );
-  for (const category of ["video", "image", "developer", "creators"]) {
-    const categoryResponse = await page.goto(new URL("/tools/" + category, baseUrl).href, {
+  const sitemapResponse = await page.request.get(new URL("/sitemap.xml", baseUrl).href, { timeout: 30_000 });
+  assert.equal(sitemapResponse.status(), 200, "The public sitemap must load so every category route can be checked.");
+  const sitemapXml = await sitemapResponse.text();
+  const categoryPaths = [...sitemapXml.matchAll(/<loc>https?:\\/\\/[^<]+(\\/tools\\/[a-z0-9-]+\\/?)<\\/loc>/gi)]
+    .map((match) => match[1].replace(/\\/$/, ""))
+    .filter((path, index, all) => path !== "/tools" && all.indexOf(path) === index)
+    .sort();
+  assert.ok(categoryPaths.length >= 20, `Expected the sitemap to expose the category routes; found ${categoryPaths.length}.`);
+  for (const categoryPath of categoryPaths) {
+    const categoryResponse = await page.goto(new URL(categoryPath, baseUrl).href, {
       waitUntil: "domcontentloaded",
       timeout: 30_000,
     });
-    assert.equal(categoryResponse?.status(), 200, `The ${category} category must load successfully.`);
+    assert.equal(categoryResponse?.status(), 200, `The ${categoryPath} category must load successfully.`);
     assert.equal(
       await page.locator("details > summary").filter({ hasText: /browse all/i }).count(),
       0,
-      `The ${category} category must not render a duplicate Browse all accordion.`,
+      `${categoryPath} must not render a duplicate Browse all accordion.`,
     );
+    if (categoryPath === "/tools/video") {
+      assert.equal(
+        await page.getByRole("button", { name: /see more tools/i }).count(),
+        1,
+        "The Video category must retain its existing See more tools control.",
+      );
+    }
   }
   const restoredBlogResponse = await page.goto(new URL("/blog", baseUrl).href, {
     waitUntil: "domcontentloaded",
     timeout: 30_000,
   });
   assert.equal(restoredBlogResponse?.status(), 200, "The Blogs & Guides index must reload after category checks.");
+  assert.equal(
+    await page.getByRole("button", { name: /load more guides/i }).count(),
+    1,
+    "The Blogs & Guides index must retain its existing Load more guides control.",
+  );
 
   async function assertFiltersShareOneRow(width, label) {
     await page.setViewportSize({ width, height: 844 });
