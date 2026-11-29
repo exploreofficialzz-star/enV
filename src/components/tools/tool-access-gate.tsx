@@ -249,7 +249,9 @@ export function AdFreeAfterThreeVisitsDialog({
         </div>
         <h2 id="env-ad-free-offer-title" className="text-xl font-semibold">Ready to go ad-free?</h2>
         <p className="mt-2 text-sm leading-6 text-muted">
-          Adsterra placements loaded during three eligible tool visits. This is a local visit count, not a verified publisher impression or video completion. Your current visit stays free. Create an enV account or sign in to have your approved token balance checked first on future visits. Eligible tools may still use Adsterra as a fallback when your Settings preference and advertising consent allow it.
+          {signedIn
+            ? "Adsterra placements loaded during three eligible tool visits. This local count is not a verified publisher impression or video completion. Your current visit stays free. Add enV tokens in Wallet to use automatic token-first access on future visits. Eligible tools may still use Adsterra as a fallback when your Settings preference and advertising consent allow it."
+            : "Adsterra placements loaded during three eligible tool visits. This local count is not a verified publisher impression or video completion. Your current visit stays free. Create an enV account or sign in to have your approved token balance checked first on future visits. Eligible tools may still use Adsterra as a fallback when your Settings preference and advertising consent allow it."}
         </p>
         <div className="mt-5 flex flex-col gap-2">
           {signedIn ? (
