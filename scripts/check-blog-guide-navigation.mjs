@@ -161,12 +161,12 @@ try {
     pageErrors,
   });
   try {
-    const guideUrlPromise = page.waitForURL(
-      (url) => url.origin === targetUrl.origin && url.pathname === targetUrl.pathname,
+    await guideLink.click();
+    await page.waitForFunction(
+      ({ origin, pathname }) => window.location.origin === origin && window.location.pathname === pathname,
+      { origin: targetUrl.origin, pathname: targetUrl.pathname },
       { timeout: 20_000 },
     );
-    await guideLink.click();
-    await guideUrlPromise;
     await page.getByRole("heading", { name: /documentation and usage guide/i }).waitFor({ timeout: 15_000 });
     await page.getByRole("heading", { name: "When to use this tool" }).waitFor({ timeout: 15_000 });
     await page.getByRole("heading", { name: "Troubleshooting" }).waitFor({ timeout: 15_000 });
