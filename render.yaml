@@ -17,3 +17,15 @@ services:
         value: "https://envtools.store"
       - key: TRANSCRIBE_ENABLED
         value: "false"
+      # Any public link can be inspected/downloaded (SSRF-guarded); set "false" to restrict to the registered providers.
+      - key: URL_MEDIA_UNIVERSAL
+        value: "true"
+      # Keep yt-dlp (and its YouTube challenge solver) current inside the running container.
+      - key: YTDLP_AUTO_UPDATE
+        value: "true"
+      # The free plan has 512MB RAM: one download at a time avoids out-of-memory kills.
+      - key: URL_MEDIA_MAX_CONCURRENT_DOWNLOADS
+        value: "1"
+      # YouTube PO-token provider. Needs roughly 150MB more RAM; enable on a larger plan if YouTube blocks the server.
+      - key: BGUTIL_POT_ENABLED
+        value: "false"

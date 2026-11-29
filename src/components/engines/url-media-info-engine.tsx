@@ -6,6 +6,7 @@ import { inspectUrlMedia, type UrlMediaInfo, type UrlMediaProvider } from "@/lib
 
 const labels: Record<UrlMediaProvider | "generic", string> = {
   generic: "Supported media URL",
+  web: "Website",
   youtube: "YouTube",
   tiktok: "TikTok",
   facebook: "Facebook",

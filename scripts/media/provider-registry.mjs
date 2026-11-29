@@ -66,13 +66,38 @@ export function createProviderAdapter(provider, format, audioOnly) {
 }
 
 export function supportsProvider(provider) {
-  return provider === "generic" || Object.prototype.hasOwnProperty.call(PROVIDERS, provider);
+  return provider === "generic" || provider === "web" || Object.prototype.hasOwnProperty.call(PROVIDERS, provider);
 }
 
-export function createProviderRequestArgs(provider, env = process.env) {
+/** URL_MEDIA_<PROVIDER>_... key: upper-case with every non-alphanumeric run turned into "_". */
+export function providerEnvKey(provider) {
+  return String(provider).toUpperCase().replace(/[^A-Z0-9]+/g, "_");
+}
+
+const PROXY_URL = /^(?:https?|socks4a?|socks5h?):\/\/[^\s/]+(?::\d+)?\/?$/i;
+
+/** Operator-configured upstream proxy: per-provider override first, then the global one. */
+export function providerProxyUrl(provider, env = process.env) {
+  const value = (env[`URL_MEDIA_${providerEnvKey(provider)}_PROXY`] || env.URL_MEDIA_PROXY || "").trim();
+  return PROXY_URL.test(value) ? value : "";
+}
+
+/**
+ * yt-dlp request options for a provider. Cookies and proxies are server-side operator
+ * configuration only; nothing here is derived from a client request.
+ *
+ * Unregistered sites use provider "web". They are fetched through `options.egressProxyUrl`
+ * (the public-address guard) unless the operator routes everything through their own proxy,
+ * which then resolves destinations outside this network.
+ */
+export function createProviderRequestArgs(provider, env = process.env, options = {}) {
   if (!provider || provider === "generic") return [];
-  const cookieFile = env[`URL_MEDIA_${provider.toUpperCase()}_COOKIES_FILE`]?.trim();
+  const cookieFile = (env[`URL_MEDIA_${providerEnvKey(provider)}_COOKIES_FILE`] || env[`URL_MEDIA_${provider.toUpperCase()}_COOKIES_FILE`])?.trim();
   const args = cookieFile ? ["--cookies", path.resolve(cookieFile)] : [];
   if (provider === "tiktok") args.push("--impersonate", "chrome");
+  if (provider === "web" && options.impersonate !== false && env.URL_MEDIA_WEB_IMPERSONATE !== "false") args.push("--impersonate", "chrome");
+  const upstream = providerProxyUrl(provider, env);
+  const proxy = upstream || (provider === "web" ? options.egressProxyUrl || "" : "");
+  if (proxy) args.push("--proxy", proxy);
   return args;
 }

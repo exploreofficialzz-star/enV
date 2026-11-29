@@ -159,7 +159,7 @@ function ToolEngineView({ tool, initialMode, initialAction, initialOp }: ToolEng
     case "video":
       return <VideoEngine op={tool.engine.op} />;
     case "url-media":
-      return <UrlMediaEngine provider={tool.engine.provider} />;
+      return <UrlMediaEngine provider={tool.engine.provider} initialMode={tool.id === "youtube-audio-extractor" ? "audio" : "video"} />;
     case "url-media-info":
       return <UrlMediaInfoEngine provider={tool.engine.provider} />;
     case "custom":

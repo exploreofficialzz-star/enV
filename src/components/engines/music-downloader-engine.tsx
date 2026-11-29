@@ -4,7 +4,20 @@ import { Button } from "@/components/ui/button";
 import { FileDropzone } from "@/components/tools/file-dropzone";
 import { downloadBlob, formatFileSize, slugify } from "@/lib/utils";
 import { extractMusicMetadata, type MusicMetadata } from "@/lib/media/music-metadata";
-import { downloadUrlMedia, inspectUrlMedia, type UrlMediaInfo, type UrlMediaPlaylistEntry } from "@/lib/media/url-media";
+import {
+  URL_MEDIA_AUDIO_BITRATES,
+  URL_MEDIA_AUDIO_FORMATS,
+  URL_MEDIA_AUDIO_FORMAT_LABELS,
+  audioFormatUsesBitrate,
+  downloadUrlMedia,
+  inspectUrlMedia,
+  type UrlMediaAudioBitrate,
+  type UrlMediaAudioFormat,
+  type UrlMediaInfo,
+  type UrlMediaPlaylistEntry,
+  type UrlMediaRequest,
+  type UrlMediaVideoQuality,
+} from "@/lib/media/url-media";
 import { downloadMusicWithSingleRetry } from "@/lib/media/music-download-retry";
 import { summarizeMusicDownloadFailures, type MusicDownloadFailure, type MusicFailureSummary } from "@/lib/media/music-failure-summary";
 import {
@@ -22,8 +35,34 @@ type PreviewTrack = {
 };
 type MusicPreview = { title: string; tracks: PreviewTrack[]; truncated: boolean; warnings: string[] };
 const PREVIEW_PAGE_SIZE = 10;
+const SELECT_CLASS = "rounded-lg border border-border bg-background px-3 py-2 text-sm";
 const MAX_TRACK_BYTES = 50 * 1024 * 1024;
+const MAX_LOSSLESS_BYTES = 100 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 150 * 1024 * 1024;
 const MAX_COLLECTION_BYTES = 200 * 1024 * 1024;
+// Music videos are held in browser memory, so resolutions that would not fit the size limits are not offered.
+const MUSIC_VIDEO_QUALITIES: UrlMediaVideoQuality[] = ["1080", "720", "480", "360"];
+
+/** What the user wants each link turned into: converted audio, or the music video as MP4. */
+type MusicOutput =
+  | { kind: "audio"; format: UrlMediaAudioFormat; bitrate: UrlMediaAudioBitrate; embedCover: boolean }
+  | { kind: "video"; quality: UrlMediaVideoQuality };
+
+function trackByteLimit(output: MusicOutput): number {
+  if (output.kind === "video") return MAX_VIDEO_BYTES;
+  return audioFormatUsesBitrate(output.format) ? MAX_TRACK_BYTES : MAX_LOSSLESS_BYTES;
+}
+
+function requestForOutput(url: string, directLink: boolean, output: MusicOutput, maxBytes: number): UrlMediaRequest {
+  // A direct file link is saved exactly as published; there is nothing to convert.
+  if (directLink) return { url, audioOnly: false, format: "best", maxBytes };
+  if (output.kind === "video") return { url, audioOnly: false, format: "mp4", quality: output.quality, maxBytes };
+  return {
+    url, audioOnly: true, format: output.format, maxBytes,
+    ...(audioFormatUsesBitrate(output.format) ? { audioBitrate: output.bitrate } : {}),
+    ...(output.embedCover ? { embedThumbnail: true } : {}),
+  };
+}
 
 function safeName(value: string, fallback: string): string {
   const name = value.normalize("NFKC").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-").replace(/\s+/g, " ").trim();
@@ -38,7 +77,7 @@ function extensionFromName(value: string): string {
 
 function archivePath(name: string, used: Set<string>, fallback: string): string {
   const clean = safeName(name, fallback);
-  const ext = extensionFromName(clean);
+  const ext = clean.match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toLowerCase() ?? "";
   const base = ext ? clean.slice(0, -(ext.length + 1)) : clean;
   const path = ext ? base + "." + ext : clean;
   let candidate = path;
@@ -72,6 +111,7 @@ function mimeForExtension(extension: string): string {
     mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav",
     flac: "audio/flac", ogg: "audio/ogg", oga: "audio/ogg", opus: "audio/opus",
     aiff: "audio/aiff", aif: "audio/aiff", wma: "audio/x-ms-wma", webm: "audio/webm",
+    mp4: "video/mp4", mkv: "video/x-matroska", mov: "video/quicktime",
   };
   return types[extension] || "application/octet-stream";
 }
@@ -100,7 +140,7 @@ function buildArchive(title: string, tracks: DownloadResult[], failures: string[
   files["enV-playlist.m3u"] = strToU8(playlist.join("\n") + "\n");
   files["track-metadata.json"] = strToU8(JSON.stringify({ collection: title, tracks: metadataTracks }, null, 2) + "\n");
   files["README.txt"] = strToU8(
-    title + "\n\nCreated with enV Music Downloader.\nThe archive contains the selected audio files, an M3U playlist and the metadata detected in each file. Audio bytes are preserved unchanged. Keep copyright notices and license terms supplied by the original source.\n",
+    title + "\n\nCreated with enV Music Downloader.\nThe archive contains the selected " + (tracks.some((track) => ["mp4", "mkv", "mov"].includes(track.extension)) ? "audio and video" : "audio") + " files, an M3U playlist and the metadata detected in each file. Audio bytes are preserved unchanged. Keep copyright notices and license terms supplied by the original source.\n",
   );
   // Use fflate's asynchronous worker-backed path so large collections do not
   // synchronously block the browser UI during archive creation.
@@ -125,6 +165,7 @@ function extensionFromMime(mime: string): string {
     "audio/aac": "aac", "audio/wav": "wav", "audio/x-wav": "wav",
     "audio/flac": "flac", "audio/ogg": "ogg", "audio/opus": "opus",
     "audio/aiff": "aiff", "audio/x-ms-wma": "wma",
+    "video/mp4": "mp4", "video/webm": "webm", "video/x-matroska": "mkv", "video/quicktime": "mov",
   };
   return byMime[normalized] || "";
 }
@@ -157,21 +198,20 @@ async function downloadMusicTrack(
   explicitTitle: string,
   signal: AbortSignal,
   onProgress: (message: string) => void,
+  output: MusicOutput = { kind: "audio", format: "mp3", bitrate: 192, embedCover: false },
 ): Promise<DownloadResult> {
   const directLink = isDirectAudioLink(url);
-  onProgress("Downloading " + (explicitTitle || upstream?.title || "track") + "…");
-  const blob = await downloadUrlMedia({
-    url,
-    audioOnly: !directLink,
-    format: directLink ? "best" : "mp3",
-    maxBytes: MAX_TRACK_BYTES,
-  }, signal);
-  if (!blob.size) throw new Error("The source returned an empty audio file.");
-  if (blob.size > MAX_TRACK_BYTES) throw new Error("A track exceeds " + formatFileSize(MAX_TRACK_BYTES) + ".");
-  const extension = (directLink ? extensionFromName(new URL(url).pathname) : "") || extensionFromMime(blob.type) || "mp3";
+  const limit = trackByteLimit(output);
+  onProgress("Downloading " + (explicitTitle || upstream?.title || "track") + (output.kind === "video" ? " (music video)" : "") + "…");
+  const blob = await downloadUrlMedia(requestForOutput(url, directLink, output, limit), signal);
+  if (!blob.size) throw new Error("The source returned an empty " + (output.kind === "video" ? "video" : "audio") + " file.");
+  if (blob.size > limit) throw new Error("A track exceeds " + formatFileSize(limit) + ".");
+  const converted = output.kind === "video" ? "mp4" : output.format;
+  const extension = (directLink ? extensionFromName(new URL(url).pathname) : "") || extensionFromMime(blob.type) || (directLink ? "mp3" : converted);
   const bytes = new Uint8Array(await blob.arrayBuffer());
   const fallback = explicitTitle || upstream?.title || (directLink ? new URL(url).pathname.split("/").pop() || "track" : "track");
-  const metadata = mergeMetadata(bytes, fallback + "." + extension, upstream, explicitTitle);
+  // Tags are read from audio files; a video's name and provider details are used as they are.
+  const metadata = mergeMetadata(output.kind === "video" ? new Uint8Array() : bytes, fallback + "." + extension, upstream, explicitTitle);
   return {
     name: trackFileName(metadata, fallback, extension),
     bytes,
@@ -186,6 +226,11 @@ export function MusicDownloaderEngine() {
   const [urlText, setUrlText] = useState("");
   const [localFiles, setLocalFiles] = useState<File[]>([]);
   const [rightsConfirmed, setRightsConfirmed] = useState(false);
+  const [outputKind, setOutputKind] = useState<"audio" | "video">("audio");
+  const [audioFormat, setAudioFormat] = useState<UrlMediaAudioFormat>("mp3");
+  const [audioBitrate, setAudioBitrate] = useState<UrlMediaAudioBitrate>(192);
+  const [videoQuality, setVideoQuality] = useState<UrlMediaVideoQuality>("720");
+  const [embedCover, setEmbedCover] = useState(false);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
@@ -198,6 +243,19 @@ export function MusicDownloaderEngine() {
   // Preserve verified tracks across partial failures and ZIP retries within one preview.
   const completedRef = useRef<Map<number, DownloadResult>>(new Map());
   const failedRef = useRef<Map<number, MusicDownloadFailure>>(new Map());
+  const output: MusicOutput = outputKind === "video"
+    ? { kind: "video", quality: videoQuality }
+    : { kind: "audio", format: audioFormat, bitrate: audioBitrate, embedCover };
+
+  // Tracks already downloaded in another format must not end up mixed into the same ZIP.
+  function changeOutput(apply: () => void) {
+    apply();
+    completedRef.current.clear();
+    failedRef.current.clear();
+    setTrackStates({});
+    setFailureSummary(null);
+    setResult("");
+  }
 
   async function importManifest(file?: File) {
     if (!file) return;
@@ -340,7 +398,7 @@ export function MusicDownloaderEngine() {
         setProgress("Downloading " + (position + 1) + " of " + indices.length + ": " + item.title);
         try {
           const track = await downloadMusicWithSingleRetry(
-            () => downloadMusicTrack(item.url, item.source, item.metadata, item.title, controller.signal, setProgress),
+            () => downloadMusicTrack(item.url, item.source, item.metadata, item.title, controller.signal, setProgress, output),
             controller.signal,
             () => { setTrackStates((previous) => ({ ...previous, [index]: "Retrying…" })); setProgress("Temporary source failure. Retrying " + item.title + " once…"); },
           );
@@ -474,6 +532,39 @@ export function MusicDownloaderEngine() {
             <input type="checkbox" checked={rightsConfirmed} onChange={(event) => setRightsConfirmed(event.target.checked)} />
             <span>I have permission to download this music and the source allows downloads.</span>
           </label>
+          <fieldset disabled={busy} className="space-y-3 rounded-xl border border-border p-3">
+            <legend className="px-1 text-sm font-medium">Save as</legend>
+            <div className="grid grid-cols-2 gap-2" role="group" aria-label="Output type">
+              <button type="button" aria-pressed={outputKind === "audio"} onClick={() => changeOutput(() => setOutputKind("audio"))} className={"min-h-10 rounded-lg border px-3 text-sm font-medium " + (outputKind === "audio" ? "border-accent bg-background text-fg" : "border-border text-muted hover:bg-background")}>Audio</button>
+              <button type="button" aria-pressed={outputKind === "video"} onClick={() => changeOutput(() => setOutputKind("video"))} className={"min-h-10 rounded-lg border px-3 text-sm font-medium " + (outputKind === "video" ? "border-accent bg-background text-fg" : "border-border text-muted hover:bg-background")}>Music video (MP4)</button>
+            </div>
+            {outputKind === "audio" ? (
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="space-y-1 text-sm"><span className="block font-medium">Format</span>
+                  <select className={SELECT_CLASS} value={audioFormat} onChange={(event) => changeOutput(() => setAudioFormat(event.target.value as UrlMediaAudioFormat))}>
+                    {URL_MEDIA_AUDIO_FORMATS.map((format) => <option key={format} value={format}>{URL_MEDIA_AUDIO_FORMAT_LABELS[format]}</option>)}
+                  </select>
+                </label>
+                {audioFormatUsesBitrate(audioFormat) ? (
+                  <label className="space-y-1 text-sm"><span className="block font-medium">Bitrate</span>
+                    <select className={SELECT_CLASS} value={audioBitrate} onChange={(event) => changeOutput(() => setAudioBitrate(Number(event.target.value) as UrlMediaAudioBitrate))}>
+                      {URL_MEDIA_AUDIO_BITRATES.map((rate) => <option key={rate} value={rate}>{rate} kbps</option>)}
+                    </select>
+                  </label>
+                ) : null}
+                <label className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" checked={embedCover} onChange={(event) => changeOutput(() => setEmbedCover(event.target.checked))} /> Embed cover art</label>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <label className="space-y-1 text-sm"><span className="block font-medium">Maximum quality</span>
+                  <select className={SELECT_CLASS} value={videoQuality} onChange={(event) => changeOutput(() => setVideoQuality(event.target.value as UrlMediaVideoQuality))}>
+                    {MUSIC_VIDEO_QUALITIES.map((quality) => <option key={quality} value={quality}>{quality}p</option>)}
+                  </select>
+                </label>
+                <p className="text-xs text-muted">Each video can be up to {formatFileSize(MAX_VIDEO_BYTES)} and a ZIP up to {formatFileSize(MAX_COLLECTION_BYTES)}.</p>
+              </div>
+            )}
+          </fieldset>
           <Button type="button" onClick={() => void previewOnline()} disabled={busy} className="w-full">{busy ? "Inspecting music…" : "Preview songs"}</Button>
           {preview ? (
             <section className="space-y-3 rounded-2xl border border-border bg-surface-2 p-3 sm:p-4" aria-label="Track preview">

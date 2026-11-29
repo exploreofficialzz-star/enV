@@ -16,7 +16,9 @@ const PROTECTED_PLATFORMS = [
   { label: "iHeartRadio", domains: ["iheart.com"] },
 ];
 
-// Keep this allowlist aligned with scripts/media/provider-registry.mjs and both native downloaders.
+// Providers with dedicated handling in scripts/media/provider-registry.mjs (cookies, client strategy, playlists).
+// Web accepts any other public HTTPS page too (see validateMusicSourceUrl): the shared processor resolves it with
+// yt-dlp's full extractor set behind an egress guard. The native Android/iOS apps still use their own allowlists.
 // A provider can still refuse extraction, require authentication, or disallow a particular download.
 export const MUSIC_PROVIDER_PAGE_DOMAINS = [
   "youtube.com", "youtu.be", "youtube-nocookie.com", "tiktok.com", "facebook.com", "fb.watch",
@@ -34,6 +36,7 @@ export type DirectUrlValidation =
 export type MusicSourceValidation =
   | { ok: true; url: string; kind: "direct-audio"; extension: string }
   | { ok: true; url: string; kind: "provider-page"; extension: "" }
+  | { ok: true; url: string; kind: "web-page"; extension: "" }
   | { ok: false; reason: string; platform?: string };
 
 function hostMatches(host: string, domain: string): boolean {
@@ -120,10 +123,9 @@ export function validateMusicSourceUrl(raw: string): MusicSourceValidation {
     return { ok: true, url: parsed.href, kind: "provider-page", extension: "" };
   }
 
-  return {
-    ok: false,
-    reason: "Use a supported public song, album or playlist page, or a direct HTTPS audio-file URL ending in a supported audio extension.",
-  };
+  // Any other public HTTPS page. isSafeMusicOrigin already refused DRM-protected catalogs, credentials,
+  // local hosts and IP literals; the processor checks DNS and every redirect again server-side.
+  return { ok: true, url: parsed.href, kind: "web-page", extension: "" };
 }
 
 export function validateDirectMusicUrl(raw: string): DirectUrlValidation {

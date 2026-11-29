@@ -58,7 +58,31 @@ test("accepts supported public music pages for server-side resolution", () => {
     if (result.ok) assert.equal(result.kind, "provider-page", url);
     assert.equal(parseMusicCollectionLines(url).entries[0]?.url, url);
   }
-  assert.equal(validateMusicSourceUrl("https://example.com/not-audio-or-provider").ok, false);
+});
+
+test("any other public HTTPS page is accepted for server-side resolution", () => {
+  for (const url of ["https://example.com/some/video-page", "https://vimeo.com/123456", "https://www.dailymotion.com/video/x8abc", "https://news.example.org/story/clip"]) {
+    const result = validateMusicSourceUrl(url);
+    assert.equal(result.ok, true, url);
+    if (result.ok) assert.equal(result.kind, "web-page", url);
+    assert.equal(parseMusicCollectionLines(url).entries[0]?.url, url);
+  }
+  // Direct audio files and registered providers keep their own kinds.
+  assert.equal(validateMusicSourceUrl("https://cdn.example.org/a/track.flac").ok && (validateMusicSourceUrl("https://cdn.example.org/a/track.flac") as { kind: string }).kind, "direct-audio");
+  assert.equal((validateMusicSourceUrl("https://soundcloud.com/a/b") as { kind: string }).kind, "provider-page");
+});
+
+test("opening music downloads to any public page does not relax the safety rules", () => {
+  const rejected = [
+    "http://example.com/video",                      // not HTTPS
+    "https://user:secret@example.com/video",          // embedded credentials
+    "https://127.0.0.1/video", "https://8.8.8.8/video", "https://[::1]/video", // IP literals
+    "https://localhost/video", "https://printer.local/video", "https://intranet.localhost/x",
+    "https://open.spotify.com/track/abc", "https://music.apple.com/us/album/x/1", "https://www.deezer.com/track/1", // DRM catalogs
+    "ftp://example.com/file.mp3", "javascript:alert(1)", "not a url",
+  ];
+  for (const url of rejected) assert.equal(validateMusicSourceUrl(url).ok, false, url);
+  assert.match(parseMusicCollectionLines("https://open.spotify.com/album/example").error ?? "", /protected streaming/i);
 });
 
 test("detects collection pages without incorrectly retrying album URLs as single songs", () => {

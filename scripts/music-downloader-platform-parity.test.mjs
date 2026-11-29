@@ -162,7 +162,7 @@ test("Web ZIP retries preserve completed tracks and create archives off the UI t
 test("shared worker streams checked files and verifies audio-only outputs", async () => {
   const processor = await source("../scripts/url-media-processor.mjs");
   assert.match(processor, /await pipeline\(createReadStream\(chosen\.file\), res/);
-  assert.match(processor, /verifyDownloadedMedia\(chosen\.file, maxBytes, controller\.signal, Boolean\(audioOnly\)\)/);
+  assert.match(processor, /verifyDownloadedMedia\(chosen\.file, maxBytes, controller\.signal, plan\.kind === "audio"\)/);
   assert.match(processor, /requireAudio && !streams\.some/);
   assert.match(processor, /res\.on\("close"/);
   assert.match(processor, /JOB_TIMEOUT: The extractor exceeded its processing deadline/);

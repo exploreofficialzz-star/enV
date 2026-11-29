@@ -3,6 +3,7 @@ import https from "node:https";
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { urlMediaProcessorPath } from "./url-media-route.mjs";
 
 const HOST = process.env.PROCESSOR_HOST || "0.0.0.0";
@@ -100,6 +101,35 @@ async function proxyApplication(req, res, pathname, search) {
   } catch (error) { failSafely(req, res, 502, "APPLICATION_API_UNAVAILABLE", "enV could not complete this request right now. Please try again shortly.", error); }
 }
 
+// Optional YouTube PO-token provider (see processor/README.md). It only ever listens for the
+// yt-dlp plugin on this container, receives a minimal environment (no secrets), and is
+// restarted with a back-off if it crashes; giving up never affects the other services.
+const POT_SERVER = process.env.BGUTIL_SERVER_PATH || "/opt/bgutil/server/build/main.js";
+let potChild = null;
+let shuttingDown = false;
+function startPotProvider() {
+  if (process.env.BGUTIL_POT_ENABLED !== "true") return;
+  if (!existsSync(POT_SERVER)) { console.error("[pot] BGUTIL_POT_ENABLED=true but the provider is not built into this image; continuing without it."); return; }
+  const port = String(Number(process.env.BGUTIL_POT_PORT || 4416));
+  let quickFailures = 0;
+  const launch = () => {
+    const startedAt = Date.now();
+    potChild = spawn(process.execPath, [POT_SERVER, "--port", port], { env: { PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: "production" }, stdio: ["ignore", "pipe", "pipe"] });
+    potChild.stdout.on("data", (chunk) => process.stdout.write(`[pot] ${chunk}`));
+    potChild.stderr.on("data", (chunk) => process.stderr.write(`[pot] ${chunk}`));
+    potChild.on("error", (error) => console.error(`[pot] could not start: ${error.name}`));
+    potChild.on("exit", (code, signal) => {
+      console.error(`[pot] exited code=${code ?? "null"} signal=${signal ?? "none"}`);
+      if (shuttingDown) return;
+      quickFailures = Date.now() - startedAt > 60_000 ? 0 : quickFailures + 1;
+      if (quickFailures > 5) { console.error("[pot] crashing repeatedly; giving up. YouTube will work without PO tokens where it can."); return; }
+      setTimeout(launch, Math.min(30_000, 1000 * 2 ** quickFailures)).unref();
+    });
+  };
+  launch();
+}
+startPotProvider();
+
 spawnService("media", "scripts/media-processor.mjs", 8787, { MEDIA_HOST: "127.0.0.1", MEDIA_PORT: "8787", MEDIA_ALLOWED_ORIGIN: ALLOWED_ORIGIN, MEDIA_MAX_BYTES: process.env.MEDIA_MAX_BYTES || String(100 * 1024 * 1024) });
 spawnService("url-media", "scripts/url-media-processor.mjs", 8790, { URL_MEDIA_HOST: "127.0.0.1", URL_MEDIA_PORT: "8790", URL_MEDIA_ALLOWED_ORIGIN: ALLOWED_ORIGIN });
 if (process.env.TRANSCRIBE_ENABLED === "true") spawnService("transcription", "scripts/transcription-processor.mjs", 8788, { TRANSCRIBE_HOST: "127.0.0.1", TRANSCRIBE_PORT: "8788", TRANSCRIBE_ALLOWED_ORIGIN: ALLOWED_ORIGIN });
@@ -131,6 +161,6 @@ const server = http.createServer(async (req, res) => {
   if (pathname === "/transcribe" && services.has("transcription")) return proxyProcessor(req, res, services.get("transcription").port, pathname);
   return json(req, res, 404, { error: "Not found." });
 });
-function shutdown() { for (const { child } of services.values()) child.kill("SIGTERM"); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); }
+function shutdown() { shuttingDown = true; potChild?.kill("SIGTERM"); for (const { child } of services.values()) child.kill("SIGTERM"); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 5000).unref(); }
 process.once("SIGTERM", shutdown); process.once("SIGINT", shutdown);
 server.listen(PORT, HOST, () => console.log(`enV Render API listening on http://${HOST}; application proxy=${APPLICATION_API_ORIGIN}`));

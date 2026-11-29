@@ -7,7 +7,14 @@ import { createReadStream } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { PROVIDERS, detectProvider, createProviderAdapter, createProviderRequestArgs } from "./media/provider-registry.mjs";
+import net from "node:net";
+import { PROVIDERS, createProviderRequestArgs } from "./media/provider-registry.mjs";
+import { classifyMediaUrl, providerRequestMatches } from "./media/url-routing.mjs";
+import { parseDownloadOptions, buildDownloadPlan, planToYtdlpArgs, withoutThumbnail, mimeForOutput, publicFileName, AUDIO_OUTPUT_EXTENSIONS, VIDEO_OUTPUT_EXTENSIONS } from "./media/download-plan.mjs";
+import { createYoutubeLadder, shouldAdvanceYoutubeAttempt, chooseYoutubeError, isYoutubeProvider } from "./media/youtube-strategy.mjs";
+import { createEgressGuard } from "./media/egress-guard.mjs";
+import { startYtdlpAutoUpdate } from "./media/ytdlp-updater.mjs";
+import { createMediaJobAdmission } from "./media/processor-admission.mjs";
 import { assertPublicHostname } from "./media/url-security.mjs";
 import { parseYtDlpJson } from "./media/yt-dlp-output.mjs";
 import { parseAudiomackAlbumPage } from "./media/audiomack-page-parser.mjs";
@@ -28,6 +35,63 @@ const MAX_OUTPUT_BYTES = Number(process.env.URL_MEDIA_MAX_OUTPUT_BYTES || 500 * 
 const MAX_DURATION_SECONDS = Number(process.env.URL_MEDIA_MAX_DURATION_SECONDS || 2 * 60 * 60);
 const DOWNLOAD_TIMEOUT_MS = Number(process.env.URL_MEDIA_TIMEOUT_MS || 10 * 60 * 1000);
 const MAX_YTDLP_STDOUT_CHARS = Number(process.env.URL_MEDIA_MAX_YTDLP_STDOUT_CHARS || 8 * 1024 * 1024);
+// Unregistered sites ("web") go through yt-dlp's full extractor set. Set to "false" to
+// return to registered providers and direct file links only.
+const UNIVERSAL_ENABLED = process.env.URL_MEDIA_UNIVERSAL !== "false";
+const BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+// yt-dlp + FFmpeg + the JavaScript challenge solver are memory heavy; small hosts need a cap.
+const downloadAdmission = createMediaJobAdmission(Number(process.env.URL_MEDIA_MAX_CONCURRENT_DOWNLOADS || 2));
+const inspectAdmission = createMediaJobAdmission(Number(process.env.URL_MEDIA_MAX_CONCURRENT_INSPECTIONS || 3));
+const youtubeLadder = createYoutubeLadder();
+const POT_PORT = Number(process.env.BGUTIL_POT_PORT || 4416);
+
+let downloaderVersion = "";
+let webImpersonationDisabled = false;
+let egressGuardPromise = null;
+
+/** Local proxy that only reaches public addresses; started on first use of the "web" route. */
+function ensureEgressGuard() {
+  egressGuardPromise ||= createEgressGuard({
+    onBlock: (host) => console.warn(`[url-media] egress guard refused a non-public destination host=${String(host).slice(0, 80)}`),
+  }).listen().then(({ url }) => url).catch((error) => { egressGuardPromise = null; throw error; });
+  return egressGuardPromise;
+}
+
+function tcpOpen(host, port, timeoutMs = 300) {
+  return new Promise((resolve) => {
+    const socket = net.connect({ host, port });
+    const done = (value) => { socket.destroy(); resolve(value); };
+    socket.setTimeout(timeoutMs, () => done(false));
+    socket.once("connect", () => done(true));
+    socket.once("error", () => done(false));
+  });
+}
+
+async function cleanJobDir(dir) {
+  for (const name of await fs.readdir(dir).catch(() => [])) await fs.rm(path.join(dir, name), { recursive: true, force: true }).catch(() => undefined);
+}
+
+/**
+ * Per-request provider options. A cookies file is copied into the job directory first:
+ * yt-dlp rewrites its cookie jar on exit, and concurrent jobs must not race on, or change,
+ * the operator's original file.
+ */
+async function providerRequestArgsForJob(provider, cwd) {
+  const egressProxyUrl = provider === "web" ? await ensureEgressGuard() : "";
+  const args = createProviderRequestArgs(provider, process.env, { egressProxyUrl, impersonate: !webImpersonationDisabled });
+  const index = args.indexOf("--cookies");
+  if (index >= 0) {
+    const copy = path.join(cwd, ".provider-cookies.txt");
+    try {
+      await fs.copyFile(args[index + 1], copy);
+      args[index + 1] = copy;
+    } catch {
+      console.warn(`[url-media] provider=${provider} cookies file is not readable; continuing anonymously`);
+      args.splice(index, 2);
+    }
+  }
+  return args;
+}
 
 function json(res, status, body) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": ALLOWED_ORIGIN, "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type" });
@@ -39,11 +103,12 @@ function safeName(value, fallback = "download.bin") {
   return base || fallback;
 }
 
-function runYtdlp(args, cwd, signal, provider, includePlaylist = false) {
+async function runYtdlp(args, cwd, signal, provider, includePlaylist = false) {
+  const requestArgs = await providerRequestArgsForJob(provider, cwd);
   return new Promise((resolve, reject) => {
     const playlistMode = includePlaylist ? "--yes-playlist" : "--no-playlist";
     const extractorBinary = provider === "audiomack" ? AUDIOMACK_YTDLP_BIN : YTDLP_BIN;
-    const child = spawn(extractorBinary, ["--ignore-config", playlistMode, "--restrict-filenames", "--js-runtimes", "node", "--retries", "3", "--fragment-retries", "3", "--extractor-retries", "2", "--socket-timeout", "25", ...createProviderRequestArgs(provider), ...args], { cwd, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(extractorBinary, ["--ignore-config", playlistMode, "--restrict-filenames", "--js-runtimes", "node", "--retries", "3", "--fragment-retries", "3", "--extractor-retries", "2", "--socket-timeout", "25", ...requestArgs, ...args], { cwd, stdio: ["ignore", "pipe", "pipe"] });
     let stdout = ""; let stderr = "";
     let stdoutExceeded = false;
     let timedOut = false;
@@ -78,11 +143,12 @@ function runYtdlp(args, cwd, signal, provider, includePlaylist = false) {
   });
 }
 
-async function runYtdlpWithGenericFallback(args, cwd, signal, provider, includePlaylist = false) {
+async function runYtdlpWithGenericFallbackOnce(args, cwd, signal, provider, includePlaylist = false) {
   try {
     return await runYtdlp(args, cwd, signal, provider, includePlaylist);
   } catch (error) {
-    if (!shouldTryGenericExtractor(error, includePlaylist) || signal?.aborted) throw error;
+    // YouTube has no HTML5-media fallback; its own client ladder (below) is the recovery path.
+    if (isYoutubeProvider(provider) || !shouldTryGenericExtractor(error, includePlaylist) || signal?.aborted) throw error;
     console.warn(`[url-media] provider=${provider} extractor metadata failed; trying generic public HTML media extraction once`);
     try {
       return await runYtdlp(genericExtractorArgs(args), cwd, signal, provider, false);
@@ -91,6 +157,40 @@ async function runYtdlpWithGenericFallback(args, cwd, signal, provider, includeP
       // it under the less-specific generic HTML extractor's final error.
       throw error;
     }
+  }
+}
+
+async function runYtdlpWithGenericFallback(args, cwd, signal, provider, includePlaylist = false) {
+  if (isYoutubeProvider(provider)) {
+    // Walk yt-dlp's own player-client sets (the last one that worked goes first). Bot
+    // challenges, 403s and missing formats can differ per client; access gates never are retried.
+    const failures = [];
+    for (const attempt of youtubeLadder.attempts()) {
+      if (signal?.aborted) throw new Error("Download cancelled.");
+      try {
+        const result = await runYtdlpWithGenericFallbackOnce([...attempt.args, ...args], cwd, signal, provider, includePlaylist);
+        youtubeLadder.succeeded(attempt.id);
+        return result;
+      } catch (error) {
+        failures.push(error);
+        if (signal?.aborted || !shouldAdvanceYoutubeAttempt(error)) throw chooseYoutubeError(failures);
+        console.warn(`[url-media] provider=youtube clients=${attempt.id} failed (${String(error?.message || "").split(":")[0]}); trying the next client set`);
+        await cleanJobDir(cwd);
+      }
+    }
+    throw chooseYoutubeError(failures);
+  }
+  try {
+    return await runYtdlpWithGenericFallbackOnce(args, cwd, signal, provider, includePlaylist);
+  } catch (error) {
+    // curl-cffi impersonation is a best-effort improvement for unregistered sites. If this
+    // build cannot provide it, stop using it and run the same request once without.
+    if (provider === "web" && !webImpersonationDisabled && !signal?.aborted && /impersonat/i.test(String(error?.message || ""))) {
+      webImpersonationDisabled = true;
+      console.warn("[url-media] browser impersonation is unavailable; continuing without it");
+      return runYtdlpWithGenericFallbackOnce(args, cwd, signal, provider, includePlaylist);
+    }
+    throw error;
   }
 }
 
@@ -157,7 +257,10 @@ async function commandExists() {
     }, 5000);
 
     try {
-      child = spawn(YTDLP_BIN, ["--version"], { cwd: os.tmpdir(), stdio: "ignore" });
+      child = spawn(YTDLP_BIN, ["--version"], { cwd: os.tmpdir(), stdio: ["ignore", "pipe", "ignore"] });
+      let versionText = "";
+      child.stdout?.on("data", (chunk) => { versionText = (versionText + chunk.toString()).slice(0, 64); });
+      child.once("close", () => { downloaderVersion = versionText.trim().split(/\s+/)[0] || downloaderVersion; });
       child.once("error", (error) => finish(false, String(error?.code || error?.name || "spawn error")));
       child.once("close", (code, signal) => finish(
         code === 0,
@@ -181,12 +284,37 @@ async function readJson(req) {
   return JSON.parse(body || "{}");
 }
 
+/**
+ * provider is "generic" for direct media files, a registered provider id, or "web" for any
+ * other public page (see media/url-routing.mjs). `directAudio` is kept for the existing
+ * call sites and now means "the path itself names a media file".
+ */
 function providerForUrl(raw) {
-  let url;
-  try { url = new URL(String(raw || "").trim()); } catch { throw new Error("INVALID_URL: Enter a valid http(s) URL."); }
-  if (!/^https?:$/.test(url.protocol)) throw new Error("INVALID_URL: Only http and https URLs are supported.");
-  const directAudio = /\.(?:mp3|m4a|aac|wav|flac|ogg|oga|opus|aiff|aif|wma|webm)$/i.test(url.pathname);
-  return { url, provider: directAudio ? "generic" : detectProvider(url), directAudio };
+  const routed = classifyMediaUrl(raw, { universal: UNIVERSAL_ENABLED });
+  return { url: routed.url, provider: routed.provider, directAudio: routed.directAudio, route: routed.route };
+}
+
+function directMediaMime(type) {
+  return /^(?:audio|video)\//.test(type) || (/^image\//.test(type) && type !== "image/svg+xml");
+}
+
+/**
+ * A cheap HEAD request to tell "this extension-less URL is itself a media file" (signed CDN
+ * links, redirectors) from "this is a web page to extract from". Never throws except when
+ * the caller aborted.
+ */
+async function sniffDirectMedia(url, signal) {
+  const timeout = AbortSignal.timeout(Number(process.env.URL_MEDIA_SNIFF_TIMEOUT_MS || 8000));
+  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  try {
+    const { response } = await fetchPublic(url.toString(), { method: "HEAD", headers: { accept: "*/*", "user-agent": BROWSER_UA } }, combined);
+    const type = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    await response.body?.cancel().catch(() => undefined);
+    return response.ok && directMediaMime(type);
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return false;
+  }
 }
 
 const PUBLIC_ERROR_MESSAGES = {
@@ -236,7 +364,7 @@ function errorPayload(error) {
   const safeMessage = message.replace(/https?:\/\/\S+/g, "[source URL]").replace(/[\r\n\t]+/g, " ").slice(0, 900);
   const audiomackAlbumFailure = code === "SOURCE_UNAVAILABLE" && /^SOURCE_UNAVAILABLE: Audiomack's collection resolver could not enumerate its tracks/i.test(safeMessage);
   const explicitDetail = safeMessage.match(/^[A-Z_]+:\s*(.+)$/);
-  const detailCodes = new Set(["INVALID_URL", "UNSUPPORTED_SOURCE", "SOURCE_UNAVAILABLE", "AUTH_REQUIRED", "SOURCE_CHALLENGE", "DOWNLOAD_NOT_PERMITTED", "NO_DOWNLOADABLE_FORMAT", "NETWORK_TIMEOUT", "RATE_LIMITED", "PROVIDER_ERROR"]);
+  const detailCodes = new Set(["INVALID_REQUEST_BODY", "INVALID_URL", "UNSUPPORTED_SOURCE", "SOURCE_UNAVAILABLE", "AUTH_REQUIRED", "SOURCE_CHALLENGE", "DOWNLOAD_NOT_PERMITTED", "NO_DOWNLOADABLE_FORMAT", "NETWORK_TIMEOUT", "RATE_LIMITED", "PROVIDER_ERROR"]);
   const publicMessage = audiomackAlbumFailure
     ? safeMessage.replace(/^SOURCE_UNAVAILABLE:\s*/i, "")
     : detailCodes.has(code) && explicitDetail
@@ -256,7 +384,7 @@ function errorStatus(code) {
 
 function contentDispositionFilename(headers, fallbackUrl) {
   const disposition = headers.get("content-disposition") || "";
-  const match = disposition.match(/filename\\*?=(?:UTF-8''|")?([^";]+)/i);
+  const match = disposition.match(/filename\*?=(?:UTF-8''|")?([^";]+)/i);
   if (match?.[1]) {
     try { return safeName(decodeURIComponent(match[1].replace(/^"|"$/g, "")), "download.bin"); } catch {}
   }
@@ -266,7 +394,8 @@ function contentDispositionFilename(headers, fallbackUrl) {
 
 function mediaMimeAllowed(contentType) {
   const mime = String(contentType || "").split(";")[0].trim().toLowerCase();
-  return mime.startsWith("video/") || mime.startsWith("audio/") || mime === "application/octet-stream";
+  // Passive images are allowed alongside audio/video; SVG is active content and stays out.
+  return mime.startsWith("video/") || mime.startsWith("audio/") || (mime.startsWith("image/") && mime !== "image/svg+xml") || mime === "application/octet-stream";
 }
 
 async function fetchPublic(url, options = {}, signal) {
@@ -288,9 +417,9 @@ async function fetchPublic(url, options = {}, signal) {
 async function inspectDirectUrl(url, signal) {
   let response;
   try {
-    ({ response } = await fetchPublic(url.toString(), { method: "HEAD", headers: { accept: "video/*,audio/*,application/octet-stream,*/*;q=0.5" } }, signal));
+    ({ response } = await fetchPublic(url.toString(), { method: "HEAD", headers: { accept: "video/*,audio/*,image/*,application/octet-stream,*/*;q=0.5" } }, signal));
     if (response.status === 405 || response.status === 501) {
-      ({ response } = await fetchPublic(url.toString(), { method: "GET", headers: { range: "bytes=0-0", accept: "video/*,audio/*,application/octet-stream,*/*;q=0.5" } }, signal));
+      ({ response } = await fetchPublic(url.toString(), { method: "GET", headers: { range: "bytes=0-0", accept: "video/*,audio/*,image/*,application/octet-stream,*/*;q=0.5" } }, signal));
     }
   } catch (error) {
     if (error?.name === "AbortError") throw error;
@@ -305,7 +434,7 @@ async function inspectDirectUrl(url, signal) {
   if (response.body) await response.body.cancel().catch(() => undefined);
   return {
     provider: "generic",
-    title: filename.replace(/\\.[^.]+$/, "") || "Direct media",
+    title: filename.replace(/\.[^.]+$/, "") || "Direct media",
     webpageUrl: url.toString(),
     formats: [{
       formatId: "direct",
@@ -322,7 +451,7 @@ async function handleDirectDownload(req, res, url, body, signal) {
     ? Math.min(MAX_OUTPUT_BYTES, Math.floor(requestedMaxBytes))
     : MAX_OUTPUT_BYTES;
   const requestedRange = Number.isInteger(body.resumeFrom) && body.resumeFrom > 0 ? body.resumeFrom : 0;
-  const headers = { accept: "video/*,audio/*,application/octet-stream,*/*;q=0.5" };
+  const headers = { accept: "video/*,audio/*,image/*,application/octet-stream,*/*;q=0.5" };
   if (requestedRange) {
     headers.range = `bytes=${requestedRange}-`;
     if (body.resumeValidator) headers["if-range"] = String(body.resumeValidator);
@@ -513,7 +642,7 @@ async function handleInfo(req, res) {
   const body = await readJson(req);
   const { url: rawUrl, provider: requestedProvider, includePlaylist = false } = body;
   const { url, provider, directAudio } = providerForUrl(rawUrl);
-  if (requestedProvider && requestedProvider !== provider && !directAudio) throw new Error("Provider does not match the supplied URL.");
+  if (!providerRequestMatches(requestedProvider, provider) && !directAudio) throw new Error("INVALID_REQUEST_BODY: The selected provider does not match the supplied URL.");
   await assertPublicHostname(url.hostname);
   const controller = new AbortController();
   req.on("aborted", () => controller.abort());
@@ -606,9 +735,17 @@ async function handleInfo(req, res) {
     json(res, 200, info);
     return;
   }
+  // An unregistered page might itself be a media file (signed CDN link, redirector).
+  if (provider === "web" && await sniffDirectMedia(url, controller.signal)) {
+    json(res, 200, await inspectDirectUrl(url, controller.signal));
+    return;
+  }
 
-  const jobDir = await fs.mkdtemp(path.join(os.tmpdir(), "env-url-info-"));
+  const releaseInspection = inspectAdmission.tryEnter();
+  if (!releaseInspection) throw new Error("SERVER_CAPACITY: The media service is busy.");
+  let jobDir;
   try {
+    jobDir = await fs.mkdtemp(path.join(os.tmpdir(), "env-url-info-"));
     const inspectCollection = Boolean(includePlaylist) && isPublicMediaCollectionPage(url.toString());
     const args = [
       "--dump-single-json", "--skip-download", "--no-warnings",
@@ -628,7 +765,7 @@ async function handleInfo(req, res) {
           const publicDownload = await discoverExplicitAudioDownload(url, controller.signal);
           if (publicDownload) {
             json(res, 200, {
-              provider, title: publicDownload.pathname.split("/").pop()?.replace(/\\.[^.]+$/, "") || "Downloadable audio",
+              provider, title: publicDownload.pathname.split("/").pop()?.replace(/\.[^.]+$/, "") || "Downloadable audio",
               webpageUrl: url.toString(), isPlaylist: false, entries: [],
               formats: [{ formatId: "direct-file", ext: path.extname(publicDownload.pathname).slice(1), note: "Artist-provided public file download" }],
             });
@@ -678,8 +815,15 @@ async function handleInfo(req, res) {
           } : null;
         }).filter(Boolean)
       : [];
+    const availableHeights = [...new Set(rawFormats
+      .filter((format) => format.vcodec && format.vcodec !== "none")
+      .map((format) => Number(format.height)).filter((height) => Number.isFinite(height) && height > 0))]
+      .sort((a, b) => b - a).slice(0, 12);
     json(res, 200, {
       provider,
+      extractor: metadata.extractor_key ? String(metadata.extractor_key) : undefined,
+      availableHeights: availableHeights.length ? availableHeights : undefined,
+      hasAudio: rawFormats.length ? rawFormats.some((format) => format.acodec && format.acodec !== "none") : undefined,
       id: metadata.id ? String(metadata.id) : undefined,
       title: String(metadata.title || metadata.fulltitle || metadata.album || metadata.album_title || "Untitled media"),
       uploader: metadata.uploader || metadata.artist ? String(metadata.uploader || metadata.artist) : undefined,
@@ -700,19 +844,20 @@ async function handleInfo(req, res) {
       formats: formats.slice(0, 100),
     });
   } finally {
-    await fs.rm(jobDir, { recursive: true, force: true }).catch(() => undefined);
+    releaseInspection();
+    if (jobDir) await fs.rm(jobDir, { recursive: true, force: true }).catch(() => undefined);
   }
 }
 
 async function handleDownload(req, res) {
   const body = await readJson(req);
-  const { url: rawUrl, provider: requestedProvider, format = "mp4", audioOnly = false } = body;
+  const { url: rawUrl, provider: requestedProvider } = body;
   const requestedMaxBytes = Number(body.maxBytes);
   const maxBytes = Number.isFinite(requestedMaxBytes) && requestedMaxBytes > 0
     ? Math.min(MAX_OUTPUT_BYTES, Math.floor(requestedMaxBytes))
     : MAX_OUTPUT_BYTES;
   const { url, provider, directAudio } = providerForUrl(rawUrl);
-  if (requestedProvider && requestedProvider !== provider && !directAudio) throw new Error("Provider does not match the supplied URL.");
+  if (!providerRequestMatches(requestedProvider, provider) && !directAudio) throw new Error("INVALID_REQUEST_BODY: The selected provider does not match the supplied URL.");
   await assertPublicHostname(url.hostname);
   const controller = new AbortController();
   req.on("aborted", () => controller.abort());
@@ -730,7 +875,7 @@ async function handleDownload(req, res) {
 
   // Prefer a creator-enabled public download link rather than an obsolete
   // Audiomack extractor. The link is only used after audio-response validation.
-  if (provider === "audiomack" && isAudiomackSongUrl(url.toString()) && audioOnly) {
+  if (provider === "audiomack" && isAudiomackSongUrl(url.toString()) && Boolean(body.audioOnly)) {
     const publicFile = await discoverExplicitAudioDownload(url, controller.signal).catch((error) => {
       if (error?.name === "AbortError") throw error;
       return null;
@@ -741,78 +886,127 @@ async function handleDownload(req, res) {
     }
   }
 
-  const supportedFormats = new Set(["mp4", "webm", "mp3", "m4a", "best"]);
-  if (!supportedFormats.has(String(format))) throw new Error("Unsupported output format.");
-  if (audioOnly && !["mp3", "m4a", "best"].includes(String(format))) throw new Error("Audio-only mode requires an audio format.");
+  // Validates format / quality / bitrate; throws INVALID_REQUEST_BODY for anything unsupported.
+  const options = parseDownloadOptions(body);
+  let plan = buildDownloadPlan(options);
 
-  const jobDir = await fs.mkdtemp(path.join(os.tmpdir(), "env-url-media-"));
+  // An unregistered page might itself be a media file (signed CDN link, redirector).
+  if (provider === "web" && await sniffDirectMedia(url, controller.signal)) {
+    await handleDirectDownload(req, res, url, body, controller.signal);
+    return;
+  }
+
+  const releaseDownload = downloadAdmission.tryEnter();
+  if (!releaseDownload) throw new Error("SERVER_CAPACITY: The media service is busy.");
+  let jobDir;
   try {
+    jobDir = await fs.mkdtemp(path.join(os.tmpdir(), "env-url-media-"));
     const outputTemplate = path.join(jobDir, `${randomUUID()}-%(title).120s.%(ext)s`);
-    const adapter = createProviderAdapter(provider, String(format), Boolean(audioOnly));
-    const args = ["--max-filesize", `${maxBytes}`, "--match-filter", `duration <=? ${MAX_DURATION_SECONDS}`, "--format", adapter.formatArg, ...adapter.post, "--output", outputTemplate, "--print", "after_move:filepath", url.toString()];
+    // Live streams never end, so they are filtered out up front rather than recorded until timeout.
+    const buildArgs = (activePlan) => [
+      "--max-filesize", `${maxBytes}`,
+      "--match-filter", `!is_live & duration <=? ${MAX_DURATION_SECONDS}`,
+      ...planToYtdlpArgs(activePlan),
+      "--output", outputTemplate, "--print", "after_move:filepath", url.toString(),
+    ];
+    let args = buildArgs(plan);
     try {
       await runYtdlpWithGenericFallback(args, jobDir, controller.signal, provider);
     } catch (initialError) {
       let error = initialError;
-      if (shouldTryAria2Transfer(error) && !controller.signal.aborted) {
+      // Cover-art embedding is optional polish. If only that post-processing step failed,
+      // deliver the audio without artwork instead of failing the whole download.
+      if (plan.thumbnailEmbedded && !controller.signal.aborted && /thumbnail|atomicparsley|mutagen|embedthumbnail/i.test(String(error?.message || ""))) {
+        console.warn("[url-media] cover-art embedding failed; retrying once without artwork");
+        await cleanJobDir(jobDir);
+        plan = withoutThumbnail(plan);
+        args = buildArgs(plan);
+        try {
+          await runYtdlpWithGenericFallback(args, jobDir, controller.signal, provider);
+          error = null;
+        } catch (retryError) { error = retryError; }
+      }
+      if (error && shouldTryAria2Transfer(error) && !controller.signal.aborted) {
         console.warn("[url-media] transient HTTP transfer failure; retrying once with aria2c");
         // Avoid mistaking a partial file from the first attempt for a valid result.
-        const leftovers = await fs.readdir(jobDir);
-        for (const name of leftovers) await fs.rm(path.join(jobDir, name), { recursive: true, force: true });
+        await cleanJobDir(jobDir);
         try {
           await runYtdlp(aria2YtdlpArgs(args), jobDir, controller.signal, provider);
           error = null;
         } catch (retryError) { error = retryError; }
       }
-      if (!error) {
-        // The alternate transfer finished; continue to the same ffprobe checks.
-      } else {
-      const code = String(error?.message || "");
-      if (!/^(?:SOURCE_UNAVAILABLE|UNSUPPORTED_SOURCE|PROVIDER_ERROR|NO_DOWNLOADABLE_FORMAT):/.test(code)) throw error;
-      let publicDownload = null;
-      try { publicDownload = await discoverExplicitAudioDownload(url, controller.signal); }
-      catch (fallbackError) { if (fallbackError?.name === "AbortError") throw fallbackError; }
-      if (!publicDownload && provider === "audiomack" && isAudiomackSongUrl(url.toString()) &&
-          /^SOURCE_UNAVAILABLE: Audiomack returned an empty or invalid JSON response/.test(code)) {
-        throw new Error("NO_DOWNLOADABLE_FORMAT: This Audiomack song may be publicly playable, but no artist-enabled standalone audio download was found and the existing extractor uses an obsolete metadata API. Owners can supply their original audio file or a direct permitted download URL.");
-      }
-      if (!publicDownload) throw error;
-      await handleDirectDownload(req, res, publicDownload, body, controller.signal);
-      return;
+      if (error) {
+        const code = String(error?.message || "");
+        if (!/^(?:SOURCE_UNAVAILABLE|UNSUPPORTED_SOURCE|PROVIDER_ERROR|NO_DOWNLOADABLE_FORMAT):/.test(code)) throw error;
+        let publicDownload = null;
+        try { publicDownload = await discoverExplicitAudioDownload(url, controller.signal); }
+        catch (fallbackError) { if (fallbackError?.name === "AbortError") throw fallbackError; }
+        if (!publicDownload && provider === "audiomack" && isAudiomackSongUrl(url.toString()) &&
+            /^SOURCE_UNAVAILABLE: Audiomack returned an empty or invalid JSON response/.test(code)) {
+          throw new Error("NO_DOWNLOADABLE_FORMAT: This Audiomack song may be publicly playable, but no artist-enabled standalone audio download was found and the existing extractor uses an obsolete metadata API. Owners can supply their original audio file or a direct permitted download URL.");
+        }
+        if (!publicDownload) throw error;
+        await handleDirectDownload(req, res, publicDownload, body, controller.signal);
+        return;
       }
     }
     const entries = await fs.readdir(jobDir, { withFileTypes: true });
     // yt-dlp can leave artwork, descriptions, metadata and transfer state in
-    // the same job directory. Never accidentally export a sidecar as audio.
-    const audioExt = new Set(["mp3", "m4a", "aac", "wav", "flac", "ogg", "oga", "opus", "webm", "wma", "aiff", "aif"]);
-    const videoExt = new Set(["mp4", "webm", "mkv", "mov", "m4v", "avi", "flv", "ts"]);
+    // the same job directory. Never accidentally export a sidecar as media.
     const candidates = [];
+    let oversized = false;
     for (const entry of entries) {
       if (!entry.isFile()) continue;
       const ext = path.extname(entry.name).toLowerCase().slice(1);
-      if (!(audioOnly ? audioExt.has(ext) : audioExt.has(ext) || videoExt.has(ext))) continue;
+      const wanted = plan.kind === "audio" ? AUDIO_OUTPUT_EXTENSIONS.has(ext) : AUDIO_OUTPUT_EXTENSIONS.has(ext) || VIDEO_OUTPUT_EXTENSIONS.has(ext);
+      if (!wanted) continue;
       const file = path.join(jobDir, entry.name);
       const stat = await fs.stat(file);
-      if (stat.size > maxBytes) continue;
+      if (stat.size > maxBytes) { oversized = true; continue; }
       candidates.push({ file, stat });
     }
-    if (!candidates.length) throw new Error("NO_DOWNLOADABLE_FORMAT: The extractor did not produce a supported media file within the configured limits.");
-    candidates.sort((a,b) => b.stat.size - a.stat.size);
+    if (!candidates.length) {
+      if (oversized) throw new Error("FILE_TOO_LARGE: The converted media exceeds the size limit for this download. Choose a lower quality or a more compact format.");
+      throw new Error("NO_DOWNLOADABLE_FORMAT: The extractor did not produce a supported media file. Live streams and media over the duration limit are skipped.");
+    }
+    candidates.sort((a, b) => b.stat.size - a.stat.size);
     const chosen = candidates[0];
-    await verifyDownloadedMedia(chosen.file, maxBytes, controller.signal, Boolean(audioOnly));
+    await verifyDownloadedMedia(chosen.file, maxBytes, controller.signal, plan.kind === "audio");
     const ext = path.extname(chosen.file).toLowerCase().replace(".", "") || "bin";
-    const mime = ext === "mp4" ? "video/mp4" : ext === "webm" ? "video/webm" : ext === "mp3" ? "audio/mpeg" : ext === "m4a" ? "audio/mp4" : "application/octet-stream";
-    res.writeHead(200, { "content-type": mime, "content-disposition": `attachment; filename="${safeName(path.basename(chosen.file))}"`, "content-length": String(chosen.stat.size), "access-control-allow-origin": ALLOWED_ORIGIN, "cache-control": "no-store" });
+    res.writeHead(200, {
+      "content-type": mimeForOutput(ext, plan.kind),
+      "content-disposition": `attachment; filename="${publicFileName(path.basename(chosen.file))}"`,
+      "content-length": String(chosen.stat.size),
+      "access-control-allow-origin": ALLOWED_ORIGIN,
+      "cache-control": "no-store",
+    });
     // Stream with backpressure instead of loading potentially hundreds of MB into RAM.
     await pipeline(createReadStream(chosen.file), res, { signal: controller.signal });
   } finally {
-    await fs.rm(jobDir, { recursive: true, force: true }).catch(() => undefined);
+    releaseDownload();
+    if (jobDir) await fs.rm(jobDir, { recursive: true, force: true }).catch(() => undefined);
   }
 }
 
 const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") { res.writeHead(204, { "access-control-allow-origin": ALLOWED_ORIGIN, "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "content-type" }); return res.end(); }
-  if (req.method === "GET" && req.url === "/health") return json(res, 200, { ok: true, service: "enV URL media processor", downloader: YTDLP_BIN, providers: Object.keys(PROVIDERS), ready: await commandExists() });
+  if (req.method === "GET" && req.url === "/health") {
+    const ready = await commandExists();
+    return json(res, 200, {
+      ok: true, service: "enV URL media processor", downloader: YTDLP_BIN, providers: Object.keys(PROVIDERS), ready,
+      // Operational facts only: versions and on/off flags, never cookies, proxies or secrets.
+      downloaderVersion: downloaderVersion || undefined,
+      jsRuntime: `node ${process.version}`,
+      universalSites: UNIVERSAL_ENABLED,
+      youtube: {
+        preferredClients: youtubeLadder.preferred || undefined,
+        cookies: Boolean(process.env.URL_MEDIA_YOUTUBE_COOKIES_FILE),
+        proxy: Boolean(process.env.URL_MEDIA_YOUTUBE_PROXY || process.env.URL_MEDIA_PROXY),
+        poTokenProvider: process.env.BGUTIL_POT_ENABLED === "true" ? await tcpOpen("127.0.0.1", POT_PORT) : false,
+      },
+      activeDownloads: downloadAdmission.activeJobs,
+    });
+  }
   if (req.method === "POST" && req.url === "/info") {
     try { await handleInfo(req, res); } catch (error) { const failure = errorPayload(error); const requestId = randomUUID(); console.error(`[url-media] ${failure.code} requestId=${requestId} route=/info causeType=${error instanceof Error ? error.name : "UnknownError"} diagnostic=${String(error instanceof Error ? error.message : error).replace(/https?:\/\/\S+/g, "[url]").replace(/[\r\n]+/g, " ").slice(0, 320)}`); if (!res.headersSent) json(res, errorStatus(failure.code), { ok: false, error: failure.message, ...failure, requestId }); }
     return;
@@ -825,3 +1019,11 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => console.log(`enV URL media processor listening on http://${HOST}:${PORT}`));
+
+// Site extractors (YouTube above all) break regularly. In the container image the downloader
+// upgrades itself at start-up and then twice a day; the baked-in version keeps working if that fails.
+startYtdlpAutoUpdate({
+  enabled: process.env.YTDLP_AUTO_UPDATE === "true",
+  intervalMs: Number(process.env.YTDLP_UPDATE_INTERVAL_HOURS || 12) * 60 * 60 * 1000,
+  onUpdated: () => { downloaderReadinessPromise = null; void commandExists(); },
+});
