@@ -229,12 +229,10 @@ export function AdFreeAfterThreeVisitsDialog({
   open,
   signedIn,
   onClose,
-  onChooseTokens,
 }: {
   open: boolean;
   signedIn: boolean;
   onClose: () => void;
-  onChooseTokens: () => void;
 }) {
   if (!open) return null;
   return (
@@ -255,9 +253,9 @@ export function AdFreeAfterThreeVisitsDialog({
         </p>
         <div className="mt-5 flex flex-col gap-2">
           {signedIn ? (
-            <button type="button" onClick={onChooseTokens} className="min-h-11 rounded-lg bg-fg px-4 py-2 text-sm font-semibold text-bg">
-              Use enV tokens
-            </button>
+            <Link to="/wallet" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-fg px-4 py-2 text-sm font-semibold text-bg">
+              Top up enV tokens in Wallet
+            </Link>
           ) : (
             <>
               <Link to="/signup" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-fg px-4 py-2 text-sm font-semibold text-bg">
