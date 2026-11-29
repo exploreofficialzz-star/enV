@@ -23,6 +23,7 @@ import {
   AdsterraBanner,
   AdsterraNativeBanner,
   AdsterraResponsiveBanner,
+  AdsterraSmartlink,
 } from "@/components/ads/adsterra-ad";
 import { hasApprovedToolAccessPrice, isAdsterraQualifiedTool, isApplicationOnline, isHybridAccessToolId } from "@/lib/ads/policy";
 import { getSelectedWebOfflineAllowanceId } from "@/lib/billing/offline-client";
@@ -560,6 +561,7 @@ export function ToolShell({
         <>
           <AdsterraBanner key={`${tool.id}-300x250`} format="300x250" />
           <AdsterraNativeBanner key={tool.id} />
+          <AdsterraSmartlink key={`${tool.id}-smartlink`} />
         </>
       ) : null}
 
