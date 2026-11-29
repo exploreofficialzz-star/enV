@@ -128,7 +128,9 @@ assert.match(accessRoute, /releaseReservation/, "The online token route must rel
 assert.match(pricing, /getToolBillingProfile/);
 assert.doesNotMatch(pricing, /offlineEligibleTools|offlineProfiles/, "Online token prices must not require offline allowance membership.");
 assert.match(policy, /function hasApprovedToolAccessPrice/, "Web access must use the independent online price registry.");
-assert.match(policyTests, /online token prices are independent from the smaller offline allowance cohort/, "Web price/allowance separation needs regression coverage.");
+assert.match(policyTests, /all approved local tools have online token prices independently from offline eligibility/, "All local tariff prices must be usable online without widening offline eligibility.");
+assert.match(policy, /tokenAccessTools/, "Web clients must receive only the compact approved tool-ID list.");
+assert.doesNotMatch(policy, /billing-tool-access-approvals\.json/, "Full per-tool pricing amounts must remain server-side.");
 assert.ok(billingProfiles.profiles.length >= sharedTokenTools.toolCount, "Every online-priced tool must resolve from the server billing profile index.");
 assert.match(tokenPriceExporter, /apps\/shared\/token-access-tools\.json/, "The compact native access manifest must have a deterministic exporter.");
 assert.match(packageJson.scripts["generate:billing-profiles"], /generate:tool-access-approvals[\s\S]*export:token-access-tools/, "Every billing profile refresh must regenerate and export the local tariff.");
