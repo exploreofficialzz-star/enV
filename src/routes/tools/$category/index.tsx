@@ -37,7 +37,7 @@ export const Route = createFileRoute("/tools/$category/")({
   component: Category
 });
 
-// Category discovery uses the existing tool cards and See more control; the sitemap-backed regression checks every category route for duplicate Browse all directories.
+// Category discovery uses the existing tool cards and See more control; sitemap-backed regression coverage checks every category route for duplicate directory panels.
 function Category() {
   const { category } = Route.useParams();
   const tools = useMemo(() => getToolsByCategory(category as CategoryId).sort((a, b) => b.popularity - a.popularity || a.name.localeCompare(b.name)), [category]);
