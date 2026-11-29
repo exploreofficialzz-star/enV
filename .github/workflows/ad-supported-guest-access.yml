@@ -53,5 +53,9 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
+      - name: Regenerate authoritative native inventory
+        run: npm run export:native-catalog
+      - name: Regenerate billing profiles and approved token whitelist
+        run: npm run generate:billing-profiles
       - name: Verify ad policy and guest/offline boundaries
         run: npm run check:ads
