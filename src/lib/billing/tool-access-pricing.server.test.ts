@@ -1,31 +1,78 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import approvedPrices from "../../data/billing-tool-access-approvals.json" with { type: "json" };
+import billingProfiles from "../../data/billing-profile-index.json" with { type: "json" };
+import runtimeProfiles from "../../data/billing-profile-runtime-extensions.json" with { type: "json" };
 import offlineEligibleTools from "../../data/offline-eligible-tools.json" with { type: "json" };
 import { getToolBillingProfile } from "./tool-profiles.server.ts";
 import { getApprovedToolAccessPrice, getToolAccessPricingSummary, isToolAccessBillingEnabled } from "./tool-access-pricing.server.ts";
 
+type LocalBillingProfile = {
+  toolId: string;
+  billingKey: string;
+  pricingMode: string;
+  provisionalSubunitsPerUnit: number | null;
+  unitLabel: string;
+};
 const approvals = approvedPrices as {
   pricingVersion: string;
-  profiles: { toolId: string; subunitsPerSession: number; unitLabel: string; pricingVersion: string; adFreeAccessEnabled: boolean }[];
+  approvalBasis: string;
+  profiles: {
+    toolId: string;
+    billingKey: string;
+    subunitsPerSession: number;
+    unitLabel: string;
+    pricingVersion: string;
+    adFreeAccessEnabled: boolean;
+    pricingBasis: "owner-directed-local-operation-class" | "owner-directed-premium-local-floor";
+  }[];
 };
+const profileRows = [
+  ...(billingProfiles as { profiles: LocalBillingProfile[] }).profiles,
+  ...(runtimeProfiles as { profiles: LocalBillingProfile[] }).profiles,
+];
+const expectedLocalProfiles = profileRows.filter((profile) =>
+  profile.billingKey.startsWith("local.") &&
+  profile.pricingMode === "per-unit-hypothesis" &&
+  Number.isSafeInteger(profile.provisionalSubunitsPerUnit) &&
+  (profile.provisionalSubunitsPerUnit ?? 0) > 0
+);
 
-test("online access uses only explicit reviewed prices, independently of offline eligibility", () => {
-  const expected = approvals.profiles.filter((profile) => profile.adFreeAccessEnabled === true);
-
-  assert.equal(expected.length, approvals.profiles.length);
-  assert.ok(expected.length > 0);
+test("all active local tools have an owner-directed online tariff independent of offline eligibility", () => {
+  assert.equal(expectedLocalProfiles.length, 9_804);
+  assert.equal(approvals.profiles.length, expectedLocalProfiles.length);
+  assert.match(approvals.pricingVersion, /^env-tool-access-local-catalog-v\d+$/);
+  assert.match(approvals.approvalBasis, /Owner-directed initial local tariff/);
   assert.deepEqual(getToolAccessPricingSummary(), {
     pricingVersion: approvals.pricingVersion,
-    approvedToolCount: expected.length,
+    approvedToolCount: expectedLocalProfiles.length,
   });
 
-  for (const profile of expected) {
-    assert.ok(getToolBillingProfile(profile.toolId), `Approved price has no billing profile: ${profile.toolId}`);
-    assert.deepEqual(getApprovedToolAccessPrice(profile.toolId), profile);
+  const approvedById = new Map(approvals.profiles.map((profile) => [profile.toolId, profile]));
+  assert.equal(approvedById.size, approvals.profiles.length, "The tariff must not contain duplicate tool IDs.");
+
+  for (const billingProfile of expectedLocalProfiles) {
+    const approval = approvedById.get(billingProfile.toolId);
+    assert.ok(approval, `Local tool lacks an online tariff: ${billingProfile.toolId}`);
+    assert.equal(approval.billingKey, billingProfile.billingKey, billingProfile.toolId);
+    assert.equal(approval.unitLabel, billingProfile.unitLabel, billingProfile.toolId);
+    assert.equal(approval.adFreeAccessEnabled, true, billingProfile.toolId);
+    assert.ok(approval.subunitsPerSession >= (billingProfile.provisionalSubunitsPerUnit ?? 0), billingProfile.toolId);
+    if (approval.pricingBasis === "owner-directed-premium-local-floor") {
+      assert.ok(approval.subunitsPerSession >= 1_000, billingProfile.toolId);
+    } else {
+      assert.equal(approval.subunitsPerSession, billingProfile.provisionalSubunitsPerUnit, billingProfile.toolId);
+    }
+    assert.deepEqual(getApprovedToolAccessPrice(billingProfile.toolId), approval);
+    assert.ok(getToolBillingProfile(billingProfile.toolId), `Approved price has no server profile: ${billingProfile.toolId}`);
   }
 
-  // The offline cohort is intentionally narrower and remains a separate signed allowance policy.
+  const cloudProfiles = profileRows.filter((profile) => profile.billingKey.startsWith("cloud."));
+  assert.ok(cloudProfiles.length > 0);
+  assert.ok(cloudProfiles.every((profile) => !approvedById.has(profile.toolId)),
+    "Cloud/provider-priced operations must stay unpriced until actual provider cost is measured.");
+
+  // Signed offline eligibility is intentionally narrower than online token pricing.
   const offline = (offlineEligibleTools as {
     profiles: { toolId: string; billingKey: string; subunitsPerUnit: number; platforms: string[] }[];
   }).profiles;
@@ -36,9 +83,9 @@ test("online access uses only explicit reviewed prices, independently of offline
   ));
 });
 
-test("unreviewed, unknown and malformed tool IDs do not resolve to an approved price", () => {
-  assert.equal(getApprovedToolAccessPrice("json-formatter"), null);
-  assert.equal(getApprovedToolAccessPrice("ai-chat-assistant"), null);
+test("unpriced cloud, unknown and malformed tool IDs never resolve to a local tariff", () => {
+  assert.equal(getApprovedToolAccessPrice("video-merger"), null);
+  assert.equal(getApprovedToolAccessPrice("ai-provider-chat"), null);
   assert.equal(getApprovedToolAccessPrice("../wallet"), null);
   assert.equal(getApprovedToolAccessPrice(""), null);
 });
