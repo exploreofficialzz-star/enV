@@ -89,6 +89,7 @@ assert.doesNotMatch(gate, /<section|<button|<Link|<dialog/, "The access controll
 assert.doesNotMatch(gate, /Create an enV account|Add enV tokens in Wallet|Continue with enV tokens|Allow ads and continue|Continue with Adsterra|Allow Adsterra/i, "The hidden access controller must not contain visible access messages or provider labels.");
 assert.match(shell, /Sign in to use this tool with enV tokens/, "Guests of token-only tools receive a sign-in message only after attempting to run.");
 assert.match(shell, /Your enV Wallet does not have enough tokens for this tool/, "Token-only balance failures receive an on-demand Wallet message.");
+assert.match(shell, /Checking your enV access\. Try again in a moment\./, "Signed-in users with an approved price are not told to enable ads while their token check is pending.");
 assert.match(shell, /Enable optional advertising in Privacy preferences, or sign in to use enV tokens/, "Guests without saved advertising consent receive an on-demand neutral message.");
 assert.match(shell, /Reconnect to verify access/, "Offline access failure is explained only after a blocked tool action.");
 assert.match(shell, /autoUseTokens=\{Boolean\(accessUser && tokenAccessAvailable && applicationOnline\)\}/, "Approved token prices are checked silently for signed-in online users.");
