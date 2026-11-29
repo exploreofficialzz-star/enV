@@ -422,7 +422,7 @@ internal fun NativeRewardedToolAccessGate(
         ) {
             Text("Continue to " + tool.name, style = MaterialTheme.typography.titleMedium)
             Text(
-                "This tool requires enV token access, but its individual token price has not been approved yet. It remains locked until its workload cost is reviewed.",
+                "This tool is temporarily unavailable. Please try again later.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -494,7 +494,7 @@ internal fun NativeRewardedToolAccessGate(
                 java.util.UUID.randomUUID().toString(),
             )
         } catch (failure: Exception) {
-            feedback = failure.message ?: "A reviewed token price is not available for this tool. No tokens were charged."
+            feedback = failure.message ?: "We could not confirm access for this tool. Please try again."
         } finally {
             busy = false
         }
@@ -550,7 +550,7 @@ internal fun NativeRewardedToolAccessGate(
                 if (NativeAdsPolicy.rewardedAdsConfigured)
                     "Watch a complete rewarded video to use this tool for this visit, or choose the reviewed enV token price for ad-free access."
                 else
-                    "Use the reviewed enV token price for online access. Sign in and pair this device from your Wallet before reserving tokens.",
+                    "Sign in and pair this device from your Wallet to use enV tokens for this tool.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -627,7 +627,7 @@ internal fun NativeRewardedToolAccessGate(
                 enabled = !busy && network && originReachable,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(if (busy) "Checking reviewed token price…" else "Use enV tokens (ad-free)")
+                Text(if (busy) "Checking access…" else "Use enV tokens (ad-free)")
             }
             Button(onClick = onOpenWallet, modifier = Modifier.fillMaxWidth()) {
                 Text("Open Wallet / sign in")
