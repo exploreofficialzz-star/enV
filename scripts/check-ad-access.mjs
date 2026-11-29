@@ -55,7 +55,7 @@ assert.match(shell, /recordBrowserAdSupportedVisit\(tool\.id\)/, "The local visi
 assert.match(shell, /Count all ad-supported visitors, including signed-in users/, "Signed-in users on Adsterra fallback must also qualify for the three-visit Wallet offer.");
 assert.doesNotMatch(shell, /if \(!accessUser\)\s*\{\s*const progress = recordBrowserAdSupportedVisit/, "Do not suppress the ad-free offer for signed-in users who use Adsterra fallback.");
 assert.match(gate, /to="\/wallet" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-fg/, "The signed-in three-visit offer must take users straight to Wallet to top up.");
-assert.match(gate, /Add enV tokens in Wallet to use automatic token-first access on future visits/, "Signed-in offer copy must not tell an existing account holder to register or sign in.");
+assert.match(gate, /Add enV tokens in Wallet for automatic token-first access on future visits/, "Signed-in offer copy must direct an existing account holder to Wallet without asking them to register or sign in.");
 const offerDialog = gate.slice(gate.indexOf("export function AdFreeAfterThreeVisitsDialog"));
 assert.match(offerDialog, /This tool is ad-supported/, "The three-visit popup must describe the tool as ad-supported in plain language.");
 assert.doesNotMatch(offerDialog, /Adsterra/i, "The three-visit popup must never name the advertising provider.");
