@@ -6,6 +6,7 @@ const read = (path) => readFileSync(resolve(path), "utf8");
 const root = read("src/routes/__root.tsx");
 const shell = read("src/components/tools/tool-shell.tsx");
 const gate = read("src/components/tools/tool-access-gate.tsx");
+const settings = read("src/routes/settings.tsx");
 const placementAccess = read("src/lib/ads/placement-access.ts");
 const adsterra = read("src/lib/ads/adsterra.ts");
 const adsterraView = read("src/components/ads/adsterra-ad.tsx");
