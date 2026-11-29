@@ -52,14 +52,14 @@ assert.match(shell, /recordBrowserAdSupportedVisit\(tool\.id\)/, "The local visi
 assert.match(shell, /if \(!adAccessGateEnabled \|\| !adsterraAdsEnabled\) return/, "The three-visit offer must count only access-gated Adsterra-supported tool visits.");
 assert.match(shell, /window\.addEventListener\("env:adsterra-placement-loaded"/, "The visit counter must wait for a successful placement script load.");
 assert.match(shell, /setAdsterraConsent\("granted"\)/, "Adsterra access must follow an explicit advertising choice.");
-assert.match(shell, /isAdsterraQualifiedTool\(tool\)/, "Adsterra eligibility must use the shared sensitive-topic exclusion policy.");
+assert.match(shell, /isAdsterraQualifiedTool\(tool\)/, "Adsterra eligibility must use the explicitly requested Studio/Labs/AI/high-end exclusions.");
 assert.match(shell, /const adAccessGateEnabled =\s*accessGateEnabled && toolAdEligible;/, "Ad-eligible tools must use the Adsterra access gate.");
 assert.match(shell, /const tokenOnlyGateEnabled = accessGateEnabled && tool\.status === "active" && !toolAdEligible;/, "Ad-excluded active Web tools must use the token-only access gate.");
 assert.match(shell, /isHybridAccessToolId\(tool\.id[\s\S]*getSelectedWebOfflineAllowanceId\(\)/, "Offline access must require a selected, allowlisted offline allowance.");
 assert.match(shell, /toolAccessGateRequired = adAccessGateEnabled \|\| tokenOnlyGateEnabled/, "Every access-controlled Web tool must render its appropriate gate.");
-assert.match(shell, /const tokenAccessAvailable = isPaidHybridAccessToolId/, "Token access must remain limited to separately approved tool prices.");
+assert.match(shell, /const tokenAccessAvailable = hasApprovedToolAccessPrice\(tool\.id\)/, "Online token access must use separately approved prices, independently of offline eligibility.");
 assert.doesNotMatch(shell, /adAccessGateEnabled =\s*import\.meta\.env\.VITE_AD_ACCESS_GATE_ENABLED === "true" &&\s*toolAdEligible &&\s*isPaidHybridAccessToolId/, "An approved token-price list must never narrow the Adsterra access gate.");
-assert.match(shell, /adAccessGateEnabled && !toolAccessCurrentlyUnlocked/, "Ad-eligible tools must remain gated when offline or not yet unlocked.");
+assert.match(shell, /toolAccessGateRequired && !toolAccessCurrentlyUnlocked/, "Every eligible ad or token-only tool must remain gated until a valid route unlocks it.");
 assert.match(shell, /online=\{browserOnline\}/, "The access gate must receive connection state.");
 assert.match(shell, /tokenAccessAvailable=\{tokenAccessAvailable\}/, "The access gate must receive the independent approved-price state.");
 assert.match(gate, /online: boolean/, "The access gate must model online state explicitly.");
@@ -95,7 +95,7 @@ assert.match(progress, /not a publisher-confirmed impression,\s*\*\s*click, or r
 assert.match(progress, /sessionStorage/, "The same tool must be counted at most once per browser tab session.");
 assert.match(progressTest, /three ad-supported visits/, "The three-visit cadence must have regression tests.");
 assert.match(policy, /function isAdsterraQualifiedTool/, "The Adsterra eligibility policy must remain a separate Web policy.");
-assert.match(policy, /RESTRICTED_CATEGORIES/, "The shared ad policy must exclude sensitive categories.");
+assert.match(policy, /ADSTERRA_EXCLUDED_CATEGORIES/, "The shared ad policy must exclude only the requested Studio, Labs, AI and high-end tools.");
 assert.match(policy, /ADSTERRA_EXCLUDED_CONCEPTS/, "The shared ad policy must exclude Studio/AI/Lab/Sandbox experiences.");
 assert.ok(policy.includes("tool.description ?? \"\""), "Web ad exclusions must inspect full tool descriptions.");
 assert.match(policyTests, /description: "Premium video rendering/, "Web ad exclusions need a description-only premium regression test.");
