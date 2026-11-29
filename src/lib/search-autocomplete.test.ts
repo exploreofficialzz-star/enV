@@ -58,7 +58,7 @@ const tools = [
     keywords: ["photo"],
     popularity: 1,
   }),
-  tool("quantum-rabbit", "Rabbit Counter", {
+  tool("description-only-fixture", "Unrelated Utility", {
     category: "utilities",
     description: "A quantum rabbit reference hidden in the long description.",
     popularity: 1,
