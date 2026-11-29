@@ -157,7 +157,7 @@ export function ToolAccessGate({
           ? "Your Wallet needs more enV tokens for this tool. Add tokens, or use the ad fallback enabled in Settings."
           : user
             ? "enV checks your approved token balance first. Ads are available as a fallback on eligible tools."
-            : "Allow Adsterra advertising to use this tool free, or create an account to continue with enV tokens.";
+            : "This tool is ad-supported. Allow ads to use it free, or create an enV account to continue with tokens.";
 
   return (
     <section className="mx-auto flex min-h-52 max-w-lg flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-surface px-4 py-5 text-center sm:px-6 sm:py-6">
@@ -225,54 +225,3 @@ export function ToolAccessGate({
   );
 }
 
-export function AdFreeAfterThreeVisitsDialog({
-  open,
-  signedIn,
-  onClose,
-}: {
-  open: boolean;
-  signedIn: boolean;
-  onClose: () => void;
-}) {
-  if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-[100] grid place-items-center bg-black/65 p-4" role="presentation">
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="env-ad-free-offer-title"
-        className="w-full max-w-md rounded-2xl border border-border bg-surface p-5 text-fg shadow-2xl"
-      >
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <span className="rounded-full border border-border px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted">3 ad-supported visits</span>
-          <button type="button" onClick={onClose} className="rounded-md px-2 py-1 text-sm text-muted hover:bg-surface-2" aria-label="Close ad-free offer">Close</button>
-        </div>
-        <h2 id="env-ad-free-offer-title" className="text-xl font-semibold">Ready to go ad-free?</h2>
-        <p className="mt-2 text-sm leading-6 text-muted">
-          {signedIn
-            ? "This tool is ad-supported. You have used it with ads on three eligible visits. Your current visit stays free. Add enV tokens in Wallet for automatic token-first access on future visits. Ads may remain available as a fallback on eligible tools when your Settings preference allows them."
-            : "This tool is ad-supported. You have used it with ads on three eligible visits. Your current visit stays free. Create an enV account or sign in to have your approved token balance checked first on future visits. Ads may remain available as a fallback on eligible tools when your Settings preference allows them."}
-        </p>
-        <div className="mt-5 flex flex-col gap-2">
-          {signedIn ? (
-            <Link to="/wallet" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-fg px-4 py-2 text-sm font-semibold text-bg">
-              Top up enV tokens in Wallet
-            </Link>
-          ) : (
-            <>
-              <Link to="/signup" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-fg px-4 py-2 text-sm font-semibold text-bg">
-                Create an account
-              </Link>
-              <Link to="/login" className="py-1 text-sm font-medium text-accent underline underline-offset-4">
-                Already have an account? Sign in
-              </Link>
-            </>
-          )}
-          <button type="button" onClick={onClose} className="min-h-10 rounded-lg border border-border px-4 py-2 text-sm font-medium text-fg hover:bg-surface-2">
-            Continue with ads
-          </button>
-        </div>
-      </section>
-    </div>
-  );
-}
