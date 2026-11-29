@@ -28,8 +28,9 @@ test("Privacy page hosts non-modal combined preferences without a global ad popu
   assert.doesNotMatch(cookieConsent, /<dialog|showModal|backdrop:/);
   assert.match(cookieConsent, /Always active/);
   assert.match(cookieConsent, /Optional analytics/);
-  assert.match(cookieConsent, /Adsterra advertising/);
-  assert.match(cookieConsent, /Allow Adsterra advertising/);
+  assert.match(cookieConsent, /Optional advertising/);
+  assert.match(cookieConsent, /Allow optional advertising/);
+  assert.doesNotMatch(cookieConsent, /Adsterra advertising|Allow Adsterra advertising|adsterra\\.com/i, "Provider branding must stay out of the visible cookie preferences.");
   assert.match(cookieConsent, /Accept all/);
   assert.match(cookieConsent, /Reject optional/);
   assert.match(cookieConsent, /Save choices/);
