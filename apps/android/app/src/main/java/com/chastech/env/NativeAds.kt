@@ -88,6 +88,24 @@ internal object NativeAdsPolicy {
     }
 
     @Volatile private var cachedCrossPlatformMeteredIds: Set<String>? = null
+    @Volatile private var cachedApprovedTokenAccessIds: Set<String>? = null
+
+    private fun approvedTokenAccessIds(context: Context): Set<String> {
+        cachedApprovedTokenAccessIds?.let { return it }
+        val loaded = runCatching {
+            val json = JSONObject(context.assets.open("token-access-prices.json").bufferedReader().use { it.readText() })
+            val profiles = json.getJSONArray("profiles")
+            buildSet {
+                for (index in 0 until profiles.length()) {
+                    val profile = profiles.getJSONObject(index)
+                    val toolId = profile.optString("toolId")
+                    if (toolIdPattern.matches(toolId) && profile.optLong("subunitsPerSession") > 0) add(toolId)
+                }
+            }
+        }.getOrDefault(emptySet())
+        synchronized(this) { cachedApprovedTokenAccessIds = loaded }
+        return loaded
+    }
 
     private fun crossPlatformMeteredIds(context: Context): Set<String> {
         cachedCrossPlatformMeteredIds?.let { return it }
@@ -114,7 +132,12 @@ internal object NativeAdsPolicy {
     /** Every active native tool is access-controlled; the narrower token list only grants a usable price/allowance. */
     fun requiresMonetizedAccess(tool: ToolRecord): Boolean = tool.status == "active"
 
-    fun isTokenAccessTool(context: Context, tool: ToolRecord): Boolean {
+    /** Online token reservation requires a price in the separately reviewed manifest. */
+    fun isTokenAccessTool(context: Context, tool: ToolRecord): Boolean =
+        tool.status == "active" && tool.id in approvedTokenAccessIds(context)
+
+    /** Device-local execution is narrower and still requires a signed offline allowance. */
+    fun isHybridTool(context: Context, tool: ToolRecord): Boolean {
         val restrictedDisclaimers = setOf("health", "finance", "earnings")
         val restrictedCategories = setOf("health", "finance", "earnings", "fitness", "personal")
         return tool.id in crossPlatformMeteredIds(context) &&
@@ -126,10 +149,6 @@ internal object NativeAdsPolicy {
             !tool.id.startsWith("finance-") &&
             (tool.disclaimer?.lowercase()?.let { it !in restrictedDisclaimers } ?: true)
     }
-
-    /** Offline metering is independent from the native AdMob/GAM launch flags. */
-    fun isHybridTool(context: Context, tool: ToolRecord): Boolean =
-        isTokenAccessTool(context, tool)
 
     /**
      * Native advertising eligibility is separate from the offline-wallet cohort.
@@ -475,10 +494,23 @@ internal fun NativeRewardedToolAccessGate(
         }
         return
     }
-    // Approved local tools may continue offline only through their signed allowance
-    // and journal checks inside the native tool execution boundary.
+    // Offline execution is supported only for the smaller, signed-allowance cohort.
     if (!network) {
-        content()
+        if (NativeAdsPolicy.isHybridTool(context, tool)) {
+            content()
+        } else {
+            Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Connect to use " + tool.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "This tool has an approved online token price, but no offline allowance is available for it. Reconnect to verify access.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(onClick = onOpenWallet, modifier = Modifier.fillMaxWidth()) {
+                    Text("Open Wallet")
+                }
+            }
+        }
         return
     }
     if (!originCheckComplete) {
@@ -487,8 +519,22 @@ internal fun NativeRewardedToolAccessGate(
         }
         return
     }
-    if (!network || !originReachable) {
-        content()
+    if (!originReachable) {
+        if (NativeAdsPolicy.isHybridTool(context, tool)) {
+            content()
+        } else {
+            Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Connect to use " + tool.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "enV could not verify this online token reservation, and this tool has no offline allowance. No tokens were charged.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(onClick = onOpenWallet, modifier = Modifier.fillMaxWidth()) {
+                    Text("Open Wallet")
+                }
+            }
+        }
         return
     }
 
