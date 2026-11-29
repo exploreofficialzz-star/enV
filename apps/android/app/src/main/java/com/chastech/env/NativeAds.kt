@@ -111,6 +111,9 @@ internal object NativeAdsPolicy {
         return loaded
     }
 
+    /** Every active native tool is access-controlled; the narrower token list only grants a usable price/allowance. */
+    fun requiresMonetizedAccess(tool: ToolRecord): Boolean = tool.status == "active"
+
     fun isTokenAccessTool(context: Context, tool: ToolRecord): Boolean {
         val restrictedDisclaimers = setOf("health", "finance", "earnings")
         val restrictedCategories = setOf("health", "finance", "earnings", "fitness", "personal")
@@ -449,9 +452,32 @@ internal fun NativeRewardedToolAccessGate(
         originCheckComplete = true
     }
 
-    // Offline or origin-unreachable runs remain governed by the existing
-    // signed allowance/journal path inside the native tool execution boundary.
-    if (preview || !NativeAdsPolicy.isTokenAccessTool(context, tool) || !network) {
+    // Preview tools remain renderable for screenshots. Every active production tool
+    // must pass token access because AdMob remains disabled. Unpriced tools fail closed.
+    if (preview || !NativeAdsPolicy.requiresMonetizedAccess(tool)) {
+        content()
+        return
+    }
+    if (!NativeAdsPolicy.isTokenAccessTool(context, tool)) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("Continue to " + tool.name, style = MaterialTheme.typography.titleMedium)
+            Text(
+                "This tool requires enV token access, but its individual token price has not been approved yet. It remains locked until its workload cost is reviewed.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(onClick = onOpenWallet, modifier = Modifier.fillMaxWidth()) {
+                Text("Open Wallet / sign in")
+            }
+        }
+        return
+    }
+    // Approved local tools may continue offline only through their signed allowance
+    // and journal checks inside the native tool execution boundary.
+    if (!network) {
         content()
         return
     }
