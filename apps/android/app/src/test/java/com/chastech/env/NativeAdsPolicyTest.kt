@@ -14,6 +14,8 @@ class NativeAdsPolicyTest {
         category: String = "video",
         tags: List<String> = emptyList(),
         keywords: List<String> = emptyList(),
+        requiresBackend: Boolean = false,
+        engineType: String = "video",
     ) = ToolRecord(
         id = id,
         name = name,
@@ -26,11 +28,11 @@ class NativeAdsPolicyTest {
         popularity = 0,
         featured = false,
         clientSide = true,
-        requiresBackend = false,
+        requiresBackend = requiresBackend,
         requiresAuth = false,
         status = "active",
         related = emptyList(),
-        engine = EngineInfo(type = "video", id = id),
+        engine = EngineInfo(type = engineType, id = id),
     )
 
     @Test
@@ -59,6 +61,14 @@ class NativeAdsPolicyTest {
         assertFalse(NativeAdsPolicy.isAdEligibleTool(tool(category = "labs")))
         assertFalse(NativeAdsPolicy.isAdEligibleTool(tool(description = "A sandbox for local experiments.")))
         assertFalse(NativeAdsPolicy.isAdEligibleTool(tool(description = "A laboratory for video processing.")))
+    }
+
+    @Test
+    fun categoriesAndExecutionModesOutsideTheExplicitExclusionListRemainAdEligible() {
+        for (category in listOf("health", "finance", "earnings", "fitness", "personal", "developer", "accessibility", "files", "audio", "video")) {
+            assertTrue("Unexpected ad exclusion for $category", NativeAdsPolicy.isAdEligibleTool(tool(category = category)))
+        }
+        assertTrue(NativeAdsPolicy.isAdEligibleTool(tool(engineType = "url-media", requiresBackend = true)))
     }
 
     @Test
