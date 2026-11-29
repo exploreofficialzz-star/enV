@@ -9,6 +9,7 @@ import { getApprovedToolAccessPrice, getToolAccessPricingSummary, isToolAccessBi
 
 type LocalBillingProfile = {
   toolId: string;
+  toolStatus?: string;
   billingKey: string;
   pricingMode: string;
   provisionalSubunitsPerUnit: number | null;
@@ -28,20 +29,30 @@ const approvals = approvedPrices as {
   }[];
 };
 const profileRows = [
-  ...(billingProfiles as { profiles: (LocalBillingProfile & { toolStatus?: string })[] }).profiles
-    .filter((profile) => profile.toolStatus === "active"),
+  ...(billingProfiles as { profiles: LocalBillingProfile[] }).profiles,
   ...(runtimeProfiles as { profiles: LocalBillingProfile[] }).profiles,
 ];
 const expectedLocalProfiles = profileRows.filter((profile) =>
+  (profile.toolStatus === undefined || profile.toolStatus === "active") &&
+  typeof profile.toolId === "string" &&
+  /^[a-z0-9][a-z0-9-]{0,119}$/.test(profile.toolId) &&
+  typeof profile.billingKey === "string" &&
   profile.billingKey.startsWith("local.") &&
   profile.pricingMode === "per-unit-hypothesis" &&
+  typeof profile.provisionalSubunitsPerUnit === "number" &&
   Number.isSafeInteger(profile.provisionalSubunitsPerUnit) &&
-  (profile.provisionalSubunitsPerUnit ?? 0) > 0
+  profile.provisionalSubunitsPerUnit > 0 &&
+  typeof profile.unitLabel === "string" &&
+  /^[a-z][a-z0-9 -]{0,39}$/.test(profile.unitLabel)
 );
 
 test("all active local tools have an owner-directed online tariff independent of offline eligibility", () => {
-  assert.equal(expectedLocalProfiles.length, 9_804);
-  assert.equal(approvals.profiles.length, expectedLocalProfiles.length);
+  const expectedToolIds = expectedLocalProfiles.map((profile) => profile.toolId).sort();
+  assert.ok(expectedToolIds.length > 0, "The generated local profile set must not be empty.");
+  assert.equal(new Set(expectedToolIds).size, expectedToolIds.length, "Generated local profiles must have unique tool IDs.");
+  assert.equal(approvals.profiles.length, expectedToolIds.length);
+  assert.deepEqual(approvals.profiles.map((profile) => profile.toolId).sort(), expectedToolIds,
+    "The owner-directed tariff must exactly cover the generated local profile IDs.");
   assert.match(approvals.pricingVersion, /^env-tool-access-local-catalog-v\d+$/);
   assert.match(approvals.approvalBasis, /Owner-directed initial local tariff/);
   assert.deepEqual(getToolAccessPricingSummary(), {

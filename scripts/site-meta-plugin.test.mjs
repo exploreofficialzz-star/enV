@@ -128,7 +128,7 @@ test("Home search shows fast indexed suggestions and opens full results only on 
   assert.match(searchBox, /placeholder=\{hidePlaceholderOnFocus && focused \? "" : placeholder\}/);
   assert.match(searchBox, /setFocused\(true\);\s*setOpen\(true\);/);
   assert.match(searchBox, /Search all tools for/);
-  assert.match(searchBox, /nav\(\{ to: "\/search", search: \{ q \} \}\)/);
+  assert.match(searchBox, /nav\(\{ to: "\/search", search: \{ q: trimmed \} \}\)/);
   assert.match(searchBox, /if \(value !== undefined && !externallyControlled\) setInner\(value\)/);
 });
 

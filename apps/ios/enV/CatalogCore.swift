@@ -1486,7 +1486,12 @@ final class CatalogStore: ObservableObject {
         let source = originals + (category == "developer" ? catalog.developerStudioTools() : [])
         return source.filter { tool in
             (category == nil || tool.category == category) && (needle.isEmpty || tool.searchText.contains(needle))
-        }.sorted { $0.popularity == $1.popularity ? $0.name < $1.name : $0.popularity > $1.popularity }
+        }.sorted {
+            let leftAvailable = ["active", "beta"].contains($0.status.lowercased())
+            let rightAvailable = ["active", "beta"].contains($1.status.lowercased())
+            if leftAvailable != rightAvailable { return leftAvailable }
+            return $0.popularity == $1.popularity ? $0.name < $1.name : $0.popularity > $1.popularity
+        }
     }
 
     func toggleFavorite(_ tool: Tool) {

@@ -6,11 +6,11 @@ const read = (path) => readFileSync(resolve(path), "utf8");
 const root = read("src/routes/__root.tsx");
 const shell = read("src/components/tools/tool-shell.tsx");
 const gate = read("src/components/tools/tool-access-gate.tsx");
+const settings = read("src/routes/settings.tsx");
+const accessMode = read("src/lib/ads/access-mode.ts");
 const placementAccess = read("src/lib/ads/placement-access.ts");
 const adsterra = read("src/lib/ads/adsterra.ts");
 const adsterraView = read("src/components/ads/adsterra-ad.tsx");
-const progress = read("src/lib/ads/ad-supported-progress.ts");
-const progressTest = read("src/lib/ads/ad-supported-progress.test.ts");
 const policy = read("src/lib/ads/policy.ts");
 const policyTests = read("src/lib/ads/policy.test.ts");
 const privacy = read("src/routes/privacy.tsx");
@@ -21,7 +21,6 @@ const pricing = read("src/lib/billing/tool-access-pricing.server.ts");
 const approvals = JSON.parse(read("src/data/billing-tool-access-approvals.json"));
 const offline = JSON.parse(read("src/data/offline-eligible-tools.json"));
 const billingProfiles = JSON.parse(read("src/data/billing-profile-index.json"));
-const billingProfileAudit = JSON.parse(read("src/data/billing-profiles.json"));
 const billingRuntimeProfiles = JSON.parse(read("src/data/billing-profile-runtime-extensions.json"));
 const sharedTokenTools = JSON.parse(read("apps/shared/token-access-tools.json"));
 const packageJson = JSON.parse(read("package.json"));
@@ -49,11 +48,15 @@ assert.doesNotMatch(shell, /AdSlot|showGoogleRewardedAd|rewardedUnitPath|rewarde
 assert.match(shell, /AdsterraResponsiveBanner/, "Qualified Web tools must mount Adsterra responsive banners.");
 assert.match(shell, /AdsterraBanner key=\{`\$\{tool\.id\}-300x250`\} format="300x250"/, "Qualified Web tools must mount the supplied medium-rectangle banner with a tool-scoped placement lifecycle.");
 assert.match(shell, /AdsterraNativeBanner/, "Qualified Web tools must mount the supplied native banner.");
-assert.doesNotMatch(shell, /AdsterraSmartlink/, "Tool pages must not render the retired Smartlink card.");
-assert.match(shell, /recordBrowserAdSupportedVisit\(tool\.id\)/, "The local visit cadence must be recorded against the current tool.");
-assert.match(shell, /if \(!adAccessGateEnabled \|\| !adsterraAdsEnabled\) return/, "The three-visit offer must count only access-gated Adsterra-supported tool visits.");
-assert.match(shell, /window\.addEventListener\("env:adsterra-placement-loaded"/, "The visit counter must wait for a successful placement script load.");
+assert.match(shell, /AdsterraSmartlink/, "Eligible Web tool pages must retain the monetized Smartlink placement.");
+assert.doesNotMatch(shell, /recordBrowserAdSupportedVisit|showAdFreeOffer|AdFreeAfterThreeVisitsDialog/, "Ad-supported tool access must not have a visit-based cutoff or upsell.");
+assert.doesNotMatch(gate, /AdFreeAfterThreeVisitsDialog|three eligible visits|3 ad-supported visits|current visit stays free/i, "Tool access must remain available on the ad-supported path without a visit quota prompt.");
+assert.match(shell, /window\.addEventListener\("env:adsterra-placement-loaded"/, "The tool gate must unlock only after a successful ad-placement load.");
 assert.match(shell, /setAdsterraConsent\("granted"\)/, "Adsterra access must follow an explicit advertising choice.");
+assert.match(shell, /getAdsterraTokenFallback/, "Tool access must read the Settings ad-fallback preference.");
+assert.match(shell, /autoUseTokens=\{Boolean\(accessUser && tokenAccessAvailable && applicationOnline\)\}/, "Approved token prices must be attempted automatically for signed-in online users.");
+assert.match(shell, /holdingAdsForTokenCheck/, "Ad placements must stay unloaded while an approved token reservation is pending.");
+assert.match(settings, /Allow Adsterra when enV tokens are not enough/, "Settings must expose the device-local Adsterra fallback preference.");
 assert.match(shell, /isAdsterraQualifiedTool\(tool\)/, "Adsterra eligibility must use the explicitly requested Studio/Labs/AI/high-end exclusions.");
 assert.match(shell, /const adAccessGateEnabled =\s*accessGateEnabled && toolAdEligible;/, "Ad-eligible tools must use the Adsterra access gate.");
 assert.match(shell, /const tokenOnlyGateEnabled = accessGateEnabled && tool\.status === "active" && !toolAdEligible;/, "Ad-excluded active Web tools must use the token-only access gate.");
@@ -69,9 +72,18 @@ assert.match(shell, /online=\{applicationOnline\}/, "The access gate must receiv
 assert.match(shell, /tokenAccessAvailable=\{tokenAccessAvailable\}/, "The access gate must receive the independent approved-price state.");
 assert.match(gate, /online: boolean/, "The access gate must model online state explicitly.");
 assert.match(gate, /tokenAccessAvailable: boolean/, "The access gate must model approved token availability explicitly.");
+assert.match(gate, /autoUseTokens/, "Signed-in users with approved prices must receive automatic token-first access.");
+assert.match(gate, /onTokenFallbackToAds/, "Insufficient token balances may use the configured Adsterra fallback.");
+assert.match(gate, /shouldAutoFallbackToAdsterra\(result\.errorCode, allowAdFallback, tokenOnlyAccess\)/, "Automatic ad fallback must require a confirmed insufficient-balance response.");
+assert.match(accessMode, /errorCode === "INSUFFICIENT_CREDITS" && enabled && !tokenOnlyAccess/, "Reservation and authentication failures must never silently switch a signed-in user to ads.");
+assert.match(gate, /logo-header-transparent\.png/);
+assert.match(gate, /logo-header-dark\.png/);
+assert.match(gate, /Allow ads and continue/, "Guests must be able to explicitly allow Adsterra access.");
+assert.match(gate, /Create an enV account/, "Guests must be able to create an account when ads cannot be used.");
+assert.match(gate, /Add enV tokens in Wallet/, "Signed-in users must have a direct Wallet route.");
+assert.doesNotMatch(gate, /Continue with enV tokens/, "Signed-in token access must not show a chooser.");
 assert.match(gate, /This tool stays locked while you are offline/, "Offline access must remain locked until the separate allowance system is approved.");
 assert.match(gate, /user && tokenAccessAvailable/, "The token action must only appear for a signed-in user with an approved tool price.");
-assert.match(gate, /This tool does not yet have an approved token price/, "Unpriced tools must explain why token access is unavailable.");
 assert.match(gate, /onContinueWithAdsterra/, "The access gate must use the Adsterra-supported route.");
 assert.match(gate, /await onContinueWithAdsterra\(\)/, "The access gate must await a successful Adsterra placement load before unlocking.");
 assert.match(placementAccess, /ADSTERRA_ACCESS_LOAD_TIMEOUT_MS = 15_000/, "Adsterra access must use a bounded placement-load timeout.");
@@ -79,13 +91,8 @@ assert.match(placementAccess, /removeEventListener/, "The placement-load waiter 
 assert.match(shell, /waitForAdsterraPlacement\(window\)/, "The Web tool shell must keep access locked until a placement reports load.");
 assert.match(gate, /onUseTokens/, "The access gate must preserve the approved token route.");
 assert.match(gate, /onReleaseTokenAccess/, "The access gate must release an unconfirmed reservation.");
-assert.match(gate, /Continue with Adsterra/, "Visitors must receive an explicit Adsterra continue action.");
 assert.match(gate, /Create an enV account/, "Guests without the ad-supported route must be able to create an account.");
 assert.match(gate, /Sign in/, "Guests without the ad-supported route must be able to sign in.");
-assert.match(gate, /This tool unlocks only after an Adsterra placement script loads/, "The Web gate must state its placement-load requirement.");
-assert.match(gate, /3 ad-supported visits/, "The token offer must be labelled as three ad-supported visits.");
-assert.match(gate, /not a verified impression or video completion/, "The access gate must not misrepresent a loaded placement as a verified impression or reward.");
-assert.match(gate, /current visit stays free/, "Choosing tokens from the offer must not charge the already-unlocked visit.");
 
 assert.match(adsterra, /32202127/, "The publisher-supplied 300x250 placement must be retained.");
 assert.match(adsterra, /32202130/, "The publisher-supplied mobile responsive placement must be retained.");
@@ -101,11 +108,6 @@ assert.match(adsterraView, /Explore/, "The Smartlink uses neutral, non-pushy lin
 assert.match(adsterraView, /rel="nofollow sponsored noopener noreferrer"/, "The Smartlink must identify its sponsored relationship.");
 assert.doesNotMatch(adsterraView, /Sponsored link|Visit sponsor offer|Opens an advertiser page in a new tab|does not unlock tools/, "The old pushy sponsor copy must stay removed.");
 assert.match(shell, /AdsterraSmartlink/, "Eligible Web tool pages must keep rendering the Smartlink placement.");
-assert.match(progress, /AD_SUPPORTED_VISITS_BEFORE_AD_FREE_OFFER = 3/, "The local offer threshold must remain three ad-supported visits.");
-assert.match(progress, /30 \* 24 \* 60 \* 60 \* 1_000/, "The visit cadence must use a rolling 30-day window.");
-assert.match(progress, /not a publisher-confirmed impression,\s*\*\s*click, or rewarded-video completion/, "Visit records must not be treated as verified publisher or billing evidence.");
-assert.match(progress, /sessionStorage/, "The same tool must be counted at most once per browser tab session.");
-assert.match(progressTest, /three ad-supported visits/, "The three-visit cadence must have regression tests.");
 assert.match(policy, /function isAdsterraQualifiedTool/, "The Adsterra eligibility policy must remain a separate Web policy.");
 assert.match(policy, /ADSTERRA_EXCLUDED_CATEGORIES/, "The shared ad policy must exclude only the requested Studio, Labs, AI and high-end tools.");
 assert.match(policy, /ADSTERRA_EXCLUDED_CONCEPTS/, "The shared ad policy must exclude Studio/AI/Lab/Sandbox experiences.");
@@ -150,35 +152,24 @@ assert.match(androidAds, /fun isHybridTool\(context: Context, tool: ToolRecord\)
 assert.match(iosAds, /static func isHybridTool\(_ tool: Tool\) -> Bool \{/, "iOS offline access must remain a separate signed-allowance policy.");
 const approvedPrices = approvals.profiles.filter((profile) => profile.adFreeAccessEnabled === true)
   .sort((a, b) => a.toolId.localeCompare(b.toolId));
-const localTariffProfiles = [
-  ...billingProfileAudit.profiles.filter((profile) =>
-    profile.toolStatus === "active" &&
-    profile.billingKey.startsWith("local.") &&
-    profile.pricingMode === "per-unit-hypothesis" &&
-    Number.isSafeInteger(profile.provisionalSubunitsPerUnit) &&
-    profile.provisionalSubunitsPerUnit > 0
-  ),
-  ...billingRuntimeProfiles.profiles.filter((profile) =>
-    profile.billingKey.startsWith("local.") &&
-    profile.pricingMode === "per-unit-hypothesis" &&
-    Number.isSafeInteger(profile.provisionalSubunitsPerUnit) &&
-    profile.provisionalSubunitsPerUnit > 0
-  ),
-].sort((a, b) => a.toolId.localeCompare(b.toolId));
-assert.equal(approvedPrices.length, 9_804, "Every active local tool must have its owner-directed tariff.");
-assert.equal(approvedPrices.length, localTariffProfiles.length, "The approval registry must cover the exact active local profile set.");
+assert.ok(approvedPrices.length > 0, "The approved local token tariff must not be empty.");
+assert.equal(approvals.toolCount, approvedPrices.length, "The tariff summary must match its approval entries.");
+assert.equal(sharedTokenTools.toolCount, approvedPrices.length, "The exported client whitelist count must match the approved tariff.");
 assert.equal(sharedTokenTools.pricingVersion, approvals.pricingVersion, "Native online token access must use the same tariff version.");
-assert.deepEqual(sharedTokenTools.toolIds, approvedPrices.map((profile) => profile.toolId), "The compact client whitelist must exactly match the approved server tariff.");
+assert.equal(new Set(sharedTokenTools.toolIds).size, sharedTokenTools.toolIds.length, "The compact client whitelist must not contain duplicate tool IDs.");
+assert.deepEqual([...sharedTokenTools.toolIds].sort(), approvedPrices.map((profile) => profile.toolId).sort(), "The compact client whitelist must contain exactly the approved server tariff IDs.");
 const serverProfilesById = new Map([...billingProfiles.profiles, ...billingRuntimeProfiles.profiles].map((profile) => [profile.toolId, profile]));
-for (let index = 0; index < approvedPrices.length; index += 1) {
-  const profile = approvedPrices[index];
-  const source = localTariffProfiles[index];
+for (const profile of approvedPrices) {
+  const source = serverProfilesById.get(profile.toolId);
+  assert.ok(source, `Approved price lacks a server billing profile: ${profile.toolId}`);
   assert.ok(Number.isSafeInteger(profile.subunitsPerSession) && profile.subunitsPerSession > 0, `Invalid approved price: ${profile.toolId}`);
   assert.equal(profile.pricingVersion, approvals.pricingVersion, `Unexpected pricing version: ${profile.toolId}`);
+  assert.ok(source.billingKey.startsWith("local."), `Approved tariff is not local: ${profile.toolId}`);
+  assert.equal(source.pricingMode, "per-unit-hypothesis", `Approved tariff has an unpriced source mode: ${profile.toolId}`);
   assert.equal(profile.billingKey, source.billingKey, `Tariff billing class mismatch: ${profile.toolId}`);
   assert.equal(profile.unitLabel, source.unitLabel, `Tariff unit mismatch: ${profile.toolId}`);
+  assert.ok(Number.isSafeInteger(source.provisionalSubunitsPerUnit) && source.provisionalSubunitsPerUnit > 0, `Server profile lacks a valid local operation cost: ${profile.toolId}`);
   assert.ok(profile.subunitsPerSession >= source.provisionalSubunitsPerUnit, `Tariff underprices its generated class: ${profile.toolId}`);
-  assert.ok(serverProfilesById.has(profile.toolId), `Approved price lacks a server billing profile: ${profile.toolId}`);
 }
 assert.equal(offline.profiles.length, 267, "The separately instrumented signed offline allowance cohort remains at 267 tools.");
 
@@ -188,8 +179,8 @@ assert.doesNotMatch(env, /VITE_ADSENSE_|VITE_ADS_ENABLED|VITE_GAM_REWARDED/, "Th
 assert.doesNotMatch(adsTxt, /google\.com/, "Obsolete AdSense seller records must not remain in the Adsterra-only ads.txt.");
 assert.match(adsTxt, /exact authorized-seller record from the Adsterra publisher dashboard/, "The Adsterra seller line must be copied from the publisher account, never guessed.");
 
-assert.ok(androidAds.includes('"studio", "studios"') && androidAds.includes('"laboratory", "laboratories", "sandbox"'), "Android ad eligibility must exclude Studio, Labs and Sandbox.");
-assert.ok(iosAds.includes('"studio", "studios"') && iosAds.includes('"laboratory", "laboratories", "sandbox"'), "iOS ad eligibility must exclude Studio, Labs and Sandbox.");
+assert.match(androidAds, /studio\\|studios\\|lab\\|labs\\|laboratory\\|laboratories\\|sandbox/, "Android ad eligibility must exclude Studio, Labs and Sandbox.");
+assert.match(iosAds, /studio\\|studios\\|lab\\|labs\\|laboratory\\|laboratories\\|sandbox/, "iOS ad eligibility must exclude Studio, Labs and Sandbox.");
 assert.ok(androidAds.includes("high[- ]?end|premium|frontier"), "Android ad eligibility must exclude high-end, premium and frontier tools.");
 assert.ok(iosAds.includes("high[- ]?end|premium|frontier"), "iOS ad eligibility must exclude high-end, premium and frontier tools.");
 const androidAdPolicy = androidAds.split("fun isAdEligibleTool(tool: ToolRecord): Boolean {")[1]?.split("suspend fun isApplicationOnline")[0] ?? "";

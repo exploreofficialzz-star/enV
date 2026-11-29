@@ -49,7 +49,7 @@ for (const [browserName, browserType] of browserEntries) {
   // Wait for the client-side explorer to hydrate before exercising controlled React inputs.
   await page.waitForLoadState("networkidle", { timeout: 30000 });
 
-  const cards = page.locator('a[href^="/tools/design/"]');
+  const cards = page.locator('a[href^="/tools/design/"]:visible');
   const cardCount = await cards.count();
   const badge = await page.getByText(/^\d+\s+tools?\s+in this workspace$/).first().textContent();
   const advertisedCount = Number(badge?.match(/\d+/)?.[0]);
@@ -75,7 +75,7 @@ for (const [browserName, browserType] of browserEntries) {
   await search.focus();
   await page.keyboard.insertText("Gradient Token Generator");
   await page.getByText("1 tool found", { exact: true }).waitFor({ state: "visible", timeout: 10000 });
-  const generatedGradientToken = page.locator('a[href="/tools/design/gradient-token-generator"]');
+  const generatedGradientToken = page.locator('a[href="/tools/design/gradient-token-generator"]:visible');
   await generatedGradientToken.waitFor({ state: "visible" });
   assert.equal(await cards.count(), 1, "Search should find the generated Gradient Token Generator alone");
 
@@ -83,25 +83,25 @@ for (const [browserName, browserType] of browserEntries) {
   const filterGradientseffects = page.getByRole("button", { name: "Gradients & effects", exact: true });
   await filterGradientseffects.focus();
   await page.keyboard.press("Enter");
-  await page.locator('a[href="/tools/design/shadow-builder"]').waitFor({ state: "visible" });
+  await page.locator('a[href="/tools/design/shadow-builder"]:visible').waitFor({ state: "visible" });
   assert.ok(await cards.count() > 7, "Effects filter should include the generated effect workflows");
 
   const filterUIcomponents = page.getByRole("button", { name: "UI components", exact: true });
   await filterUIcomponents.focus();
   await page.keyboard.press("Enter");
-  await page.locator('a[href="/tools/design/button-builder"]').waitFor({ state: "visible" });
+  await page.locator('a[href="/tools/design/button-builder"]:visible').waitFor({ state: "visible" });
   assert.ok(await cards.count() > 2, "Components filter should include generated component workflows");
 
   const filterSVGbackgrounds = page.getByRole("button", { name: "SVG & backgrounds", exact: true });
   await filterSVGbackgrounds.focus();
   await page.keyboard.press("Enter");
-  await page.locator('a[href="/tools/design/pattern-generator"]').waitFor({ state: "visible" });
+  await page.locator('a[href="/tools/design/pattern-generator"]:visible').waitFor({ state: "visible" });
   assert.ok(await cards.count() > 2, "SVG filter should include generated pattern and artwork workflows");
 
   const filterColorpalettes = page.getByRole("button", { name: "Color & palettes", exact: true });
   await filterColorpalettes.focus();
   await page.keyboard.press("Enter");
-  await page.locator('a[href="/tools/design/color-builder"]').waitFor({ state: "visible" });
+  await page.locator('a[href="/tools/design/color-builder"]:visible').waitFor({ state: "visible" });
   assert.ok(await cards.count() > 7, "Color filter should include generated color workflows");
 
   const filterAccessibility = page.getByRole("button", { name: "Accessibility", exact: true });

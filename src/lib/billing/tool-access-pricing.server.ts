@@ -23,16 +23,18 @@ const approvedByToolId = new Map<string, ApprovedToolAccessPrice>();
 
 for (const profile of registry.profiles) {
   const billingProfile = profile ? getToolBillingProfile(profile.toolId) : undefined;
+  const provisionalSubunitsPerUnit = billingProfile?.provisionalSubunitsPerUnit;
   if (!profile || !validToolId.test(profile.toolId) ||
       !billingProfile ||
       !billingProfile.billingKey.startsWith("local.") ||
       billingProfile.pricingMode !== "per-unit-hypothesis" ||
-      !Number.isSafeInteger(billingProfile.provisionalSubunitsPerUnit) ||
-      billingProfile.provisionalSubunitsPerUnit < 1 ||
+      typeof provisionalSubunitsPerUnit !== "number" ||
+      !Number.isSafeInteger(provisionalSubunitsPerUnit) ||
+      provisionalSubunitsPerUnit < 1 ||
       profile.billingKey !== billingProfile.billingKey ||
       profile.unitLabel !== billingProfile.unitLabel ||
       !Number.isSafeInteger(profile.subunitsPerSession) ||
-      profile.subunitsPerSession < billingProfile.provisionalSubunitsPerUnit ||
+      profile.subunitsPerSession < provisionalSubunitsPerUnit ||
       profile.subunitsPerSession > 9_000_000_000_000 ||
       typeof profile.unitLabel !== "string" || !validUnitLabel.test(profile.unitLabel) ||
       typeof profile.pricingVersion !== "string" || profile.pricingVersion !== registry.pricingVersion ||
