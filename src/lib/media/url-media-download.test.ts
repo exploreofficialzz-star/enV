@@ -70,7 +70,7 @@ test("downloadUrlMediaFile returns the server's file name and MIME type and forw
     assert.equal(seen.at(-1), 100);
     assert.deepEqual(sent, { url: "https://vimeo.com/1", provider: "web", format: "flac", audioOnly: true, embedThumbnail: true });
     const video = await downloadUrlMediaFile({ url: "https://youtu.be/x", provider: "youtube", format: "mp4", quality: "720" });
-    assert.equal(sent.quality, "720");
+    assert.equal(Reflect.get(sent, "quality"), "720");
     assert.equal(video.blob.size, 4);
     assert.equal((await downloadUrlMedia({ url: "https://youtu.be/x" })).size, 4, "the Blob-only wrapper still works");
   } finally { globalThis.fetch = previous; }
