@@ -317,17 +317,20 @@ final class CatalogCoreTests: XCTestCase {
             description: String = "Configure local playback settings.",
             category: String = "video",
             tags: [String] = [],
-            keywords: [String] = []
+            keywords: [String] = [],
+            status: String = "active"
         ) -> Tool {
             Tool(
                 id: id, name: name, slug: id, description: description, category: category,
                 subcategory: nil, keywords: keywords, tags: tags, icon: "Video",
                 popularity: 0, featured: false, clientSide: true, requiresBackend: false,
-                requiresAuth: false, status: "active", disclaimer: nil, related: [],
+                requiresAuth: false, status: status, disclaimer: nil, related: [],
                 engine: ToolEngine(type: "video", id: id, op: nil)
             )
         }
 
+        XCTAssertTrue(NativeAdsPolicy.requiresMonetizedAccess(adTool()))
+        XCTAssertFalse(NativeAdsPolicy.requiresMonetizedAccess(adTool(status: "planned")))
         XCTAssertTrue(NativeAdsPolicy.isAdEligibleTool(adTool()))
         XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(category: "studio")))
         XCTAssertFalse(NativeAdsPolicy.isAdEligibleTool(adTool(category: "labs")))
