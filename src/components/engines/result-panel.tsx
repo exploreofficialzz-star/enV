@@ -4,7 +4,7 @@ import { CopyButton } from "@/components/tools/copy-button";
 import { downloadText } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
-import { openAdsterraSmartlinkFromOutput, useAdsterraReady } from "@/components/ads/adsterra-ad";
+import { openAdsterraSmartlinkFromOutput } from "@/components/ads/adsterra-ad";
 
 export function ResultPanel({
   items,
@@ -18,7 +18,6 @@ export function ResultPanel({
   showSmartlink?: boolean;
 }) {
   const telemetry = useContext(ToolExecutionTelemetryContext);
-  const adsterraReady = useAdsterraReady(showSmartlink);
   useEffect(() => {
     if (items.length > 0 || extraText) telemetry?.finish("success");
   }, [items, extraText, telemetry]);
@@ -34,7 +33,7 @@ export function ResultPanel({
           size="sm"
           onClick={() => {
             // Open before the download click consumes the browser's user activation.
-            if (showSmartlink && adsterraReady) openAdsterraSmartlinkFromOutput();
+            if (showSmartlink) openAdsterraSmartlinkFromOutput();
             downloadText(blob, filename);
           }}
         >
