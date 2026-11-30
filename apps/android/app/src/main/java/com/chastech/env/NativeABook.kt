@@ -24,6 +24,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
@@ -517,6 +523,21 @@ fun NativeABookScreen(){
     var activePdf by remember{mutableStateOf<ABookFileRecord?>(null)}
     var pdfText by remember{mutableStateOf("")}
     var pendingPdf by remember{mutableStateOf<File?>(null)}
+    val readingStore=remember{ABookReadingStore(context)}
+    var readingPrefs by remember{mutableStateOf(readingStore.loadPrefs())}
+    var readingMode by remember{mutableStateOf(readingStore.mode())}
+    var bodyField by remember{mutableStateOf(TextFieldValue(""))}
+    var readingMessage by remember{mutableStateOf("")}
+    var speaking by remember{mutableStateOf(false)}
+    var readerFile by remember{mutableStateOf<ABookFileRecord?>(null)}
+    val speaker=remember{ABookSpeaker(context)}
+    val systemDark=isSystemInDarkTheme()
+    val palette=abookPalette(readingPrefs.theme,systemDark)
+    val chrome=abookPalette(ABookTheme.PAPER,systemDark)
+    val annotationCount=remember(body){abookCountAnnotations(body)}
+    DisposableEffect(Unit){onDispose{speaker.shutdown()}}
+    LaunchedEffect(body){if(bodyField.text!=body)bodyField=TextFieldValue(body)}
+    LaunchedEffect(selected){selected?.let{readingStore.saveLastNote(it)};speaker.stop();speaking=false;readerFile=null;readingMessage=""}
 
     val exportZip=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")){uri->
         val source=pendingZip
@@ -553,7 +574,7 @@ fun NativeABookScreen(){
     fun openLibrary(){
         showTrash=false;archived=false
         showWelcome=false
-        reload(null,false)
+        reload(readingStore.lastNoteId(),false)
     }
 
     fun removeAttachment(record:ABookFileRecord){
@@ -833,6 +854,27 @@ fun NativeABookScreen(){
             context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use{it.write(text)}?:throw IllegalStateException("Cannot write export")
         }.onFailure{error=it.message?:"Markdown export failed"}
     }
+    val exportAnnotations=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")){uri->
+        if(uri!=null)runCatching{
+            val text=abookBuildAnnotationsMarkdown(title,notebook,body)
+            context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use{it.write(text)}?:throw IllegalStateException("Cannot write export")
+        }.onFailure{error=it.message?:"Annotation export failed"}
+    }
+    fun changeReadingMode(mode:ABookReadingMode){readingMode=mode;readingStore.saveMode(mode);readingMessage=""}
+    fun highlightSelection(){
+        val selection=bodyField.selection
+        val edit=abookToggleHighlight(bodyField.text,selection.min,selection.max)
+        if(!edit.changed){readingMessage="Select some text on the page first, then choose Highlight.";return}
+        readingMessage=""
+        bodyField=TextFieldValue(edit.body,TextRange(edit.start,edit.end))
+        body=edit.body
+    }
+    fun toggleSpeech(){
+        if(speaking){speaker.stop();speaking=false;return}
+        val text=listOf(title.trim(),abookBlocksToPlainText(abookParseBlocks(body))).filter{it.isNotEmpty()}.joinToString(". ")
+        readingMessage="";speaking=true
+        speaker.speak(text,{speaking=false},{readingMessage=it})
+    }
     LaunchedEffect(selected,title,body,notebook,tags,archived,showTrash){
         val id=selected?:return@LaunchedEffect
         delay(500);status="Saving on this device…"
@@ -848,10 +890,11 @@ fun NativeABookScreen(){
     DisposableEffect(Unit){onDispose{pdfProcessingJob?.cancel()}}
     LaunchedEffect(selected){cancelPdfProcessing();selectedPdfIds=emptySet();files=selected?.let{withContext(Dispatchers.IO){db.attachments(it)}}?:emptyList();activePdf=null;pdfText=""}
     val filtered=notes.filter{n->val q=search.trim().lowercase(Locale.ROOT);q.isEmpty()||(n.title+" "+n.body+" "+n.tags+" "+n.notebook).lowercase(Locale.ROOT).contains(q)}
+    Box(Modifier.fillMaxWidth(),contentAlignment=androidx.compose.ui.Alignment.TopCenter){
     if(showWelcome){
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(14.dp)){
-            Card(Modifier.fillMaxWidth()){
-                Column(Modifier.fillMaxWidth().padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+        Column(Modifier.widthIn(max=760.dp).fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(14.dp)){
+            Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=chrome.paper),border=BorderStroke(1.dp,chrome.edge)){
+                Column(Modifier.fillMaxWidth().drawBehind{drawRect(chrome.cover,size=Size(12.dp.toPx(),size.height))}.padding(start=32.dp,top=20.dp,end=20.dp,bottom=20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                     Text("enV WORKSPACE",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
                     Text("A book",style=MaterialTheme.typography.headlineMedium)
                     Text("Give every good idea a place to land.",style=MaterialTheme.typography.titleLarge)
@@ -900,7 +943,7 @@ fun NativeABookScreen(){
                 }
             }else{
                 filtered.take(3).forEach{n->
-                    Card(Modifier.fillMaxWidth().clickable{showWelcome=false;reload(n.id,false)}){
+                    Card(Modifier.fillMaxWidth().clickable{showWelcome=false;reload(n.id,false)},colors=CardDefaults.cardColors(containerColor=chrome.paper),border=BorderStroke(1.dp,chrome.edge)){
                         Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
                             Text(n.title.ifBlank{"Untitled note"},style=MaterialTheme.typography.titleSmall)
                             Text(n.body.ifBlank{"No preview yet. Open this note to continue writing."}.take(110),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=2)
@@ -913,7 +956,7 @@ fun NativeABookScreen(){
             OutlinedButton(onClick={importArchivePicker.launch(arrayOf("*/*"))}){Text("Restore a local backup")}
         }
     }else{
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
+    Column(Modifier.widthIn(max=760.dp).fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
         Text("A book",style=MaterialTheme.typography.headlineSmall)
         Text("Private notes and PDFs stored on this device.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
         Text(status,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -929,7 +972,7 @@ fun NativeABookScreen(){
         }
         OutlinedTextField(search,{search=it},label={Text("Search notes")},modifier=Modifier.fillMaxWidth(),singleLine=true)
         filtered.forEach{n->
-            Card(Modifier.fillMaxWidth().clickable{selected=n.id;title=n.title;body=n.body;notebook=n.notebook;tags=runCatching{JSONArray(n.tags).let{a->(0 until a.length()).joinToString(", "){a.getString(it)}}}.getOrDefault("")}){
+            Card(Modifier.fillMaxWidth().clickable{selected=n.id;title=n.title;body=n.body;notebook=n.notebook;tags=runCatching{JSONArray(n.tags).let{a->(0 until a.length()).joinToString(", "){a.getString(it)}}}.getOrDefault("")},colors=CardDefaults.cardColors(containerColor=chrome.paper),border=BorderStroke(1.dp,chrome.edge)){
                 Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
                     Text((if(n.pinned)"★ " else "")+n.title.ifBlank{"Untitled note"},style=MaterialTheme.typography.titleSmall)
                     Text(n.body.take(100).ifBlank{"No content yet"},style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -940,7 +983,9 @@ fun NativeABookScreen(){
             OutlinedTextField(title,{title=it},label={Text("Title")},modifier=Modifier.fillMaxWidth(),singleLine=true,enabled=notes.firstOrNull{it.id==selected}?.deletedAt==null)
             OutlinedTextField(notebook,{notebook=it},label={Text("Notebook")},modifier=Modifier.fillMaxWidth(),singleLine=true,enabled=notes.firstOrNull{it.id==selected}?.deletedAt==null)
             OutlinedTextField(tags,{tags=it},label={Text("Tags · comma separated")},modifier=Modifier.fillMaxWidth(),singleLine=true,enabled=notes.firstOrNull{it.id==selected}?.deletedAt==null)
-            OutlinedTextField(body,{body=it},label={Text("Write a note")},modifier=Modifier.fillMaxWidth().heightIn(min=180.dp),minLines=7,enabled=notes.firstOrNull{it.id==selected}?.deletedAt==null)
+            ABookReadingBar(readingPrefs,{readingPrefs=it;readingStore.savePrefs(it)},readingMode,{changeReadingMode(it)},notes.firstOrNull{it.id==selected}?.deletedAt==null,{highlightSelection()},annotationCount,{exportAnnotations.launch("${title.ifBlank{"note"}}-annotations.md")},true,speaking,{toggleSpeech()},readingMessage)
+            if(readingMode==ABookReadingMode.READ)ABookReadingView(body,readingPrefs,palette)
+            else OutlinedTextField(bodyField,{value->bodyField=value;body=value.text},label={Text("Write a note")},modifier=Modifier.fillMaxWidth().heightIn(min=180.dp),minLines=7,textStyle=abookTextStyle(readingPrefs,palette),colors=OutlinedTextFieldDefaults.colors(focusedContainerColor=palette.paper,unfocusedContainerColor=palette.paper,disabledContainerColor=palette.paper,focusedTextColor=palette.ink,unfocusedTextColor=palette.ink,disabledTextColor=palette.muted,focusedBorderColor=palette.accent,unfocusedBorderColor=palette.edge,cursorColor=palette.accent,focusedLabelColor=palette.muted,unfocusedLabelColor=palette.muted),enabled=notes.firstOrNull{it.id==selected}?.deletedAt==null)
             FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                 val selectedNote=notes.firstOrNull{it.id==selected}
                 if(selectedNote?.deletedAt!=null){
@@ -977,6 +1022,8 @@ fun NativeABookScreen(){
             activePdf?.let{f->
                 val local=File(context.filesDir,f.relativePath)
                 Text(f.name,style=MaterialTheme.typography.titleSmall)
+                OutlinedButton(onClick={readerFile=if(readerFile?.id==f.id)null else f}){Text(if(readerFile?.id==f.id)"Close book view" else "Read as a book")}
+                if(readerFile?.id==f.id)ABookPdfReader(local,f.name,"pdf:"+f.id,readingStore,readingPrefs.theme){text,page->body=abookAppendQuote(body,abookQuoteMarkdown(text.take(20000),f.name,page))}
                 OutlinedTextField(extractPageRange,{extractPageRange=it},label={Text("Extract pages · e.g. 1-3,5")},modifier=Modifier.fillMaxWidth(),singleLine=true)
                 OutlinedButton(onClick={extractSelectedPdfPages()}){Text("Extract selected pages")}
                 FlowRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
@@ -1011,11 +1058,13 @@ fun NativeABookScreen(){
                     Text("Text extracted locally",style=MaterialTheme.typography.labelMedium)
                     Text(pdfText,style=MaterialTheme.typography.bodySmall)
                     OutlinedButton(onClick={body=listOf(body,pdfText).filter{it.isNotBlank()}.joinToString("\n\n")}){Text("Insert into note")}
+                    OutlinedButton(onClick={body=abookAppendQuote(body,abookQuoteMarkdown(pdfText.take(20000),f.name,null))}){Text("Quote into note")}
                 }
             }
             if(pendingPdf!=null)Button(onClick={exportPdf.launch("a-book-edited.pdf")}){Text("Save edited PDF")}
         }else Text("Create a note to start your local library.",style=MaterialTheme.typography.bodySmall)
         Text("PDF text extraction, rotation and OCR run locally. Files are not uploaded.",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     }
     }
     if(confirmPermanentDelete){

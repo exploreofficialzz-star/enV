@@ -110,7 +110,6 @@ struct ToolList: View {
 
 struct ToolDetailView: View {
     @EnvironmentObject private var store: CatalogStore
-    @EnvironmentObject private var informationRouter: NativeInformationRouter
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @AppStorage("env.selectedTab") private var selectedTab = NativeTab.home.rawValue
     @AppStorage("env.homeNavigationReset") private var homeNavigationReset = 0
@@ -196,16 +195,8 @@ struct ToolDetailView: View {
                     .padding(.top, 16)
                 }
 
-                NativeRewardedToolAccessGate(tool: tool, onOpenWallet: {
-                    informationRouter.open("wallet")
-                    selectedTab = NativeTab.account.rawValue
-                }) {
-                    toolInterface
-                }
-                .padding(.top, 24)
-                if !isToolFullscreen && !NativeAdsPolicy.isRewardedAccessTool(tool) {
-                    NativeToolAdSlot(tool: tool).padding(.top, 12)
-                }
+                toolInterface.padding(.top, 24)
+                if !isToolFullscreen { NativeToolAdSlot(tool: tool).padding(.top, 12) }
 
                 if !isToolFullscreen {
                 if let assistFeature = NativeAiAssistFeatureRegistry.feature(toolID: tool.id) {
@@ -561,7 +552,6 @@ struct ToolCommunityPanel: View {
     @State private var loading = true
     @State private var enabled = true
     @State private var isSending = false
-    @State private var isReacting = false
     @State private var showingComments = false
     @State private var commentText = ""
     @State private var publicIdentity = false
@@ -603,7 +593,7 @@ struct ToolCommunityPanel: View {
                         .background(feed?.myReaction == "like" ? Color.envAccent.opacity(0.12) : Color.envSurface2, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .disabled(loading || isReacting)
+                .disabled(loading)
                 Button {
                     showingComments = true
                     Task { await refresh() }
@@ -625,7 +615,7 @@ struct ToolCommunityPanel: View {
                         .background(feed?.myReaction == "dislike" ? Color.envAccent.opacity(0.12) : Color.envSurface2, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .disabled(loading || isReacting)
+                .disabled(loading)
                 Label(compactCount(feed?.counts.views ?? 0), systemImage: "eye")
                     .font(.envScaled(size: 12, weight: .medium))
                     .foregroundStyle(Color.envMuted)
@@ -848,23 +838,8 @@ struct ToolCommunityPanel: View {
             let data = try await NativeCommunityClient.feed(toolID: toolID, visitorID: visitorID)
             feed = data
             errorMessage = nil
-            // Reflect the view before network settlement, then reconcile the server's
-            // deduplicated count so repeat refreshes do not inflate the total.
-            let optimisticCounts = NativeCommunityCounts(
-                comments: data.counts.comments,
-                likes: data.counts.likes,
-                dislikes: data.counts.dislikes,
-                views: data.counts.views + 1,
-                views30Days: data.counts.views30Days + 1
-            )
-            feed = NativeCommunityFeedData(toolId: data.toolId, counts: optimisticCounts, myReaction: data.myReaction, comments: data.comments)
-            do {
-                try await NativeCommunityClient.post("api/community/view", payload: ["toolId": toolID, "visitorId": visitorID])
-                feed = try await NativeCommunityClient.feed(toolID: toolID, visitorID: visitorID)
-            } catch {
-                feed = data
-                throw error
-            }
+            try await NativeCommunityClient.post("api/community/view", payload: ["toolId": toolID, "visitorId": visitorID])
+            feed = try await NativeCommunityClient.feed(toolID: toolID, visitorID: visitorID)
         } catch {
             if error.localizedDescription.localizedCaseInsensitiveContains("not enabled") {
                 enabled = false
@@ -877,28 +852,12 @@ struct ToolCommunityPanel: View {
 
     @MainActor
     private func react(_ reaction: String) async {
-        guard let previous = feed, !isReacting else { return }
-        let nextReaction = previous.myReaction == reaction ? nil : reaction
-        let optimisticCounts = NativeCommunityCounts(
-            comments: previous.counts.comments,
-            likes: max(0, previous.counts.likes - (previous.myReaction == "like" ? 1 : 0) + (nextReaction == "like" ? 1 : 0)),
-            dislikes: max(0, previous.counts.dislikes - (previous.myReaction == "dislike" ? 1 : 0) + (nextReaction == "dislike" ? 1 : 0)),
-            views: previous.counts.views,
-            views30Days: previous.counts.views30Days
-        )
-        // Update the reaction state and both counters before awaiting the network.
-        feed = NativeCommunityFeedData(toolId: previous.toolId, counts: optimisticCounts, myReaction: nextReaction, comments: previous.comments)
-        isReacting = true
-        defer { isReacting = false }
         do {
             try await NativeCommunityClient.post("api/community/reactions", payload: ["toolId": toolID, "visitorId": visitorID, "reaction": reaction])
             NativeAnalyticsClient.record("reaction_created", toolID: toolID, outcome: "success")
             feed = try await NativeCommunityClient.feed(toolID: toolID, visitorID: visitorID)
             errorMessage = nil
-        } catch {
-            feed = previous
-            errorMessage = error.localizedDescription
-        }
+        } catch { errorMessage = error.localizedDescription }
     }
 
     @MainActor
@@ -906,59 +865,26 @@ struct ToolCommunityPanel: View {
         let text = commentText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         let publicAccountIdentity = accountSignedIn && publicIdentity
-        let parentID = replyTo
-        let previous = feed
-        let idempotencyKey = UUID().uuidString.lowercased()
-        if let previous {
-            let optimisticComment = NativeCommunityComment(
-                id: "pending-" + idempotencyKey,
-                parentId: parentID,
-                body: text,
-                authorLabel: publicAccountIdentity ? (displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "enV member" : displayName.trimmingCharacters(in: .whitespacesAndNewlines)) : "Anonymous",
-                identityMode: publicAccountIdentity ? "public" : "anonymous",
-                createdAt: ISO8601DateFormatter().string(from: Date()),
-                isMine: true
-            )
-            let optimisticCounts = NativeCommunityCounts(
-                comments: previous.counts.comments + 1,
-                likes: previous.counts.likes,
-                dislikes: previous.counts.dislikes,
-                views: previous.counts.views,
-                views30Days: previous.counts.views30Days
-            )
-            feed = NativeCommunityFeedData(
-                toolId: previous.toolId,
-                counts: optimisticCounts,
-                myReaction: previous.myReaction,
-                comments: previous.comments + [optimisticComment]
-            )
-        }
-        commentText = ""
-        replyTo = nil
-        errorMessage = nil
         isSending = true
         defer { isSending = false }
         let payload: [String: Any] = [
             "toolId": toolID,
             "visitorId": visitorID,
-            "idempotencyKey": idempotencyKey,
+            "idempotencyKey": UUID().uuidString.lowercased(),
             "body": text,
             "identityMode": publicAccountIdentity ? "public" : "anonymous",
             "displayName": publicAccountIdentity ? (displayName.trimmingCharacters(in: .whitespacesAndNewlines) as Any) : NSNull(),
-            "parentId": parentID as Any? ?? NSNull()
+            "parentId": replyTo as Any? ?? NSNull()
         ]
         do {
             try await NativeCommunityClient.post("api/community/comments", payload: payload)
             NativeAnalyticsClient.record("comment_created", toolID: toolID, outcome: "success")
+            commentText = ""
+            replyTo = nil
             notice = "Comment posted."
             feed = try await NativeCommunityClient.feed(toolID: toolID, visitorID: visitorID)
             errorMessage = nil
-        } catch {
-            feed = previous
-            commentText = text
-            replyTo = parentID
-            errorMessage = error.localizedDescription
-        }
+        } catch { errorMessage = error.localizedDescription }
     }
 
     @MainActor
@@ -1080,7 +1006,7 @@ enum NativeCoverage {
         case "converter": return NativeConverterEngine.operation(for: tool) != nil
         case "calculator": return NativeAudioEngine.supports(tool) || NativeCalculatorEngine.operation(for: tool.id) != nil || NativeExpansionCalculatorEngine.operation(for: tool.id) != nil || NativeMathExerciseEngine.operation(for: tool.id) != nil
         case "generator", "network", "seo", "developer", "cssgen": return NativeUtilityEngine.supports(tool)
-        case "custom": return tool.id == "a-book" || tool.id == "camera-studio" || NativeProductivityEngine.supports(tool.id) || tool.category == "communication" || (tool.category == "celebrations" && NativeCelebrationEngine.parse(tool.id) != nil) || NativeAccessibilityEngine.supports(tool) || NativeEventEngine.supports(tool.id) || NativeEcommerceEngine.supports(tool)
+        case "custom": return tool.id == "a-book" || tool.id == "camera-studio" || tool.id == "video-link-screen-recording" || NativeProductivityEngine.supports(tool.id) || tool.category == "communication" || (tool.category == "celebrations" && NativeCelebrationEngine.parse(tool.id) != nil) || NativeAccessibilityEngine.supports(tool) || NativeEventEngine.supports(tool.id) || NativeEcommerceEngine.supports(tool)
         default: return false
         }
     }
@@ -1098,7 +1024,6 @@ struct NativeFamilyToolView: View {
     let tool: Tool
     var initialDeveloperMode: String? = nil
     var initialDeveloperAction: String? = nil
-    @Environment(\.nativeToolAccessCompletion) private var nativeToolAccessCompletion
     @State private var executionTracker: NativeToolExecutionTracker
 
     init(tool: Tool, initialDeveloperMode: String? = nil, initialDeveloperAction: String? = nil) {
@@ -1126,13 +1051,12 @@ struct NativeFamilyToolView: View {
             case "calculator": if NativeAudioEngine.supports(tool) { NativeAudioToolView(tool: tool) } else if NativeCalculatorEngine.operation(for: tool.id) != nil { NativeCalculatorToolView(tool: tool) } else if NativeExpansionCalculatorEngine.operation(for: tool.id) != nil { NativeExpansionCalculatorToolView(tool: tool) } else if NativeMathExerciseEngine.operation(for: tool.id) != nil { NativeMathExerciseToolView(tool: tool) } else { NativeUnavailableToolView(tool: tool, backend: false) }
             case "generator", "network", "seo", "cssgen": if NativeUtilityEngine.supports(tool) { NativeUtilityToolView(tool: tool) } else { NativeUnavailableToolView(tool: tool, backend: false) }
             case "developer": if NativeUtilityEngine.supports(tool) { NativeDeveloperToolView(tool: tool, initialMode: initialDeveloperMode, initialAction: initialDeveloperAction) } else { NativeUnavailableToolView(tool: tool, backend: false) }
-            case "custom": if tool.category == "celebrations" { if NativeCelebrationEngine.parse(tool.id) != nil { NativeCelebrationToolView(tool: tool) } else { NativeUnavailableToolView(tool: tool, backend: false) } } else if tool.category == "communication" { NativeCommunicationToolView(tool: tool) } else if tool.id == "camera-studio" || NativeProductivityEngine.supports(tool.id) { if tool.id == "camera-studio" { NativeCameraStudioView() } else { NativeProductivityToolView(tool: tool) } } else if tool.id == "a-book" { NativeABookView() } else if NativeAccessibilityEngine.supports(tool) { NativeAccessibilityToolView(tool: tool) } else if NativeEventEngine.supports(tool.id) { NativeEventToolView(tool: tool) } else if NativeEcommerceEngine.supports(tool) { NativeEcommerceToolView(tool: tool) } else { NativeUnavailableToolView(tool: tool, backend: false) }
+            case "custom": if tool.category == "celebrations" { if NativeCelebrationEngine.parse(tool.id) != nil { NativeCelebrationToolView(tool: tool) } else { NativeUnavailableToolView(tool: tool, backend: false) } } else if tool.category == "communication" { NativeCommunicationToolView(tool: tool) } else if tool.id == "camera-studio" || NativeProductivityEngine.supports(tool.id) { if tool.id == "camera-studio" { NativeCameraStudioView() } else { NativeProductivityToolView(tool: tool) } } else if tool.id == "video-link-screen-recording" { NativeVideoLinkRecorderView() } else if tool.id == "a-book" { NativeABookView() } else if NativeAccessibilityEngine.supports(tool) { NativeAccessibilityToolView(tool: tool) } else if NativeEventEngine.supports(tool.id) { NativeEventToolView(tool: tool) } else if NativeEcommerceEngine.supports(tool) { NativeEcommerceToolView(tool: tool) } else { NativeUnavailableToolView(tool: tool, backend: false) }
             default: NativeUnavailableToolView(tool: tool, backend: NativeBackendEngine.supports(tool))
             }
         }
         .environment(\.nativeToolExecutionTracker, executionTracker)
         .onAppear {
-            executionTracker.onFinished = nativeToolAccessCompletion
             NativeAnalyticsClient.record("tool_viewed", toolID: tool.id)
             Task { try? await NativeAnalyticsClient.flush() }
         }
@@ -6752,7 +6676,6 @@ final class NativeToolExecutionTracker {
     private let toolID: String
     private var startedAt: Date?
     private var resultRecorded = false
-    var onFinished: NativeToolAccessCompletion?
 
     init(toolID: String) { self.toolID = toolID }
 
@@ -6775,7 +6698,6 @@ final class NativeToolExecutionTracker {
             errorCode: success ? nil : "NATIVE_TOOL_FAILED"
         )
         Task { try? await NativeAnalyticsClient.flush() }
-        onFinished?(success)
     }
 
     func abandon() {
@@ -6790,7 +6712,6 @@ final class NativeToolExecutionTracker {
             errorCode: "NATIVE_TOOL_LEFT_BEFORE_RESULT"
         )
         Task { try? await NativeAnalyticsClient.flush() }
-        onFinished?(false)
     }
 }
 
@@ -15911,6 +15832,15 @@ private struct NativeABookView: View {
     @State private var activePDFSelection: UUID?
     @State private var pdfProcessingTask: Task<Void, Never>?
     @State private var pdfProcessingID: UUID?
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.colorScheme) private var systemColorScheme
+    @State private var readingPrefs = ABookReadingPrefs()
+    @State private var readingMode: ABookReadingMode = .write
+    @State private var bodySelection = NSRange(location: 0, length: 0)
+    @State private var readingMessage = ""
+    @State private var exportingAnnotations = false
+    @State private var bookReaderAttachment: ABookNativeAttachment?
+    @StateObject private var speaker = ABookSpeaker()
 
     private var saveKey: String {
         (selectedID?.uuidString ?? "") + "|" + title + "|" + notebook + "|" + tags + "|" + bodyText + "|" + String(showArchived) + "|" + String(showTrash)
@@ -15925,8 +15855,13 @@ private struct NativeABookView: View {
             }
         }
         .padding(12)
-        .onAppear { reload() }
+        .onAppear { loadReadingState(); reload() }
         .task(id: saveKey) { await autosave() }
+        .task(id: (selectedID?.uuidString ?? "") + (showWelcome ? "|start" : "|book")) { rememberSelectedNote() }
+        .onChange(of: readingPrefs) { value in ABookReadingStore.savePrefs(value) }
+        .onChange(of: readingMode) { value in ABookReadingStore.saveMode(value); readingMessage = ""; speaker.stop() }
+        .onChange(of: exportingNote) { value in if !value { exportingAnnotations = false } }
+        .fullScreenCover(item: $bookReaderAttachment) { attachment in bookReader(for: attachment) }
         .fileImporter(isPresented: $importingArchive, allowedContentTypes: [.item]) { result in
             switch result {
             case .success(let url):
@@ -15956,8 +15891,8 @@ private struct NativeABookView: View {
             case .failure(let error): showError(error)
             }
         }
-        .fileExporter(isPresented: $exportingNote, document: ABookTextDocument(text: markdownText),
-                      contentType: .plainText, defaultFilename: safeFilename(title) + ".md") { result in
+        .fileExporter(isPresented: $exportingNote, document: ABookTextDocument(text: exportingAnnotations ? annotationsMarkdown : markdownText),
+                      contentType: .plainText, defaultFilename: safeFilename(title) + (exportingAnnotations ? "-annotations.md" : ".md")) { result in
             if case .failure(let error) = result { showError(error) }
         }
         .fileExporter(isPresented: $exportingPDF, document: ABookPDFDocument(data: pdfData),
@@ -16019,8 +15954,52 @@ private struct NativeABookView: View {
             TextField("Search notes", text: $query)
                 .textFieldStyle(.roundedBorder)
                 .accessibilityLabel("Search local notes")
+            bookLayout
+                }
+    }
+
+
+    private var pagePalette: ABookReadingPalette { readingPrefs.theme.palette(systemDark: systemColorScheme == .dark) }
+    private var selectedNoteIsEditable: Bool { notes.first(where: { $0.id == selectedID })?.deletedAt == nil }
+    private var selectedNotePinned: Bool { notes.first(where: { $0.id == selectedID })?.pinned ?? false }
+    private var annotationCount: Int { ABookReadingLogic.countAnnotations(bodyText) }
+    private var annotationsMarkdown: String { ABookReadingLogic.buildAnnotationsMarkdown(title: title, notebook: notebook, body: bodyText) }
+
+    /// Two facing pages on regular-width screens (iPad, large windows); one page on iPhone and compact windows.
+    @ViewBuilder private var bookLayout: some View {
+        let palette = pagePalette
+        let scheme = readingPrefs.theme.colorScheme(system: systemColorScheme)
+        if horizontalSizeClass == .regular {
+            HStack(alignment: .top, spacing: 0) {
+                ScrollView { VStack(alignment: .leading, spacing: 12) { contentsPage }.padding(14).environment(\.colorScheme, scheme) }
+                    .frame(width: 320)
+                    .abookPage(palette, side: .left)
+                ScrollView { VStack(alignment: .leading, spacing: 12) { notePage }.padding(14).environment(\.colorScheme, scheme) }
+                    .abookPage(palette, side: .right)
+                    .overlay(alignment: .topTrailing) {
+                        if selectedNotePinned {
+                            ABookRibbon().fill(Color.abookHex(0xB3342F)).frame(width: 20, height: 48).padding(.trailing, 22).offset(y: -2).accessibilityHidden(true)
+                        }
+                    }
+            }
+            .padding(10)
+            .background(LinearGradient(colors: [palette.cover, palette.cover.opacity(0.85)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 16))
+            .frame(minHeight: 560)
+        } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
+                    contentsPage
+                    if selectedID != nil { Divider().padding(.vertical, 4) }
+                    notePage
+                }
+                .padding(12)
+                .environment(\.colorScheme, scheme)
+                .abookPage(palette, side: .single)
+            }
+        }
+    }
+
+    @ViewBuilder private var contentsPage: some View {
                     if !filteredNotes.isEmpty {
                         ForEach(filteredNotes) { note in
                             Button { select(note) } label: {
@@ -16040,19 +16019,31 @@ private struct NativeABookView: View {
                     } else {
                         Text("No notes yet. Create your first note.").font(.footnote).foregroundStyle(Color.envMuted)
                     }
-                    if selectedID != nil {
-                        Divider().padding(.vertical, 4)
+    }
+
+    @ViewBuilder private var notePage: some View {
+        if selectedID != nil {
                         TextField("Note title", text: $title).disabled(notes.first(where: { $0.id == selectedID })?.deletedAt != nil).font(.title3.weight(.semibold))
                             .textFieldStyle(.roundedBorder)
                         TextField("Notebook", text: $notebook).disabled(notes.first(where: { $0.id == selectedID })?.deletedAt != nil).textFieldStyle(.roundedBorder)
                         TextField("Tags, separated by commas", text: $tags).disabled(notes.first(where: { $0.id == selectedID })?.deletedAt != nil).textFieldStyle(.roundedBorder)
-                        TextEditor(text: $bodyText)
-                            .frame(minHeight: 220)
-                            .padding(6)
-                            .background(Color.envCard, in: RoundedRectangle(cornerRadius: 10))
-                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.envBorder, lineWidth: 1))
-                            .accessibilityLabel("Note content")
-                            .disabled(notes.first(where: { $0.id == selectedID })?.deletedAt != nil)
+                        ABookReadingBarView(
+                            prefs: $readingPrefs, mode: $readingMode,
+                            canHighlight: selectedNoteIsEditable, annotationCount: annotationCount,
+                            speaking: speaker.speaking, message: readingMessage,
+                            onHighlight: highlightSelection,
+                            onExport: { exportingAnnotations = true; exportingNote = true },
+                            onToggleSpeech: toggleSpeech)
+                        if readingMode == .read {
+                            ABookReadingTextView(body: bodyText, prefs: readingPrefs, palette: pagePalette)
+                                .frame(minHeight: 220, alignment: .topLeading)
+                        } else {
+                            ABookNoteTextView(text: $bodyText, selection: $bodySelection, prefs: readingPrefs, palette: pagePalette, isEditable: selectedNoteIsEditable)
+                                .frame(minHeight: 260)
+                                .background(pagePalette.paper, in: RoundedRectangle(cornerRadius: 10))
+                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(pagePalette.edge, lineWidth: 1))
+                                .accessibilityLabel("Note content")
+                        }
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 118), spacing: 8)], alignment: .leading, spacing: 8) {
                             if let selected = notes.first(where: { $0.id == selectedID }), selected.deletedAt != nil {
                                 Button("Restore") { restoreTrashedNote() }.buttonStyle(.borderedProminent)
@@ -16092,6 +16083,7 @@ private struct NativeABookView: View {
                                         Image(systemName: selectedPDFIDs.contains(attachment.id) ? "checkmark.circle.fill" : "circle")
                                     }.buttonStyle(.plain).accessibilityLabel(selectedPDFIDs.contains(attachment.id) ? "Deselect PDF" : "Select PDF")
                                     Button("PDF tools") { selectedPDFIDs.insert(attachment.id); activePDFSelection = attachment.id; processPDF(attachment, operation: "extract") }.buttonStyle(.bordered)
+                                    Button("Read") { bookReaderAttachment = attachment }.buttonStyle(.bordered).accessibilityLabel("Read " + attachment.name + " as a book")
                                 }
                                 Button("Remove", role: .destructive) { removeAttachment(attachment) }.buttonStyle(.bordered)
                             }
@@ -16109,10 +16101,51 @@ private struct NativeABookView: View {
                                 }
                             }
                         }
-                    }
-                }
-            }
-                }
+        }
+    }
+
+    private func loadReadingState() {
+        readingPrefs = ABookReadingStore.loadPrefs()
+        readingMode = ABookReadingStore.mode()
+    }
+
+    private func rememberSelectedNote() {
+        speaker.stop()
+        readingMessage = ""
+        if !showWelcome, let id = selectedID { ABookReadingStore.saveLastNoteID(id) }
+    }
+
+    private func highlightSelection() {
+        guard selectedNoteIsEditable else { return }
+        let edit = ABookReadingLogic.toggleHighlight(body: bodyText, location: bodySelection.location, length: bodySelection.length)
+        guard edit.changed else { readingMessage = "Select some text on the page first, then choose Highlight."; return }
+        readingMessage = ""
+        bodyText = edit.body
+        bodySelection = NSRange(location: edit.location, length: edit.length)
+    }
+
+    private func toggleSpeech() {
+        if speaker.speaking { speaker.stop(); return }
+        let plain = [title.trimmingCharacters(in: .whitespacesAndNewlines), ABookReadingLogic.blocksToPlainText(ABookReadingLogic.parseBlocks(bodyText))]
+            .filter { !$0.isEmpty }.joined(separator: ". ")
+        speaker.speak(plain)
+        readingMessage = speaker.message
+    }
+
+    @ViewBuilder private func bookReader(for attachment: ABookNativeAttachment) -> some View {
+        if let url = try? store.fileURL(for: attachment) {
+            ABookPDFBookReaderView(
+                url: url, name: attachment.name, pageKey: attachment.id.uuidString, theme: readingPrefs.theme,
+                onQuote: { text, page in
+                    bodyText = ABookReadingLogic.appendQuote(bodyText, ABookReadingLogic.quoteMarkdown(String(text.prefix(20_000)), name: attachment.name, page: page))
+                },
+                onClose: { bookReaderAttachment = nil })
+        } else {
+            VStack(spacing: 12) {
+                Text("This PDF could not be opened on this device.").font(.subheadline)
+                Button("Close") { bookReaderAttachment = nil }.buttonStyle(.borderedProminent)
+            }.padding()
+        }
     }
 
     private var welcomeView: some View {
@@ -16155,10 +16188,16 @@ private struct NativeABookView: View {
                     Text("Notes, attachments and PDF work stay on this device. No cloud sync or content upload.")
                         .font(.caption).foregroundStyle(Color.envMuted)
                 }
-                .padding(20)
+                .padding(EdgeInsets(top: 20, leading: 34, bottom: 20, trailing: 20))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(LinearGradient(colors: [Color.envSurface2, Color.envCard], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 22))
                 .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.envBorder, lineWidth: 1))
+                .overlay(alignment: .leading) {
+                    LinearGradient(colors: [Color.abookHex(0x0F2A26), Color.abookHex(0x1F4D46)], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 14)
+                        .clipShape(ABookRoundedCorners(radius: 22, corners: [.topLeft, .bottomLeft]))
+                        .accessibilityHidden(true)
+                }
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 10)], spacing: 10) {
                     welcomeFeature("Write", description: "Capture and organise your notes.", symbol: "square.and.pencil")
@@ -16227,6 +16266,8 @@ private struct NativeABookView: View {
             .padding(.vertical, 10)
         }
         .accessibilityLabel("A book start page")
+        .frame(maxWidth: 760)
+        .frame(maxWidth: .infinity)
     }
 
     private func welcomeFeature(_ title: String, description: String, symbol: String) -> some View {
@@ -16269,7 +16310,7 @@ private struct NativeABookView: View {
     private func openLibrary() {
         showTrash = false
         showArchived = false
-        reload(includeDeleted: false, includeArchived: false)
+        reload(preferred: ABookReadingStore.lastNoteID(), includeDeleted: false, includeArchived: false)
         showWelcome = false
     }
 
@@ -16422,6 +16463,7 @@ private struct NativeABookView: View {
             if !pdfText.isEmpty {
                 Text(pdfText).font(.caption).textSelection(.enabled).lineLimit(12)
                 Button("Insert extracted text into note") { bodyText += "\n\n" + pdfText }.buttonStyle(.bordered)
+                Button("Quote text into note") { bodyText = ABookReadingLogic.appendQuote(bodyText, ABookReadingLogic.quoteMarkdown(String(pdfText.prefix(20_000)), name: attachment.name)) }.buttonStyle(.bordered)
             }
         }
         .padding(10)

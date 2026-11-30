@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ABookPdfViewer } from "@/components/engines/a-book-pdf-viewer";
 import { extractPdfTextLocally, extractSelectedPdfTextLocally } from "@/lib/a-book/pdf-reader";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -37,6 +37,32 @@ import {
   splitSelectedPdfsIntoZipInWorker,
 } from "@/lib/a-book/pdf-worker-client";
 import { createABookArchive, parseABookLegacyNotesJson, readABookArchive } from "@/lib/a-book/archive";
+import {
+  DEFAULT_READING_PREFS,
+  appendQuote,
+  blocksToPlainText,
+  buildAnnotationsMarkdown,
+  countAnnotations,
+  loadReadingPosition,
+  loadReadingPrefs,
+  parseBlocks,
+  quoteMarkdown,
+  readingPrefsStyle,
+  saveReadingPosition,
+  saveReadingPrefs,
+  toggleHighlight,
+  type ReadingMode,
+  type ReadingPrefs,
+} from "@/lib/a-book/reading";
+import { speechSupported, startSpeaking, stopSpeaking } from "@/lib/a-book/speech";
+import { ABookReadingBar } from "@/components/engines/a-book-reading-bar";
+import { ABookReadingView } from "@/components/engines/a-book-reading-view";
+import "./a-book-book.css";
+
+// Reading preferences and the last-read position are small per-device settings, never note content.
+function readingStorage(): Storage | null {
+  try { return typeof window === "undefined" ? null : window.localStorage; } catch { return null; }
+}
 
 function localDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -111,6 +137,13 @@ export function ABookEngine() {
   const [loadedProfileId, setLoadedProfileId] = useState<string | null | undefined>(undefined);
   const [profileSwitchError, setProfileSwitchError] = useState("");
   const [profileSwitchRetry, setProfileSwitchRetry] = useState(0);
+  const [readingPrefs, setReadingPrefs] = useState<ReadingPrefs>(DEFAULT_READING_PREFS);
+  const [readingMode, setReadingMode] = useState<ReadingMode>("write");
+  const [readingLoaded, setReadingLoaded] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [speechOk, setSpeechOk] = useState(false);
+  const [readingMessage, setReadingMessage] = useState("");
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
   const importInput = useRef<HTMLInputElement>(null);
   const saveTimer = useRef<number | undefined>(undefined);
   const savedFingerprints = useRef(new Map<string, string>());
@@ -214,6 +247,7 @@ export function ABookEngine() {
 
   const { user: currentUser, isPending: authPending } = useCurrentUserState();
   const activeProfileId = currentUser?.id ?? null;
+  const readingScope = activeProfileId ?? "guest";
 
   useEffect(() => {
     let mounted = true;
@@ -363,6 +397,11 @@ export function ABookEngine() {
   function openLibrary() {
     setShowWelcome(false);
     setMobilePanel("notes");
+    // Resume the page that was open last time on this device, when it is still in the library.
+    const storage = readingStorage();
+    const lastId = storage ? loadReadingPosition(storage, readingScope).noteId : null;
+    const last = lastId && lastId !== currentRef.current?.id ? notes.find((note) => note.id === lastId) : undefined;
+    if (last) void selectNote(last);
   }
 
   async function returnToEntry() {
@@ -378,6 +417,53 @@ export function ABookEngine() {
   function updateCurrent(patch: Partial<ABookNote>) {
     const note = currentRef.current;
     if (note) setCurrentNote({ ...note, ...patch, updatedAt: Date.now() });
+  }
+
+  function changeReadingMode(mode: ReadingMode) {
+    setReadingMode(mode);
+    setReadingMessage("");
+    const storage = readingStorage();
+    if (storage) saveReadingPosition(storage, readingScope, { mode });
+  }
+
+  function highlightSelection() {
+    const note = currentRef.current;
+    const field = bodyRef.current;
+    if (!note || !field || note.deletedAt !== null) return;
+    const edit = toggleHighlight(note.body, field.selectionStart, field.selectionEnd);
+    if (!edit.changed) { setReadingMessage("Select some text on the page first, then choose Highlight."); return; }
+    setReadingMessage("");
+    updateCurrent({ body: edit.body });
+    window.requestAnimationFrame(() => {
+      field.focus();
+      field.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+    });
+  }
+
+  function exportAnnotations() {
+    const note = currentRef.current;
+    if (!note) return;
+    const markdown = buildAnnotationsMarkdown({ title: note.title, notebook: note.notebook, body: note.body });
+    const name = (note.title.trim() || "note").replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "note";
+    localDownload(new Blob([markdown], { type: "text/markdown;charset=utf-8" }), name + "-annotations.md");
+  }
+
+  function insertQuote(quote: { text: string; page: number }) {
+    const note = currentRef.current;
+    if (!note || note.deletedAt !== null) return;
+    const markdown = quoteMarkdown(quote.text.slice(0, 20_000), { name: previewFileName, page: quote.page });
+    if (markdown) updateCurrent({ body: appendQuote(note.body, markdown) });
+  }
+
+  async function toggleReadAloud() {
+    if (speaking) { stopSpeaking(); setSpeaking(false); return; }
+    const note = currentRef.current;
+    if (!note) return;
+    const text = [note.title.trim(), blocksToPlainText(parseBlocks(note.body))].filter(Boolean).join(". ");
+    setReadingMessage("");
+    setSpeaking(true);
+    const result = await startSpeaking(text, { onEnd: () => setSpeaking(false) });
+    if (!result.ok) { setSpeaking(false); setReadingMessage(result.message); }
   }
 
   async function attachFiles(files: File[] | FileList | null) {
@@ -656,6 +742,41 @@ export function ABookEngine() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not restore this revision."); }
   }
 
+  const deferredBody = useDeferredValue(current?.body ?? "");
+  const annotationCount = useMemo(() => countAnnotations(deferredBody), [deferredBody]);
+
+  useEffect(() => {
+    setSpeechOk(speechSupported());
+    const storage = readingStorage();
+    if (storage) setReadingPrefs(loadReadingPrefs(storage));
+    setReadingLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!readingLoaded) return;
+    const storage = readingStorage();
+    if (storage) saveReadingPrefs(storage, readingPrefs);
+  }, [readingLoaded, readingPrefs]);
+
+  useEffect(() => {
+    if (!readingLoaded) return;
+    const storage = readingStorage();
+    if (storage) setReadingMode(loadReadingPosition(storage, readingScope).mode);
+  }, [readingLoaded, readingScope]);
+
+  const currentNoteId = current?.id ?? null;
+  const currentDeleted = current ? current.deletedAt !== null : true;
+  useEffect(() => {
+    if (!readingLoaded || !currentNoteId || currentDeleted) return;
+    const storage = readingStorage();
+    if (storage) saveReadingPosition(storage, readingScope, { noteId: currentNoteId });
+  }, [readingLoaded, readingScope, currentNoteId, currentDeleted]);
+
+  useEffect(() => {
+    // Reading aloud belongs to the page on screen: stop it when the note changes or the tool closes.
+    return () => { stopSpeaking(); setSpeaking(false); setReadingMessage(""); };
+  }, [currentNoteId]);
+
   // Local database/profile preparation must never replace the tool's entry UI.
   // A profile mismatch still keeps the previous account's notes out of view.
   const libraryReady = !authPending && isReady && loadedProfileId === activeProfileId;
@@ -692,7 +813,7 @@ export function ABookEngine() {
       {error ? <div role="alert" className="rounded-xl border border-red-500/40 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300">{error}</div> : null}
       <input ref={importInput} type="file" accept=".abook,.zip,application/zip,application/json,.json" className="hidden" onChange={(event) => void importNotes(event.target.files?.[0])} />
 
-      <div className="grid overflow-hidden rounded-3xl border border-border bg-surface shadow-sm lg:grid-cols-[1.25fr_0.75fr]">
+      <div className="abook-cover grid overflow-hidden rounded-3xl border border-border bg-surface shadow-sm lg:grid-cols-[1.25fr_0.75fr]">
         <div className="flex flex-col items-start justify-center p-6 sm:p-9 lg:p-10">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Your private writing space</p>
           <h2 className="mt-4 max-w-xl text-3xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl">
@@ -810,13 +931,13 @@ export function ABookEngine() {
     {error ? <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300">{error}</div> : null}
     {typeof navigator !== "undefined" && !navigator.onLine ? <p className="rounded-lg border border-border bg-surface-2 px-3 py-2 text-xs text-muted">Offline — A book remains available on this device.</p> : null}
 
-    <div className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-surface-2 p-1 lg:hidden" role="group" aria-label="A book workspace view">
+    <div className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-surface-2 p-1 md:hidden" role="group" aria-label="A book workspace view">
       <button type="button" aria-pressed={mobilePanel === "notes"} onClick={() => setMobilePanel("notes")} className={`min-h-11 rounded-md px-3 text-sm font-medium transition ${mobilePanel === "notes" ? "bg-surface text-foreground shadow-sm" : "text-muted"}`}>Notes ({visibleNotes.length})</button>
       <button type="button" aria-pressed={mobilePanel === "editor"} disabled={!current} onClick={() => setMobilePanel("editor")} className={`min-h-11 rounded-md px-3 text-sm font-medium transition disabled:opacity-40 ${mobilePanel === "editor" ? "bg-surface text-foreground shadow-sm" : "text-muted"}`}>Editor</button>
     </div>
 
-    <div className="grid min-h-0 gap-3 lg:min-h-[620px] lg:grid-cols-[250px_minmax(0,1fr)]">
-      <aside className={`${mobilePanel === "notes" ? "flex" : "hidden"} min-h-0 flex-col rounded-xl border border-border bg-surface lg:flex`}>
+    <div data-theme={readingPrefs.theme} style={readingPrefsStyle(readingPrefs) as CSSProperties} className="abook-book grid min-h-0 md:min-h-[620px] md:grid-cols-[minmax(210px,270px)_minmax(0,1fr)]">
+      <aside className={`abook-page abook-page-left ${mobilePanel === "notes" ? "flex" : "hidden"} min-h-0 flex-col md:flex`} aria-label="Contents">
         <div className="border-b border-border p-3">
           <Button type="button" className="w-full" onClick={() => void createNewNote()}>New note</Button>
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your notes" aria-label="Search notes" className="mt-3 min-h-10 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
@@ -835,7 +956,8 @@ export function ABookEngine() {
         </div>
       </aside>
 
-      <main className={`${mobilePanel === "editor" ? "block" : "hidden"} min-w-0 space-y-3 rounded-xl border border-border bg-surface p-3 sm:p-5 lg:block`}>
+      <main key={current?.id ?? "empty"} className={`abook-page abook-page-right abook-turn ${mobilePanel === "editor" ? "block" : "hidden"} min-w-0 space-y-3 p-3 sm:p-5 md:block`}>
+        {current?.pinned ? <span className="abook-ribbon" aria-hidden="true" /> : null}
         {current ? <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs text-muted">Notebook: {current.notebook}</span>
@@ -851,12 +973,28 @@ export function ABookEngine() {
               </>}
             </div>
           </div>
-          <input disabled={current.deletedAt !== null} value={current.title} onChange={(event) => updateCurrent({ title: event.target.value })} placeholder="Note title" aria-label="Note title" className="min-h-12 w-full border-0 bg-transparent text-2xl font-semibold outline-none placeholder:text-muted" />
+          <input disabled={current.deletedAt !== null} value={current.title} onChange={(event) => updateCurrent({ title: event.target.value })} placeholder="Note title" aria-label="Note title" className="min-h-12 w-full border-0 bg-transparent font-serif text-2xl font-semibold outline-none placeholder:text-muted" />
           <div className="grid gap-2 sm:grid-cols-[1fr_1fr]">
             <input disabled={current.deletedAt !== null} value={current.notebook} onChange={(event) => updateCurrent({ notebook: event.target.value || "Inbox" })} placeholder="Notebook" aria-label="Notebook" className="min-h-10 rounded-md border border-border bg-background px-3 text-sm" />
             <input disabled={current.deletedAt !== null} value={current.tags.join(", ")} onChange={(event) => updateCurrent({ tags: event.target.value.split(",").map((tag) => tag.trim()).filter(Boolean).slice(0, 50) })} placeholder="Tags, separated by commas" aria-label="Tags" className="min-h-10 rounded-md border border-border bg-background px-3 text-sm" />
           </div>
-          <textarea disabled={current.deletedAt !== null} value={current.body} onChange={(event) => updateCurrent({ body: event.target.value })} placeholder="Start writing… Markdown is supported." aria-label="Note content" className="min-h-[290px] w-full resize-y rounded-lg border border-border bg-background p-4 text-sm leading-7 outline-none focus:ring-2 focus:ring-ring" />
+          <ABookReadingBar
+            prefs={readingPrefs}
+            onPrefs={setReadingPrefs}
+            mode={readingMode}
+            onMode={changeReadingMode}
+            canHighlight={current.deletedAt === null}
+            onHighlight={highlightSelection}
+            annotationCount={annotationCount}
+            onExportAnnotations={exportAnnotations}
+            speechAvailable={speechOk}
+            speaking={speaking}
+            onToggleSpeech={() => void toggleReadAloud()}
+            speechMessage={readingMessage}
+          />
+          {readingMode === "read"
+            ? <ABookReadingView body={current.body} />
+            : <textarea ref={bodyRef} disabled={current.deletedAt !== null} value={current.body} onChange={(event) => updateCurrent({ body: event.target.value })} placeholder="Start writing… Markdown is supported." aria-label="Note content" className="abook-ruled min-h-[290px] w-full resize-y rounded-lg border border-transparent bg-transparent p-4 text-base outline-none focus:ring-2 focus:ring-ring" />}
           <p className="text-[11px] text-muted">Local revision {current.revision} · Last edited {formatDate(current.updatedAt)}</p>
 
           <section className="space-y-3 rounded-lg border border-border p-3">
@@ -887,7 +1025,7 @@ export function ABookEngine() {
                 <Button type="button" size="sm" variant="outline" disabled={pdfBusy || selectedPdfs.length < 1} onClick={() => void splitSelectedPdf()}>Split selected PDFs</Button>
                 <Button type="button" size="sm" variant="outline" disabled={pdfBusy || selectedPdfs.length < 2} onClick={() => void mergeSelectedPdfs()}>Merge selected PDFs</Button>
               </div>
-              {previewUrl ? <ABookPdfViewer src={previewUrl} fileName={previewFileName || "Local PDF"} /> : null}
+              {previewUrl ? <ABookPdfViewer src={previewUrl} fileName={previewFileName || "Local PDF"} storageKey={readingScope + ":" + current.id + ":" + previewFileName} theme={readingPrefs.theme} onQuote={insertQuote} /> : null}
               {pdfText ? <div className="space-y-2 rounded-md border border-border bg-surface-2 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-semibold">Extracted PDF text · local</p>
