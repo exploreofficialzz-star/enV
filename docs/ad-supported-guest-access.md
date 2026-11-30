@@ -23,7 +23,7 @@ Adsterra publicly offers banner, native, social-bar, popunder and Smartlink form
 - Placements load only on eligible active Web tool pages while the same-origin enV site is reachable. Home, the All tools directory, and Blog pages do not render these placements.
 - AI, Studio, Labs/Sandbox and restricted sensitive topics remain excluded by the shared tool eligibility policy.
 - Withdrawing advertising consent reloads the page so provider-installed scripts and listeners from the previous consent state are not reused.
-- Smartlink navigation is never attached to unrelated tool actions. It may only be opened by a labelled link the visitor chooses. A compact link appears beside a successful URL-media download result. It is not a verified rewarded-video completion and never unlocks tools or grants tokens.
+- Smartlink navigation is never attached to unrelated tool actions. It may only be opened by a labelled link the visitor chooses. On URL-media downloader pages, pressing the result's Download output button opens the Smartlink in a new tab as a direct user-initiated action. The Smartlink is not a verified rewarded-video completion and never unlocks tools or grants tokens.
 
 ## Selected tool access and the three-visit offer
 
