@@ -71,6 +71,19 @@ function useAdsterraReady(): boolean {
   return ready;
 }
 
+/**
+ * Open the publisher Smartlink directly from a visitor's output-button click.
+ * Call this synchronously inside that click handler so browser popup protection
+ * sees a real user gesture. This is a sponsored click-through, not a reward.
+ */
+export function openAdsterraSmartlinkFromOutput(): void {
+  if (typeof window === "undefined" ||
+      !canRequestAdsterraAds(isAdsterraEnabled(), getAdsterraConsent(), navigator.onLine)) {
+    return;
+  }
+  window.open(ADSTERRA_SMARTLINK_URL, "_blank", "noopener,noreferrer");
+}
+
 function appendBannerScript(
   slot: HTMLDivElement,
   unit: (typeof ADSTERRA_BANNER_UNITS)[AdsterraBannerFormat],
@@ -301,30 +314,24 @@ export function AdsterraNativeBanner() {
 
 /**
  * Smartlink is a monetized, explicit-click placement. It is not a verified
- * rewarded-video integration and never unlocks tools or grants tokens. The output
- * variant puts the same consent-gated link beside a successful downloader result.
+ * rewarded-video integration and never unlocks tools or grants tokens.
  */
-export function AdsterraSmartlink({ placement = "tool" }: { placement?: "tool" | "output" }) {
+export function AdsterraSmartlink() {
   const ready = useAdsterraReady();
   if (!ready) return null;
-  const outputPlacement = placement === "output";
 
   return (
     <aside
       aria-label="Advertisement"
-      data-adsterra-placement={outputPlacement ? "smartlink-output" : "smartlink"}
-      className={outputPlacement
-        ? "inline-flex max-w-full items-center gap-2 rounded-md border border-border bg-surface-2 px-3 py-1.5"
-        : "mx-auto my-4 flex w-full max-w-3xl items-center justify-end gap-2 px-1"}
+      data-adsterra-placement="smartlink"
+      className="mx-auto my-4 flex w-full max-w-3xl items-center justify-end gap-2 px-1"
     >
       <span className="text-[10px] font-medium uppercase tracking-wide text-muted">Advertisement</span>
       <a
         href={ADSTERRA_SMARTLINK_URL}
         target="_blank"
         rel="nofollow sponsored noopener noreferrer"
-        className={outputPlacement
-          ? "inline-flex min-h-8 items-center rounded-md px-2 text-xs font-medium text-fg underline underline-offset-4 transition-colors hover:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          : "inline-flex min-h-8 items-center rounded-md px-2 text-xs font-medium text-muted underline underline-offset-4 transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"}
+        className="inline-flex min-h-8 items-center rounded-md px-2 text-xs font-medium text-muted underline underline-offset-4 transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         aria-label="Explore advertisement"
       >
         Explore

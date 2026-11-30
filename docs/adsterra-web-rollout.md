@@ -12,7 +12,7 @@ The supplied Web placements are:
 | Responsive desktop 728x90 | 32202131 | Above the tool interface |
 | 300x250 banner | 32202127 | Below the tool interface |
 | Native banner | 32202120 | Below the tool interface |
-| Smartlink | `https://araplhn.org/4/ae13eae40d577a3e29863b4ca80a9f2e` | Discreet, neutral “Explore” link on eligible tool pages and beside successful URL-media download output; explicit user click only |
+| Smartlink | `https://araplhn.org/4/ae13eae40d577a3e29863b4ca80a9f2e` | Discreet “Explore” link on eligible tool pages; URL-media output Download action also opens it on an explicit click |
 
 Adsterra publicly offers banner, native, social-bar, popunder and Smartlink formats. The current enV rollout uses the supplied banner/native units and Smartlink URL; the Smartlink remains active with a small “Advertisement / Explore” presentation, while no popunder or social-bar script is enabled. https://adsterra.com/publishers/
 
@@ -23,7 +23,7 @@ Adsterra publicly offers banner, native, social-bar, popunder and Smartlink form
 - Placements load only on eligible active Web tool pages while the same-origin enV site is reachable. Home, the All tools directory, and Blog pages do not render these placements.
 - AI, Studio, Labs/Sandbox and restricted sensitive topics remain excluded by the shared tool eligibility policy.
 - Withdrawing advertising consent reloads the page so provider-installed scripts and listeners from the previous consent state are not reused.
-- Smartlink remains a monetization placement and is available through a discreet, neutral “Explore” link. Its navigation is never attached to unrelated tool actions and occurs only when the visitor chooses the link. A compact “Advertisement / Explore” link is also shown beside a successful URL-media download result, where it remains an explicit user click. The Smartlink is not a verified rewarded-video completion and never unlocks a tool or grants tokens. The old “Sponsored link / Visit sponsor offer” and explanatory prompt copy is not displayed.
+- Smartlink remains a monetization placement and is available through a discreet, neutral “Explore” link. Its navigation is never attached to unrelated tool actions and occurs only when the visitor chooses the link. On URL-media downloader pages, pressing the result's Download output button opens the Smartlink in a new tab as a direct user-initiated action. The Smartlink is not a verified rewarded-video completion and never unlocks a tool or grants tokens. The old “Sponsored link / Visit sponsor offer” and explanatory prompt copy is not displayed.
 
 ## Selected tool access and unlimited ad-supported use
 

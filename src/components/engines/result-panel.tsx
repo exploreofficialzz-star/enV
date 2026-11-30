@@ -4,7 +4,7 @@ import { CopyButton } from "@/components/tools/copy-button";
 import { downloadText } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
-import { AdsterraSmartlink } from "@/components/ads/adsterra-ad";
+import { openAdsterraSmartlinkFromOutput } from "@/components/ads/adsterra-ad";
 
 export function ResultPanel({
   items,
@@ -24,29 +24,46 @@ export function ResultPanel({
   if (items.length === 0 && !extraText) return null;
   const blob = extraText ?? items.map((i) => `${i.label}: ${i.value}`).join("\n");
   return (
-    <div className="mt-6 space-y-3">
-      <div className="flex flex-wrap gap-2">
+    <div className="mt-6 w-full min-w-0 space-y-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <CopyButton text={blob} />
         <Button
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => downloadText(blob, filename)}
+          onClick={() => {
+            // Open before the download click consumes the browser's user activation.
+            if (showSmartlink) openAdsterraSmartlinkFromOutput();
+            downloadText(blob, filename);
+          }}
         >
           <Download className="size-4" />
           Download
         </Button>
-        {showSmartlink ? <AdsterraSmartlink placement="output" /> : null}
       </div>
-      <dl className="divide-y divide-border rounded-lg bg-surface-2">
+      <dl className="w-full min-w-0 overflow-hidden divide-y divide-border rounded-lg bg-surface-2">
         {items.map((item) => (
-          <div key={item.label} className="grid grid-cols-[minmax(5.5rem,0.75fr)_minmax(0,2fr)] items-start gap-3 px-4 py-3">
-            <dt className="min-w-0 text-sm text-muted [overflow-wrap:anywhere]">{item.label}</dt>
-            <dd className="min-w-0 max-w-full text-left sm:text-right">
-              <span className={item.primary ? "block max-w-full whitespace-normal text-lg font-semibold tabular-nums [overflow-wrap:anywhere]" : "block max-w-full whitespace-normal text-sm font-medium tabular-nums [overflow-wrap:anywhere]"}>
+          <div
+            key={item.label}
+            className="grid min-w-0 grid-cols-1 gap-1 px-3 py-3 sm:px-4 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,2fr)] lg:items-start lg:gap-4"
+          >
+            <dt className="min-w-0 text-sm text-muted" style={{ overflowWrap: "anywhere" }}>
+              {item.label}
+            </dt>
+            <dd className="w-full min-w-0 max-w-full text-left lg:text-right">
+              <span
+                className={item.primary
+                  ? "block w-full min-w-0 max-w-full text-lg font-semibold tabular-nums"
+                  : "block w-full min-w-0 max-w-full text-sm font-medium tabular-nums"}
+                style={{ whiteSpace: "normal", overflowWrap: "anywhere" }}
+              >
                 {item.value}
               </span>
-              {item.hint ? <span className="mt-0.5 block text-xs text-subtle">{item.hint}</span> : null}
+              {item.hint ? (
+                <span className="mt-0.5 block w-full min-w-0 text-xs text-subtle" style={{ overflowWrap: "anywhere" }}>
+                  {item.hint}
+                </span>
+              ) : null}
             </dd>
           </div>
         ))}
