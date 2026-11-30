@@ -26,14 +26,10 @@ declare global {
 
 let bannerScriptQueue: Promise<void> = Promise.resolve();
 
-export function useAdsterraReady(enabled = true): boolean {
+function useAdsterraReady(): boolean {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (!enabled) {
-      setReady(false);
-      return;
-    }
     let active = true;
     let requestVersion = 0;
     const refresh = async () => {
@@ -70,7 +66,7 @@ export function useAdsterraReady(enabled = true): boolean {
       window.removeEventListener("env:adsterra-consent-changed", onChange);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [enabled]);
+  }, []);
 
   return ready;
 }
