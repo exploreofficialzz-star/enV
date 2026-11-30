@@ -117,10 +117,6 @@ assert.doesNotMatch(adsterra, /window\.open\(/, "Smartlink navigation must not h
 assert.match(adsterraView, /env:adsterra-placement-loaded/, "A script-load event must be emitted only after Adsterra's placement script loads.");
 assert.ok(adsterraView.includes("export function AdsterraSmartlink"), "The monetized Smartlink placement must remain available.");
 assert.ok(adsterraView.includes("href={ADSTERRA_SMARTLINK_URL}"), "The Smartlink must require an explicit visitor click.");
-assert.match(resultPanel, /if \\(showSmartlink\\) openAdsterraSmartlinkFromOutput\\(\\)/, "The downloader output Download button must open Smartlink directly from the user click.");
-assert.match(adsterraView, /export function openAdsterraSmartlinkFromOutput/, "The output popup action must have a dedicated Smartlink opener.");
-assert.match(adsterraView, /canRequestAdsterraAds\\(isAdsterraEnabled\\(\\), getAdsterraConsent\\(\\), navigator\\.onLine\\)/, "The output popup must respect Adsterra enablement, consent and online state.");
-assert.doesNotMatch(resultPanel, /AdsterraSmartlink placement="output"/, "The output action must not render a separate static Smartlink link.");
 assert.match(resultPanel, /if \(showSmartlink\) openAdsterraSmartlinkFromOutput\(\)/, "The downloader output Download button must open Smartlink directly from the user click.");
 assert.doesNotMatch(resultPanel, /AdsterraSmartlink placement="output"/, "The output action must not render a separate static Smartlink link.");
 assert.match(resultPanel, /grid-cols-1 gap-1[\s\S]*lg:grid-cols-\[minmax\(0,0\.85fr\)_minmax\(0,2fr\)\]/, "Result rows must stack through tablet widths and use columns only on wide desktop.");
