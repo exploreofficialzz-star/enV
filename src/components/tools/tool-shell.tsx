@@ -667,7 +667,7 @@ export function ToolShell({
         <>
           <AdsterraBanner key={`${tool.id}-300x250`} format="300x250" />
           <AdsterraNativeBanner key={tool.id} />
-          <AdsterraSmartlink key={`${tool.id}-smartlink`} />
+          {tool.engine.type !== "url-media" ? <AdsterraSmartlink key={`${tool.id}-smartlink`} /> : null}
         </>
       ) : null}
 

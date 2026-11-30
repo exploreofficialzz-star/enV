@@ -4,15 +4,18 @@ import { CopyButton } from "@/components/tools/copy-button";
 import { downloadText } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
+import { AdsterraSmartlink } from "@/components/ads/adsterra-ad";
 
 export function ResultPanel({
   items,
   extraText,
   filename = "env-result.txt",
+  showSmartlink = false,
 }: {
   items: { label: string; value: string; hint?: string; primary?: boolean }[];
   extraText?: string;
   filename?: string;
+  showSmartlink?: boolean;
 }) {
   const telemetry = useContext(ToolExecutionTelemetryContext);
   useEffect(() => {
@@ -33,13 +36,14 @@ export function ResultPanel({
           <Download className="size-4" />
           Download
         </Button>
+        {showSmartlink ? <AdsterraSmartlink placement="output" /> : null}
       </div>
       <dl className="divide-y divide-border rounded-lg bg-surface-2">
         {items.map((item) => (
-          <div key={item.label} className="flex items-baseline justify-between gap-4 px-4 py-3">
-            <dt className="text-sm text-muted">{item.label}</dt>
-            <dd className="text-right">
-              <span className={item.primary ? "text-lg font-semibold tabular-nums" : "text-sm font-medium tabular-nums"}>
+          <div key={item.label} className="grid grid-cols-[minmax(5.5rem,0.75fr)_minmax(0,2fr)] items-start gap-3 px-4 py-3">
+            <dt className="min-w-0 text-sm text-muted [overflow-wrap:anywhere]">{item.label}</dt>
+            <dd className="min-w-0 max-w-full text-left sm:text-right">
+              <span className={item.primary ? "block max-w-full whitespace-normal text-lg font-semibold tabular-nums [overflow-wrap:anywhere]" : "block max-w-full whitespace-normal text-sm font-medium tabular-nums [overflow-wrap:anywhere]"}>
                 {item.value}
               </span>
               {item.hint ? <span className="mt-0.5 block text-xs text-subtle">{item.hint}</span> : null}
@@ -48,7 +52,7 @@ export function ResultPanel({
         ))}
       </dl>
       {extraText ? (
-        <pre className="max-h-80 overflow-auto rounded-lg bg-ink px-4 py-3 font-mono text-xs leading-5 text-bg">
+        <pre className="max-h-80 overflow-auto rounded-lg bg-ink px-4 py-3 font-mono text-xs leading-5 text-bg whitespace-pre-wrap [overflow-wrap:anywhere]">
           {extraText}
         </pre>
       ) : null}
@@ -85,7 +89,7 @@ export function CodeResult({
       <pre
         tabIndex={0}
         aria-label="Formatted output"
-        className="max-h-[28rem] overflow-auto rounded-lg bg-ink px-4 py-3 font-mono text-[14.4px] leading-6 text-bg whitespace-pre-wrap"
+        className="max-h-[28rem] overflow-auto rounded-lg bg-ink px-4 py-3 font-mono text-[14.4px] leading-6 text-bg whitespace-pre-wrap [overflow-wrap:anywhere]"
       >
         {code}
       </pre>
