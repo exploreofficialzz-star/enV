@@ -12,7 +12,7 @@ The supplied Web placements are:
 | Responsive desktop 728x90 | 32202131 | Above the tool interface |
 | 300x250 banner | 32202127 | Below the tool interface |
 | Native banner | 32202120 | Below the tool interface |
-| Smartlink | Publisher-supplied URL in `src/lib/ads/adsterra.ts` | Explicit user click only; never opened automatically by copy, download, or execution actions |
+| Smartlink | Publisher-supplied URL in `src/lib/ads/adsterra.ts` | Explicit user click only; shown in eligible tool pages and beside successful URL-media download output; never opened automatically |
 
 Adsterra publicly offers banner, native, social-bar, popunder and Smartlink formats. The current enV rollout uses the supplied banner/native units and Smartlink URL; no popunder or social-bar script is enabled. https://adsterra.com/publishers/
 
@@ -23,7 +23,7 @@ Adsterra publicly offers banner, native, social-bar, popunder and Smartlink form
 - Placements load only on eligible active Web tool pages while the same-origin enV site is reachable. Home, the All tools directory, and Blog pages do not render these placements.
 - AI, Studio, Labs/Sandbox and restricted sensitive topics remain excluded by the shared tool eligibility policy.
 - Withdrawing advertising consent reloads the page so provider-installed scripts and listeners from the previous consent state are not reused.
-- Smartlink navigation is never attached to unrelated tool actions. It may only be opened by a labelled link the visitor chooses.
+- Smartlink navigation is never attached to unrelated tool actions. It may only be opened by a labelled link the visitor chooses. A compact link appears beside a successful URL-media download result. It is not a verified rewarded-video completion and never unlocks tools or grants tokens.
 
 ## Selected tool access and the three-visit offer
 
