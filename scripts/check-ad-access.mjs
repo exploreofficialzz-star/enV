@@ -51,6 +51,7 @@ assert.match(shell, /AdsterraResponsiveBanner/, "Qualified Web tools must mount 
 assert.match(shell, /AdsterraBanner key=\{`\$\{tool\.id\}-300x250`\} format="300x250"/, "Qualified Web tools must mount the supplied medium-rectangle banner with a tool-scoped placement lifecycle.");
 assert.match(shell, /AdsterraNativeBanner/, "Qualified Web tools must mount the supplied native banner.");
 assert.match(shell, /AdsterraSmartlink/, "Eligible Web tool pages must retain the monetized Smartlink placement.");
+assert.ok(shell.includes('tool.engine.type !== "url-media" ? <AdsterraSmartlink'), "URL-media downloader pages must use the result-level Smartlink instead of a duplicate page-level link.");
 assert.doesNotMatch(shell, /recordBrowserAdSupportedVisit|showAdFreeOffer|AdFreeAfterThreeVisitsDialog/, "Ad-supported tool access must not have a visit-based cutoff or upsell.");
 assert.doesNotMatch(gate, /AdFreeAfterThreeVisitsDialog|three eligible visits|3 ad-supported visits|current visit stays free/i, "Tool access must remain available on the ad-supported path without a visit quota prompt.");
 assert.match(shell, /window\.addEventListener\("env:adsterra-placement-loaded"/, "The tool gate must unlock only after a successful ad-placement load.");
