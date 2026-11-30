@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><body><canvas id="c"></canvas>
+<script type="module">
+import { renderFrame, createCompositorState, normalizeLook, canvasSize } from "/src/lib/live-studio/compositor.ts";
+import { EMPTY_METERS } from "/src/lib/live-studio/voice-chain.ts";
+window.runRecord = async (aspect) => {
+  const look = normalizeLook({ scene: "studio-booth", aspect, title: "Take 1", subtitle: "Test" });
+  const { width, height } = canvasSize(aspect);
+  const canvas = document.getElementById("c"); canvas.width = width; canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  const cam = document.createElement("canvas"); cam.width = 1280; cam.height = 720; const cg = cam.getContext("2d");
+  const state = createCompositorState((w, h) => { const o = document.createElement("canvas"); o.width = w; o.height = h; return o; });
+  const audio = new AudioContext(); await audio.resume();
+  const osc = audio.createOscillator(); osc.frequency.value = 220; const gain = audio.createGain(); gain.gain.value = 0.2; osc.connect(gain);
+  const dest = audio.createMediaStreamDestination(); gain.connect(dest); osc.start();
+  const analyser = audio.createAnalyser(); gain.connect(analyser); const spectrum = new Uint8Array(analyser.frequencyBinCount), wave = new Uint8Array(analyser.fftSize);
+  let stop = false, frames = 0;
+  const t0 = performance.now();
+  const draw = (now) => { if (stop) return; requestAnimationFrame(draw);
+    cg.fillStyle = `hsl(${(now / 20) % 360},40%,35%)`; cg.fillRect(0, 0, 1280, 720); cg.fillStyle = "#c9a07a"; cg.beginPath(); cg.ellipse(640, 300, 120, 160, 0, 0, 7); cg.fill();
+    analyser.getByteFrequencyData(spectrum); analyser.getByteTimeDomainData(wave);
+    renderFrame(ctx, width, height, look, { nowMs: now, camera: { source: cam, width: 1280, height: 720 }, spectrum, waveform: wave, meters: { ...EMPTY_METERS, voiced: true, f0: 220, targetMidi: 57, inputPeakDb: -12 }, tuneEnabled: true, lyrics: null, recording: true, elapsedSeconds: (now - t0) / 1000, presetLabel: "Test", keyLabel: "C", referenceA: 440 }, state); frames++; };
+  requestAnimationFrame(draw);
+  const stream = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find((m) => MediaRecorder.isTypeSupported(m));
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4_000_000, audioBitsPerSecond: 192_000 });
+  const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  const done = new Promise((r) => (rec.onstop = r)); rec.start(250);
+  await new Promise((r) => setTimeout(r, 3000)); rec.stop(); await done; stop = true; osc.stop();
+  const blob = new Blob(chunks, { type: rec.mimeType });
+  const url = URL.createObjectURL(blob); const v = document.createElement("video"); v.src = url; v.muted = true;
+  await new Promise((res, rej) => { v.onloadedmetadata = res; v.onerror = () => rej(new Error("video decode failed")); });
+  // webm from MediaRecorder reports Infinity duration until seeked
+  if (!Number.isFinite(v.duration)) { v.currentTime = 1e6; await new Promise((r) => (v.onseeked = r, setTimeout(r, 1500))); }
+  return { mime: rec.mimeType, bytes: blob.size, drawnFrames: frames, videoWidth: v.videoWidth, videoHeight: v.videoHeight, duration: v.duration, audioTracks: v.audioTracks ? v.audioTracks.length : "n/a", videoTracksInStream: stream.getVideoTracks().length, audioTracksInStream: stream.getAudioTracks().length };
+};
+window.ready = true;
+</script>

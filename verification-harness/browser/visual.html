@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#222"><canvas id="c"></canvas>
+<script type="module">
+import { renderFrame, createCompositorState, normalizeLook, canvasSize, LOOK_SCENES } from "/src/lib/live-studio/compositor.ts";
+import { EMPTY_METERS } from "/src/lib/live-studio/voice-chain.ts";
+function fakeCamera(w, h) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d");
+  const bg = g.createLinearGradient(0, 0, w, h); bg.addColorStop(0, "#5b6b83"); bg.addColorStop(1, "#2d3547"); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#c9a07a"; g.beginPath(); g.ellipse(w/2, h*0.42, h*0.16, h*0.21, 0, 0, Math.PI*2); g.fill();
+  g.fillStyle = "#1c2433"; g.beginPath(); g.ellipse(w/2, h*0.95, h*0.38, h*0.36, 0, Math.PI, 0, true); g.fill();
+  g.fillStyle = "#111"; g.fillRect(w/2 - h*0.2, h*0.32, h*0.4, h*0.05);
+  return c;
+}
+window.renderScene = (scene, aspect, opts = {}) => {
+  const look = normalizeLook({ scene, aspect, title: "Midnight Drive", subtitle: "Live Session", grade: opts.grade ?? "none", accent: opts.accent ?? "#22d3ee" });
+  const { width, height } = canvasSize(aspect);
+  const canvas = document.getElementById("c"); canvas.width = width; canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  const state = createCompositorState((w, h) => { const o = document.createElement("canvas"); o.width = w; o.height = h; return o; });
+  const cam = fakeCamera(1280, 720);
+  const spectrum = new Uint8Array(1024).map((_, i) => Math.max(0, Math.min(255, 235 * Math.exp(-i / 140) * (0.6 + 0.4 * Math.sin(i / 3)))));
+  const wave = new Uint8Array(2048).map((_, i) => 128 + Math.round(55 * Math.sin(i / 9) * Math.sin(i / 300)));
+  let now = 1000;
+  // feed 6 seconds of a gliding, slightly flat vocal so the ribbon fills
+  for (let t = 0; t < 6000; t += 33) {
+    const midi = 57 + 2 * Math.sin(t / 900) + (t > 3000 ? 2 : 0) + 0.3 * Math.sin(t / 90);
+    const f0 = 440 * Math.pow(2, (midi - 69) / 12);
+    const target = Math.round(midi);
+    const meters = { ...EMPTY_METERS, inputPeakDb: -13 + 3 * Math.sin(t / 200), noiseReductionDb: -14, noiseLearned: true, voiced: true, f0, confidence: .9, targetMidi: target, deviationCents: (midi - target) * 100, correctionCents: (target - midi) * 100, gateOpen: true };
+    now = 1000 + t;
+    renderFrame(ctx, width, height, look, { nowMs: now, camera: { source: cam, width: 1280, height: 720 }, spectrum, waveform: wave, meters, tuneEnabled: opts.tune ?? true,
+      lyrics: { index: 1, previous: "Neon lights are fading", current: "We keep on driving through the night", next: "Chasing every golden sign", progress: 0.45 },
+      recording: true, elapsedSeconds: 83, presetLabel: "Pop Polish", keyLabel: "A minor", referenceA: 440 }, state);
+  }
+  return canvas.toDataURL("image/png");
+};
+window.ready = true;
+</script>

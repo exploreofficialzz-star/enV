@@ -108,8 +108,29 @@ assert.match(androidEffects, /"studio-room"/);
 assert.match(androidEffects, /"ambient"/);
 assert.match(androidEffects, /"megaphone"/);
 assert.match(androidEffects, /"vocal-double"/);
-assert.match(presets, /"natural-tune".*available:\s*false/);
-assert.match(presets, /"hard-tune".*available:\s*false/);
+// AutoPitch is advertised as available only because a real on-device engine ships with tests.
+// Never mark these presets available without the worklet, the studio wiring and the DSP tests below.
+const voiceChainWorklet = read('public/worklets/env-voice-chain.js');
+const pcmWorklet = read('public/worklets/env-pcm-recorder.js');
+const voiceChainTests = read('src/lib/live-studio/voice-chain.test.ts');
+const panels = read('src/components/engines/live-studio-panels.tsx');
+assert.match(presets, /"natural-tune".*available:\s*true/);
+assert.match(presets, /"hard-tune".*available:\s*true/);
+assert.match(voiceChainWorklet, /registerProcessor\("env-voice-chain"/);
+for (const piece of ['class SpectralDenoiser', 'class NoiseGate', 'class DeEsser', 'class HumFilter', 'class PitchTracker', 'class PitchCorrector', 'class AutoTuner', 'TD-PSOLA']) assert.match(voiceChainWorklet, new RegExp(piece));
+assert.match(pcmWorklet, /registerProcessor\("env-pcm-recorder"/);
+for (const piece of ['AutoPitch snaps a flat or sharp note', 'noise reduction removes steady noise', 'noise gate closes on room noise', 'de-esser reduces sibilance']) assert.match(voiceChainTests, new RegExp(piece));
+// Web studio wiring: processed voice, room-noise learning, latency compensation, studio look and lossless stem.
+assert.match(web, /createVoiceChain\(context,/);
+assert.match(web, /learnNoise\(PRE_ROLL_SECONDS\)/);
+assert.match(web, /context\.createDelay\(/);
+assert.match(web, /captureStream\(30\)/);
+assert.match(web, /renderFrame\(/);
+assert.match(web, /startPcmCapture\(context, voiceBus/);
+assert.match(web, /encodeWav\(/);
+assert.match(web, /FrameDelayLine/);
+assert.doesNotMatch(web, /Pitch correction is not applied by this build/);
+for (const name of ['StudioPresetPicker', 'NoiseCleanupPanel', 'AutoPitchPanel', 'StudioLookPanel', 'CaptureOptionsPanel']) { assert.match(panels, new RegExp(`export function ${name}`)); assert.match(web, new RegExp(`<${name}`)); }
 assert.match(android, /LifecycleCameraController/);
 assert.match(android, /AudioConfig\.create\(true\)/);
 assert.match(android, /Composition\.Builder/);

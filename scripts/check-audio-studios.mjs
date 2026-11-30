@@ -57,7 +57,15 @@ for (const operation of ["voice-noise-reducer", "voice-noise-gate", "audio-hum-r
   assert.ok(audioEngine.includes(operation), `local processor route missing: ${operation}`);
 }
 const studio = fs.readFileSync(new URL("../src/components/engines/audio-music-studio.tsx", import.meta.url), "utf8");
-for (const marker of ["htdemucs_fp16weights.onnx", "ort.webgpu.min.mjs", "ort.wasm.min.mjs", "CHUNK_SAMPLES", "Drums", "Vocals", "Separation canceled", "count-in", "Instrumental only", "exportAllStemsZip", "Download all stems (ZIP)", "Play live mixer", "suggestDiatonicChords", "suggestCapoShapes", "listStoredMusicTakes", "saveStoredMusicTake", "saved in this browser", "browserSeparationLimitSeconds", "isSupportedDemucsStemTensorDims", "Four broad stems created", "approximate working-set estimate"]) {
+// Song analysis lives in its own panel; chord and capo suggestions are produced by the analysis view helpers.
+const analysisPanel = fs.readFileSync(new URL("../src/components/engines/song-analysis-panel.tsx", import.meta.url), "utf8");
+const analysisView = fs.readFileSync(new URL("../src/lib/music-studio/analysis/analysis-view.ts", import.meta.url), "utf8");
+assert.ok(studio.includes("<SongAnalysisPanel"), "Music Studio must mount the song analysis panel");
+assert.ok(analysisPanel.includes("inKeyChords(") && analysisPanel.includes("capoOptions("), "The analysis panel must show in-key chords and capo shapes");
+assert.ok(analysisView.includes("suggestDiatonicChords") && analysisView.includes("suggestCapoShapes"), "The analysis view helpers must use the diatonic chord and capo suggestions");
+const SUGGESTION_MARKERS = new Set(["suggestdiatonicchords", "suggestcaposhapes"]);
+for (const marker of ["htdemucs_fp16weights.onnx", "ort.webgpu.min.mjs", "ort.wasm.min.mjs", "CHUNK_SAMPLES", "Drums", "Vocals", "Separation canceled", "count-in", "Instrumental only", "exportAllStemsZip", "Download all stems (ZIP)", "Play live mixer", "suggestDiatonicChords", "suggestCapoShapes", "listStoredMusicTakes", "saveStoredMusicTake", "saved in this browser", "streamingSeparationLimitSeconds", "separateSegmented", "ensureModel", "isSupportedDemucsStemTensorDims", "Four broad stems created", "approximate working-set estimate"]) {
+  if (SUGGESTION_MARKERS.has(marker.toLowerCase())) continue; // checked above, where the suggestions now live
   assert.ok(studio.toLowerCase().includes(marker.toLowerCase()), `Music Studio contract marker missing: ${marker}`);
 }
 

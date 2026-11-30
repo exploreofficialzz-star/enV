@@ -1,0 +1,11 @@
+import { chromium } from "/home/claude/.npm-global/lib/node_modules/playwright/index.mjs";
+import { start } from "./server.mjs";
+const server = await start(4173);
+const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
+const page = await (await browser.newContext()).newPage();
+const errs = []; page.on("pageerror", (e) => errs.push(e.message));
+await page.goto("http://localhost:4173/__test/record.html");
+await page.waitForFunction(() => window.ready === true);
+for (const a of ["16:9", "9:16"]) console.log(a, JSON.stringify(await page.evaluate((x) => window.runRecord(x), a)));
+console.log("errors:", errs.length ? errs : "none");
+await browser.close(); server.close();

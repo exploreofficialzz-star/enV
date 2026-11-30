@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><body><script type="module">
+import { createStretchPlayer } from "/src/lib/music-studio/stretch-player.ts";
+function tone(ctx, seconds, f, amp = 0.3) { const b = ctx.createBuffer(2, Math.round(ctx.sampleRate * seconds), ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = amp * Math.sin(2 * Math.PI * f * i / ctx.sampleRate); } return b; }
+function dominant(analyser, sr) { const data = new Float32Array(analyser.frequencyBinCount); analyser.getFloatFrequencyData(data); let best = 1; for (let i = 2; i < data.length; i++) if (data[i] > data[best]) best = i; const a = data[best - 1], b = data[best], c = data[best + 1]; const off = 0.5 * (a - c) / (a - 2 * b + c); return (best + off) * sr / (analyser.fftSize); }
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+window.runLive = async () => {
+  const ctx = new AudioContext({ latencyHint: "interactive" }); await ctx.resume();
+  const analyser = ctx.createAnalyser(); analyser.fftSize = 32768; analyser.smoothingTimeConstant = 0; analyser.connect(ctx.destination);
+  const player = await createStretchPlayer(ctx, analyser);
+  const low = tone(ctx, 20, 220), high = tone(ctx, 20, 660);
+  const t0 = performance.now(); await player.load([low, high]); const loadMs = performance.now() - t0;
+  const out = { loadMs: Math.round(loadMs), sampleRate: ctx.sampleRate };
+  player.setGains([1, 0]); player.setParams({ tempo: 0.75, semitones: 0 }); player.seek(1); player.play();
+  await wait(1500); out.tempo075 = { hz: dominant(analyser, ctx.sampleRate), want: 220, pos: player.getPosition() };
+  player.setParams({ tempo: 0.75, semitones: 5 }); await wait(1200); out.pitch5 = { hz: dominant(analyser, ctx.sampleRate), want: 220 * Math.pow(2, 5 / 12) };
+  player.setGains([0, 1]); await wait(900); out.stemSwitch = { hz: dominant(analyser, ctx.sampleRate), want: 660 * Math.pow(2, 5 / 12) };
+  const before = player.getPosition(); await wait(1000); const after = player.getPosition(); out.speedCheck = { sourceSecondsPerSecond: after - before, want: 0.75 };
+  player.setParams({ tempo: 1, semitones: 0 }); player.setLoop(3, 4); player.seek(3.2); await wait(2500); const p = player.getPosition(); out.loop = { position: p, insideLoop: p >= 2.9 && p <= 4.1 };
+  player.pause(); await wait(300); out.paused = { playing: player.playing, hz: analyser.getFloatFrequencyData ? "n/a" : "" };
+  let ended = false; player.onEnded = () => (ended = true); player.setLoop(null, null); player.seek(19.3); player.play(); await wait(1600); out.ended = ended;
+  player.dispose(); await ctx.close();
+  return out;
+};
+window.ready = true;
+</script>

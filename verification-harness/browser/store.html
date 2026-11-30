@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><body><script type="module">
+import { ensureModel, createOpfsFileStore, storedModelBytes, removeStoredModel } from "/src/lib/music-studio/model-store.ts";
+window.runResume = async () => {
+  const source = { id: "resume-test", version: "1", urls: ["/models/htdemucs_fp16weights.onnx"], sizeBytes: null, sha256: null, label: "t", license: "t" };
+  const store = createOpfsFileStore();
+  await removeStoredModel(source, store);
+  const controller = new AbortController(); let abortedAt = 0;
+  const first = await ensureModel(source, { store, signal: controller.signal, commitEveryBytes: 1_000_000, onProgress: (p) => { if (p.phase === "downloading" && p.receivedBytes > 2_000_000 && !controller.signal.aborted) { abortedAt = p.receivedBytes; controller.abort(); } } }).then(() => "completed", (e) => "rejected: " + e.name);
+  const dir = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle("env-models")).getDirectoryHandle("resume-test")).getDirectoryHandle("1");
+  const partial = (await (await dir.getFileHandle("model.onnx")).getFile()).size;
+  let hasMeta = true; try { await dir.getFileHandle("meta.json"); } catch { hasMeta = false; }
+  const progress = [];
+  const done = await ensureModel(source, { store, onProgress: (p) => { if (p.phase === "downloading") progress.push(p.resumedFrom); } });
+  const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", done.bytes))).map((b) => b.toString(16).padStart(2, "0")).join("");
+  const again = await ensureModel(source, { store, verifyStored: true });
+  return { first, abortedAt, partial, hasMetaAfterAbort: hasMeta, resumedFrom: progress[0], finalBytes: done.bytes.length, ownSha: done.sha256, webCryptoSha: digest, shaMatches: digest === done.sha256, secondFromCache: again.fromCache, storedBytes: await storedModelBytes(source, store) };
+};
+window.ready = true;
+</script>

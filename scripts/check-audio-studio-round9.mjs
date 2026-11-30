@@ -11,7 +11,7 @@ const files = {
   tests: read("src/lib/engines/audio-studio-preset-file.test.ts"),
 };
 const checks = [
-  ["Web has real analyser data before DSP", /createAnalyser\(\)/.test(files.web) && /micInput\.connect\(analyser\)/.test(files.web) && /getByteFrequencyData\(bins\)/.test(files.web) && /AnalyserNode passes audio through unchanged/.test(files.web)],
+  ["Web has real analyser data before DSP", /createAnalyser\(\)/.test(files.web) && /(?:micInput|cleanSource)\.connect\(analyser\)/.test(files.web) && /getByteFrequencyData\(bins\)/.test(files.web) && /AnalyserNode passes audio through unchanged/.test(files.web)],
   ["Web has temporary A/B snapshots and recalls", /saveAbSnapshot/.test(files.web) && /recallAbSnapshot/.test(files.web) && /Save current to A/.test(files.web)],
   ["Web imports and exports bounded portable presets", /parseAudioStudioPresetFile/.test(files.web) && /MAX_AUDIO_STUDIO_PRESET_BYTES/.test(files.web) && /Export selected preset/.test(files.web)],
   ["Portable JSON uses a versioned envelope and bounded numeric settings", /env-audio-studio-preset/.test(files.portable) && /AUDIO_STUDIO_PRESET_VERSION = 1/.test(files.portable) && /256 \* 1024/.test(files.portable) && /normalizePortableAudioSettings/.test(files.portable)],

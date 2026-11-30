@@ -1,0 +1,10 @@
+import { analyzeTrack } from "/home/claude/w/enV/src/lib/music-studio/analysis/analyze-track.ts";
+import { trackPitch, segmentNotes } from "/home/claude/w/enV/src/lib/music-studio/analysis/melody.ts";
+import { drumTrack, chordTrack } from "/home/claude/w/enV/src/lib/music-studio/analysis/synth.ts";
+const bpm = 104, barSeconds = 60 / bpm * 4;
+const chords = chordTrack(Array.from({ length: 25 }, (_, i) => ({ root: [9, 5, 0, 7][i % 4]!, minor: i % 4 === 0 })), barSeconds);
+const drums = drumTrack({ bpm, seconds: 25 * barSeconds, seed: 3, withPad: false });
+const n = Math.min(chords.audio.length, drums.audio.length); const song = new Float32Array(n); for (let i = 0; i < n; i++) song[i] = chords.audio[i]! + 0.7 * drums.audio[i]!;
+console.log(`song length ${(n / 44100).toFixed(0)} s`);
+let t0 = performance.now(); const r = await analyzeTrack([song, song], 44100); console.log(`analyzeTrack: ${((performance.now() - t0) / 1000).toFixed(2)} s  (bpm ${r.tempo.bpm}, key ${r.key.label}, ${r.chords.length} chords)`);
+t0 = performance.now(); const frames = await trackPitch([song], 44100); console.log(`trackPitch: ${((performance.now() - t0) / 1000).toFixed(2)} s  (${frames.length} frames, ${segmentNotes(frames).length} notes)`);

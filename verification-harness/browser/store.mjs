@@ -1,0 +1,16 @@
+import { chromium } from "/home/claude/.npm-global/lib/node_modules/playwright/index.mjs";
+import { start } from "./server.mjs";
+import { createHash } from "node:crypto"; import fs from "node:fs";
+const server = await start(4173);
+const browser = await chromium.launch();
+const page = await (await browser.newContext()).newPage();
+const errs = []; page.on("pageerror", (e) => errs.push(e.message));
+await page.goto("http://localhost:4173/__test/store.html"); await page.waitForFunction(() => window.ready === true);
+await fetch("http://localhost:4173/__reset");
+const r = await page.evaluate(() => window.runResume());
+console.log(JSON.stringify(r, null, 1));
+const reqs = (await (await fetch("http://localhost:4173/__requests")).json()).filter((x) => x.path.endsWith(".onnx"));
+console.log("model requests:", JSON.stringify(reqs));
+const truth = createHash("sha256").update(fs.readFileSync("/tmp/e2e/sep/models/htdemucs_fp16weights.onnx")).digest("hex");
+console.log("matches file on disk:", truth === r.ownSha, "| errors:", errs.length ? errs : "none");
+await browser.close(); server.close();

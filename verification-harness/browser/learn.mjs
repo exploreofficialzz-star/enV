@@ -1,0 +1,10 @@
+import { chromium } from "/home/claude/.npm-global/lib/node_modules/playwright/index.mjs";
+import { start } from "./server.mjs";
+const server = await start(4173);
+const browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=/tmp/browser/mic.wav", "--autoplay-policy=no-user-gesture-required"] });
+const context = await browser.newContext({ permissions: ["microphone"] });
+const page = await context.newPage();
+await page.goto("http://localhost:4173/__test/learn.html");
+await page.waitForFunction(() => window.ready === true);
+console.log(JSON.stringify(await page.evaluate(() => window.runLearn()), null, 1));
+await browser.close(); server.close();

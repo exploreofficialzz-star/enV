@@ -1,8 +1,11 @@
 /**
  * Transparent, browser-native vocal effect presets for enV Music Studio.
  * Presets use built-in Web Audio nodes; no dependency, model download or upload is needed.
- * Key-aware AutoPitch entries are advertised in the picker but disabled until a real
- * pitch-correction processor is configured. Do not substitute fixed pitch shifting for tuning.
+ * The two key-aware AutoPitch entries (natural-tune, hard-tune) are real: they require the on-device
+ * "env-voice-chain" AudioWorklet (public/worklets/env-voice-chain.js) that tracks pitch and applies
+ * TD-PSOLA correction. connectVocalPreset() only builds the effect chain; callers that offer these two
+ * presets must also route the microphone through the voice chain (see src/lib/live-studio/voice-chain.ts).
+ * Do not substitute fixed pitch shifting for tuning.
  */
 export type VocalPresetId = "clean" | "warm" | "pop" | "rap" | "dream-hall" | "slapback" | "lofi" | "telephone" | "wide-chorus" | "studio-room" | "ambient" | "megaphone" | "vocal-double" | "podcast" | "acoustic" | "rnb" | "arena" | "natural-tune" | "hard-tune";
 
@@ -94,8 +97,8 @@ export const VOCAL_PRESETS: readonly VocalPresetDefinition[] = [
   { id: "acoustic", label: "Acoustic Warmth", description: "Natural, gentle dynamics with a little body and restrained room ambience.", available: true, highPassHz: 70, compressorThresholdDb: -22, compressorRatio: 2.2, lowShelfDb: 1.2, presenceDb: 0.4, reverbMix: 0.08, reverbSeconds: 0.65 },
   { id: "rnb", label: "R&B Silk", description: "Smooth presence, balanced compression and soft ambience for melodic vocals.", available: true, highPassHz: 80, compressorThresholdDb: -23, compressorRatio: 2.8, presenceDb: 1.1, highShelfDb: 0.5, reverbMix: 0.18, reverbSeconds: 1.35, delayMix: 0.06, delayMs: 180 },
   { id: "arena", label: "Arena Vocal", description: "Broad, roomy performance effect with a longer echo tail; keep the backing level in check.", available: true, highPassHz: 90, compressorThresholdDb: -24, compressorRatio: 3, presenceDb: 1, reverbMix: 0.28, reverbSeconds: 2.1, delayMix: 0.12, delayMs: 320 },
-  { id: "natural-tune", label: "Natural AutoPitch", description: "Key-aware pitch correction; requires a configured pitch-correction engine. Not applied in this build.", available: false, requiresPitchProcessor: true, highPassHz: 80, compressorThresholdDb: -20, compressorRatio: 2 },
-  { id: "hard-tune", label: "Hard Tune", description: "Fast note snapping; requires a configured real-time pitch-correction engine. Not applied in this build.", available: false, requiresPitchProcessor: true, highPassHz: 80, compressorThresholdDb: -20, compressorRatio: 2 },
+  { id: "natural-tune", label: "Natural AutoPitch", description: "Key-aware pitch correction that keeps natural vibrato. Runs on this device with the built-in AutoPitch engine.", available: true, requiresPitchProcessor: true, highPassHz: 80, compressorThresholdDb: -20, compressorRatio: 2 },
+  { id: "hard-tune", label: "Hard Tune", description: "Instant note snapping for the stepped, robotic pop and trap sound. Runs on this device with the built-in AutoPitch engine.", available: true, requiresPitchProcessor: true, highPassHz: 80, compressorThresholdDb: -20, compressorRatio: 2 },
 ] as const;
 
 export function getVocalPreset(id: string): VocalPresetDefinition {

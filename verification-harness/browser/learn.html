@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><body>
+<script type="module">
+import { createVoiceChain, normalizeVoiceChainConfig, DEFAULT_VOICE_CHAIN_CONFIG } from "/src/lib/live-studio/voice-chain.ts";
+window.runLearn = async () => {
+  const ctx = new AudioContext({ latencyHint: "interactive" }); await ctx.resume();
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const source = ctx.createMediaStreamSource(stream);
+  const chain = await createVoiceChain(ctx, normalizeVoiceChainConfig(DEFAULT_VOICE_CHAIN_CONFIG));
+  source.connect(chain.node); const sink = ctx.createGain(); sink.gain.value = 0; chain.node.connect(sink).connect(ctx.destination);
+  const log = []; const orig = chain.node.port.onmessage;
+  chain.node.port.onmessage = (e) => { if (e.data?.type !== "meters") log.push([Math.round(performance.now() - t0), e.data?.type]); orig(e); };
+  const t0 = performance.now();
+  const samples = []; const timer = setInterval(() => samples.push([Math.round(performance.now() - t0), chain.getMeters().learning]), 150);
+  const p = chain.learnNoise(0.6); let done = null; p.then(() => { done = Math.round(performance.now() - t0); });
+  await new Promise((r) => setTimeout(r, 4000)); clearInterval(timer);
+  return { resolvedAtMs: done, messages: log, learningFlagSamples: samples.slice(0, 12), ctxRate: ctx.sampleRate, currentTime: ctx.currentTime };
+};
+window.ready = true;
+</script>

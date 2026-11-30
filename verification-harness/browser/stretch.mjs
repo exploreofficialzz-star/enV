@@ -1,0 +1,10 @@
+import { chromium } from "/home/claude/.npm-global/lib/node_modules/playwright/index.mjs";
+import { start } from "./server.mjs";
+const server = await start(4173);
+const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
+const page = await (await browser.newContext()).newPage();
+const errs = []; page.on("pageerror", (e) => errs.push(e.message)); page.on("console", (m) => { if (m.type() === "error") errs.push(m.text().slice(0, 200)); });
+await page.goto("http://localhost:4173/__test/stretch.html"); await page.waitForFunction(() => window.ready === true);
+console.log(JSON.stringify(await page.evaluate(() => window.runLive()), null, 1));
+console.log("errors:", errs.length ? errs : "none");
+await browser.close(); server.close();

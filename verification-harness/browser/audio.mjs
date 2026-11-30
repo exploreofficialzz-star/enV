@@ -1,0 +1,16 @@
+import { chromium } from "/home/claude/.npm-global/lib/node_modules/playwright/index.mjs";
+import { start } from "./server.mjs";
+const server = await start(4173);
+const browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--use-file-for-fake-audio-capture=/tmp/browser/mic.wav", "--autoplay-policy=no-user-gesture-required"] });
+const context = await browser.newContext({ permissions: ["microphone", "camera"] });
+const page = await context.newPage();
+const logs = [];
+page.on("pageerror", (e) => logs.push("pageerror: " + e.message));
+page.on("console", (m) => { if (["error", "warning"].includes(m.type())) logs.push(m.type() + ": " + m.text()); });
+await page.goto("http://localhost:4173/__test/audio.html");
+await page.waitForFunction(() => window.ready === true, null, { timeout: 15000 });
+console.log("UA:", await page.evaluate(() => navigator.userAgent));
+console.log("OFFLINE WORKLET:", JSON.stringify(await page.evaluate(() => window.runAll()), null, 1));
+console.log("LIVE MIC -> CHAIN -> PCM:", JSON.stringify(await page.evaluate(() => window.runLive()), null, 1));
+console.log("console issues:", logs.length ? logs : "none");
+await browser.close(); server.close();

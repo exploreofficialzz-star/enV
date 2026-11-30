@@ -4,10 +4,26 @@ import { strToU8, zipSync } from "fflate";
 import { Button } from "@/components/ui/button";
 import { ErrorBanner } from "@/components/tools/error-banner";
 import { downloadBlob } from "@/lib/utils";
-import { browserSeparationLimitSeconds, estimateBpm, estimateBrowserSeparationWorkingSetBytes, estimateKey, isSupportedDemucsStemTensorDims, suggestCapoShapes, suggestDiatonicChords } from "@/lib/engines/audio-studio";
+import { isSupportedDemucsStemTensorDims } from "@/lib/engines/audio-studio";
 import { deleteStoredMusicTake, deleteStoredMusicTakes, listStoredMusicTakes, musicSourceKey, saveStoredMusicTake, type StoredMusicTake } from "@/lib/engines/audio-music-storage";
 import { deleteAudioSession, loadAudioSessionFile, saveAudioSessionFile } from "@/lib/engines/audio-session-storage";
-import { connectVocalPreset, VOCAL_PRESETS, type VocalPresetId } from "@/lib/engines/vocal-presets";
+import { connectVocalPreset, getVocalPreset, VOCAL_PRESETS, type VocalPresetId, type VocalProcessingOptions } from "@/lib/engines/vocal-presets";
+import { createVoiceChain, DEFAULT_VOICE_CHAIN_CONFIG, normalizeVoiceChainConfig, prefetchLiveStudioWorklets, type VoiceChain, type VoiceChainConfig, type VoiceChainMeters } from "@/lib/live-studio/voice-chain";
+import { getStudioPreset, resolveStudioPreset } from "@/lib/live-studio/studio-presets";
+import { encodeWav, startPcmCapture, trimLeadingFrames, type PcmCapture } from "@/lib/live-studio/wav";
+import { AutoPitchPanel, NoiseCleanupPanel, StudioPresetPicker } from "@/components/engines/live-studio-panels";
+import { separateSegmented } from "@/lib/music-studio/segmented-separator";
+import { createStretchPlayer, prefetchStretchWorklet, type StretchPlayer } from "@/lib/music-studio/stretch-player";
+import { renderStretched } from "@/lib/music-studio/stretch-render";
+import { ensureModel, type ModelProgress, type ModelSource } from "@/lib/music-studio/model-store";
+import { streamingSeparationLimitSeconds, streamingSeparationWorkingSetBytes } from "@/lib/music-studio/separation-limits";
+import { analyzeTrack as analyzeTrackLocally, type TrackAnalysis } from "@/lib/music-studio/analysis/analyze-track";
+import { fitsMetronome, pickMelodySource, tempoIsClear } from "@/lib/music-studio/analysis/analysis-view";
+import { AnalysisCanceledError } from "@/lib/music-studio/analysis/dsp";
+import { SongAnalysisPanel } from "@/components/engines/song-analysis-panel";
+
+/** Takes larger than this fall back to the compressed recording so browser storage is not exhausted. */
+const MAX_LOSSLESS_TAKE_BYTES = 60 * 1024 * 1024;
 
 type StudioMode = "arrangement" | "edit" | "pads" | "separate" | "mixer" | "practice" | "duet" | "karaoke";
 const MUSIC_STUDIO_TABS = [
@@ -22,16 +38,35 @@ const MUSIC_STUDIO_TABS = [
 ] as const;
 type StemTrack = { id: string; name: string; buffer: AudioBuffer; volume: number; muted: boolean; solo: boolean };
 type VocalTake = { id: string; name: string; blob: Blob; startAt: number; url: string; sourceKey: string; savedLocally: boolean };
-type LiveMixerState = { context: AudioContext; sources: AudioBufferSourceNode[]; gains: Map<string, GainNode>; masterGain: GainNode; startOffset: number; startedAt: number; playbackRate: number; loopStart: number; loopEnd: number; looping: boolean };
+type LiveMixerState = { context: AudioContext; player: StretchPlayer; trackIds: string[] };
+
+type MixerTrackLike = { volume: number; muted: boolean; solo: boolean };
+
+/** Fader gains with the usual solo rule: when any track is soloed, everything else is silent. */
+function mixerGains(list: ReadonlyArray<MixerTrackLike>): number[] {
+  const anySolo = list.some((track) => track.solo);
+  return list.map((track) => (track.muted || (anySolo && !track.solo) ? 0 : track.volume / 100));
+}
 type OrtRuntime = { Tensor: new (type: string, data: Float32Array, dims: number[]) => unknown; InferenceSession: { create: (source: Uint8Array, options?: Record<string, unknown>) => Promise<{ inputNames: string[]; outputNames: string[]; run: (inputs: Record<string, unknown>) => Promise<Record<string, { data: Float32Array; dims?: number[] }>> }> }; env: { wasm: { wasmPaths?: string; numThreads?: number; proxy?: boolean }; webgpu?: { powerPreference?: string } } };
 
-const MODEL_URL = "https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/main/htdemucs_fp16weights.onnx";
-const ORT_BASE_URL = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
+const MODEL_PUBLIC_URL = "https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/main/htdemucs_fp16weights.onnx";
+const ORT_CDN_URL = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
+/** Self-hosted copies (see scripts/fetch-separation-assets.mjs) are tried first so separation works offline and without third parties. */
+const ORT_BASE_URLS = ["/ort/", ORT_CDN_URL];
+const configuredModelUrl = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env?.VITE_SEPARATION_MODEL_URL;
+const DEMUCS_MODEL: ModelSource = {
+  id: "htdemucs-fp16",
+  version: "1",
+  urls: [...(configuredModelUrl ? [configuredModelUrl] : []), "/models/htdemucs_fp16weights.onnx", MODEL_PUBLIC_URL],
+  sizeBytes: null,
+  sha256: null,
+  label: "HT-Demucs 4-stem (fp16 weights)",
+  license: "MIT (Demucs). Check the ONNX export's own terms before redistributing.",
+};
 const MODEL_SAMPLE_RATE = 44100;
 const MODEL_DOWNLOAD_ESTIMATE_BYTES = 166_000_000; // Approximate FP16 model size; the progress label marks estimates.
 const CHUNK_SAMPLES = Math.round(7.8 * MODEL_SAMPLE_RATE);
 const CHUNK_OVERLAP = Math.floor(CHUNK_SAMPLES / 4);
-const CHUNK_STRIDE = CHUNK_SAMPLES - CHUNK_OVERLAP;
 const STEM_NAMES = ["Drums", "Bass", "Other", "Vocals"];
 let runtimePromise: Promise<OrtRuntime> | null = null;
 let sessionPromise: Promise<Awaited<ReturnType<OrtRuntime["InferenceSession"]["create"]>>> | null = null;
@@ -72,17 +107,25 @@ async function getOrtRuntime(): Promise<OrtRuntime> {
       // Load a browser backend only after the user explicitly starts separation.
       // ONNX Runtime documents a dedicated WebGPU entry point; use the WASM build
       // directly when WebGPU is unavailable, and retain a WASM import fallback if
-      // the WebGPU bundle itself cannot load on this browser.
+      // the WebGPU bundle itself cannot load on this browser. A self-hosted copy is
+      // preferred; the public CDN is the fallback.
       const hasWebGpu = Boolean((navigator as Navigator & { gpu?: unknown }).gpu);
-      const preferredUrl = `${ORT_BASE_URL}${hasWebGpu ? "ort.webgpu.min.mjs" : "ort.wasm.min.mjs"}`;
-      let runtime: OrtRuntime;
-      try {
-        runtime = await import(/* @vite-ignore */ preferredUrl) as OrtRuntime;
-      } catch (primaryError) {
-        if (!hasWebGpu) throw primaryError;
-        runtime = await import(/* @vite-ignore */ `${ORT_BASE_URL}ort.wasm.min.mjs`) as OrtRuntime;
+      let runtime: OrtRuntime | null = null;
+      let loadedFrom = "";
+      let lastError: unknown = null;
+      for (const base of ORT_BASE_URLS) {
+        const candidates = hasWebGpu ? ["ort.webgpu.min.mjs", "ort.wasm.min.mjs"] : ["ort.wasm.min.mjs"];
+        for (const file of candidates) {
+          try {
+            runtime = await import(/* @vite-ignore */ `${base}${file}`) as OrtRuntime;
+            loadedFrom = base;
+            break;
+          } catch (error) { lastError = error; }
+        }
+        if (runtime) break;
       }
-      runtime.env.wasm.wasmPaths = ORT_BASE_URL;
+      if (!runtime) throw (lastError instanceof Error ? lastError : new Error("Could not load the on-device separation runtime."));
+      runtime.env.wasm.wasmPaths = loadedFrom;
       runtime.env.wasm.numThreads = window.crossOriginIsolated ? Math.max(1, Math.min(4, navigator.hardwareConcurrency || 2)) : 1;
       if (runtime.env.webgpu) runtime.env.webgpu.powerPreference = "high-performance";
       return runtime;
@@ -99,32 +142,23 @@ async function getModelSession(
   if (sessionPromise) return sessionPromise;
   sessionPromise = (async () => {
     const runtime = await getOrtRuntime();
-    const response = await fetch(MODEL_URL, { signal, cache: "force-cache" });
-    if (!response.ok) throw new Error(`Could not download the local separation model (HTTP ${response.status}). Check the connection and try again.`);
-    const contentLength = Number(response.headers.get("content-length")) || 0;
-    const expectedBytes = contentLength || MODEL_DOWNLOAD_ESTIMATE_BYTES;
-    const reader = response.body?.getReader();
-    let bytes: Uint8Array;
-    if (reader) {
-      const chunks: Uint8Array[] = [];
-      let total = 0;
-      while (true) {
-        if (canceled()) throw new Error("Separation canceled.");
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (value) { chunks.push(value); total += value.length; }
-        const percent = Math.min(15, Math.max(1, Math.round(total / expectedBytes * 15)));
-        const receivedMb = (total / 1_000_000).toFixed(1);
-        const sizeText = contentLength ? `${(contentLength / 1_000_000).toFixed(1)} MB total` : `about 166 MB estimated`;
-        onProgress(percent, `Downloading local model… ${receivedMb} MB received (${sizeText}).`);
-      }
-      bytes = new Uint8Array(total);
-      let offset = 0;
-      for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
-    } else {
-      bytes = new Uint8Array(await response.arrayBuffer());
-      onProgress(15, `Model download complete (${(bytes.byteLength / 1_000_000).toFixed(1)} MB received).`);
-    }
+    const result = await ensureModel(DEMUCS_MODEL, {
+      signal,
+      onProgress: (progress: ModelProgress) => {
+        if (canceled()) return;
+        if (progress.phase === "checking") onProgress(1, "Checking for the stem model on this device…");
+        else if (progress.phase === "verifying") onProgress(2, "Verifying the stored model…");
+        else if (progress.phase === "ready") onProgress(15, `Model ready${progress.persisted ? " and kept on this device for offline use" : ""} (${(progress.receivedBytes / 1_000_000).toFixed(1)} MB).`);
+        else {
+          const expected = progress.totalBytes ?? MODEL_DOWNLOAD_ESTIMATE_BYTES;
+          const percent = Math.min(15, Math.max(2, Math.round(progress.receivedBytes / expected * 15)));
+          const sizeText = progress.totalBytes ? `${(progress.totalBytes / 1_000_000).toFixed(1)} MB total` : "about 166 MB estimated";
+          const resumed = progress.resumedFrom > 0 ? ` Resumed from ${(progress.resumedFrom / 1_000_000).toFixed(1)} MB.` : "";
+          onProgress(percent, `Downloading local model… ${(progress.receivedBytes / 1_000_000).toFixed(1)} MB received (${sizeText}).${resumed}`);
+        }
+      },
+    });
+    const bytes = result.bytes;
     if (canceled()) throw new Error("Separation canceled.");
     onProgress(18);
     const hasWebGpu = Boolean((navigator as Navigator & { gpu?: unknown }).gpu && runtime.env.webgpu);
@@ -141,16 +175,6 @@ async function getModelSession(
   })();
   try { return await sessionPromise; }
   catch (error) { sessionPromise = null; throw error; }
-}
-
-function makeTransitionWindow() {
-  const window = new Float32Array(CHUNK_SAMPLES).fill(1);
-  for (let i = 0; i < CHUNK_OVERLAP; i++) {
-    const weight = (i + 1) / (CHUNK_OVERLAP + 1);
-    window[i] = weight;
-    window[CHUNK_SAMPLES - 1 - i] = weight;
-  }
-  return window;
 }
 
 async function modelReady(
@@ -174,10 +198,10 @@ async function separateWithDemucs(
 ): Promise<AudioBuffer[]> {
   const navigatorWithMemory = navigator as Navigator & { deviceMemory?: number; userAgentData?: { mobile?: boolean } };
   const isMobile = navigatorWithMemory.userAgentData?.mobile ?? /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-  const maxSeconds = browserSeparationLimitSeconds(navigatorWithMemory.deviceMemory, isMobile);
+  const maxSeconds = streamingSeparationLimitSeconds(navigatorWithMemory.deviceMemory, isMobile, 4);
   if (input.duration > maxSeconds) {
-    const estimateGb = estimateBrowserSeparationWorkingSetBytes(maxSeconds) / 1_000_000_000;
-    throw new Error(`This browser is currently limited to ${maxSeconds} seconds per separation based on reported device memory (about ${estimateGb.toFixed(2)} GB estimated working set, before extra runtime/driver allocations). Trim the track or try a higher-memory desktop. Device-memory data is only a hint.`);
+    const estimateGb = streamingSeparationWorkingSetBytes(maxSeconds) / 1_000_000_000;
+    throw new Error(`This browser is currently limited to ${maxSeconds} seconds per separation based on reported device memory (about ${estimateGb.toFixed(2)} GB estimated working set, before extra runtime/driver allocations). Trim the track or try a higher-memory device.`);
   }
   const Ctx = contextConstructor();
   if (!Ctx) throw new Error("This browser does not support Web Audio.");
@@ -196,50 +220,34 @@ async function separateWithDemucs(
   const outputNames = session.outputNames;
   const outputName = outputNames.find((name) => name.toLowerCase().includes("stem")) ?? outputNames[0];
   if (!outputName) throw new Error("The separation model did not expose a stems output.");
+  const inputName = session.inputNames.find((name) => name.toLowerCase().includes("mix")) ?? session.inputNames[0];
+  if (!inputName) throw new Error("The separation model did not expose an audio input.");
   const total = stereo.length;
-  const stemData = Array.from({ length: 4 }, () => [new Float32Array(total), new Float32Array(total)]);
-  const weights = new Float32Array(total);
-  const transition = makeTransitionWindow();
-  const chunk = new Float32Array(2 * CHUNK_SAMPLES);
-  const totalChunks = Math.ceil(total / CHUNK_STRIDE);
-  for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
-    if (signal.aborted || canceled()) throw new Error("Separation canceled.");
-    const start = chunkIndex * CHUNK_STRIDE;
-    const end = Math.min(start + CHUNK_SAMPLES, total);
-    const length = end - start;
-    chunk.fill(0);
-    chunk.subarray(0, length).set(left.subarray(start, end));
-    chunk.subarray(CHUNK_SAMPLES, CHUNK_SAMPLES + length).set(right.subarray(start, end));
-    const inputName = session.inputNames.find((name) => name.toLowerCase().includes("mix")) ?? session.inputNames[0];
-    if (!inputName) throw new Error("The separation model did not expose an audio input.");
-    const result = await session.run({ [inputName]: new runtime.Tensor("float32", chunk, [1, 2, CHUNK_SAMPLES]) });
-    const output = result[outputName];
-    if (!output?.data || output.data.length < 4 * 2 * CHUNK_SAMPLES || !isSupportedDemucsStemTensorDims(output.dims, CHUNK_SAMPLES)) {
-      throw new Error(`The loaded model returned an unsupported stem tensor (${output?.dims?.join("×") ?? "shape unavailable"}); separation stopped instead of exporting broken audio.`);
-    }
-    // Demucs output order: drums, bass, other, vocals. The overlapping chunk blend
-    // attenuates edge artifacts that users report with naive chunk concatenation.
-    for (let stem = 0; stem < 4; stem++) for (let channel = 0; channel < 2; channel++) {
-      const sourceOffset = (stem * 2 + channel) * CHUNK_SAMPLES;
-      const target = stemData[stem][channel];
-      for (let i = 0; i < length; i++) target[start + i] += output.data[sourceOffset + i] * transition[i];
-    }
-    for (let i = 0; i < length; i++) weights[start + i] += transition[i];
-    onProgress(18 + Math.round((chunkIndex + 1) / totalChunks * 82));
-    // Yield so progress/cancel controls remain responsive on CPU-only devices.
-    await new Promise((resolve) => window.setTimeout(resolve, 0));
-  }
-  if (canceled()) throw new Error("Separation canceled.");
+  // Finished stems are written straight into their final buffers while the track streams through the model one
+  // segment at a time, so memory no longer holds whole-song accumulators or a second copy of every stem.
   const context = new Ctx();
   try {
-    return stemData.map((channels) => {
-      const buffer = context.createBuffer(2, total, MODEL_SAMPLE_RATE);
-      for (let channel = 0; channel < 2; channel++) {
-        const target = buffer.getChannelData(channel), source = channels[channel];
-        for (let i = 0; i < total; i++) target[i] = source[i] / Math.max(weights[i], 1e-8);
-      }
-      return buffer;
+    const stems = Array.from({ length: 4 }, () => context.createBuffer(2, total, MODEL_SAMPLE_RATE));
+    const channelData = stems.map((buffer) => [buffer.getChannelData(0), buffer.getChannelData(1)] as const);
+    await separateSegmented({
+      channels: [left, right],
+      segmentSamples: CHUNK_SAMPLES,
+      overlapSamples: CHUNK_OVERLAP,
+      stemCount: 4,
+      isCanceled: () => signal.aborted || canceled(),
+      onProgress: (fraction) => onProgress(18 + Math.round(fraction * 82)),
+      runSegment: async (planar) => {
+        const result = await session.run({ [inputName]: new runtime.Tensor("float32", planar, [1, 2, CHUNK_SAMPLES]) });
+        const output = result[outputName];
+        if (!output?.data || output.data.length < 4 * 2 * CHUNK_SAMPLES || !isSupportedDemucsStemTensorDims(output.dims, CHUNK_SAMPLES)) {
+          throw new Error(`The loaded model returned an unsupported stem tensor (${output?.dims?.join("×") ?? "shape unavailable"}); separation stopped instead of exporting broken audio.`);
+        }
+        // Demucs output order: drums, bass, other, vocals.
+        return output.data as Float32Array;
+      },
+      emit: (stem, channel, start, data) => { channelData[stem]![channel]!.set(data, start); },
     });
+    return stems;
   } finally { await context.close().catch(() => undefined); }
 }
 
@@ -255,13 +263,7 @@ function updateAudioSessionQuery(sessionId: string | null) {
 
 
 function currentLiveMixerPosition(live: LiveMixerState | null): number | null {
-  if (!live) return null;
-  const elapsed = Math.max(0, live.context.currentTime - live.startedAt) * live.playbackRate;
-  const position = live.startOffset + elapsed;
-  if (live.looping && live.loopEnd > live.loopStart && position >= live.loopEnd) {
-    return live.loopStart + ((position - live.loopStart) % (live.loopEnd - live.loopStart));
-  }
-  return position;
+  return live ? live.player.getPosition() : null;
 }
 
 const AUDIO_FILE_HANDOFF_SLUGS = new Set([
@@ -483,6 +485,7 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
   const [loopEnabled, setLoopEnabled] = useState(false);
   const [loopStart, setLoopStart] = useState("10");
   const [loopEnd, setLoopEnd] = useState("20");
+  const ignorePauseRef = useRef(false);
   const [tempo, setTempo] = useState(1);
   const [pitch, setPitch] = useState(0);
   const [countInBars, setCountInBars] = useState("1");
@@ -494,7 +497,14 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
   const [micLevel, setMicLevel] = useState(0);
   const [duetPresetId, setDuetPresetId] = useState<VocalPresetId>("pop");
   const [duetMonitorMic, setDuetMonitorMic] = useState(false);
-  const [analysis, setAnalysis] = useState<{ bpm: number | null; key: string | null } | null>(null);
+  const [duetChain, setDuetChain] = useState<VoiceChainConfig>(() => normalizeVoiceChainConfig(DEFAULT_VOICE_CHAIN_CONFIG));
+  const [duetStudioPresetId, setDuetStudioPresetId] = useState("");
+  const [duetSound, setDuetSound] = useState<VocalProcessingOptions | undefined>(undefined);
+  const [duetMeters, setDuetMeters] = useState<VoiceChainMeters | null>(null);
+  const duetChainRef = useRef<VoiceChain | null>(null);
+  const [analysis, setAnalysis] = useState<TrackAnalysis | null>(null);
+  const [analysisProgress, setAnalysisProgress] = useState<number | null>(null);
+  const analysisRunRef = useRef(0);
   const [selectedTrackId, setSelectedTrackId] = useState("original");
   const [timelineZoom, setTimelineZoom] = useState(1);
   const [playheadSeconds, setPlayheadSeconds] = useState(0);
@@ -523,32 +533,32 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
   useEffect(() => {
     const live = liveMixerRef.current;
     if (!live) return;
-    const anySolo = tracks.some((track) => track.solo);
-    for (const track of tracks) {
-      const gain = live.gains.get(track.id);
-      if (gain) {
-        const shouldMute = track.muted || (anySolo && !track.solo);
-        gain.gain.setTargetAtTime(shouldMute ? 0 : track.volume / 100, live.context.currentTime, 0.018);
-      }
-    }
-    live.masterGain.gain.setTargetAtTime(masterVolume / 100, live.context.currentTime, 0.018);
-    const rate = Math.max(0.25, Math.min(3, tempo * 2 ** (pitch / 12)));
-    // Re-anchor the transport before changing playback rate so take alignment does
-    // not drift when musicians adjust tempo/pitch during a live mixer session.
-    const position = currentLiveMixerPosition(live);
-    if (position !== null) { live.startOffset = position; live.startedAt = live.context.currentTime; live.playbackRate = rate; }
-    for (const source of live.sources) source.playbackRate.setTargetAtTime(rate, live.context.currentTime, 0.02);
+    const list: MixerTrackLike[] = tracks.length ? live.trackIds.map((id) => tracks.find((track) => track.id === id) ?? { volume: 0, muted: true, solo: false }) : [{ volume: 100, muted: false, solo: false }];
+    // Speed and key are separate controls here: the stretch player changes one without touching the other.
+    live.player.setGains(mixerGains(list), masterVolume / 100);
+    live.player.setParams({ tempo, semitones: pitch });
   }, [tracks, masterVolume, tempo, pitch]);
+  useEffect(() => { prefetchStretchWorklet(); }, []);
+  useEffect(() => {
+    if (!liveMixerPlaying) return;
+    const timer = window.setInterval(() => {
+      const live = liveMixerRef.current, audio = audioRef.current;
+      if (live && audio && audio.paused) audio.currentTime = live.player.getPosition();
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [liveMixerPlaying]);
   useEffect(() => { sourceUrlRef.current = sourceUrl; mixUrlRef.current = mixUrl; }, [sourceUrl, mixUrl]);
   useEffect(() => {
     const audio = audioRef.current;
     if (audio) {
-      // Native HTML playback-rate control intentionally combines pitch and speed.
-      // Pitch-locked time stretching is not claimed by this basic preview path.
-      audio.playbackRate = Math.max(0.25, Math.min(3, tempo * 2 ** (pitch / 12)));
-      audio.preservesPitch = false;
+      // The browser's own speed control keeps the key. Key shifts are played by the pitch-safe live mixer;
+      // pressing play here while a key shift is set hands over to it (see handleNativePlay).
+      const media = audio as HTMLAudioElement & { webkitPreservesPitch?: boolean; mozPreservesPitch?: boolean };
+      audio.playbackRate = Math.max(0.25, Math.min(2, tempo));
+      audio.preservesPitch = true;
+      media.webkitPreservesPitch = true; media.mozPreservesPitch = true;
     }
-  }, [tempo, pitch, abOriginal, mixUrl]);
+  }, [tempo, abOriginal, mixUrl]);
   useEffect(() => () => {
     abortRef.current?.abort();
     if (meterFrameRef.current !== null) cancelAnimationFrame(meterFrameRef.current);
@@ -561,7 +571,7 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
     for (const take of takesRef.current) URL.revokeObjectURL(take.url);
     const live = liveMixerRef.current;
     liveMixerRef.current = null;
-    if (live) { for (const source of live.sources) { try { source.stop(); } catch { /* already stopped */ } } void live.context.close().catch(() => undefined); }
+    if (live) { live.player.dispose(); void live.context.close().catch(() => undefined); }
   }, []);
   useEffect(() => {
     if (!metronomeOn) return;
@@ -592,7 +602,7 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
     if (recording) { setError("Stop the current vocal take before changing the source file."); return; }
     const loadSequence = ++fileLoadSequenceRef.current;
     cancelRef.current = true; abortRef.current?.abort(); stopLiveMixer(false);
-    setError(null); setStatus("Decoding audio locally…"); setFile(null); setSourceBuffer(null); setTracks([]); setAnalysis(null); setAbOriginal(true);
+    setError(null); setStatus("Decoding audio locally…"); setFile(null); setSourceBuffer(null); setTracks([]); resetAnalysis(); setAbOriginal(true);
     for (const take of takesRef.current) URL.revokeObjectURL(take.url);
     takesRef.current = []; setTakes([]);
     if (sourceUrlRef.current) URL.revokeObjectURL(sourceUrlRef.current);
@@ -774,10 +784,7 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
   function stopLiveMixer(updateState = true) {
     const live = liveMixerRef.current;
     liveMixerRef.current = null;
-    if (live) {
-      for (const source of live.sources) { try { source.stop(); } catch { /* A scheduled source may already have stopped. */ } }
-      void live.context.close().catch(() => undefined);
-    }
+    if (live) { live.player.dispose(); void live.context.close().catch(() => undefined); }
     if (updateState) setLiveMixerPlaying(false);
   }
 
@@ -786,44 +793,85 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
     stopLiveMixer(false);
     const Ctx = contextConstructor();
     if (!Ctx) { setError("This browser does not support a live Web Audio mixer."); return; }
-    const context = new Ctx();
+    // Run the context at the track's own sample rate when the browser allows it, so nothing needs converting.
+    let context: AudioContext;
+    try { context = new Ctx({ sampleRate: sourceBuffer.sampleRate }); } catch { context = new Ctx(); }
     try {
       await context.resume();
-      const output = context.createGain(); output.gain.value = masterVolume / 100; output.connect(context.destination);
-      const sources: AudioBufferSourceNode[] = [], gains = new Map<string, GainNode>();
+      setStatus("Loading the audio into the pitch-safe player…");
       const renderTracks = tracks.length ? tracks : [{ id: "original", name: "Original", buffer: sourceBuffer, volume: 100, muted: false, solo: false }];
-      const anySolo = renderTracks.some((track) => track.solo);
       const startOffset = Math.max(0, audioRef.current?.currentTime ?? 0);
-      const loopStartValue = loopStartNumber;
-      const loopEndValue = loopEndNumber;
-      const initialRate = Math.max(0.25, Math.min(3, tempo * 2 ** (pitch / 12)));
-      for (const track of renderTracks) {
-        const gain = context.createGain();
-        const muted = track.muted || (anySolo && !track.solo);
-        gain.gain.value = muted ? 0 : track.volume / 100;
-        gain.connect(output); gains.set(track.id, gain);
-        const source = context.createBufferSource(); source.buffer = track.buffer;
-        source.playbackRate.value = initialRate;
-        if (loopEnabled && loopEndValue > loopStartValue && loopEndValue <= track.buffer.duration) {
-          source.loop = true; source.loopStart = loopStartValue; source.loopEnd = loopEndValue;
-        }
-        source.connect(gain); source.start(0, Math.min(startOffset, Math.max(0, track.buffer.duration - 0.01))); sources.push(source);
-      }
-      const isLooping = sources.some((source) => source.loop);
-      liveMixerRef.current = { context, sources, gains, masterGain: output, startOffset, startedAt: context.currentTime, playbackRate: initialRate, loopStart: loopStartValue, loopEnd: loopEndValue, looping: isLooping };
-      audioRef.current?.pause(); setLiveMixerPlaying(true); setAbOriginal(false);
-      setStatus("Live mixer playing. Mute, solo, stem faders, master volume, tempo and pitch update the active mix. Pitch and speed are coupled in this real-time preview.");
-      if (!isLooping) {
-        let endedCount = 0;
-        sources.forEach((source) => source.addEventListener("ended", () => {
-          endedCount += 1;
-          if (endedCount === sources.length && liveMixerRef.current?.context === context) stopLiveMixer();
-        }, { once: true }));
-      }
+      const player = await createStretchPlayer(context, context.destination);
+      await player.load(renderTracks.map((track) => track.buffer));
+      player.setGains(mixerGains(renderTracks), masterVolume / 100);
+      player.setParams({ tempo, semitones: pitch });
+      if (loopEnabled && loopEndNumber > loopStartNumber) player.setLoop(loopStartNumber, Math.min(loopEndNumber, player.durationSeconds));
+      player.seek(Math.min(startOffset, Math.max(0, player.durationSeconds - 0.05)));
+      player.onEnded = () => { if (liveMixerRef.current?.context === context) stopLiveMixer(); };
+      liveMixerRef.current = { context, player, trackIds: renderTracks.map((track) => track.id) };
+      pauseNativeQuietly();
+      player.play(); setLiveMixerPlaying(true); setAbOriginal(false);
+      setStatus("Live mixer playing. Speed and key are independent: change either one while it plays. Mute, solo, faders, master volume and the A-B loop update live. This is a phase-vocoder stretcher, so very large changes sound softer than the original.");
     } catch (cause) {
+      liveMixerRef.current = null;
       await context.close().catch(() => undefined);
       setError(cause instanceof Error ? cause.message : "Could not start the live mixer."); setLiveMixerPlaying(false);
     }
+  }
+
+  /** Pause the audio bar without its own pause event being mistaken for the person pressing pause. */
+  function pauseNativeQuietly() {
+    const audio = audioRef.current;
+    if (audio && !audio.paused) { ignorePauseRef.current = true; audio.pause(); }
+  }
+
+  /**
+   * The browser's own player cannot shift key. With a key shift set, pressing play on the audio bar hands over
+   * to the live mixer; pressing it again while the mixer plays acts as pause, and the bar keeps the position.
+   */
+  function handleNativePlay() {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (liveMixerRef.current) {
+      audio.currentTime = liveMixerRef.current.player.getPosition();
+      pauseNativeQuietly();
+      stopLiveMixer();
+      setStatus("Paused. The audio bar keeps your place.");
+      return;
+    }
+    if (pitch !== 0 && sourceBuffer) {
+      pauseNativeQuietly();
+      setStatus("A key shift is set, so playback uses the pitch-safe live mixer.");
+      void startLiveMixer();
+    }
+  }
+
+  function handleNativePause() {
+    if (ignorePauseRef.current) { ignorePauseRef.current = false; return; }
+    const live = liveMixerRef.current;
+    if (live && audioRef.current) { audioRef.current.currentTime = live.player.getPosition(); stopLiveMixer(); }
+  }
+
+  /** Dragging the audio bar while the mixer plays moves the mixer too. */
+  function handleNativeSeeked() {
+    const live = liveMixerRef.current, audio = audioRef.current;
+    if (live && audio && Math.abs(audio.currentTime - live.player.getPosition()) > 0.6) live.player.seek(audio.currentTime);
+  }
+
+  async function exportAtCurrentSettings() {
+    if (!sourceBuffer) { setError("Choose an audio file first."); return; }
+    try {
+      setError(null); setWorking(true); setProgress(0); setStatus("Rendering the mix at your speed and key on this device…");
+      const renderTracks = tracks.length ? tracks : [{ id: "original", name: "Original", buffer: sourceBuffer, volume: 100, muted: false, solo: false }];
+      const rendered = await renderStretched({
+        buffers: renderTracks.map((track) => track.buffer), gains: mixerGains(renderTracks), master: masterVolume / 100, tempo, semitones: pitch,
+        onProgress: (fraction) => setProgress(Math.round(fraction * 100)),
+      });
+      const blob = new Blob([encodeWav(rendered.channels, rendered.sampleRate, 24)], { type: "audio/wav" });
+      downloadBlob(blob, `env-music-studio-${tempo.toFixed(2)}x-${pitch >= 0 ? "+" : ""}${pitch}st.wav`);
+      setStatus(`Exported ${(rendered.channels[0].length / rendered.sampleRate).toFixed(1)} s at ${tempo.toFixed(2)}x speed and ${pitch >= 0 ? "+" : ""}${pitch} semitones (${(blob.size / 1_000_000).toFixed(2)} MB, 24-bit WAV). Rendered on this device.`);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not render the mix."); }
+    finally { setWorking(false); }
   }
 
   async function exportAllStemsZip() {
@@ -895,7 +943,7 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
     if (sourceUrlRef.current) URL.revokeObjectURL(sourceUrlRef.current);
     if (mixUrlRef.current) URL.revokeObjectURL(mixUrlRef.current);
     sourceUrlRef.current = ""; mixUrlRef.current = ""; sourceKeyRef.current = "";
-    setFile(null); setSourceBuffer(null); setSourceUrl(""); setMixUrl(""); setTracks([]); setTrackHistory([]); setTrackFuture([]); setAnalysis(null); setSelectedTrackId("original"); setPlayheadSeconds(0); setStatus("Cleared this Music Studio session and saved takes for its source file."); setProgress(0);
+    setFile(null); setSourceBuffer(null); setSourceUrl(""); setMixUrl(""); setTracks([]); setTrackHistory([]); setTrackFuture([]); resetAnalysis(); setSelectedTrackId("original"); setPlayheadSeconds(0); setStatus("Cleared this Music Studio session and saved takes for its source file."); setProgress(0);
   }
 
   async function renderMix(includeTakes = false, instrumentalsOnly = false): Promise<Blob> {
@@ -948,6 +996,8 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
   function cancelSeparation() { cancelRef.current = true; abortRef.current?.abort(); setStatus("Cancel requested. Current inference chunk will finish, then processing will stop."); }
 
   async function startRecording() {
+    let chain: VoiceChain | null = null;
+    let pcm: PcmCapture | null = null;
     try {
       setError(null);
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") throw new Error("Microphone recording is not supported by this browser. Use a current browser over HTTPS or localhost.");
@@ -958,10 +1008,38 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
       const micInput = context.createMediaStreamSource(stream);
       const recordDestination = context.createMediaStreamDestination();
       const voiceBus = context.createGain();
+      const config = normalizeVoiceChainConfig(duetChain);
+      let cleanSource: AudioNode = micInput;
+      let notice = "";
+      try {
+        chain = await createVoiceChain(context, config);
+        micInput.connect(chain.node);
+        cleanSource = chain.node;
+      } catch (cause) {
+        chain = null;
+        if (config.noise.enabled || config.hum.enabled || config.gate.enabled || config.deEsser.enabled || config.tune.enabled) {
+          notice = ` Noise reduction and AutoPitch could not start (${cause instanceof Error ? cause.message : "AudioWorklet unavailable"}), so this take uses the plain sound chain.`;
+        }
+      }
+      duetChainRef.current = chain;
       const preset = VOCAL_PRESETS.find((item) => item.id === duetPresetId) ?? VOCAL_PRESETS[0];
-      const stopEffects = connectVocalPreset(context, micInput, voiceBus, preset.available ? duetPresetId : "clean");
+      const stopEffects = connectVocalPreset(context, cleanSource, voiceBus, preset.available ? duetPresetId : "clean", duetSound);
       voiceBus.connect(recordDestination);
-      if (duetMonitorMic) voiceBus.connect(context.destination);
+      // Noise reduction and AutoPitch add a fixed delay; it is removed from the take so the voice lines up with the song.
+      const processingSeconds = chain ? chain.latencySeconds : 0;
+      const latencyContext = context as AudioContext & { outputLatency?: number };
+      const reportedOutput = Math.max(0, context.baseLatency || 0) + Math.max(0, latencyContext.outputLatency || 0);
+      const compensationSeconds = processingSeconds + (reportedOutput > 0 && reportedOutput < 0.3 ? reportedOutput : 0);
+      if (duetMonitorMic) {
+        if (processingSeconds > 0.004) { const direct = context.createGain(); micInput.connect(direct).connect(context.destination); }
+        else voiceBus.connect(context.destination);
+      }
+      const songPlaying = Boolean((audioRef.current && !audioRef.current.paused) || liveMixerRef.current);
+      if (chain && config.noise.enabled && config.noise.learnFromPreRoll && !songPlaying) {
+        setStatus("Stay quiet for 2 seconds while enV learns the noise in your room. Recording starts right after.");
+        await chain.learnNoise(2);
+      }
+      try { pcm = await startPcmCapture(context, voiceBus, 1); } catch { pcm = null; }
       const recorder = new MediaRecorder(recordDestination.stream);
       const chunks: BlobPart[] = [];
       recorderStreamRef.current = stream; recorderRef.current = recorder;
@@ -970,8 +1048,24 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
       recordingSourceKeyRef.current = sourceKeyRef.current;
       recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
       recorder.onerror = () => setError("The microphone recording stopped because the browser reported an error.");
-      recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+      recorder.onstop = async () => {
+        const compressed = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+        let blob = compressed;
+        let startAt = takeStartRef.current;
+        let lossless = false;
+        // Prefer the lossless capture; drop the processing delay so the voice sits exactly on the song.
+        if (pcm) {
+          try {
+            const captured = await pcm.stop();
+            const aligned = trimLeadingFrames(captured.channels, Math.round(compensationSeconds * captured.sampleRate));
+            if ((aligned[0]?.length ?? 0) > captured.sampleRate * 0.1) {
+              const wav = new Blob([encodeWav(aligned, captured.sampleRate, 24)], { type: "audio/wav" });
+              if (wav.size <= MAX_LOSSLESS_TAKE_BYTES) { blob = wav; lossless = true; }
+            }
+          } catch { /* Keep the compressed take. */ }
+        }
+        if (!lossless) startAt = Math.max(0, startAt - compensationSeconds);
+        chain?.dispose(); duetChainRef.current = null;
         stream.getTracks().forEach((track) => track.stop());
         stopRecordingEffectsRef.current?.(); stopRecordingEffectsRef.current = null;
         const closingContext = recordingContextRef.current; recordingContextRef.current = null;
@@ -983,13 +1077,13 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
         const id = makeId();
         const name = `Take ${takesRef.current.length + 1}`;
         const sourceKey = recordingSourceKeyRef.current;
-        const take: VocalTake = { id, name, blob, startAt: takeStartRef.current, url, sourceKey, savedLocally: false };
+        const take: VocalTake = { id, name, blob, startAt, url, sourceKey, savedLocally: false };
         setTakes((current) => { const updated = [...current, take]; takesRef.current = updated; return updated; });
         if (sourceKey) {
-          const storedTake: StoredMusicTake = { id, name, blob, sourceKey, startAt: takeStartRef.current, createdAt: Date.now() };
+          const storedTake: StoredMusicTake = { id, name, blob, sourceKey, startAt, createdAt: Date.now() };
           void saveStoredMusicTake(storedTake).then(() => {
             setTakes((current) => { const updated = current.map((item) => item.id === id ? { ...item, savedLocally: true } : item); takesRef.current = updated; return updated; });
-            setStatus(`${name} saved in this browser's local Music Studio storage. Browser settings can still clear or evict local data; nothing was uploaded.`);
+            setStatus(`${name} saved in this browser's local Music Studio storage${lossless ? " as a lossless 24-bit WAV" : ""}. Browser settings can still clear or evict local data; nothing was uploaded.`);
           }).catch((cause) => {
             setStatus(`${name} is available in this open session, but browser storage could not save it: ${cause instanceof Error ? cause.message : "storage unavailable"}. You can download the take before leaving.`);
           });
@@ -997,7 +1091,8 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
           setStatus(`${name} is available in this open session only. Choose the source again and retry if you want take persistence.`);
         }
       };
-      recorder.start(250); setRecording(true); setStatus("Recording microphone take…");
+      recorder.start(250); setRecording(true);
+      setStatus(`Recording microphone take${config.tune.enabled && chain ? " with AutoPitch" : ""}${pcm ? " (lossless)" : ""}.${processingSeconds > 0 ? ` Processing adds ${(processingSeconds * 1000).toFixed(0)} ms, which is removed from the take.` : ""}${notice}`);
       {
         const context = recordingContextRef.current!;
         const input = context.createMediaStreamSource(stream); const analyser = context.createAnalyser(); analyser.fftSize = 1024; input.connect(analyser);
@@ -1005,22 +1100,90 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
         const measure = () => { analyser.getByteTimeDomainData(samples); let peak = 0; for (const value of samples) peak = Math.max(peak, Math.abs(value - 128) / 128); setMicLevel(peak); meterFrameRef.current = requestAnimationFrame(measure); };
         measure();
       }
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not start microphone recording."); setRecording(false); }
+    } catch (cause) {
+      try { chain?.dispose(); } catch { /* Chain may already be disposed. */ }
+      try { pcm?.dispose(); } catch { /* Capture may already be stopped. */ }
+      duetChainRef.current = null;
+      setError(cause instanceof Error ? cause.message : "Could not start microphone recording."); setRecording(false);
+    }
   }
 
   function stopRecording() { recorderRef.current?.stop(); recorderRef.current = null; }
 
+  useEffect(() => { if (activeMode === "duet") prefetchLiveStudioWorklets(); }, [activeMode]);
+  useEffect(() => {
+    if (!recording) { setDuetMeters(null); return; }
+    const timer = window.setInterval(() => setDuetMeters(duetChainRef.current ? duetChainRef.current.getMeters() : null), 250);
+    return () => window.clearInterval(timer);
+  }, [recording]);
+
+  const applyDuetStudioPreset = (id: string) => {
+    const preset = getStudioPreset(id);
+    if (!preset) return;
+    const resolved = resolveStudioPreset(preset, duetChain);
+    setDuetStudioPresetId(id);
+    setDuetPresetId(resolved.presetId);
+    setDuetChain(resolved.chain);
+    setDuetSound({
+      eqBandsDb: resolved.eqBandsDb, ...(resolved.highPassHz === null ? {} : { highPassHz: resolved.highPassHz }), ...(resolved.lowPassHz === null ? {} : { lowPassHz: resolved.lowPassHz }),
+      compressorThresholdDb: resolved.compressorThresholdDb, compressorRatio: resolved.compressorRatio, outputGainDb: resolved.outputGainDb,
+      reverbAmount: resolved.reverbAmount, delayAmount: resolved.delayAmount, ampCharacter: resolved.ampCharacter, ampDrive: resolved.ampDrive,
+      ampBassDb: resolved.ampBassDb, ampMidDb: resolved.ampMidDb, ampTrebleDb: resolved.ampTrebleDb,
+    });
+    setStatus(`${preset.label} applied: sound, noise handling${resolved.chain.tune.enabled ? " and AutoPitch" : ""} are set for the next take.`);
+  };
+
+  const chooseDuetPreset = (id: VocalPresetId) => {
+    setDuetPresetId(id); setDuetSound(undefined); setDuetStudioPresetId("");
+    if (id === "natural-tune" || id === "hard-tune") {
+      setDuetChain((current) => normalizeVoiceChainConfig({ ...current, tune: { ...current.tune, enabled: true, ...(id === "hard-tune" ? { retuneMs: 0, humanize: 0, amount: 1, maxCents: 300 } : { retuneMs: 90, humanize: 0.7, amount: 1, maxCents: 150 }) } }));
+      setStatus(`${getVocalPreset(id).label} turns on AutoPitch. Choose your song's key below.`);
+    }
+  };
+
+  /** Clears the result and cancels any analysis still running (new file, cleared session). */
+  function resetAnalysis() { analysisRunRef.current += 1; setAnalysis(null); setAnalysisProgress(null); }
+
+  function cancelAnalysis() {
+    analysisRunRef.current += 1; setAnalysisProgress(null); setStatus("Analysis canceled.");
+  }
+
+  function seekTo(seconds: number) {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.currentTime = Math.max(0, seconds); setPlayheadSeconds(audio.currentTime);
+  }
+
+  /** Vocal stem when stems exist, otherwise the whole mix; melody to MIDI follows one line at a time. */
+  const melodySource = pickMelodySource(tracks, sourceBuffer);
+
   async function analyzeTrack() {
     if (!sourceBuffer) { setError("Choose an audio file first."); return; }
+    const run = ++analysisRunRef.current, buffer = sourceBuffer;
     try {
-      setError(null); setStatus("Estimating tempo and key from local audio…");
-      const channel = sourceBuffer.getChannelData(0);
-      const bpm = estimateBpm(channel, sourceBuffer.sampleRate);
-      const key = estimateKey(channel, sourceBuffer.sampleRate);
-      setAnalysis({ bpm, key });
-      if (bpm) setMetronomeBpm(bpm);
-      setStatus("Analysis complete. Tempo and key are best-effort estimates, not guaranteed labels.");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Analysis failed."); }
+      setError(null); setAnalysisProgress(0); setStatus("Analysing tempo, key and chords on this device…");
+      const channels = Array.from({ length: buffer.numberOfChannels }, (_, index) => buffer.getChannelData(index));
+      let lastPercent = -1;
+      const result = await analyzeTrackLocally(channels, buffer.sampleRate, {
+        yieldEvery: 128,
+        isCanceled: () => analysisRunRef.current !== run,
+        onProgress: (fraction) => {
+          const percent = Math.round(fraction * 100);
+          if (analysisRunRef.current !== run || percent === lastPercent) return;
+          lastPercent = percent; setAnalysisProgress(fraction); setStatus(`Analysing song… ${percent}%`);
+        },
+      });
+      if (analysisRunRef.current !== run) return;
+      setAnalysis(result); setAnalysisProgress(null);
+      const clear = tempoIsClear(result.tempo);
+      if (clear && fitsMetronome(result.tempo.bpm)) setMetronomeBpm(Math.round(result.tempo.bpm));
+      setStatus(clear
+        ? "Analysis complete. Tempo, key and chords are estimates, so check them by ear."
+        : "Analysis complete. No clear beat was found, so the tempo is only a weak guess and the metronome was left alone. The key and chords are shown.");
+    } catch (cause) {
+      if (cause instanceof AnalysisCanceledError || analysisRunRef.current !== run) return;
+      setAnalysisProgress(null); setError(cause instanceof Error ? cause.message : "Analysis failed.");
+    }
   }
 
   async function startWithCountIn() {
@@ -1047,6 +1210,11 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
 
   const loopStartNumber = Math.max(0, Number(loopStart) || 0);
   const loopEndNumber = Math.max(0, Number(loopEnd) || 0);
+  useEffect(() => {
+    const live = liveMixerRef.current;
+    if (!live) return;
+    if (loopEnabled && loopEndNumber > loopStartNumber) live.player.setLoop(loopStartNumber, loopEndNumber); else live.player.setLoop(null, null);
+  }, [loopEnabled, loopStartNumber, loopEndNumber]);
   const currentSrc = abOriginal ? sourceUrl : mixUrl || sourceUrl;
   const showTracks = tracks.length > 0;
   const workflowIsReady = Boolean(sourceBuffer);
@@ -1113,9 +1281,13 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
         <button type="button" className="grid size-11 sm:ml-auto place-items-center rounded-lg border border-slate-300 dark:border-slate-700 text-lg hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => chooseWorkspace("mixer")} aria-label="Open mixer">☷</button>
         <button type="button" className="grid size-11 place-items-center rounded-lg border border-slate-300 dark:border-slate-700 text-lg hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => chooseWorkspace("practice")} aria-label="Open metronome">♩</button>
       </div>
-      <div className="mt-3 flex min-w-max items-center gap-3 overflow-x-auto text-xs text-slate-500"><span>{file?.name ?? "No source loaded"}</span><button type="button" className="rounded border border-slate-300 dark:border-slate-700 px-2 py-1 hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => void loadDemoTrack()}>Try demo groove</button><button type="button" className="rounded border border-slate-300 dark:border-slate-700 px-2 py-1 hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => void analyzeTrack()} disabled={!sourceBuffer}>Estimate BPM / key</button><button type="button" className="rounded border border-slate-300 dark:border-slate-700 px-2 py-1 hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => void clearMusicSession()}>Clear</button><span className="ml-auto">{status || (workflowIsReady ? "Source ready" : "Import audio to begin")}</span><label className="flex items-center gap-2">Zoom <input type="range" min="0.5" max="3" step="0.1" value={timelineZoom} onChange={(event) => setTimelineZoom(Number(event.target.value))} aria-label="Timeline zoom" /></label></div>
-      <audio ref={audioRef} src={currentSrc || undefined} preload="metadata" onTimeUpdate={(event) => setPlayheadSeconds(event.currentTarget.currentTime)} className="sr-only" aria-label="Music Studio transport audio" />
+      <div className="mt-3 flex min-w-max items-center gap-3 overflow-x-auto text-xs text-slate-500"><span>{file?.name ?? "No source loaded"}</span><button type="button" className="rounded border border-slate-300 dark:border-slate-700 px-2 py-1 hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => void loadDemoTrack()}>Try demo groove</button><button type="button" className="rounded border border-slate-300 dark:border-slate-700 px-2 py-1 hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => (analysisProgress === null ? void analyzeTrack() : cancelAnalysis())} disabled={!sourceBuffer}>{analysisProgress === null ? "Estimate BPM / key" : "Cancel analysis"}</button><button type="button" className="rounded border border-slate-300 dark:border-slate-700 px-2 py-1 hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => void clearMusicSession()}>Clear</button><span className="ml-auto">{status || (workflowIsReady ? "Source ready" : "Import audio to begin")}</span><label className="flex items-center gap-2">Zoom <input type="range" min="0.5" max="3" step="0.1" value={timelineZoom} onChange={(event) => setTimelineZoom(Number(event.target.value))} aria-label="Timeline zoom" /></label></div>
+      <audio ref={audioRef} src={currentSrc || undefined} preload="metadata" onPlay={handleNativePlay} onPause={handleNativePause} onSeeked={handleNativeSeeked} onTimeUpdate={(event) => setPlayheadSeconds(event.currentTarget.currentTime)} className="sr-only" aria-label="Music Studio transport audio" />
     </div>
+
+    {analysis ? <div className="border-t border-slate-200 dark:border-slate-800 px-3 py-3">
+      <SongAnalysisPanel analysis={analysis} fileName={file?.name} playheadSeconds={playheadSeconds} metronomeBpm={metronomeBpm} onUseTempo={(bpm) => setMetronomeBpm(Math.round(bpm))} onSeek={seekTo} melodyBuffer={melodySource?.buffer ?? null} melodyFromStem={melodySource?.fromStem ?? false} />
+    </div> : null}
 
     <div className="border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#10131a] px-3 py-2">
       <nav className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5 overflow-x-auto" role="tablist" aria-label="Music Studio workspace">{MUSIC_STUDIO_TABS.map(({ label, slug, key, Icon }, index) => <button key={slug} id={`music-tab-${key}`} type="button" role="tab" aria-selected={activeMode === key} aria-controls="music-studio-workspace" onClick={() => chooseWorkspace(key)} className={`flex min-h-12 min-w-0 shrink-0 items-center gap-2 rounded-lg border px-3 text-xs ${activeMode === key ? "border-black bg-white dark:bg-black text-white dark:border-white dark:bg-white dark:text-black" : "border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"}`}><Icon size={14} aria-hidden="true" /><span>Lane {String(index + 1).padStart(2, "0")} {label}</span></button>)}</nav>
@@ -1130,12 +1302,12 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
       <input ref={addTrackRef} className="sr-only" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm" onChange={(event) => { void addArrangementTrack(event.target.files?.[0]); event.currentTarget.value = ""; }} aria-label="Add audio arrangement track" />
       <div className="flex items-center gap-3 border-b border-slate-800 px-3 py-2 text-xs text-slate-400"><span className="w-40 shrink-0">TRACKS</span><div className="flex min-w-0 flex-1 items-center justify-between"><span>0:00</span><span>Bars / seconds · {sourceBuffer ? `${sourceBuffer.duration.toFixed(1)}s source` : "no source"}</span><span>{sourceBuffer ? `${sourceBuffer.duration.toFixed(1)}s` : "—"}</span></div></div>
       <div className="max-h-[28rem] overflow-auto"><div className="min-w-[44rem]">{arrangementTracks.length ? arrangementTracks.map((track) => { const tone = trackTone(track.name); const peaks = waveformPeaks(track.buffer, 72); const selected = selectedTrack?.id === track.id; return <div key={track.id} className={`grid min-h-24 grid-cols-[10rem_minmax(0,1fr)] border-b border-slate-800 ${selected ? "bg-white/[0.05]" : ""}`}><div className="border-r border-slate-800 p-3"><button type="button" onClick={() => setSelectedTrackId(track.id)} className={`w-full rounded-lg border px-2 py-2 text-left ${selected ? `${tone.border} ${tone.fill}` : "border-slate-800 bg-slate-900"}`} aria-pressed={selected}><span className={`block truncate text-sm font-semibold ${tone.text}`}>{track.name}</span><span className="mt-1 block text-[10px] uppercase tracking-wide text-slate-500">{track.id === "original" ? "Audio source" : "Audio region"}</span></button><div className="mt-2 flex gap-1"><button type="button" onClick={() => updateTrack(track.id, { muted: !track.muted })} className={`min-h-8 flex-1 rounded border text-[10px] ${track.muted ? "border-red-400/60 bg-red-400/15 text-red-200" : "border-slate-700 text-slate-400"}`} aria-pressed={track.muted}>M {track.muted ? "on" : "off"}</button><button type="button" onClick={() => updateTrack(track.id, { solo: !track.solo })} className={`min-h-8 flex-1 rounded border text-[10px] ${track.solo ? "border-amber-400/60 bg-amber-400/15 text-amber-200" : "border-slate-700 text-slate-400"}`} aria-pressed={track.solo}>S {track.solo ? "on" : "off"}</button></div></div><button type="button" onClick={() => setSelectedTrackId(track.id)} className={`relative overflow-hidden p-3 text-left ${selected ? "ring-1 ring-inset ring-cyan-400/60" : ""}`} aria-label={`Select ${track.name} audio region`}><div className="absolute inset-y-0 left-0 border-l border-cyan-300/70" style={{ left: `${Math.min(100, playheadSeconds / Math.max(track.buffer.duration, 0.01) * 100)}%` }} /><div className={`flex h-16 items-center gap-[2px] rounded-lg border px-2 ${tone.border} ${tone.fill}`}>{peaks.map((peak, index) => <span key={index} className={`min-w-0 flex-1 rounded-full ${tone.text.replace("text-", "bg-")}`} style={{ height: `${Math.max(8, peak * 100)}%`, opacity: track.muted ? 0.25 : 0.9 }} />)}</div><div className="mt-1 flex justify-between text-[10px] text-slate-500"><span>0:00</span><span>{track.buffer.duration.toFixed(2)} sec · {track.volume}%</span></div></button></div>; }) : <div className="p-10 text-center text-sm text-slate-400">Import an audio source to create the first arrangement region.</div>}</div></div>
-      <div className="flex flex-wrap items-center gap-2 border-t border-slate-800 bg-slate-900 px-3 py-3"><Button type="button" className="min-h-11 rounded-full bg-red-600 px-5 hover:bg-red-500" onClick={() => { const audio = audioRef.current; if (!audio || !currentSrc) { setError("Import audio before starting transport."); return; } if (audio.paused) void audio.play(); else audio.pause(); }}>{audioRef.current && !audioRef.current.paused ? "Pause" : "Play"}</Button><Button type="button" variant="outline" className="min-h-11 border-slate-700 bg-slate-900 text-slate-100" onClick={() => { if (audioRef.current) { audioRef.current.currentTime = 0; setPlayheadSeconds(0); } }}>Return to start</Button><label className="ml-auto flex items-center gap-2 text-xs text-slate-400">Timeline zoom <input type="range" min="0.5" max="3" step="0.1" value={timelineZoom} onChange={(event) => setTimelineZoom(Number(event.target.value))} aria-label="Timeline zoom" /></label><span className="text-xs text-slate-400">{playheadSeconds.toFixed(2)}s</span><audio ref={audioRef} src={currentSrc || undefined} preload="metadata" onTimeUpdate={(event) => setPlayheadSeconds(event.currentTarget.currentTime)} className="sr-only" aria-label="Arrangement transport audio" /></div>
+      <div className="flex flex-wrap items-center gap-2 border-t border-slate-800 bg-slate-900 px-3 py-3"><Button type="button" className="min-h-11 rounded-full bg-red-600 px-5 hover:bg-red-500" onClick={() => { const audio = audioRef.current; if (!audio || !currentSrc) { setError("Import audio before starting transport."); return; } if (audio.paused) void audio.play(); else audio.pause(); }}>{audioRef.current && !audioRef.current.paused ? "Pause" : "Play"}</Button><Button type="button" variant="outline" className="min-h-11 border-slate-700 bg-slate-900 text-slate-100" onClick={() => { if (audioRef.current) { audioRef.current.currentTime = 0; setPlayheadSeconds(0); } }}>Return to start</Button><label className="ml-auto flex items-center gap-2 text-xs text-slate-400">Timeline zoom <input type="range" min="0.5" max="3" step="0.1" value={timelineZoom} onChange={(event) => setTimelineZoom(Number(event.target.value))} aria-label="Timeline zoom" /></label><span className="text-xs text-slate-400">{playheadSeconds.toFixed(2)}s</span><audio ref={audioRef} src={currentSrc || undefined} preload="metadata" onPlay={handleNativePlay} onPause={handleNativePause} onSeeked={handleNativeSeeked} onTimeUpdate={(event) => setPlayheadSeconds(event.currentTarget.currentTime)} className="sr-only" aria-label="Arrangement transport audio" /></div>
     </div> : null}
 
     {activeMode === "edit" ? <div className="overflow-hidden rounded-xl border border-slate-700 bg-slate-950 text-slate-100 shadow-xl">
       <div className="flex flex-wrap items-center gap-3 border-b border-slate-800 bg-slate-900 px-3 py-3"><Button type="button" variant="ghost" className="min-h-10 text-slate-200" onClick={() => chooseWorkspace("arrangement")}>← Arrangement</Button><div className="min-w-0"><p className="text-[10px] uppercase tracking-[0.18em] text-cyan-300">Track editor</p><h3 className="truncate font-semibold">{selectedTrack?.name ?? "No audio track selected"}</h3></div><span className="ml-auto text-xs text-slate-400">{selectedTrack ? `${selectedTrack.buffer.sampleRate.toLocaleString()} Hz · ${selectedTrack.buffer.numberOfChannels} ch` : "Import a source first"}</span></div>
-      <div className="p-3 sm:p-5"><div className="relative overflow-x-auto rounded-lg border border-slate-800 bg-black px-2 py-6" aria-label="Actual decoded audio waveform"><div className="flex h-44 min-w-[42rem] items-center gap-[2px]">{selectedWave.length ? selectedWave.map((peak, index) => <span key={index} className="min-w-0 flex-1 rounded-full bg-gradient-to-t from-emerald-500/60 to-cyan-300" style={{ height: `${Math.max(4, peak * 100)}%` }} />) : <span className="w-full text-center text-sm text-slate-500">Select an audio source or arrangement region to inspect its waveform.</span>}</div><div className="pointer-events-none absolute inset-y-0 border-l-2 border-cyan-300" style={{ left: `${selectedTrack ? Math.min(100, playheadSeconds / Math.max(selectedTrack.buffer.duration, 0.01) * 100) : 0}%` }} /><div className="mt-3 flex min-w-[42rem] justify-between text-[10px] text-slate-500"><span>0:00</span><span>Decoded sample peaks · not decorative placeholder data</span><span>{selectedTrack?.buffer.duration.toFixed(2) ?? "—"}s</span></div></div><div className="mt-4 flex flex-wrap gap-2"><Button type="button" className="min-h-11 bg-red-600 hover:bg-red-500" onClick={() => { if (audioRef.current && currentSrc) void audioRef.current.play(); }}>Play selection</Button><Button type="button" variant="outline" className="min-h-11 border-slate-700 bg-slate-900 text-slate-100" onClick={() => { if (audioRef.current) { audioRef.current.pause(); audioRef.current.currentTime = 0; setPlayheadSeconds(0); } }}>Stop</Button><Button type="button" variant="outline" className="min-h-11 border-slate-700 bg-slate-900 text-slate-100" onClick={() => chooseWorkspace("mixer")}>Open mixer</Button><span className="self-center text-xs text-slate-400">Effects and pitch correction remain available only where a real processor is connected.</span></div></div><audio ref={audioRef} src={currentSrc || undefined} preload="metadata" onTimeUpdate={(event) => setPlayheadSeconds(event.currentTarget.currentTime)} className="sr-only" aria-label="Waveform editor playback" /></div> : null}
+      <div className="p-3 sm:p-5"><div className="relative overflow-x-auto rounded-lg border border-slate-800 bg-black px-2 py-6" aria-label="Actual decoded audio waveform"><div className="flex h-44 min-w-[42rem] items-center gap-[2px]">{selectedWave.length ? selectedWave.map((peak, index) => <span key={index} className="min-w-0 flex-1 rounded-full bg-gradient-to-t from-emerald-500/60 to-cyan-300" style={{ height: `${Math.max(4, peak * 100)}%` }} />) : <span className="w-full text-center text-sm text-slate-500">Select an audio source or arrangement region to inspect its waveform.</span>}</div><div className="pointer-events-none absolute inset-y-0 border-l-2 border-cyan-300" style={{ left: `${selectedTrack ? Math.min(100, playheadSeconds / Math.max(selectedTrack.buffer.duration, 0.01) * 100) : 0}%` }} /><div className="mt-3 flex min-w-[42rem] justify-between text-[10px] text-slate-500"><span>0:00</span><span>Decoded sample peaks · not decorative placeholder data</span><span>{selectedTrack?.buffer.duration.toFixed(2) ?? "—"}s</span></div></div><div className="mt-4 flex flex-wrap gap-2"><Button type="button" className="min-h-11 bg-red-600 hover:bg-red-500" onClick={() => { if (audioRef.current && currentSrc) void audioRef.current.play(); }}>Play selection</Button><Button type="button" variant="outline" className="min-h-11 border-slate-700 bg-slate-900 text-slate-100" onClick={() => { if (audioRef.current) { audioRef.current.pause(); audioRef.current.currentTime = 0; setPlayheadSeconds(0); } }}>Stop</Button><Button type="button" variant="outline" className="min-h-11 border-slate-700 bg-slate-900 text-slate-100" onClick={() => chooseWorkspace("mixer")}>Open mixer</Button><span className="self-center text-xs text-slate-400">Effects and pitch correction remain available only where a real processor is connected.</span></div></div><audio ref={audioRef} src={currentSrc || undefined} preload="metadata" onPlay={handleNativePlay} onPause={handleNativePause} onSeeked={handleNativeSeeked} onTimeUpdate={(event) => setPlayheadSeconds(event.currentTarget.currentTime)} className="sr-only" aria-label="Waveform editor playback" /></div> : null}
 
     {activeMode === "pads" ? <div className="rounded-xl border border-slate-700 bg-slate-950 p-3 text-slate-100 shadow-xl sm:p-5">
       <div className="flex flex-wrap items-center gap-3"><div><p className="text-[10px] uppercase tracking-[0.18em] text-cyan-300">Performance mode</p><h3 className="font-semibold">Eight source pads</h3></div><span className="text-xs text-slate-400">Each pad triggers an actual time slice of the imported source.</span><Button type="button" variant="outline" className="ml-auto min-h-10 border-slate-700 bg-slate-900 text-slate-100" onClick={() => { padSourceRef.current?.stop(); setActivePad(null); }}>Stop pad</Button></div><div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{Array.from({ length: 8 }, (_, index) => <button key={index} type="button" onClick={() => void triggerPad(index)} className={`relative aspect-square min-h-28 rounded-xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 ${activePad === index ? "border-white bg-cyan-300/30 shadow-[0_0_28px_rgba(34,211,238,.35)]" : index % 4 === 0 ? "border-emerald-400/60 bg-emerald-400/15" : index % 4 === 1 ? "border-cyan-400/60 bg-cyan-400/15" : index % 4 === 2 ? "border-violet-400/60 bg-violet-400/15" : "border-orange-400/60 bg-orange-400/15"}`} aria-pressed={activePad === index}><span className="block text-lg font-semibold">{String(index + 1).padStart(2, "0")}</span><span className="mt-2 block text-xs text-slate-300">{sourceBuffer ? `${(sourceBuffer.duration * index / 8).toFixed(1)}s → ${(sourceBuffer.duration * (index + 1) / 8).toFixed(1)}s` : "Load source"}</span><span className="absolute bottom-3 left-3 right-3 flex h-6 items-end gap-[2px] opacity-60">{sourceWave.slice(index * 12, index * 12 + 12).map((peak, peakIndex) => <i key={peakIndex} className="flex-1 rounded-full bg-white" style={{ height: `${Math.max(15, peak * 100)}%` }} />)}</span></button>)}</div><p className="mt-4 text-xs text-slate-400">This mode uses source slices for safe, predictable retriggering. Quantized loop sync and MIDI note launching are not claimed because the current browser engine does not expose a clock-synchronized sampler.</p></div> : null}
@@ -1150,10 +1322,10 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
 
     {activeMode === "practice" ? <div className="space-y-4 rounded-xl border border-border p-4">
       <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-semibold">3. Practice & playback</h3><p className="mt-1 text-sm text-muted-foreground">Loop a difficult passage, change playback speed and A/B the source against the rendered mix.</p></div><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={loopEnabled} onChange={(event) => setLoopEnabled(event.target.checked)} /> Loop A–B</label></div>
-      <audio ref={audioRef} controls preload="metadata" src={currentSrc || undefined} onTimeUpdate={() => { const audio = audioRef.current; if (loopEnabled && audio && loopEndNumber > loopStartNumber && audio.currentTime >= loopEndNumber) audio.currentTime = loopStartNumber; }} className="w-full" aria-label="Music Studio playback" />
+      <audio ref={audioRef} controls preload="metadata" src={currentSrc || undefined} onPlay={handleNativePlay} onPause={handleNativePause} onSeeked={handleNativeSeeked} onTimeUpdate={() => { const audio = audioRef.current; if (loopEnabled && audio && loopEndNumber > loopStartNumber && audio.currentTime >= loopEndNumber) audio.currentTime = loopStartNumber; }} className="w-full" aria-label="Music Studio playback" />
       <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm">Loop start (seconds)<input type="number" min="0" step="0.1" value={loopStart} onChange={(event) => setLoopStart(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2" /></label><label className="text-sm">Loop end (seconds)<input type="number" min="0" step="0.1" value={loopEnd} onChange={(event) => setLoopEnd(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2" /></label></div>
       <div className="grid gap-4 sm:grid-cols-2"><label className="text-sm">Tempo: {tempo.toFixed(2)}×<input type="range" min="0.5" max="1.5" step="0.05" value={tempo} onChange={(event) => setTempo(Number(event.target.value))} className="mt-2 block w-full" /></label><label className="text-sm">Pitch: {pitch > 0 ? "+" : ""}{pitch} semitones<input type="range" min="-12" max="12" step="1" value={pitch} onChange={(event) => setPitch(Number(event.target.value))} className="mt-2 block w-full" /></label></div>
-      <p className="text-xs text-muted-foreground">Preview note: this built-in player combines pitch and speed change (pitch is not locked). WAV export preserves the selected stem levels but does not bake browser playback-rate controls into a time-stretched render.</p>
+      <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={!sourceBuffer || working} onClick={() => void exportAtCurrentSettings()}>Export at current speed and key (WAV)</Button></div><p className="text-xs text-muted-foreground">Speed and key are independent. The live mixer plays your original or stems at any speed (0.25x to 2x) and key (plus or minus 12 semitones) without changing the other, and the audio bar above changes speed only (pressing play there with a key shift set hands over to the live mixer). Big changes sound softer than the original because this is a software stretcher. The standard WAV exports keep the original speed and key; use "Export at current speed and key" to render your practice settings.</p>
       <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm">Count-in bars<select value={countInBars} onChange={(event) => setCountInBars(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2"><option value="1">1 bar</option><option value="2">2 bars</option></select></label><label className="text-sm">Metronome BPM<input type="number" min="40" max="240" step="1" value={metronomeBpm} onChange={(event) => setMetronomeBpm(Number(event.target.value) || 120)} className="mt-1 min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2" /></label></div>
       <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={!sourceBuffer} onClick={() => void startWithCountIn()}>Play with count-in</Button><Button type="button" variant={metronomeOn ? "default" : "outline"} onClick={() => setMetronomeOn((current) => !current)}>{metronomeOn ? "Turn metronome off" : "Metronome on"}</Button><Button type="button" variant="outline" onClick={() => { if (abOriginal) void previewMix(); else setAbOriginal(true); }} disabled={!sourceBuffer || !tracks.length}>{abOriginal ? "A/B: original → render current mix" : "A/B: current mix → original"}</Button><Button type="button" variant="outline" onClick={() => void previewMix()} disabled={!sourceBuffer}>Render mix preview</Button></div>
     </div> : null}
@@ -1168,13 +1340,15 @@ export function AudioMusicStudio({ mode = "separate" }: { mode?: string }) {
     {activeMode === "duet" ? <div className="space-y-4 rounded-xl border border-border p-4">
       <div><h3 className="font-semibold">5. Duet / vocal replace</h3><p className="mt-1 text-sm text-muted-foreground">Record multiple local takes while the track plays, then export the chosen instrumental/mix plus takes as a WAV. The selected local effects chain is printed into each new take.</p></div>
       <div className="rounded-lg bg-surface-2 p-3 text-sm">Microphone audio is kept locally. Takes are saved in this browser when IndexedDB storage is available and are restored when you select the same source file again. Browser data can be cleared or evicted, so download important takes as a backup. For best alignment, seek to the desired song position before recording.</div>
-      <div className="grid gap-3 sm:grid-cols-2">{VOCAL_PRESETS.map((preset) => <button key={preset.id} type="button" disabled={!preset.available || recording} onClick={() => setDuetPresetId(preset.id)} aria-pressed={duetPresetId === preset.id} className={`min-h-11 rounded-lg border p-3 text-left ${duetPresetId === preset.id ? "border-primary bg-primary/10" : "border-border hover:bg-surface-2"} ${!preset.available ? "cursor-not-allowed opacity-60" : ""}`}><strong className="block text-sm">{preset.label}</strong><span className="mt-1 block text-xs text-muted-foreground">{preset.description}</span></button>)}</div>
-      <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={duetMonitorMic} disabled={recording} onChange={(event) => setDuetMonitorMic(event.target.checked)} /><span>Monitor processed microphone live <span className="block text-xs text-muted-foreground">Wired headphones recommended to avoid feedback. Monitoring can have device-dependent latency.</span></span></label>
-      {!(VOCAL_PRESETS.find((preset) => preset.id === duetPresetId)?.available ?? false) ? <p className="text-xs text-muted-foreground">AutoPitch is not applied until a key-aware pitch-correction engine is configured; recording falls back to Clean Studio.</p> : null}
+      <StudioPresetPicker selectedId={duetStudioPresetId} disabled={recording} onSelect={applyDuetStudioPreset} />
+      <NoiseCleanupPanel config={duetChain} disabled={recording} meters={duetMeters} onChange={(next) => setDuetChain(normalizeVoiceChainConfig(next))} />
+      <AutoPitchPanel config={duetChain} disabled={recording} meters={duetMeters} onChange={(next) => setDuetChain(normalizeVoiceChainConfig(next))} />
+      <div className="grid gap-3 sm:grid-cols-2">{VOCAL_PRESETS.map((preset) => <button key={preset.id} type="button" disabled={!preset.available || recording} onClick={() => chooseDuetPreset(preset.id)} aria-pressed={duetPresetId === preset.id} className={`min-h-11 rounded-lg border p-3 text-left ${duetPresetId === preset.id ? "border-primary bg-primary/10" : "border-border hover:bg-surface-2"} ${!preset.available ? "cursor-not-allowed opacity-60" : ""}`}><strong className="block text-sm">{preset.label}</strong><span className="mt-1 block text-xs text-muted-foreground">{preset.description}</span></button>)}</div>
+      <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={duetMonitorMic} disabled={recording} onChange={(event) => setDuetMonitorMic(event.target.checked)} /><span>Monitor my voice live <span className="block text-xs text-muted-foreground">Wired headphones recommended to avoid feedback. With noise reduction or AutoPitch on, you hear your direct microphone with no delay; the take itself contains the processed voice.</span></span></label>
       <div className="flex flex-wrap gap-2"><Button type="button" disabled={!sourceBuffer || recording} onClick={() => void startRecording()}>Record vocal take</Button><Button type="button" variant="outline" disabled={!recording} onClick={stopRecording}>Stop recording</Button></div>
       <div><div className="mb-1 flex justify-between text-xs"><span>Microphone peak</span><span>{Math.round(micLevel * 100)}%</span></div><div className="h-2 overflow-hidden rounded-full bg-surface-2"><div className={`h-full transition-all ${micLevel > 0.92 ? "bg-red-500" : "bg-primary"}`} style={{ width: `${Math.min(100, micLevel * 100)}%` }} /></div>{micLevel > 0.92 ? <p className="mt-1 text-xs text-red-600">Clipping risk — reduce the microphone input level if your device allows it.</p> : null}</div>
-      {takes.length ? <div className="space-y-2">{takes.map((take) => <div key={take.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3"><div><strong className="text-sm">{take.name}</strong><p className="text-xs text-muted-foreground">Starts at {take.startAt.toFixed(2)} sec · {take.savedLocally ? "saved in this browser" : "session-only; download before leaving"}</p></div><div className="flex gap-2"><audio src={take.url} controls className="max-w-[180px]" aria-label={`Playback for ${take.name}`} /><Button size="sm" variant="outline" onClick={() => downloadBlob(take.blob, `${take.name.toLowerCase().replaceAll(" ", "-")}.${take.blob.type.includes("ogg") ? "ogg" : "webm"}`)}>Save take</Button><Button size="sm" variant="ghost" onClick={() => void removeTake(take)}>Remove</Button></div></div>)}</div> : <p className="text-sm text-muted-foreground">No takes recorded yet.</p>}
-      <Button type="button" disabled={!sourceBuffer} onClick={() => void exportMix(false)}>Export duet mix WAV</Button>
+      {takes.length ? <div className="space-y-2">{takes.map((take) => <div key={take.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3"><div><strong className="text-sm">{take.name}</strong><p className="text-xs text-muted-foreground">Starts at {take.startAt.toFixed(2)} sec · {take.savedLocally ? "saved in this browser" : "session-only; download before leaving"}</p></div><div className="flex gap-2"><audio src={take.url} controls className="max-w-[180px]" aria-label={`Playback for ${take.name}`} /><Button size="sm" variant="outline" onClick={() => downloadBlob(take.blob, `${take.name.toLowerCase().replaceAll(" ", "-")}.${take.blob.type.includes("wav") ? "wav" : take.blob.type.includes("ogg") ? "ogg" : "webm"}`)}>Save take</Button><Button size="sm" variant="ghost" onClick={() => void removeTake(take)}>Remove</Button></div></div>)}</div> : <p className="text-sm text-muted-foreground">No takes recorded yet.</p>}
+      <Button type="button" disabled={!sourceBuffer} onClick={() => void exportMix(false)}>Export duet mix WAV</Button><Button type="button" variant="outline" disabled={!sourceBuffer || working} onClick={() => void exportAtCurrentSettings()}>Export at current speed and key (WAV)</Button>
     </div> : null}
 
     {activeMode === "karaoke" ? <div className="space-y-3 rounded-xl border border-border p-4">

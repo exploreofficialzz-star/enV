@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { EQ_BAND_FREQUENCIES, EQ_PROFILES, getVocalPreset, VOCAL_PRESETS } from "./vocal-presets.ts";
 
@@ -13,10 +14,18 @@ test("vocal effect presets contain bounded, explicit local DSP settings", () => 
   }
 });
 
-test("pitch correction is never falsely represented as an available local effect", () => {
-  for (const preset of VOCAL_PRESETS.filter((item) => item.requiresPitchProcessor)) {
-    assert.equal(preset.available, false);
-    assert.match(preset.description, /requires a configured .*pitch-correction engine/i);
+test("AutoPitch presets are available only because a real on-device engine ships", () => {
+  const worklet = readFileSync(new URL("../../../public/worklets/env-voice-chain.js", import.meta.url), "utf8");
+  // The presets may be selectable only while the worklet really tracks pitch and applies PSOLA correction.
+  assert.match(worklet, /registerProcessor\("env-voice-chain"/);
+  assert.match(worklet, /class PitchTracker/);
+  assert.match(worklet, /class AutoTuner/);
+  assert.match(worklet, /TD-PSOLA/);
+  const pitchPresets = VOCAL_PRESETS.filter((item) => item.requiresPitchProcessor);
+  assert.deepEqual(pitchPresets.map((item) => item.id).sort(), ["hard-tune", "natural-tune"]);
+  for (const preset of pitchPresets) {
+    assert.equal(preset.available, true);
+    assert.doesNotMatch(preset.description, /not applied in this build|requires a configured/i);
   }
 });
 

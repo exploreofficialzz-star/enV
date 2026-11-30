@@ -1,0 +1,10 @@
+import { chromium } from "/home/claude/.npm-global/lib/node_modules/playwright/index.mjs";
+import { start } from "/tmp/browser/server.mjs";
+const server = await start(4173);
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ viewport: { width: 1100, height: 3000 } })).newPage();
+await page.goto("http://localhost:4173/__e2e/index-practice.html");
+await page.locator('input[type="file"]').first().setInputFiles("/tmp/browser/backing.wav");
+await page.waitForTimeout(3000);
+console.log((await page.locator("button").allTextContents()).map((t) => t.trim()).filter(Boolean).slice(0, 40));
+await browser.close(); server.close();

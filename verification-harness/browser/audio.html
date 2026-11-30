@@ -1,0 +1,80 @@
+<!doctype html><meta charset="utf-8"><body>
+<script type="module">
+import { createVoiceChain, normalizeVoiceChainConfig, DEFAULT_VOICE_CHAIN_CONFIG } from "/src/lib/live-studio/voice-chain.ts";
+import { startPcmCapture, encodeWav } from "/src/lib/live-studio/wav.ts";
+
+function voice(fs, seconds, f0, amp = 0.25) {
+  const n = Math.round(fs * seconds), out = new Float32Array(n); let phase = 0;
+  for (let i = 0; i < n; i++) { phase += 2 * Math.PI * f0 / fs; let v = 0; for (let h = 1; h <= 18; h++) { if (f0 * h > fs * 0.45) break; v += (1 / h + 0.6 * Math.exp(-Math.pow((f0 * h - 800) / 300, 2))) * Math.sin(h * phase); } out[i] = amp * v / 3; }
+  return out;
+}
+function rng(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+const gauss = (r) => Math.sqrt(-2 * Math.log(r() + 1e-12)) * Math.cos(2 * Math.PI * r());
+const rms = (x, a, b) => { let p = 0; for (let i = a; i < b; i++) p += x[i] * x[i]; return Math.sqrt(p / (b - a)); };
+const db = (x) => 20 * Math.log10(Math.max(x, 1e-12));
+const cents = (a, b) => 1200 * Math.log2(a / b);
+
+async function offlineTest(label, patch, source) {
+  const fs = 48000, seconds = source.length / fs;
+  const ctx = new OfflineAudioContext(1, source.length + 4000, fs);
+  const config = normalizeVoiceChainConfig({ ...DEFAULT_VOICE_CHAIN_CONFIG, ...patch });
+  const chain = await createVoiceChain(ctx, config, { readyTimeoutMs: 200 });
+  const buffer = ctx.createBuffer(1, source.length, fs); buffer.copyToChannel(source, 0);
+  const node = ctx.createBufferSource(); node.buffer = buffer; node.connect(chain.node); chain.node.connect(ctx.destination); node.start();
+  const rendered = await ctx.startRendering();
+  chain.dispose();
+  return { out: rendered.getChannelData(0), latency: chain.latencySeconds, config };
+}
+
+window.runAll = async () => {
+  const fs = 48000, results = {};
+  // 1. noise reduction in a real AudioWorkletGlobalScope
+  const r = rng(7); const noiseLevel = Math.pow(10, -42 / 20);
+  const parts = [["n", 1.5], ["v", 2], ["n", 1.5], ["v", 2]]; let total = parts.reduce((a, p) => a + p[1], 0);
+  const clean = new Float32Array(Math.round(fs * total)), noisy = new Float32Array(clean.length); let pos = 0; const marks = [];
+  for (const [k, sec] of parts) { const n = Math.round(fs * sec); if (k === "v") clean.set(voice(fs, sec, 196), pos); marks.push([k, pos, pos + n]); pos += n; }
+  for (let i = 0; i < noisy.length; i++) noisy[i] = clean[i] + noiseLevel * gauss(r) + 0.003 * Math.sin(2 * Math.PI * 50 * i / fs);
+  const nr = await offlineTest("noise", { noise: { enabled: true, strength: 0.7, mode: "voice", quality: "balanced", learnFromPreRoll: false }, hum: { enabled: true, mains: 50 } }, noisy);
+  const lat = Math.round(nr.latency * fs);
+  const q = marks[2];
+  results.noise = { latencySamples: lat, quietBeforeDb: db(rms(noisy, q[1] + 24000, q[2] - 1000)), quietAfterDb: db(rms(nr.out, q[1] + 24000 + lat, q[2] - 1000 + lat)), voiceChangeDb: db(rms(nr.out, marks[3][1] + 24000 + lat, marks[3][2] - 1000 + lat)) - db(rms(clean, marks[3][1] + 24000, marks[3][2] - 1000)) };
+  // 2. autotune in the real worklet: 215 Hz -> 220 Hz
+  const sung = voice(fs, 2.5, 215);
+  const tune = await offlineTest("tune", { noise: { enabled: false, strength: 0, mode: "voice", quality: "balanced", learnFromPreRoll: false }, tune: { enabled: true, rootNote: 0, scale: "chromatic", refA: 440, retuneMs: 0, humanize: 0, amount: 1, maxCents: 200, voiceRange: "mid" } }, sung);
+  // measure output f0 by autocorrelation on a steady section
+  function f0Of(x, start, len) { let best = 0, bestLag = 0; for (let lag = 150; lag < 600; lag++) { let c = 0, e1 = 0, e2 = 0; for (let i = 0; i < len; i++) { const a = x[start + i], b = x[start + i + lag]; c += a * b; e1 += a * a; e2 += b * b; } const nc = c / Math.sqrt(e1 * e2 + 1e-12); if (nc > best) { best = nc; bestLag = lag; } }
+    // parabolic refine
+    const val = (lag) => { let c = 0, e1 = 0, e2 = 0; for (let i = 0; i < len; i++) { const a = x[start + i], b = x[start + i + lag]; c += a * b; e1 += a * a; e2 += b * b; } return c / Math.sqrt(e1 * e2 + 1e-12); };
+    const a = val(bestLag - 1), b = val(bestLag), c = val(bestLag + 1); const off = (a - c) / (2 * (a - 2 * b + c)); return fs / (bestLag + off); }
+  const inF0 = f0Of(sung, 60000, 4000), outF0 = f0Of(tune.out, 60000 + Math.round(tune.latency * fs), 4000);
+  results.tune = { latencyMs: tune.latency * 1000, inHz: inF0, outHz: outF0, outCentsFromA3: cents(outF0, 220), inCentsFromA3: cents(inF0, 220) };
+  // 3. a worklet with a thrown-away option still produces finite audio and reports latency
+  results.finite = Array.from(tune.out).every(Number.isFinite);
+  return results;
+};
+
+// Live path: real getUserMedia (fake device playing a WAV) -> chain -> PCM capture -> WAV
+window.runLive = async () => {
+  const ctx = new AudioContext({ latencyHint: "interactive" }); await ctx.resume();
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const source = ctx.createMediaStreamSource(stream);
+  const config = normalizeVoiceChainConfig({ ...DEFAULT_VOICE_CHAIN_CONFIG, tune: { ...DEFAULT_VOICE_CHAIN_CONFIG.tune, enabled: true, retuneMs: 0, humanize: 0 } });
+  const chain = await createVoiceChain(ctx, config);
+  source.connect(chain.node);
+  const bus = ctx.createGain(); chain.node.connect(bus);
+  const t0 = performance.now();
+  await chain.learnNoise(0.6);
+  const learnMs = performance.now() - t0;
+  const pcm = await startPcmCapture(ctx, bus, 1);
+  await new Promise((r) => setTimeout(r, 2500));
+  const meters = chain.getMeters();
+  const captured = await pcm.stop();
+  const wav = encodeWav(captured.channels, captured.sampleRate, 24);
+  chain.dispose();
+  const frames = captured.channels[0].length;
+  let peak = 0; for (const v of captured.channels[0]) peak = Math.max(peak, Math.abs(v));
+  await ctx.close();
+  return { sampleRate: captured.sampleRate, frames, seconds: frames / captured.sampleRate, wavBytes: wav.byteLength, peak, learnMs, latencyMs: chain.latencySeconds * 1000, meters };
+};
+window.ready = true;
+</script>
