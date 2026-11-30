@@ -89,7 +89,7 @@
     "check:production-gating": "node scripts/check-production-gating.mjs && node --experimental-strip-types --test src/lib/production-notice.test.ts",
     "check:tool-icons": "node scripts/check-tool-icon-design.mjs",
     "check:billing": "node --experimental-strip-types --test src/lib/billing/catalog.test.ts src/lib/billing/bounded-json.server.test.ts src/lib/billing/provider-config.test.ts src/lib/billing/country-routing.test.ts src/lib/billing/paystack-routing.test.ts src/lib/billing/paystack-amount.test.ts src/lib/billing/payment-methods.test.ts src/lib/billing/flutterwave-errors.test.ts src/lib/billing/token-display.test.ts && node --experimental-strip-types --import ./scripts/register-ts-alias.mjs --test src/lib/billing/fx.server.test.ts && node scripts/check-billing.mjs",
-    "generate:billing-profiles": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/generate-billing-profiles.mjs",
+    "generate:billing-profiles": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/generate-billing-profiles.mjs && npm run generate:tool-access-approvals && npm run export:token-access-tools",
     "check:support-center": "node scripts/check-support-center.mjs",
     "generate:offline-eligibility": "node scripts/generate-offline-eligible-tools.mjs",
     "check:offline-wallet": "node --experimental-strip-types --test src/lib/billing/offline-crypto.test.ts src/lib/billing/offline-recovery-policy.test.ts && node scripts/check-offline-wallet.mjs",
@@ -152,7 +152,9 @@
     "discovery:learn-aliases": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/learn-search-aliases.mjs",
     "discovery:inventory:check": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/generate-discovery-inventory.mjs --check",
     "test:scene-studio": "node --experimental-strip-types --test src/lib/scene-studio/*.test.ts",
-    "check:scene-studio-assets": "node --experimental-strip-types scripts/check-scene-studio-assets.mjs"
+    "check:scene-studio-assets": "node --experimental-strip-types scripts/check-scene-studio-assets.mjs",
+    "generate:tool-access-approvals": "node scripts/generate-tool-access-approvals.mjs",
+    "export:token-access-tools": "node scripts/export-token-access-prices.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
