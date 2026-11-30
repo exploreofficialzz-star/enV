@@ -12,7 +12,7 @@ The supplied Web placements are:
 | Responsive desktop 728x90 | 32202131 | Above the tool interface |
 | 300x250 banner | 32202127 | Below the tool interface |
 | Native banner | 32202120 | Below the tool interface |
-| Smartlink | `https://araplhn.org/4/ae13eae40d577a3e29863b4ca80a9f2e` | Discreet, neutral “Explore” link on eligible tool pages and beside successful URL-media download output; explicit user click only |
+| Smartlink | `https://araplhn.org/4/ae13eae40d577a3e29863b4ca80a9f2e` | Discreet “Explore” link on eligible tool pages; URL-media output Download action also opens it on an explicit click |
 
 Adsterra publicly offers banner, native, social-bar, popunder and Smartlink formats. The current enV rollout uses the supplied banner/native units and Smartlink URL; the Smartlink remains active with a small “Advertisement / Explore” presentation, while no popunder or social-bar script is enabled. https://adsterra.com/publishers/
 
