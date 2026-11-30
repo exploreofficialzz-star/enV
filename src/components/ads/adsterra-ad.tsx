@@ -300,26 +300,31 @@ export function AdsterraNativeBanner() {
 
 
 /**
- * Smartlink remains a monetized, explicit-click placement. Keep its presentation
- * discreet: disclose the advertisement and use neutral copy rather than a prompt
- * asking visitors to open a sponsor offer. It never unlocks a tool or counts as a reward.
+ * Smartlink is a monetized, explicit-click placement. It is not a verified
+ * rewarded-video integration and never unlocks tools or grants tokens. The output
+ * variant puts the same consent-gated link beside a successful downloader result.
  */
-export function AdsterraSmartlink() {
+export function AdsterraSmartlink({ placement = "tool" }: { placement?: "tool" | "output" }) {
   const ready = useAdsterraReady();
   if (!ready) return null;
+  const outputPlacement = placement === "output";
 
   return (
     <aside
       aria-label="Advertisement"
-      data-adsterra-placement="smartlink"
-      className="mx-auto my-4 flex w-full max-w-3xl items-center justify-end gap-2 px-1"
+      data-adsterra-placement={outputPlacement ? "smartlink-output" : "smartlink"}
+      className={outputPlacement
+        ? "inline-flex max-w-full items-center gap-2 rounded-md border border-border bg-surface-2 px-3 py-1.5"
+        : "mx-auto my-4 flex w-full max-w-3xl items-center justify-end gap-2 px-1"}
     >
       <span className="text-[10px] font-medium uppercase tracking-wide text-muted">Advertisement</span>
       <a
         href={ADSTERRA_SMARTLINK_URL}
         target="_blank"
         rel="nofollow sponsored noopener noreferrer"
-        className="inline-flex min-h-8 items-center rounded-md px-2 text-xs font-medium text-muted underline underline-offset-4 transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className={outputPlacement
+          ? "inline-flex min-h-8 items-center rounded-md px-2 text-xs font-medium text-fg underline underline-offset-4 transition-colors hover:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          : "inline-flex min-h-8 items-center rounded-md px-2 text-xs font-medium text-muted underline underline-offset-4 transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"}
         aria-label="Explore advertisement"
       >
         Explore
