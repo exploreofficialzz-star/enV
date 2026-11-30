@@ -117,12 +117,15 @@ assert.doesNotMatch(adsterra, /window\.open\(/, "Smartlink navigation must not h
 assert.match(adsterraView, /env:adsterra-placement-loaded/, "A script-load event must be emitted only after Adsterra's placement script loads.");
 assert.ok(adsterraView.includes("export function AdsterraSmartlink"), "The monetized Smartlink placement must remain available.");
 assert.ok(adsterraView.includes("href={ADSTERRA_SMARTLINK_URL}"), "The Smartlink must require an explicit visitor click.");
-assert.match(resultPanel, /showSmartlink\?: boolean/, "Shared result panels must opt into output Smartlink placement explicitly.");
+assert.match(resultPanel, /if \\(showSmartlink\\) openAdsterraSmartlinkFromOutput\\(\\)/, "The downloader output Download button must open Smartlink directly from the user click.");
+assert.match(adsterraView, /export function openAdsterraSmartlinkFromOutput/, "The output popup action must have a dedicated Smartlink opener.");
+assert.match(adsterraView, /canRequestAdsterraAds\\(isAdsterraEnabled\\(\\), getAdsterraConsent\\(\\), navigator\\.onLine\\)/, "The output popup must respect Adsterra enablement, consent and online state.");
+assert.doesNotMatch(resultPanel, /AdsterraSmartlink placement="output"/, "The output action must not render a separate static Smartlink link.");
 assert.match(resultPanel, /showSmartlink \? <AdsterraSmartlink placement="output" \/> : null/, "The output Smartlink must be opt-in and rendered inside the result actions.");
-assert.match(resultPanel, /grid-cols-\[minmax\(5\.5rem,0\.75fr\)_minmax\(0,2fr\)\]/, "Result rows must constrain their value column on narrow screens.");
+assert.match(resultPanel, /grid-cols-1 gap-1[\\s\\S]*lg:grid-cols-\\[minmax\\(0,0\\.85fr\\)_minmax\\(0,2fr\\)\\]/, "Result rows must stack through tablet widths and use columns only on wide desktop.");
 assert.match(resultPanel, /\[overflow-wrap:anywhere\]/, "Long unbroken filenames must wrap inside the result panel.");
 assert.match(urlMediaEngine, /<ResultPanel showSmartlink items=/, "The media downloader must attach the Smartlink to a completed output only.");
-assert.match(adsterraView, /placement === "output"/, "The output Smartlink must use its compact output presentation.");
+assert.match(adsterraView, /window\\.open\\(ADSTERRA_SMARTLINK_URL, "_blank", "noopener,noreferrer"\\)/, "The Smartlink must open synchronously from the output button click.");
 assert.match(adsterraView, /Explore/, "The Smartlink uses neutral, non-pushy link copy.");
 assert.match(adsterraView, /rel="nofollow sponsored noopener noreferrer"/, "The Smartlink must identify its sponsored relationship.");
 assert.doesNotMatch(adsterraView, /Sponsored link|Visit sponsor offer|Opens an advertiser page in a new tab|does not unlock tools/, "The old pushy sponsor copy must stay removed.");
