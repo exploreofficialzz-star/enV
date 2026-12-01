@@ -64,15 +64,13 @@ export function toolSocialCard(
   canonicalTools: readonly ToolMeta[],
   kind: "tools" | "guides" = "tools",
 ): SocialCardMetadata {
-  const isRepresentative = representativeToolIds(canonicalTools).has(tool.id);
-  const imagePath = isRepresentative
-    ? "/og/cards/" + kind + "/" + encodeURIComponent(tool.id) + ".png"
-    : "/og/cards/categories/" + encodeURIComponent(tool.category) + ".png";
+  // Preserve the shared function signature while rendering an individual card for
+  // every registered tool instead of falling back to a category-wide image.
+  void canonicalTools;
+  const label = kind === "guides" ? "usage guide for " : "tool preview for ";
   return {
-    image: SITE_ORIGIN + imagePath,
-    imageAlt: isRepresentative
-      ? (kind === "guides" ? "enV usage guide preview for " : "enV preview for ") + tool.name
-      : "enV category preview for " + tool.category,
+    image: SITE_ORIGIN + "/og/" + kind + "/" + encodeURIComponent(tool.id) + "?v=5",
+    imageAlt: "enV " + label + tool.name + ", with its own tool icon and " + tool.category + " details",
     imageWidth: SOCIAL_CARD_WIDTH,
     imageHeight: SOCIAL_CARD_HEIGHT,
   };

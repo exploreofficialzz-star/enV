@@ -289,7 +289,10 @@ async function checkRenderedRoute(path, schema) {
   assert(ogTitle === title, path + " Open Graph title does not match its page title");
   assert(ogUrl === canonical, path + " Open Graph URL does not match its canonical URL");
   assert(twitterTitle === title, path + " Twitter title does not match its page title");
-  assert(ogImage.startsWith(ORIGIN + "/og/cards/"), path + " social image must use a generated canonical-host card: " + ogImage);
+  const expectedImagePrefixes = [ORIGIN + "/og/cards/", ORIGIN + "/og/tools/", ORIGIN + "/og/guides/"];
+  const homepageImage = path === "/" && ogImage === ORIGIN + "/og.jpg";
+  assert(homepageImage || expectedImagePrefixes.some((prefix) => ogImage.startsWith(prefix)),
+    path + " social image must use official enV artwork or a generated per-page card: " + ogImage);
   assert(twitterImage === ogImage, path + " Twitter image does not match the Open Graph image");
   assert(Boolean(ogImageAlt) && ogImageAlt.length >= 12, path + " is missing descriptive Open Graph image alternative text");
   assert(twitterImageAlt === ogImageAlt, path + " Twitter image alternative text does not match Open Graph");
@@ -298,9 +301,15 @@ async function checkRenderedRoute(path, schema) {
   const imageBytes = Buffer.from(await imageResponse.arrayBuffer());
   const imageContentType = imageResponse.headers.get("content-type")?.toLowerCase() ?? "";
   assert(imageResponse.status === 200, path + " social image returned HTTP " + imageResponse.status);
-  assert(imageContentType.includes("image/png"), path + " social image has unexpected content type " + imageContentType);
-  assert(imageBytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), path + " social image is not a valid PNG");
-  assert(imageBytes.readUInt32BE(16) === 1200 && imageBytes.readUInt32BE(20) === 630, path + " social image bytes do not match the declared 1200x630 dimensions");
+  if (homepageImage) {
+    assert(imageContentType.includes("image/jpeg"), path + " official enV artwork has unexpected content type " + imageContentType);
+    assert(imageBytes.length > 1_024 && imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff,
+      path + " official enV artwork is not a valid JPEG");
+  } else {
+    assert(imageContentType.includes("image/png"), path + " social card has unexpected content type " + imageContentType);
+    assert(imageBytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), path + " social card is not a valid PNG");
+    assert(imageBytes.readUInt32BE(16) === 1200 && imageBytes.readUInt32BE(20) === 630, path + " social card bytes do not match the declared 1200x630 dimensions");
+  }
   assert(jsonLd.some((json) => json.includes('"@type":"' + schema + '"') || json.includes('"@type": "' + schema + '"')),
     path + " is missing JSON-LD schema type " + schema);
   if (path === "/tools/files/zip-any-file") {
