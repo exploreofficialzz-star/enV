@@ -17,8 +17,8 @@ type ApprovalRegistry = {
 };
 
 const registry = approvedPrices as ApprovalRegistry;
-// Native exercise tools use case-sensitive symbols in stable IDs (for example, "FV").
-// Keep the ID grammar strict while accepting those legitimate uppercase suffixes.
+// Validation accepts uppercase formula symbols (for example, "FV"), but lookup keys remain canonical and case-sensitive.
+// Never lowercase a tool ID before resolving its explicitly approved tariff.
 const validToolId = /^[a-z0-9][a-z0-9-]{0,119}$/i;
 const validUnitLabel = /^[a-z][a-z0-9 -]{0,39}$/;
 const approvedByToolId = new Map<string, ApprovedToolAccessPrice>();
