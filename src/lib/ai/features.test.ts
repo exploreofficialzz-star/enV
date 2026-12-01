@@ -69,6 +69,8 @@ test("file fields map to the media task input and require a prepared file", () =
   assert.equal(validateFeatureValues(image, { image: file }), null);
   assert.deepEqual(buildFeatureInput(image, { image: file, context: "hero banner", style: "concise", language: "en" }), { imageBase64: "QUJD", mimeType: "image/jpeg", context: "hero banner", style: "concise", language: "en" });
   const audio = getAiFeature("video-audio-extractor")!;
+  assert.match(audio.description, /separate from local audio extraction/i);
+  assert.match(audio.description, /2\.8 MB/i);
   const clip: FileValue = { base64: "SUQz", mimeType: "audio/mpeg", bytes: 3, filename: "clip.mp3" };
   assert.deepEqual(buildFeatureInput(audio, { audio: clip, language: "fr" }), { audioBase64: "SUQz", mimeType: "audio/mpeg", filename: "clip.mp3", language: "fr" });
 });
