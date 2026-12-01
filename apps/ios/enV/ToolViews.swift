@@ -1022,6 +1022,7 @@ enum NativeCoverage {
 
 struct NativeFamilyToolView: View {
     let tool: Tool
+    @Environment(\.nativeToolAccessCompletion) private var nativeToolAccessCompletion
     var initialDeveloperMode: String? = nil
     var initialDeveloperAction: String? = nil
     @State private var executionTracker: NativeToolExecutionTracker
@@ -1057,6 +1058,7 @@ struct NativeFamilyToolView: View {
         }
         .environment(\.nativeToolExecutionTracker, executionTracker)
         .onAppear {
+            executionTracker.onFinished = nativeToolAccessCompletion
             NativeAnalyticsClient.record("tool_viewed", toolID: tool.id)
             Task { try? await NativeAnalyticsClient.flush() }
         }
@@ -1619,6 +1621,7 @@ private struct NativeBackendExportDocument: FileDocument {
 
 private struct NativeBackendToolView: View {
     let tool: Tool
+    @Environment(\.nativeToolAccessCompletion) private var nativeToolAccessCompletion
     @State private var executionTracker: NativeToolExecutionTracker
     @State private var input = ""
 
@@ -1721,6 +1724,7 @@ private struct NativeBackendToolView: View {
         }
         .environment(\.nativeToolExecutionTracker, executionTracker)
         .onAppear {
+            executionTracker.onFinished = nativeToolAccessCompletion
             NativeAnalyticsClient.record("tool_viewed", toolID: tool.id)
             Task { try? await NativeAnalyticsClient.flush() }
         }
@@ -6676,6 +6680,7 @@ final class NativeToolExecutionTracker {
     private let toolID: String
     private var startedAt: Date?
     private var resultRecorded = false
+    var onFinished: NativeToolAccessCompletion?
 
     init(toolID: String) { self.toolID = toolID }
 
@@ -6698,20 +6703,26 @@ final class NativeToolExecutionTracker {
             errorCode: success ? nil : "NATIVE_TOOL_FAILED"
         )
         Task { try? await NativeAnalyticsClient.flush() }
+        onFinished?(success)
     }
 
     func abandon() {
-        guard let startedAt, !resultRecorded else { return }
+        guard !resultRecorded else { return }
         resultRecorded = true
-        let duration = Int(min(3_600_000, max(0, Date().timeIntervalSince(startedAt) * 1000)))
-        NativeAnalyticsClient.record(
-            "tool_abandoned",
-            toolID: toolID,
-            outcome: "abandoned",
-            durationMs: duration,
-            errorCode: "NATIVE_TOOL_LEFT_BEFORE_RESULT"
-        )
-        Task { try? await NativeAnalyticsClient.flush() }
+        if let startedAt {
+            let duration = Int(min(3_600_000, max(0, Date().timeIntervalSince(startedAt) * 1000)))
+            NativeAnalyticsClient.record(
+                "tool_abandoned",
+                toolID: toolID,
+                outcome: "abandoned",
+                durationMs: duration,
+                errorCode: "NATIVE_TOOL_LEFT_BEFORE_RESULT"
+            )
+            Task { try? await NativeAnalyticsClient.flush() }
+        }
+        // A tool can be left after reservation but before the first Run action.
+        // Release that unused reservation as well as any in-progress operation.
+        onFinished?(false)
     }
 }
 
