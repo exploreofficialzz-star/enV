@@ -67,10 +67,10 @@ export function toolSocialCard(
   // Preserve the shared function signature while rendering an individual card for
   // every registered tool instead of falling back to a category-wide image.
   void canonicalTools;
-  const label = kind === "guides" ? "usage guide for " : "tool preview for ";
+  const label = kind === "guides" ? "usage guide icon for " : "tool icon for ";
   return {
-    image: SITE_ORIGIN + "/og/" + kind + "/" + encodeURIComponent(tool.id) + "?v=5",
-    imageAlt: "enV " + label + tool.name + ", with its own tool icon and " + tool.category + " details",
+    image: SITE_ORIGIN + "/og/" + kind + "/" + encodeURIComponent(tool.id) + "?v=6",
+    imageAlt: "Icon-only enV preview: " + label + tool.name + ".",
     imageWidth: SOCIAL_CARD_WIDTH,
     imageHeight: SOCIAL_CARD_HEIGHT,
   };

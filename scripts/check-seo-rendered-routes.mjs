@@ -343,8 +343,8 @@ async function auditToolSocialCardRoutes() {
   if (toolCard && secondToolCard && toolCard.sha256 === secondToolCard.sha256) {
     failures.push("Different tools returned identical social-card PNG bytes.");
   }
-  if (toolCard && guideCard && toolCard.sha256 === guideCard.sha256) {
-    failures.push("A tool page and its guide returned identical social-card PNG bytes.");
+  if (toolCard && guideCard && toolCard.sha256 !== guideCard.sha256) {
+    failures.push("A tool page and its guide must return the same icon-only social-card PNG bytes.");
   }
   if (!noindexCard) {
     failures.push("A registered non-indexable tool must still serve its own share preview.");
