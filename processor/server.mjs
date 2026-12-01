@@ -1,6 +1,7 @@
 import http from "node:http";
 import https from "node:https";
 import { randomUUID } from "node:crypto";
+import { verifyMediaUploadToken } from "../backend/media-upload-auth.mjs";
 import { Readable } from "node:stream";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -25,7 +26,7 @@ if (process.env.NODE_ENV === "production" && ALLOWED_ORIGIN === "*") {
 }
 
 function corsOrigin(req) { const requested = String(req.headers.origin || "").trim(); return ALLOWED_ORIGIN === "*" ? (requested || "*") : ALLOWED_ORIGIN; }
-function responseHeaders(req, extra = {}) { return { "access-control-allow-origin": corsOrigin(req), "access-control-allow-credentials": "true", "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "access-control-allow-headers": "accept,authorization,content-type,cookie,x-requested-with", "access-control-expose-headers": "content-disposition,content-length,content-type,set-cookie", "vary": "Origin", ...extra }; }
+function responseHeaders(req, extra = {}) { return { "access-control-allow-origin": corsOrigin(req), "access-control-allow-credentials": "true", "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS", "access-control-allow-headers": "accept,authorization,content-type,cookie,x-requested-with,x-env-media-upload-token", "access-control-expose-headers": "content-disposition,content-length,content-type,set-cookie", "vary": "Origin", ...extra }; }
 function json(req, res, status, body) { res.writeHead(status, { ...responseHeaders(req), "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }); res.end(JSON.stringify(body)); }
 function failSafely(req, res, status, code, message, cause) {
   const requestId = randomUUID();
@@ -34,7 +35,22 @@ function failSafely(req, res, status, code, message, cause) {
   console.error(`[gateway] ${code} requestId=${requestId} route=${route} causeType=${causeType}`);
   json(req, res, status, { ok: false, error: message, code, message, requestId });
 }
-function authorized(req) { return SHARED_SECRET ? req.headers["x-processor-key"] === SHARED_SECRET : process.env.NODE_ENV !== "production"; }
+const consumedMediaUploadTokens = new Map();
+function authorized(req, pathname) {
+  if (SHARED_SECRET && req.headers["x-processor-key"] === SHARED_SECRET) return true;
+  if (!SHARED_SECRET && process.env.NODE_ENV !== "production") return true;
+  if (pathname !== "/media" || !SHARED_SECRET || ALLOWED_ORIGIN === "*" || req.headers.origin !== ALLOWED_ORIGIN) return false;
+  const token = String(req.headers["x-env-media-upload-token"] || "");
+  if (!token || !verifyMediaUploadToken(token, SHARED_SECRET)) return false;
+  const now = Date.now();
+  for (const [value, expiresAt] of consumedMediaUploadTokens) {
+    if (expiresAt <= now) consumedMediaUploadTokens.delete(value);
+  }
+  if (consumedMediaUploadTokens.has(token)) return false;
+  const expiresAt = Number(token.split(".", 1)[0]);
+  consumedMediaUploadTokens.set(token, expiresAt);
+  return true;
+}
 async function childServiceReadiness() {
   const checks = await Promise.all([...services.entries()].map(async ([name, { child, port }]) => {
     if (child.exitCode !== null || child.signalCode !== null) {
@@ -60,7 +76,7 @@ async function childServiceReadiness() {
   return Object.fromEntries(checks);
 }
 function spawnService(name, script, port, extraEnv = {}) { const child = spawn(process.execPath, [script], { cwd: process.cwd(), env: { ...process.env, ...extraEnv, PORT: String(port), MEDIA_PORT: String(port), URL_MEDIA_PORT: String(port), TRANSCRIBE_PORT: String(port) }, stdio: ["ignore", "pipe", "pipe"] }); child.stdout.on("data", (chunk) => process.stdout.write(`[${name}] ${chunk}`)); child.stderr.on("data", (chunk) => process.stderr.write(`[${name}] ${chunk}`)); child.on("exit", (code, signal) => console.error(`[${name}] exited code=${code ?? "null"} signal=${signal ?? "none"}`)); services.set(name, { child, port }); }
-function proxyProcessor(req, res, port, pathname) { const headers = { ...req.headers, host: `127.0.0.1:${port}`, "x-processor-key": "" }; delete headers.connection; const upstream = http.request({ hostname: "127.0.0.1", port, method: req.method, path: pathname, headers }, (upstreamResponse) => { res.writeHead(upstreamResponse.statusCode || 502, responseHeaders(req, { ...upstreamResponse.headers, "cache-control": "no-store" })); upstreamResponse.pipe(res); }); upstream.on("error", (error) => { if (!res.headersSent) failSafely(req, res, 503, "PROCESSOR_UNAVAILABLE", "This processing service is temporarily unavailable. Please try again shortly.", error); else res.destroy(error); }); req.pipe(upstream); }
+function proxyProcessor(req, res, port, pathname) { const headers = { ...req.headers, host: `127.0.0.1:${port}`, "x-processor-key": "" }; delete headers["x-env-media-upload-token"]; delete headers.connection; const upstream = http.request({ hostname: "127.0.0.1", port, method: req.method, path: pathname, headers }, (upstreamResponse) => { res.writeHead(upstreamResponse.statusCode || 502, responseHeaders(req, { ...upstreamResponse.headers, "cache-control": "no-store" })); upstreamResponse.pipe(res); }); upstream.on("error", (error) => { if (!res.headersSent) failSafely(req, res, 503, "PROCESSOR_UNAVAILABLE", "This processing service is temporarily unavailable. Please try again shortly.", error); else res.destroy(error); }); req.pipe(upstream); }
 
 function proxySongProcessor(req, res, pathname) {
   const route = pathname.slice("/api/song".length);
@@ -155,7 +171,7 @@ const server = http.createServer(async (req, res) => {
   if (urlMediaPath && services.has("url-media")) return proxyProcessor(req, res, services.get("url-media").port, urlMediaPath);
   if (pathname.startsWith("/api/song/")) return proxySongProcessor(req, res, pathname);
   if (pathname.startsWith("/api/")) return proxyApplication(req, res, pathname, search);
-  if (!authorized(req)) return json(req, res, 401, { error: "Invalid processor credentials." });
+  if (!authorized(req, pathname)) return json(req, res, 401, { error: "Invalid processor credentials." });
   if (pathname === "/media" && services.has("media")) return proxyProcessor(req, res, services.get("media").port, "/media");
   if ((pathname === "/info" || pathname === "/download") && services.has("url-media")) return proxyProcessor(req, res, services.get("url-media").port, pathname);
   if (pathname === "/transcribe" && services.has("transcription")) return proxyProcessor(req, res, services.get("transcription").port, pathname);
