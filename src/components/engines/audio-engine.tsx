@@ -9,7 +9,7 @@ import { ErrorBanner } from "@/components/tools/error-banner";
 import { FileDropzone } from "@/components/tools/file-dropzone";
 import { ResultPanel } from "@/components/engines/result-panel";
 import { downloadBlob } from "@/lib/utils";
-import { createServerMediaAdapter, getServerMediaConfig } from "@/lib/media/media-backends";
+import { createServerMediaAdapter } from "@/lib/media/media-backends";
 import { MediaJobController } from "@/lib/media/media-runtime";
 import { apiUrl } from "@/lib/api/base";
 import { deleteAudioSession, loadAudioSessionFile } from "@/lib/engines/audio-session-storage";
