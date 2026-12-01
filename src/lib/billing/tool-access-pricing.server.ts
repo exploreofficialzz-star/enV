@@ -17,42 +17,66 @@ type ApprovalRegistry = {
 };
 
 const registry = approvedPrices as ApprovalRegistry;
-const validToolId = /^[a-z0-9][a-z0-9-]{0,119}$/;
+// Native exercise tools use case-sensitive symbols in stable IDs (for example, "FV").
+// Keep the ID grammar strict while accepting those legitimate uppercase suffixes.
+const validToolId = /^[a-z0-9][a-z0-9-]{0,119}$/i;
 const validUnitLabel = /^[a-z][a-z0-9 -]{0,39}$/;
 const approvedByToolId = new Map<string, ApprovedToolAccessPrice>();
+const rejectedApprovalIds: string[] = [];
 
-for (const profile of registry.profiles) {
-  const billingProfile = profile ? getToolBillingProfile(profile.toolId) : undefined;
+for (const approval of Array.isArray(registry.profiles) ? registry.profiles : []) {
+  const toolId = typeof approval?.toolId === "string" ? approval.toolId : "<invalid>";
+  const billingProfile = approval ? getToolBillingProfile(approval.toolId) : undefined;
   const provisionalSubunitsPerUnit = billingProfile?.provisionalSubunitsPerUnit;
-  if (!profile || !validToolId.test(profile.toolId) ||
-      !billingProfile ||
-      !billingProfile.billingKey.startsWith("local.") ||
-      billingProfile.pricingMode !== "per-unit-hypothesis" ||
-      typeof provisionalSubunitsPerUnit !== "number" ||
-      !Number.isSafeInteger(provisionalSubunitsPerUnit) ||
-      provisionalSubunitsPerUnit < 1 ||
-      profile.billingKey !== billingProfile.billingKey ||
-      profile.unitLabel !== billingProfile.unitLabel ||
-      !Number.isSafeInteger(profile.subunitsPerSession) ||
-      profile.subunitsPerSession < provisionalSubunitsPerUnit ||
-      profile.subunitsPerSession > 9_000_000_000_000 ||
-      typeof profile.unitLabel !== "string" || !validUnitLabel.test(profile.unitLabel) ||
-      typeof profile.pricingVersion !== "string" || profile.pricingVersion !== registry.pricingVersion ||
-      !["owner-directed-local-operation-class", "owner-directed-premium-local-floor"].includes(profile.pricingBasis) ||
-      profile.adFreeAccessEnabled !== true ||
-      approvedByToolId.has(profile.toolId)) {
-    throw new Error("The reviewed per-tool access price registry contains an invalid, unknown, or duplicate approval.");
+  const pricingBasisValid = approval?.pricingBasis === "owner-directed-local-operation-class" ||
+    approval?.pricingBasis === "owner-directed-premium-local-floor";
+  const valid = Boolean(
+    approval &&
+    validToolId.test(approval.toolId) &&
+    !approvedByToolId.has(approval.toolId) &&
+    typeof approval.billingKey === "string" &&
+    approval.billingKey.startsWith("local.") &&
+    billingProfile &&
+    typeof billingProfile.billingKey === "string" &&
+    billingProfile.billingKey.startsWith("local.") &&
+    billingProfile.pricingMode === "per-unit-hypothesis" &&
+    typeof provisionalSubunitsPerUnit === "number" &&
+    Number.isSafeInteger(provisionalSubunitsPerUnit) &&
+    provisionalSubunitsPerUnit > 0 &&
+    Number.isSafeInteger(approval.subunitsPerSession) &&
+    approval.subunitsPerSession >= provisionalSubunitsPerUnit &&
+    approval.subunitsPerSession <= 9_000_000_000_000 &&
+    typeof approval.unitLabel === "string" &&
+    validUnitLabel.test(approval.unitLabel) &&
+    typeof billingProfile.unitLabel === "string" &&
+    validUnitLabel.test(billingProfile.unitLabel) &&
+    typeof approval.pricingVersion === "string" &&
+    approval.pricingVersion === registry.pricingVersion &&
+    pricingBasisValid &&
+    (approval.pricingBasis !== "owner-directed-premium-local-floor" || approval.subunitsPerSession >= 1_000) &&
+    approval.adFreeAccessEnabled === true
+  );
+
+  if (!valid || !billingProfile) {
+    // A malformed/stale row blocks only its own tool. It must never crash the shared route.
+    rejectedApprovalIds.push(toolId);
+    continue;
   }
-  approvedByToolId.set(profile.toolId, profile);
+
+  // Preserve the explicitly approved amount while adopting the current generated profile's
+  // classification and unit label. The approved amount must still meet the current price floor.
+  approvedByToolId.set(approval.toolId, {
+    ...approval,
+    billingKey: billingProfile.billingKey,
+    unitLabel: billingProfile.unitLabel,
+  });
 }
 
 /**
- * Online token pricing is authorized only by explicit entries in the local
- * owner-directed tariff and a matching server-side local tool profile. The
- * tariff uses the generated operation classes; Studio/Lab/AI/high-end local
- * operations receive a one-token floor. Cloud/provider-priced and AI inference
- * jobs remain unpriced until actual variable cost can be measured. This registry
- * is independent from offline eligibility.
+ * Online token pricing requires an explicit owner-approved tariff and a matching server-side
+ * local tool profile. Invalid entries fail closed individually; they cannot take down billing
+ * for otherwise valid tools. Cloud/provider-priced work stays unpriced until actual variable
+ * costs can be measured. Online pricing is independent from offline eligibility.
  */
 export function getApprovedToolAccessPrice(toolId: string): ApprovedToolAccessPrice | null {
   if (typeof toolId !== "string" || !validToolId.test(toolId)) return null;
@@ -66,6 +90,13 @@ export function getToolAccessPricingSummary() {
   };
 }
 
+/** Diagnostic summary for tests and operational checks; never exposes price amounts. */
+export function getToolAccessPricingDiagnostics() {
+  return {
+    rejectedApprovalCount: rejectedApprovalIds.length,
+    rejectedToolIds: rejectedApprovalIds.slice(0, 20),
+  };
+}
 
 /** New token reservations fail closed unless all billing release controls are explicitly approved. */
 export type ToolAccessBillingEnvironment = {
