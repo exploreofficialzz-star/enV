@@ -99,6 +99,7 @@ export function ToolShell({
   const tokenReservationRef = useRef<string | null>(null);
   const tokenReservationFinalizedRef = useRef(false);
   const lastOutputSmartlinkOpenedAtRef = useRef(0);
+  const lastWalletAccessRefreshAtRef = useRef(0);
 
   const openSmartlinkForOutputAction = () => {
     if (!adsterraAdsEnabled || !applicationOnline || toolAccessMode === "tokens" || tokenReservationRef.current) return;
@@ -155,6 +156,30 @@ export function ToolShell({
       window.removeEventListener("storage", onStorage);
     };
   }, []);
+
+  useEffect(() => {
+    const refreshTokenAccess = () => {
+      if (document.visibilityState !== "visible" || !accessUser || !applicationOnline || !tokenAccessAvailable) return;
+      if (toolAccessMode !== "ads" && toolAccessFailure !== "insufficient_tokens") return;
+      if (tokenReservationRef.current || tokenAccessRequestInFlightRef.current) return;
+      const now = Date.now();
+      if (now - lastWalletAccessRefreshAtRef.current < 1_000) return;
+      lastWalletAccessRefreshAtRef.current = now;
+      setForceAdsterraFallback(false);
+      setAdsterraPlacementLoaded(false);
+      setToolAccessUnlocked(false);
+      setToolAccessMode(null);
+      setToolAccessFailure(null);
+      setAccessNotice(null);
+      setAccessAttemptNonce((value) => value + 1);
+    };
+    window.addEventListener("focus", refreshTokenAccess);
+    document.addEventListener("visibilitychange", refreshTokenAccess);
+    return () => {
+      window.removeEventListener("focus", refreshTokenAccess);
+      document.removeEventListener("visibilitychange", refreshTokenAccess);
+    };
+  }, [accessUser, applicationOnline, tokenAccessAvailable, toolAccessMode, toolAccessFailure]);
 
   useEffect(() => {
     if (accessUser && tokenAccessAvailable && adsterraFallbackEnabled && toolAccessFailure === "insufficient_tokens") {
