@@ -35,6 +35,7 @@ function ratioLabel(w: number, h: number) {
 }
 
 function pickRecorderMime() {
+  if (typeof MediaRecorder === "undefined") return "";
   const candidates = [
     "audio/webm;codecs=opus",
     "audio/webm",
@@ -382,6 +383,7 @@ export function VideoEngine({ op }: Props) {
     {op === "video-merger" && files.length ? <p className="text-xs text-muted">{files.length} videos selected</p> : null}
     {file ? <p className="truncate text-xs text-muted">{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</p> : null}
     {serverBacked ? <p className="rounded-lg border border-border bg-surface-2 px-3 py-2 text-xs text-muted">This operation sends the selected media to the configured enV processing endpoint.</p> : null}
+    {op === "extract-audio" ? <p className="rounded-lg border border-border bg-surface-2 px-3 py-2 text-xs text-muted">Runs locally on this device. Your video is not uploaded and the 50 MB server limit does not apply. The browser records a supported WebM or OGG audio stream; MP3 encoding is a separate server-backed operation.</p> : null}
     {op === "video-audio-replacer" ? <FileDropzone accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.webm" disabled={busy} label="Drop replacement audio or browse" onFiles={(next) => { setReplacementAudio(next[0] ?? null); setError(null); }} /> : null}
     {replacementAudio ? <p className="truncate text-xs text-muted">{replacementAudio.name} · replacement audio</p> : null}
     {op === "video-resize" ? <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm">Width<input className="mt-1 block w-full rounded-lg border border-border bg-surface px-3 py-2" type="number" min="2" value={width} onChange={(e)=>setWidth(e.target.value)} /></label><label className="block text-sm">Height<input className="mt-1 block w-full rounded-lg border border-border bg-surface px-3 py-2" type="number" min="2" value={height} onChange={(e)=>setHeight(e.target.value)} /></label></div> : null}
