@@ -22,7 +22,7 @@ URL_MEDIA_PROCESSOR_URL=https://env-media-processor.onrender.com
 PROCESSOR_SHARED_SECRET=<the same secret as Render>
 ```
 
-The Vercel gateway sends `X-Processor-Key` to Render. The current gateway route also needs to pass that secret server-side; it must never be a `VITE_` variable.
+For files larger than the Vercel request-body limit, the browser requests a short-lived single-use upload token from `/api/backend/media-upload-token` and sends the multipart file directly to Render's `/media` endpoint. The token is HMAC-signed by the server using `PROCESSOR_SHARED_SECRET`; the shared secret is never exposed to browser code. Same-origin gateway requests continue using the server-side `X-Processor-Key`.
 
 `TRANSCRIBE_URL` is intentionally not set in the first deployment. Whisper models are large and Render Free has only 512MB RAM. Transcription can be enabled later with a separately sized service and model configuration.
 
@@ -74,4 +74,4 @@ Only download media you own or have permission to download, and respect each sit
 - `POST /info`
 - `POST /download`
 
-Media input is limited to 100MB combined. Render Free can sleep after inactivity, so the first request after sleeping may take about a minute. Results are returned through the Vercel Blob-backed gateway.
+Media input is limited to 50 MiB combined per job. The HTTP body parser allows 2 MiB of multipart framing overhead. Render Free can sleep after inactivity, so the first request after sleeping may take about a minute. Results are returned through the Vercel Blob-backed gateway.
