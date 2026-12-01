@@ -43,6 +43,7 @@ RUN python3 -m venv /opt/env-audiomack \
 
 WORKDIR /app
 COPY backend/request-body.mjs ./backend/request-body.mjs
+COPY backend/media-upload-auth.mjs ./backend/media-upload-auth.mjs
 COPY processor/server.mjs ./processor/server.mjs
 COPY processor/url-media-route.mjs ./processor/url-media-route.mjs
 COPY scripts/media-processor.mjs ./scripts/media-processor.mjs
