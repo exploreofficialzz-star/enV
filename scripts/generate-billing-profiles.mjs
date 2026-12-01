@@ -17,7 +17,7 @@ const { DATETIME_TOOL_EXTENSIONS } = await import("../src/lib/datetime/catalog-t
 const baseToolIds = new Set(catalogTools.map((tool) => tool.id));
 const registryTools = getAllTools();
 const runtimeExtensionTools = DATETIME_TOOL_EXTENSIONS.filter((tool) => !baseToolIds.has(tool.id));
-for (const id of new Set([...(nativeInventory.runtimeExtensionIds ?? []), "general-audio-converter"])) {
+for (const id of new Set(nativeInventory.runtimeExtensionIds ?? [])) {
   if (baseToolIds.has(id) || runtimeExtensionTools.some((tool) => tool.id === id)) continue;
   const runtimeTool = registryTools.find((tool) => tool.id === id);
   if (!runtimeTool) throw new Error(`Native runtime extension "${id}" has no registered tool metadata.`);

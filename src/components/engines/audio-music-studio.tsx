@@ -21,6 +21,7 @@ import { analyzeTrack as analyzeTrackLocally, type TrackAnalysis } from "@/lib/m
 import { fitsMetronome, pickMelodySource, tempoIsClear } from "@/lib/music-studio/analysis/analysis-view";
 import { AnalysisCanceledError } from "@/lib/music-studio/analysis/dsp";
 import { SongAnalysisPanel } from "@/components/engines/song-analysis-panel";
+import { AudioConvertWorkspace } from "@/components/engines/audio-convert-workspace";
 
 /** Takes larger than this fall back to the compressed recording so browser storage is not exhausted. */
 const MAX_LOSSLESS_TAKE_BYTES = 60 * 1024 * 1024;
@@ -273,12 +274,12 @@ const AUDIO_FILE_HANDOFF_SLUGS = new Set([
   "voice-noise-reducer", "voice-noise-gate", "audio-hum-reducer", "audio-trim-silence", "audio-pitch-shift", "audio-tempo-change",
   "audio-compressor", "audio-eq-simple", "audio-file-inspector", "audio-peak-meter", "audio-rms-meter", "audio-silence-detector",
   "audio-dc-offset-checker", "audio-waveform-generator", "audio-lufs-meter", "audio-spectrogram", "webcodecs-audio-checker",
-  "audio-to-text", "audio-to-subtitles", "audio-joiner-local", "audio-joiner", "audio-merger", "music-studio", "music-separator",
+  "audio-to-text", "audio-to-subtitles", "audio-convert-studio", "audio-joiner-local", "audio-joiner", "audio-merger", "music-studio", "music-separator",
   "music-duet", "music-karaoke", "music-stem-mixer", "music-practice",
 ]);
 
 const STUDIO_LINKS: Array<{ title: string; href: string; text: string }> = [
-  { title: "Audio Convert Studio", href: "/tools/audio/audio-convert-studio", text: "WAV conversion, channels, rate and format workflows." },
+  { title: "Audio Convert Studio", href: "/tools/audio/audio-convert-studio", text: "Convert formats, process song batches and edit audio tags." },
   { title: "Audio Edit Studio", href: "/tools/audio/audio-edit-studio", text: "Trim, fades, normalize, noise and tonal cleanup." },
   { title: "Audio Analyze Studio", href: "/tools/audio/audio-analyze-studio", text: "Inspect files, levels, silence, waveform, LUFS estimate and spectrogram." },
   { title: "Audio Calc Studio", href: "/tools/audio/audio-calc-studio", text: "Estimate file size, bitrate and practice timing." },
@@ -407,6 +408,7 @@ export function AudioStudioGuide({ studio = "platform", initialPlatform }: { stu
     return () => { active = false; };
   }, []);
   const isPlatform = studio === "platform";
+  if (studio === "convert") return <AudioConvertWorkspace initialFile={file ?? undefined} />;
   return <section className="overflow-hidden rounded-2xl border border-border bg-background">
     <div className={`relative overflow-hidden border-b border-border bg-gradient-to-br ${w.accent} px-5 py-6 sm:px-7 sm:py-8`}>
       <div className="absolute right-4 top-3 opacity-[0.07] sm:right-8 sm:top-5"><Icon size={132} strokeWidth={1}/></div>

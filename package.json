@@ -79,7 +79,7 @@
     "check:developer:recipe-parity": "node scripts/check-developer-recipe-parity.mjs",
     "check:business-studios": "node scripts/check-business-studios.mjs",
     "audit:business-studios-map": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/export-business-studios-map.mjs",
-    "check:audio-studios": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/check-audio-studios.mjs && node scripts/check-general-audio-converter.mjs",
+    "check:audio-studios": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/check-audio-studios.mjs && node scripts/check-audio-convert-studio.mjs",
     "generate:audio-studio-map": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/generate-audio-studio-map.mjs",
     "check:audio-studio-interfaces": "node scripts/check-audio-studio-interfaces.mjs",
     "check:audio-session-handoff": "node scripts/check-audio-session-handoff.mjs",

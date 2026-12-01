@@ -13,3 +13,11 @@ for (const token of ['Session source', 'Drop an audio file here or browse', 'Wav
 if (!source.includes('onDragOver={e=>e.preventDefault()}') || !source.includes('onDrop={e=>{e.preventDefault();void onPickFile(e.dataTransfer.files?.[0]);}}')) throw new Error('Studio import does not support drag/drop.');
 if (!source.includes('Tools restore it from local browser storage') || !source.includes('Browser storage can still be cleared or evicted')) throw new Error('Local handoff and browser-storage limitations must be disclosed.');
 console.log('Audio studio interface check passed: 7 distinct workspace dashboards, file preview/waveform, drag-and-drop import, bounded local handoff, destination selector and focused tool actions.');
+
+const convertWorkspace = fs.readFileSync('src/components/engines/audio-convert-workspace.tsx', 'utf8');
+for (const token of ['MAX_TRACKS = 50', 'MAX_FILE_BYTES = 50 * 1024 * 1024', 'convertWavLocally', 'server-media:audio-convert', 'Edit metadata for all songs', 'Download ready songs', 'Stop after this song']) {
+  if (!convertWorkspace.includes(token)) throw new Error('Audio Convert Studio is missing: ' + token);
+}
+if (convertWorkspace.includes('general-audio-converter')) throw new Error('The converter must use the Audio Convert Studio tool identity.');
+if (source.includes('general-audio-converter')) throw new Error('The old standalone converter registry route must be removed.');
+console.log('Audio Convert Studio check passed: local WAV processing, up to 50 tracks, metadata editing, online formats and per-song batch recovery.');

@@ -1,6 +1,6 @@
 {
   "pricingVersion": "env-metering-preview-2026-10-18-v1",
-  "toolCount": 14,
+  "toolCount": 13,
   "profiles": [
     {
       "toolId": "a-book",
@@ -237,35 +237,6 @@
       "priceStatus": "provisional",
       "manualAuditRequired": true,
       "classificationReason": "Backend execution metadata; a per-tool processor-cost mapping is still required.",
-      "pricingVersion": "env-metering-preview-2026-10-18-v1"
-    },
-    {
-      "toolId": "general-audio-converter",
-      "toolName": "Audio Converter",
-      "category": "audio",
-      "toolStatus": "active",
-      "engineType": "audio",
-      "clientSide": false,
-      "requiresBackend": true,
-      "executionMode": "cloud-or-remote",
-      "billingKey": "cloud.audio_processing",
-      "pricingMode": "measured-provider-cost",
-      "provisionalSubunitsPerUnit": null,
-      "unitLabel": "audio processing job",
-      "meteringDimensions": [
-        "duration",
-        "sample-rate",
-        "channels",
-        "codec",
-        "processing-time",
-        "provider-cost"
-      ],
-      "optionalAiAssistProfile": null,
-      "premiumRequired": false,
-      "adsEligible": false,
-      "priceStatus": "provisional",
-      "manualAuditRequired": true,
-      "classificationReason": "Backend execution metadata and audio category/engine.",
       "pricingVersion": "env-metering-preview-2026-10-18-v1"
     },
     {

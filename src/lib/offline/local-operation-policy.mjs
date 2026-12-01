@@ -45,7 +45,7 @@ const LOCAL_NAMED_CUSTOM_TOOLS = new Set([
 
 const SERVER_AUDIO_OPERATIONS = new Set([
   "server-mp3", "server-wav", "server-ogg", "server-flac", "server-volume",
-  "server-bitrate", "server-sample-rate", "server-channels", "server-merge", "general-converter",
+  "server-bitrate", "server-sample-rate", "server-channels", "server-merge",
 ]);
 
 const SERVER_VIDEO_OPERATIONS = new Set([
@@ -56,7 +56,7 @@ const SERVER_VIDEO_OPERATIONS = new Set([
 ]);
 
 const SERVER_TOOL_IDS = new Set([
-  "audio-to-mp3-server", "audio-to-wav-server", "audio-to-ogg-server", "audio-to-flac-server", "general-audio-converter",
+  "audio-to-mp3-server", "audio-to-wav-server", "audio-to-ogg-server", "audio-to-flac-server",
   "audio-bitrate-converter", "audio-merger", "audio-to-text", "audio-to-subtitles",
   "video-merger", "video-audio-replacer", "video-to-mp4", "video-to-mp3", "video-to-gif",
   "video-to-webm", "video-to-mov", "video-to-avi", "video-resize", "video-crop",
