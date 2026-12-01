@@ -22,8 +22,8 @@ import {
   AdsterraBanner,
   AdsterraNativeBanner,
   AdsterraResponsiveBanner,
+  openAdsterraSmartlinkFromOutput,
 } from "@/components/ads/adsterra-ad";
-import { openAdsterraSmartlinkFromOutput } from "@/components/ads/adsterra-ad";
 import { hasApprovedToolAccessPrice, isAdsterraQualifiedTool, isApplicationOnline, isHybridAccessToolId } from "@/lib/ads/policy";
 import { getSelectedWebOfflineAllowanceId } from "@/lib/billing/offline-client";
 import { ADSTERRA_CONSENT_STORAGE_KEY, getAdsterraConsent } from "@/lib/ads/adsterra";
@@ -133,7 +133,7 @@ export function ToolShell({
   );
   const adsterraAdsEnabled = adsterraQualified && adsterraConsent === "granted" &&
     !holdingAdsForTokenCheck &&
-    (!accessUser || !tokenAccessAvailable || (adsterraFallbackEnabled && forceAdsterraFallback));
+    (!accessUser || (adsterraFallbackEnabled && forceAdsterraFallback));
   const toolAccessCurrentlyUnlocked = !toolAccessGateRequired ||
     (applicationOnline
       ? toolAccessUnlocked && (toolAccessMode !== "ads" || adsterraAdsEnabled)

@@ -43,10 +43,7 @@ export function ToolAccessGate({
 }) {
   const attemptedTokenAccessRef = useRef<string | null>(null);
   const allowAdFallbackRef = useRef(allowAdFallback);
-
-  useEffect(() => {
-    allowAdFallbackRef.current = allowAdFallback;
-  }, [allowAdFallback]);
+  allowAdFallbackRef.current = allowAdFallback;
 
   useEffect(() => {
     attemptedTokenAccessRef.current = null;
