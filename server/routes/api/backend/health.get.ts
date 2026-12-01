@@ -18,6 +18,10 @@ export default defineHandler(() => {
     ready,
     service: "enV backend gateway",
     processors,
+    mediaUpload: {
+      directUploadEnabled: Boolean(config.media && config.processorSecret),
+      maxFileBytes: 50 * 1024 * 1024,
+    },
     requiredEnvironment: {
       media: "MEDIA_PROCESSOR_URL",
       urlMedia: "URL_MEDIA_PROCESSOR_URL",
