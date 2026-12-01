@@ -4,18 +4,15 @@ import { CopyButton } from "@/components/tools/copy-button";
 import { downloadText } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Download } from "lucide-react";
-import { openAdsterraSmartlinkFromOutput } from "@/components/ads/adsterra-ad";
 
 export function ResultPanel({
   items,
   extraText,
   filename = "env-result.txt",
-  showSmartlink = false,
 }: {
   items: { label: string; value: string; hint?: string; primary?: boolean }[];
   extraText?: string;
   filename?: string;
-  showSmartlink?: boolean;
 }) {
   const telemetry = useContext(ToolExecutionTelemetryContext);
   useEffect(() => {
@@ -32,8 +29,6 @@ export function ResultPanel({
           variant="outline"
           size="sm"
           onClick={() => {
-            // Open before the download click consumes the browser's user activation.
-            if (showSmartlink) openAdsterraSmartlinkFromOutput();
             downloadText(blob, filename);
           }}
         >

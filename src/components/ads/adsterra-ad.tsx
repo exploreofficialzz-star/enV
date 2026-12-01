@@ -313,34 +313,6 @@ export function AdsterraNativeBanner() {
 
 
 /**
- * Smartlink is a monetized, explicit-click placement. It is not a verified
- * rewarded-video integration and never unlocks tools or grants tokens.
- */
-export function AdsterraSmartlink() {
-  const ready = useAdsterraReady();
-  if (!ready) return null;
-
-  return (
-    <aside
-      aria-label="Advertisement"
-      data-adsterra-placement="smartlink"
-      className="mx-auto my-4 flex w-full max-w-3xl items-center justify-end gap-2 px-1"
-    >
-      <span className="text-[10px] font-medium uppercase tracking-wide text-muted">Advertisement</span>
-      <a
-        href={ADSTERRA_SMARTLINK_URL}
-        target="_blank"
-        rel="nofollow sponsored noopener noreferrer"
-        className="inline-flex min-h-8 items-center rounded-md px-2 text-xs font-medium text-muted underline underline-offset-4 transition-colors hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        aria-label="Explore advertisement"
-      >
-        Explore
-      </a>
-    </aside>
-  );
-}
-
-/**
  * Adsterra's Popunder is a site-level Web placement, not a rewarded ad.
  * Load it only after explicit advertising consent and same-origin reachability.
  * Consent revocation reloads the document to clear provider-installed listeners.

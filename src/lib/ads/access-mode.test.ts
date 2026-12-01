@@ -8,7 +8,7 @@ import {
   shouldAutoFallbackToAdsterra,
 } from "./access-mode.ts";
 
-test("Adsterra token fallback is enabled by default", () => {
+test("Adsterra token fallback is disabled until the visitor opts in", () => {
   const values = new Map<string, string>();
   const originalWindow = globalThis.window;
   Object.defineProperty(globalThis, "window", {
@@ -22,12 +22,12 @@ test("Adsterra token fallback is enabled by default", () => {
     },
   });
   try {
-    assert.equal(getAdsterraTokenFallback(), true);
-    assert.equal(setAdsterraTokenFallback(false), true);
-    assert.equal(values.get(ADSTERRA_TOKEN_FALLBACK_STORAGE_KEY), "false");
     assert.equal(getAdsterraTokenFallback(), false);
     assert.equal(setAdsterraTokenFallback(true), true);
+    assert.equal(values.get(ADSTERRA_TOKEN_FALLBACK_STORAGE_KEY), "true");
     assert.equal(getAdsterraTokenFallback(), true);
+    assert.equal(setAdsterraTokenFallback(false), true);
+    assert.equal(getAdsterraTokenFallback(), false);
   } finally {
     Object.defineProperty(globalThis, "window", { configurable: true, value: originalWindow });
   }
@@ -45,8 +45,8 @@ test("Adsterra fallback preference fails safely when browser storage is unavaila
     },
   });
   try {
-    assert.equal(getAdsterraTokenFallback(), true);
-    assert.equal(setAdsterraTokenFallback(false), false);
+    assert.equal(getAdsterraTokenFallback(), false);
+    assert.equal(setAdsterraTokenFallback(true), false);
   } finally {
     Object.defineProperty(globalThis, "window", { configurable: true, value: originalWindow });
   }

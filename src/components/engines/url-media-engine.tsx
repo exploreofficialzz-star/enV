@@ -245,6 +245,6 @@ export function UrlMediaEngine({ provider, initialMode = "video" }: { provider: 
       </div>
     </div> : null}
     {error ? <ErrorBanner message={error} /> : null}
-    {output ? <ResultPanel showSmartlink items={[{ label: "Download ready", value: `${output.name} · ${(output.size / 1024 / 1024).toFixed(2)} MB`, primary: true, hint: "The file was saved through your browser's downloads." }]} /> : null}
+    {output ? <ResultPanel items={[{ label: "Download ready", value: `${output.name} · ${(output.size / 1024 / 1024).toFixed(2)} MB`, primary: true, hint: "The file was saved through your browser's downloads." }]} /> : null}
   </div>;
 }

@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Coins, Monitor, Moon, Settings as SettingsIcon, Smartphone, Sun, Tablet, RotateCcw } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { usePrefs, type ThemePreference } from "@/lib/storage";
-import type { ViewMode } from "@/lib/view-mode";
+import type { ViewModePreference } from "@/lib/view-mode";
 import {
   ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT,
   getAdsterraTokenFallback,
@@ -18,7 +18,8 @@ const themeOptions: { value: ThemePreference; title: string; description: string
   { value: "dark", title: "Dark", description: "Use the dark enV theme.", icon: Moon },
 ];
 
-const viewOptions: { value: ViewMode; title: string; description: string; icon: typeof Monitor }[] = [
+const viewOptions: { value: ViewModePreference; title: string; description: string; icon: typeof Monitor }[] = [
+  { value: "auto", title: "Automatic", description: "Match the layout to this device.", icon: SettingsIcon },
   { value: "mobile", title: "Mobile view", description: "Use the compact phone layout on this device.", icon: Smartphone },
   { value: "tablet", title: "Tablet view", description: "Use the tablet layout on this device.", icon: Tablet },
   { value: "desktop", title: "Desktop view", description: "Use the desktop layout, even on a smaller screen.", icon: Monitor },
@@ -27,7 +28,7 @@ const viewOptions: { value: ViewMode; title: string; description: string; icon: 
 function Settings() {
   const hydrated = usePrefs((state) => state.hydrated);
   const themePreference = usePrefs((state) => state.themePreference);
-  const viewMode = usePrefs((state) => state.viewMode);
+  const viewModePreference = usePrefs((state) => state.viewModePreference);
   const storageAvailable = usePrefs((state) => state.storageAvailable);
   const setThemePreference = usePrefs((state) => state.setThemePreference);
   const setViewMode = usePrefs((state) => state.setViewMode);
@@ -67,11 +68,11 @@ function Settings() {
       <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
         <header className="mb-8">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-border bg-surface-2 px-3 py-1.5 text-xs font-semibold text-muted">
-            <SettingsIcon size={15} aria-hidden="true" /> PREFERENCES
+            <SettingsIcon size={15} aria-hidden="true" /> SETTINGS
           </div>
           <h1 className="text-3xl font-semibold tracking-tight text-fg sm:text-4xl">Settings</h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-muted">
-            Personalize how enV looks and fits your screen. These choices apply across enV on this browser.
+            Manage the appearance and layout of enV on this device.
           </p>
         </header>
 
@@ -117,16 +118,16 @@ function Settings() {
               <div className="flex items-start gap-3">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-fg"><Monitor size={19} aria-hidden="true" /></span>
                 <div>
-                  <h2 id="layout-heading" className="text-lg font-semibold text-fg">Display mode</h2>
+                  <h2 id="layout-heading" className="text-lg font-semibold text-fg">Screen layout</h2>
                   <p className="mt-1 text-sm leading-6 text-muted">
-                    enV matches the layout to the device running this browser. Choose another layout below to override the detected device layout.
+                    Choose how enV fits this screen.
                   </p>
                 </div>
               </div>
               <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {viewOptions.map((option) => {
                   const Icon = option.icon;
-                  const selected = viewMode === option.value;
+                  const selected = viewModePreference === option.value;
                   return (
                     <button
                       key={option.value}
@@ -146,7 +147,7 @@ function Settings() {
                 })}
               </div>
               <p className="mt-4 text-xs leading-5 text-muted">
-                The device-matched layout stays active until you choose another one. Manual choices are saved locally and restored before the first page is displayed, including after a refresh.
+                Automatic follows this device. Manual layout choices are saved on this device.
               </p>
             </section>
 
@@ -156,7 +157,7 @@ function Settings() {
                 <div className="min-w-0 flex-1">
                   <h2 id="tool-access-heading" className="text-lg font-semibold text-fg">Tool access</h2>
                   <p className="mt-1 text-sm leading-6 text-muted">
-                    enV checks your approved token balance first. This setting controls whether eligible tools may use advertising when your balance cannot cover a tool's price. Your choice in Privacy preferences is still required.
+                    Tokens are always checked first. Eligible tools can use ads only when your balance cannot cover a run and you enable this option. Advertising consent is managed in Privacy.
                   </p>
                 </div>
               </div>
@@ -168,14 +169,14 @@ function Settings() {
                   className="mt-1 size-4 shrink-0 accent-[var(--color-accent)]"
                 />
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-fg">Allow advertising when enV tokens are not enough</span>
+                  <span className="block text-sm font-semibold text-fg">Use ads when my enV token balance is too low</span>
                   <span className="mt-1 block text-xs leading-5 text-muted">
-                    When enabled, eligible tools can use ads after an insufficient token balance. Studio, Labs, AI, World Lab and UI/UX Studio remain token-only.
+                    Only eligible tools can use this option. Studio, Labs, AI, World Lab and UI/UX Studio always require tokens.
                   </span>
                 </span>
               </label>
               {accessPreferenceError ? <p className="mt-3 text-xs text-danger" role="alert">{accessPreferenceError}</p> : null}
-              <p className="mt-3 text-xs leading-5 text-muted">Saved on this device. Guests can still use consented ad-supported tools.</p>
+              <p className="mt-3 text-xs leading-5 text-muted">Saved on this device. Guests can use eligible ad-supported tools after consenting in Privacy.</p>
             </section>
 
             <section className="rounded-2xl border border-border bg-surface p-5 sm:p-6" aria-labelledby="accessibility-heading">
@@ -194,7 +195,7 @@ function Settings() {
             <section className="rounded-2xl border border-border bg-surface-2 p-5 sm:p-6" aria-labelledby="local-settings-heading">
               <h2 id="local-settings-heading" className="font-semibold text-fg">Saved on this device</h2>
               <p className="mt-2 text-sm leading-6 text-muted">
-                Appearance and display-mode preferences are stored locally in this browser. They are not an account-wide sync setting.
+                Appearance, layout and advertising choices are stored in this browser. They are not synced across devices.
               </p>
               {!storageAvailable ? (
                 <p className="mt-3 rounded-xl border border-warn/30 bg-surface px-3 py-2 text-sm leading-6 text-muted" role="status">

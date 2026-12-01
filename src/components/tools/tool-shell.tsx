@@ -22,8 +22,8 @@ import {
   AdsterraBanner,
   AdsterraNativeBanner,
   AdsterraResponsiveBanner,
-  AdsterraSmartlink,
 } from "@/components/ads/adsterra-ad";
+import { openAdsterraSmartlinkFromOutput } from "@/components/ads/adsterra-ad";
 import { hasApprovedToolAccessPrice, isAdsterraQualifiedTool, isApplicationOnline, isHybridAccessToolId } from "@/lib/ads/policy";
 import { getSelectedWebOfflineAllowanceId } from "@/lib/billing/offline-client";
 import { ADSTERRA_CONSENT_STORAGE_KEY, getAdsterraConsent } from "@/lib/ads/adsterra";
@@ -63,6 +63,7 @@ export function ToolShell({
   const tokenOnlyGateEnabled = accessGateEnabled && tool.status === "active" && !toolAdEligible;
   const toolAccessGateRequired = adAccessGateEnabled || tokenOnlyGateEnabled;
   const [toolAccessUnlocked, setToolAccessUnlocked] = useState(false);
+  const [toolAccessMode, setToolAccessMode] = useState<"ads" | "tokens" | null>(null);
   const [toolAccessFailure, setToolAccessFailure] = useState<ToolAccessFailureReason | null>(null);
   const [accessAttemptNonce, setAccessAttemptNonce] = useState(0);
   const [accessNotice, setAccessNotice] = useState<string | null>(null);
@@ -97,6 +98,15 @@ export function ToolShell({
   }, []);
   const tokenReservationRef = useRef<string | null>(null);
   const tokenReservationFinalizedRef = useRef(false);
+  const lastOutputSmartlinkOpenedAtRef = useRef(0);
+
+  const openSmartlinkForOutputAction = () => {
+    if (!adsterraAdsEnabled || !applicationOnline || toolAccessMode === "tokens" || tokenReservationRef.current) return;
+    const now = Date.now();
+    if (now - lastOutputSmartlinkOpenedAtRef.current < 750) return;
+    lastOutputSmartlinkOpenedAtRef.current = now;
+    openAdsterraSmartlinkFromOutput();
+  };
   useEffect(() => {
     const syncAdsterraConsent = () => setAdsterraConsentState(getAdsterraConsent());
     const syncFromStorage = (event: StorageEvent) => {
@@ -115,18 +125,26 @@ export function ToolShell({
       try { return Boolean(getSelectedWebOfflineAllowanceId()); }
       catch { return false; }
     })();
-  const toolAccessCurrentlyUnlocked = !toolAccessGateRequired ||
-    (applicationOnline ? toolAccessUnlocked : offlineAllowanceAccessAvailable);
-  // Signed-in users are checked against the approved token-price list before
-  // ad scripts load. The server still verifies balance and reserves the price.
+  // Signed-in users are checked against approved token prices before ad scripts load.
+  // A paid reservation always takes priority over advertising.
   const holdingAdsForTokenCheck = adAccessGateEnabled && (
     accessAuthPending ||
     Boolean(accessUser && tokenAccessAvailable && !forceAdsterraFallback)
   );
-  const adsterraAdsEnabled = adsterraQualified && adsterraConsent === "granted" && !holdingAdsForTokenCheck;
+  const adsterraAdsEnabled = adsterraQualified && adsterraConsent === "granted" &&
+    !holdingAdsForTokenCheck &&
+    (!accessUser || !tokenAccessAvailable || (adsterraFallbackEnabled && forceAdsterraFallback));
+  const toolAccessCurrentlyUnlocked = !toolAccessGateRequired ||
+    (applicationOnline
+      ? toolAccessUnlocked && (toolAccessMode !== "ads" || adsterraAdsEnabled)
+      : offlineAllowanceAccessAvailable);
 
   useEffect(() => {
-    const syncFallback = () => setAdsterraFallbackEnabled(getAdsterraTokenFallback());
+    const syncFallback = () => {
+      const enabled = getAdsterraTokenFallback();
+      setAdsterraFallbackEnabled(enabled);
+      if (!enabled) setForceAdsterraFallback(false);
+    };
     const onStorage = (event: StorageEvent) => {
       if (event.key === null || event.key === "env.ads.token-first-fallback.v1") syncFallback();
     };
@@ -139,6 +157,20 @@ export function ToolShell({
   }, []);
 
   useEffect(() => {
+    if (accessUser && tokenAccessAvailable && adsterraFallbackEnabled && toolAccessFailure === "insufficient_tokens") {
+      setForceAdsterraFallback(true);
+    }
+  }, [accessUser, tokenAccessAvailable, adsterraFallbackEnabled, toolAccessFailure]);
+
+  useEffect(() => {
+    if (!adsterraAdsEnabled && toolAccessMode === "ads") {
+      setToolAccessUnlocked(false);
+      setToolAccessMode(null);
+      setAdsterraPlacementLoaded(false);
+    }
+  }, [adsterraAdsEnabled, toolAccessMode]);
+
+  useEffect(() => {
     if (!adAccessGateEnabled || !adsterraAdsEnabled) {
       setAdsterraLoadFailed(false);
       return;
@@ -147,6 +179,7 @@ export function ToolShell({
     const onPlacementLoaded = () => {
       setAdsterraPlacementLoaded(true);
       setAdsterraLoadFailed(false);
+      setToolAccessMode("ads");
       setToolAccessUnlocked(true);
       setToolAccessFailure(null);
       setAccessNotice(null);
@@ -312,11 +345,17 @@ export function ToolShell({
         // Fail closed: don't allow a second paid run while settlement is unresolved.
         tokenReservationFinalizedRef.current = false;
       }
-      if (reservationId) setToolAccessUnlocked(false);
+      if (reservationId) {
+        setToolAccessUnlocked(false);
+        setToolAccessMode(null);
+      }
     } catch {
       // Keep the reservation attached until pagehide can attempt a release.
       tokenReservationFinalizedRef.current = false;
-      if (reservationId) setToolAccessUnlocked(false);
+      if (reservationId) {
+        setToolAccessUnlocked(false);
+        setToolAccessMode(null);
+      }
     }
   }, [tool.id]);
 
@@ -327,6 +366,7 @@ export function ToolShell({
     }
     setToolAccessFailure(null);
     clearAccessNotice();
+    setToolAccessMode(mode);
     setToolAccessUnlocked(true);
   }, [clearAccessNotice]);
 
@@ -421,6 +461,7 @@ export function ToolShell({
     lastExecutionStartAtRef.current = 0;
     toolViewedAtRef.current = Date.now();
     setToolAccessUnlocked(false);
+    setToolAccessMode(null);
     setToolAccessFailure(null);
     clearAccessNotice();
     setAdsterraPlacementLoaded(false);
@@ -638,12 +679,13 @@ export function ToolShell({
           const action = target.closest("button,a,[role=button]");
           if (!action || (action instanceof HTMLButtonElement && action.disabled)) return;
           const label = [action.getAttribute("aria-label"), action.getAttribute("title"), action.textContent].filter(Boolean).join(" ");
-          if (/\b(run|calculate|convert|generate|analy[sz]e|process|format|validate|inspect|scan|encode|decode|resize|compress|extract|transcribe|create|execute|search|lookup|compare|merge|split|apply|build|render|submit|start)\b/i.test(label)) {
+          if (/\b(run|calculate|convert|generate|analy[sz]e|process|format|validate|inspect|scan|encode|decode|resize|compress|extract|transcribe|create|execute|search|lookup|compare|merge|split|apply|build|render|submit|start|output|result)\b/i.test(label)) {
             if (toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
               blockToolAction(event);
               return;
             }
             startToolExecution("action_button");
+            openSmartlinkForOutputAction();
           }
         }}
         onSubmitCapture={(event) => {
@@ -652,6 +694,7 @@ export function ToolShell({
             return;
           }
           startToolExecution("form_submit");
+          openSmartlinkForOutputAction();
         }}
         onChangeCapture={(event) => {
           const target = event.target;
@@ -701,7 +744,6 @@ export function ToolShell({
         <>
           <AdsterraBanner key={`${tool.id}-300x250`} format="300x250" />
           <AdsterraNativeBanner key={tool.id} />
-          {tool.engine.type !== "url-media" ? <AdsterraSmartlink key={`${tool.id}-smartlink`} /> : null}
         </>
       ) : null}
 

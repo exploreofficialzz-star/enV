@@ -42,6 +42,11 @@ export function ToolAccessGate({
   onUnlocked: (mode: "ads" | "tokens", reservationId?: string) => void;
 }) {
   const attemptedTokenAccessRef = useRef<string | null>(null);
+  const allowAdFallbackRef = useRef(allowAdFallback);
+
+  useEffect(() => {
+    allowAdFallbackRef.current = allowAdFallback;
+  }, [allowAdFallback]);
 
   useEffect(() => {
     attemptedTokenAccessRef.current = null;
@@ -70,7 +75,7 @@ export function ToolAccessGate({
 
         const insufficient = result.errorCode === "INSUFFICIENT_CREDITS";
         onAccessFailure(insufficient ? "insufficient_tokens" : "verification_failed");
-        if (shouldAutoFallbackToAdsterra(result.errorCode, allowAdFallback, tokenOnlyAccess)) {
+        if (shouldAutoFallbackToAdsterra(result.errorCode, allowAdFallbackRef.current, tokenOnlyAccess)) {
           onTokenFallbackToAds();
         }
       })
@@ -90,7 +95,6 @@ export function ToolAccessGate({
     online,
     tokenAccessAvailable,
     toolId,
-    allowAdFallback,
     tokenOnlyAccess,
     onTokenFallbackToAds,
     onUseTokens,

@@ -2,11 +2,11 @@ export const ADSTERRA_TOKEN_FALLBACK_STORAGE_KEY = "env.ads.token-first-fallback
 export const ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT = "env:adsterra-token-fallback-changed";
 
 export function getAdsterraTokenFallback(): boolean {
-  if (typeof window === "undefined") return true;
+  if (typeof window === "undefined") return false;
   try {
-    return window.localStorage.getItem(ADSTERRA_TOKEN_FALLBACK_STORAGE_KEY) !== "false";
+    return window.localStorage.getItem(ADSTERRA_TOKEN_FALLBACK_STORAGE_KEY) === "true";
   } catch {
-    return true;
+    return false;
   }
 }
 
