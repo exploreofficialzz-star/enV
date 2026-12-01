@@ -1,5 +1,17 @@
 import { getToolById } from "../../src/lib/registry";
-import { renderToolSocialCard } from "../../src/lib/og/tool-social-card.server";
+import homeLogoData from "../../public/logo-home-dark.png?inline";
+import {
+  registerToolSocialCardBrandLogo,
+  renderToolSocialCard,
+} from "../../src/lib/og/tool-social-card.server";
+
+function decodeImageDataUrl(dataUrl: string): Buffer {
+  const separator = dataUrl.indexOf(",");
+  if (separator < 0) throw new Error("The official enV homepage logo data URL is invalid.");
+  return Buffer.from(dataUrl.slice(separator + 1), "base64");
+}
+
+registerToolSocialCardBrandLogo(decodeImageDataUrl(homeLogoData));
 
 export async function handleToolSocialCard(id: string, kind: "tools" | "guides"): Promise<Response> {
   const tool = getToolById(id);

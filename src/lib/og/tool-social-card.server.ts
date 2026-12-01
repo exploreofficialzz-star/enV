@@ -12,9 +12,22 @@ const TILE_Y = (HEIGHT - TILE_SIZE) / 2;
 const ICON_SIZE = 240;
 const ICON_X = (WIDTH - ICON_SIZE) / 2;
 const ICON_Y = (HEIGHT - ICON_SIZE) / 2;
+const BRAND_LOGO_WIDTH = 152;
+const BRAND_LOGO_HEIGHT = 59;
+const BRAND_LOGO_X = WIDTH - BRAND_LOGO_WIDTH - 48;
+const BRAND_LOGO_Y = 34;
 const NAVY = "#0b1624";
 const NAVY_LIGHT = "#172b3d";
 const WHITE = "#ffffff";
+let brandLogoBytes: Buffer | null = null;
+
+/** Register the exact dark-theme homepage logo asset for dark Open Graph artwork. */
+export function registerToolSocialCardBrandLogo(logo: Uint8Array): void {
+  if (logo.byteLength < 32) {
+    throw new Error("The official enV homepage logo asset is empty or invalid.");
+  }
+  brandLogoBytes = Buffer.from(logo);
+}
 
 function roundedRect(
   ctx: SKRSContext2D,
@@ -64,16 +77,20 @@ async function makeToolIcon(tool: ToolMeta) {
 }
 
 /**
- * Open Graph artwork is deliberately icon-only. The tool's registered Lucide
- * glyph is the sole foreground graphic; names, descriptions, category labels,
- * tags, branding and footer copy belong in the page metadata, not the image.
+ * Open Graph artwork keeps the tool's registered Lucide glyph as the main
+ * graphic and places the exact homepage enV logo at the upper-right. No other
+ * titles, descriptions, categories, tags or footer copy are drawn.
  */
 export async function renderToolSocialCard(
   tool: ToolMeta,
   kind: "tools" | "guides" = "tools",
 ): Promise<Buffer> {
-  // A tool page and its usage guide intentionally share the same icon-only art.
+  // A tool page and its usage guide intentionally share the same icon-and-brand art.
   void kind;
+  const registeredBrandLogo = brandLogoBytes;
+  if (!registeredBrandLogo) {
+    throw new Error("The official enV homepage logo must be registered before rendering tool share cards.");
+  }
 
   const canvas = createCanvas(WIDTH, HEIGHT);
   const ctx = canvas.getContext("2d");
@@ -140,6 +157,9 @@ export async function renderToolSocialCard(
 
   const icon = await makeToolIcon(tool);
   ctx.drawImage(icon, ICON_X, ICON_Y, ICON_SIZE, ICON_SIZE);
+
+  const brandLogo = await loadImage(registeredBrandLogo);
+  ctx.drawImage(brandLogo, BRAND_LOGO_X, BRAND_LOGO_Y, BRAND_LOGO_WIDTH, BRAND_LOGO_HEIGHT);
 
   return canvas.toBuffer("image/png");
 }
