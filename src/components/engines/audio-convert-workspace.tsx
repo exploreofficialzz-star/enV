@@ -115,7 +115,7 @@ async function convertWavLocally(
   options: { sampleRate: string; channels: string; bitDepth: WavBitDepth; clearMetadata: boolean; metadata: MetadataDraft; title: string },
 ) {
   const bytes = await file.arrayBuffer();
-  const sourceTags: MusicMetadata = options.clearMetadata ? {} : extractMusicMetadata(new Uint8Array(bytes.slice(0)), file.name);
+  const sourceTags: MusicMetadata = options.clearMetadata ? {} : extractMusicMetadata(new Uint8Array(bytes), file.name);
   const tags: Record<string, string> = {
     title: options.title.trim() || sourceTags.title || fileStem(file.name),
     artist: options.metadata.artist.trim() || sourceTags.artist || "",
@@ -220,7 +220,7 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
   };
 
   const convertOne = async (item: QueueItem) => {
-    const trackMetadata = Object.fromEntries(METADATA_FIELDS.map(({ key }) => [key, item.metadata[key]?.trim() || metadata[key]])) as MetadataDraft;
+    const trackMetadata = Object.fromEntries(METADATA_FIELDS.map(({ key }) => [key, item.metadata[key] === undefined ? metadata[key] : item.metadata[key].trim()])) as MetadataDraft;
     if (format === "wav") {
       try {
         return await convertWavLocally(item.file, {

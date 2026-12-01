@@ -22,6 +22,7 @@ assert.match(workspace, /server-media:audio-convert/);
 assert.match(workspace, /await convertOne\(item\)/, "Batch jobs must be processed sequentially to protect device memory.");
 assert.match(workspace, /status: "failed"/, "Failures must be isolated to individual songs.");
 assert.match(workspace, /Default metadata for all songs/);
+assert.match(workspace, /item\.metadata\[key\] === undefined \? metadata\[key\]/, "Blank per-song overrides must not silently inherit shared values.");
 assert.match(workspace, /Edit this song's tags/);
 for (const field of ["artist", "album", "albumArtist", "year", "genre", "trackNumber", "discNumber", "composer", "publisher", "copyright", "bpm", "comment", "lyrics", "language", "grouping", "description", "encodedBy"]) {
   assert.ok(workspace.includes('key: "' + field + '"'), "Missing editable metadata field: " + field);
