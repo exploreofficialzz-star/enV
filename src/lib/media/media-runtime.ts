@@ -40,23 +40,45 @@ function createId() {
 export function detectMediaRuntimes(): MediaRuntimeInfo[] {
   const browserAvailable = typeof window !== "undefined" && typeof document !== "undefined";
   const nativeAvailable = typeof window !== "undefined" && Boolean((window as Window & { ReactNativeWebView?: unknown }).ReactNativeWebView);
-  const serverAvailable = typeof import.meta !== "undefined" && typeof import.meta.env?.VITE_MEDIA_PROCESSOR_URL === "string" && Boolean(String(import.meta.env.VITE_MEDIA_PROCESSOR_URL).trim());
+
+  // The production web app intentionally keeps MEDIA_PROCESSOR_URL and its
+  // shared secret on the server. Browser clients dispatch through the
+  // same-origin /api/backend/media route, so absence of VITE_MEDIA_PROCESSOR_URL
+  // must not make a valid server adapter look unavailable.
+  const serverAvailable = browserAvailable || nativeAvailable;
+
   return [
     { kind: "browser", available: browserAvailable, reason: browserAvailable ? "Browser media APIs are available." : "No browser runtime detected." },
-    { kind: "native", available: nativeAvailable, reason: nativeAvailable ? "The enV native WebView bridge is available." : "Native media bridge is not connected." },
-    { kind: "server", available: serverAvailable, reason: serverAvailable ? "A media processing service endpoint is configured." : "No media processing service is configured in this runtime." },
+    { kind: "native", available: nativeAvailable, reason: nativeAvailable ? "The enV native media bridge is available." : "Native media bridge is not connected." },
+    {
+      kind: "server",
+      available: serverAvailable,
+      reason: serverAvailable
+        ? "The enV same-origin media gateway is available; upstream processor configuration is checked when a job starts."
+        : "The enV media gateway cannot be reached from this runtime.",
+    },
   ];
 }
 
-export function chooseMediaRuntime(request: MediaJobRequest, adapters: MediaRuntimeAdapter[]): MediaRuntimeKind {
+async function findCompatibleAdapter(request: MediaJobRequest, adapters: MediaRuntimeAdapter[]): Promise<MediaRuntimeAdapter | undefined> {
   const runtimes = detectMediaRuntimes();
   const preferred = request.preferredRuntime;
-  if (preferred && runtimes.some((item) => item.kind === preferred && item.available) && adapters.some((adapter) => adapter.kind === preferred)) return preferred;
-  for (const adapter of adapters) {
+  const orderedAdapters = preferred
+    ? [...adapters.filter((adapter) => adapter.kind === preferred), ...adapters.filter((adapter) => adapter.kind !== preferred)]
+    : adapters;
+
+  for (const adapter of orderedAdapters) {
     const runtime = runtimes.find((item) => item.kind === adapter.kind);
-    if (runtime?.available) return adapter.kind;
+    if (!runtime?.available) continue;
+    if (await adapter.canHandle(request)) return adapter;
   }
-  return "unavailable";
+
+  return undefined;
+}
+
+export async function chooseMediaRuntime(request: MediaJobRequest, adapters: MediaRuntimeAdapter[]): Promise<MediaRuntimeKind> {
+  const adapter = await findCompatibleAdapter(request, adapters);
+  return adapter?.kind ?? "unavailable";
 }
 
 export class MediaJobController {
@@ -84,18 +106,14 @@ export class MediaJobController {
   async run(request: Omit<MediaJobRequest, "id">): Promise<{ id: string; blob: Blob; runtime: MediaRuntimeKind }> {
     const id = createId();
     const fullRequest = { ...request, id };
-    const runtime = chooseMediaRuntime(fullRequest, this.adapters);
-    if (runtime === "unavailable") {
+    const adapter = await findCompatibleAdapter(fullRequest, this.adapters);
+    const runtime = adapter?.kind ?? "unavailable";
+
+    if (!adapter) {
       this.jobs.set(id, { id, status: "failed", progress: 0, runtime, error: "No compatible media processing runtime is available." });
       throw new Error("No compatible media processing runtime is available on this device.");
     }
-    const adapter = this.adapters.find((item) => item.kind === runtime);
-    if (!adapter) throw new Error("The selected media runtime is not configured.");
-    const canHandle = await adapter.canHandle(fullRequest);
-    if (!canHandle) {
-      this.jobs.set(id, { id, status: "failed", progress: 0, runtime, error: "The selected media runtime cannot handle this operation." });
-      throw new Error("The selected media runtime cannot handle this operation.");
-    }
+
     const controller = new AbortController();
     this.controllers.set(id, controller);
     this.jobs.set(id, { id, status: "running", progress: 0, runtime });
