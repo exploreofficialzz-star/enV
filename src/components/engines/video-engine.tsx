@@ -301,7 +301,7 @@ export function VideoEngine({ op }: Props) {
         setResults([{ label: "FFmpeg processing runtime", value: configured ? "Configured" : "Not configured", primary: configured, hint: configured ? "A real FFmpeg runner has been registered." : "No FFmpeg runner is registered; conversion is not falsely enabled." }]);
       } else if (op === "media-backend-checker") {
         const config = getServerMediaConfig();
-        setResults([{ label: "Media processing backend", value: config.configured ? "Configured" : "Not configured", primary: config.configured, hint: config.configured ? "The VITE_MEDIA_PROCESSOR_URL endpoint is configured." : "No server media-processing endpoint is configured." }]);
+        setResults([{ label: "Media processing backend", value: config.configured ? "Configured" : "Not configured", primary: config.configured, hint: config.configured ? "The enV media gateway is available; processor readiness and direct-upload authorization are checked when a job starts." : "No server media-processing endpoint is configured." }]);
       } else if (op === "media-capability-checker") {
         const caps = getMediaCapabilities();
         setResults(caps.map((item) => ({ label: item.label, value: item.supported ? "Supported" : "Not supported", primary: item.supported, hint: item.detail })));
