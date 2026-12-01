@@ -16,6 +16,16 @@ const FFMPEG_BIN = process.env.FFMPEG_BIN || "ffmpeg";
 const ALLOWED_ORIGIN = process.env.MEDIA_ALLOWED_ORIGIN || "*";
 const MEDIA_ADMISSION = createMediaJobAdmission(process.env.MEDIA_MAX_CONCURRENT_JOBS ?? 1);
 
+const AUDIO_OUTPUT_FORMATS = Object.freeze({
+  mp3: { ext: "mp3", mime: "audio/mpeg" },
+  wav: { ext: "wav", mime: "audio/wav" },
+  flac: { ext: "flac", mime: "audio/flac" },
+  ogg: { ext: "ogg", mime: "audio/ogg" },
+  m4a: { ext: "m4a", mime: "audio/mp4" },
+  opus: { ext: "opus", mime: "audio/ogg" },
+  aiff: { ext: "aiff", mime: "audio/aiff" },
+});
+
 const OPERATIONS = {
   "video-to-mp4": { ext: "mp4", mime: "video/mp4", args: (i, o) => ["-i", i, "-map", "0:v:0", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", o] },
   "video-to-mp3": { ext: "mp3", mime: "audio/mpeg", args: (i, o) => ["-i", i, "-vn", "-c:a", "libmp3lame", "-b:a", "192k", o] },
@@ -35,6 +45,44 @@ const OPERATIONS = {
   "audio-to-wav": { ext: "wav", mime: "audio/wav", args: (i, o) => ["-i", i, "-c:a", "pcm_s16le", o] },
   "audio-to-ogg": { ext: "ogg", mime: "audio/ogg", args: (i, o) => ["-i", i, "-c:a", "libopus", "-b:a", "128k", o] },
   "audio-to-flac": { ext: "flac", mime: "audio/flac", args: (i, o) => ["-i", i, "-c:a", "flac", "-compression_level", "5", o] },
+  "audio-convert": {
+    resolveOutput: (params) => AUDIO_OUTPUT_FORMATS[String(params.format ?? "mp3").toLowerCase()] ?? null,
+    args: (input, output, params) => {
+      const format = String(params.format ?? "mp3").toLowerCase();
+      if (!AUDIO_OUTPUT_FORMATS[format]) throw new Error("Choose a supported audio output format.");
+      const args = ["-i", input, "-map", "0:a:0", "-vn", "-map_metadata", params.clearMetadata === true ? "-1" : "0"];
+      const sampleRate = Number(params.sampleRate);
+      if (Number.isFinite(sampleRate) && sampleRate > 0) args.push("-ar", String(Math.round(clamp(sampleRate, 8000, 192000))));
+      const channels = Number(params.channels);
+      if (channels === 1 || channels === 2) args.push("-ac", String(channels));
+      const bitrate = Math.round(clamp(Number(params.bitrate ?? 192), 64, 320));
+      if (format === "mp3") args.push("-c:a", "libmp3lame", "-b:a", bitrate + "k", "-id3v2_version", "3");
+      else if (format === "wav") args.push("-c:a", "pcm_s16le");
+      else if (format === "flac") args.push("-c:a", "flac", "-compression_level", "5");
+      else if (format === "ogg") args.push("-c:a", "libvorbis", "-b:a", bitrate + "k");
+      else if (format === "m4a") args.push("-c:a", "aac", "-b:a", bitrate + "k", "-movflags", "+faststart");
+      else if (format === "opus") args.push("-c:a", "libopus", "-b:a", bitrate + "k", "-f", "opus");
+      else if (format === "aiff") args.push("-c:a", "pcm_s16be");
+      const tagFields = [
+        ["title", "title"], ["artist", "artist"], ["album", "album"],
+        ["albumArtist", "album_artist"], ["year", "date"], ["genre", "genre"],
+        ["trackNumber", "track"], ["discNumber", "disc"], ["composer", "composer"],
+        ["publisher", "publisher"], ["copyright", "copyright"], ["bpm", "BPM"],
+        ["comment", "comment"], ["lyrics", "lyrics"], ["language", "language"],
+        ["grouping", "grouping"], ["description", "description"], ["encodedBy", "encoded_by"],
+      ];
+      for (const [field, tag] of tagFields) {
+        const raw = params[field];
+        if (raw == null) continue;
+        const value = String(raw).split("").map((character) => {
+          const code = character.charCodeAt(0);
+          return code < 32 || code === 127 ? " " : character;
+        }).join("").trim().slice(0, field === "lyrics" ? 8000 : 512);
+        if (value) args.push("-metadata", tag + "=" + value);
+      }
+      return [...args, output];
+    },
+  },
   "video-resolution": { ext: "mp4", mime: "video/mp4", args: (i, o, p) => { const presets={"360p":[640,360],"480p":[854,480],"720p":[1280,720],"1080p":[1920,1080],"1440p":[2560,1440],"2160p":[3840,2160]}; const [w,h]=presets[String(p.preset||"720p")]||presets["720p"]; return ["-i",i,"-vf",`scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2`,"-map","0:v:0","-map","0:a?","-c:v","libx264","-preset","veryfast","-crf","23","-c:a","aac","-b:a","128k","-movflags","+faststart",o]; } },
   "video-audio-volume": { ext: "mp4", mime: "video/mp4", args: (i, o, p) => { const gain=clamp(Number(p.volume ?? 100),0,500)/100; return ["-i",i,"-map","0:v:0","-map","0:a?","-c:v","copy","-af",`volume=${gain}`,"-c:a","aac","-b:a","128k","-movflags","+faststart",o]; } },
   "audio-volume": { ext: "mp3", mime: "audio/mpeg", args: (i, o, p) => { const gain=clamp(Number(p.volume ?? 100),0,500)/100; return ["-i",i,"-af",`volume=${gain}`,"-c:a","libmp3lame","-b:a","192k",o]; } },
@@ -126,6 +174,10 @@ async function handleMedia(req, res) {
   if (mediaFiles.some((item) => item.size <= 0)) return json(res, 400, { error: "One of the uploaded media files is empty." });
   if (totalBytes > MAX_BYTES) return json(res, 413, { error: `Combined upload exceeds the ${Math.round(MAX_BYTES / 1024 / 1024)} MB limit.` });
   let params; try { params = JSON.parse(rawParams); } catch { return json(res, 400, { error: "Invalid media parameters." }); }
+  const outputProfile = typeof spec.resolveOutput === "function" ? spec.resolveOutput(params) : spec;
+  if (!outputProfile || typeof outputProfile.ext !== "string" || typeof outputProfile.mime !== "string") {
+    return json(res, 400, { error: "Choose a supported audio output format." });
+  }
 
   const jobDir = await fs.mkdtemp(path.join(os.tmpdir(), "env-media-"));
   const inputPaths = [];
@@ -140,14 +192,14 @@ async function handleMedia(req, res) {
       await fs.writeFile(inputPath, Buffer.from(await media.arrayBuffer()));
       inputPaths.push(inputPath);
     }
-    const output = path.join(jobDir, `output-${randomUUID()}.${spec.ext}`);
+    const output = path.join(jobDir, `output-${randomUUID()}.${outputProfile.ext}`);
     const durations = spec.multi ? await Promise.all(inputPaths.map(probeDuration)) : [await probeDuration(inputPaths[0])];
     const metadata = spec.multi ? await Promise.all(inputPaths.map(async (file, index) => ({ duration: durations[index] || 0, hasAudio: await probeHasAudio(file) }))) : [];
     const duration = durations.reduce((a, b) => a + b, 0);
     const args = spec.multi ? spec.args(inputPaths, output, params, metadata) : spec.args(inputPaths[0], output, params);
     await runFfmpeg(args, duration, controller.signal);
     const stat = await fs.stat(output);
-    res.writeHead(200, { ...contentHeaders(spec.mime, `attachment; filename="${safeName(form.get("outputName"), `output.${spec.ext}`)}"`), "content-length": String(stat.size) });
+    res.writeHead(200, { ...contentHeaders(outputProfile.mime, `attachment; filename="${safeName(form.get("outputName"), `output.${outputProfile.ext}`)}"`), "content-length": String(stat.size) });
     const data = await fs.readFile(output);
     res.end(data);
   } finally {

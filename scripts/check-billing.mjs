@@ -197,9 +197,14 @@ assert.equal(profiles.toolCount, runtimeCatalog.length, "generated base-catalogu
 assert.deepEqual([...expectedRuntimeToolIds].filter((id) => !profileIds.has(id)), [], "every base-catalogue and native runtime-extension tool must have an auditable billing profile");
 assert.equal(runtimeExtensionProfileIndex.toolCount, runtimeExtensionProfileIndex.profiles.length, "runtime-extension profile count must match its header");
 assert.equal(runtimeExtensionProfileIds.size, runtimeExtensionProfileIndex.profiles.length, "runtime-extension profile IDs must be unique");
-const expectedExtensionIds = [...new Set([...(nativeInventory.runtimeExtensionIds ?? []), ...DATETIME_TOOL_EXTENSIONS.map((tool) => tool.id)])].filter((id) => !new Set(runtimeCatalog.map((tool) => tool.id)).has(id)).sort();
+const expectedExtensionIds = [...new Set([...(nativeInventory.runtimeExtensionIds ?? []), ...DATETIME_TOOL_EXTENSIONS.map((tool) => tool.id), "general-audio-converter"])].filter((id) => !new Set(runtimeCatalog.map((tool) => tool.id)).has(id)).sort();
 assert.deepEqual([...runtimeExtensionProfileIds].sort(), expectedExtensionIds, "supplemental billing profiles must exactly cover native runtime extensions missing from the catalogue");
 assert.ok(runtimeExtensionProfileIndex.profiles.every((profile) => profile.billingKey && profile.pricingMode && profile.manualAuditRequired === true && profile.adsEligible === false && profile.priceStatus === "provisional"), "runtime extensions require explicit, provisional, ad-free billing profiles");
+const generalAudioConverterProfile = runtimeExtensionProfileIndex.profiles.find((profile) => profile.toolId === "general-audio-converter");
+assert.ok(generalAudioConverterProfile, "General Audio Converter must have an explicit billing profile.");
+assert.equal(generalAudioConverterProfile.billingKey, "cloud.audio_processing", "Server-based audio conversion must remain in the measured audio-processing cost class.");
+assert.equal(generalAudioConverterProfile.requiresBackend, true);
+
 const sceneStudioBillingProfile = runtimeExtensionProfileIndex.profiles.find((profile) => profile.toolId === "scene-studio");
 assert.ok(sceneStudioBillingProfile, "Scene Studio must have a runtime-extension billing profile");
 assert.equal(sceneStudioBillingProfile.toolStatus, "active");

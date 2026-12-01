@@ -3,6 +3,7 @@ import { AudioMusicStudio, AudioStudioGuide } from "@/components/engines/audio-m
 import { AiMusicDataSandbox } from "@/components/engines/ai-music-data-sandbox";
 import { MusicLiveVideoStudio } from "@/components/engines/music-live-video-studio";
 import { AudioExtraTool } from "@/components/engines/audio-extra-tools";
+import { AudioConverterEngine } from "@/components/engines/audio-converter-engine";
 import { approximateLufs, amplitudeDbfs, estimateBitrateKbpsFromSize, estimateCompressedAudioBytes, estimatePcmAudioBytes, humReduceSamples, noiseGateSamples, reduceVoiceNoiseSamples, spectrogramData, trimSilenceBounds } from "@/lib/engines/audio-studio";
 import { Button } from "@/components/ui/button";
 import { ErrorBanner } from "@/components/tools/error-banner";
@@ -329,6 +330,7 @@ async function runLocalAudioOperation(op: string, file: File, startSeconds: numb
 export function AudioEngine({ op, toolId = "", initialMode }: Props) {
   // Keep conditional routing in a hook-free shell. Moving between audio routes must
   // never change the number/order of hooks called by a single mounted component.
+  if (toolId === "general-audio-converter") return <AudioConverterEngine />;
   if (toolId === "music-live-video-studio") return <MusicLiveVideoStudio />;
   if (toolId === "audio-analyze-studio") return <AiMusicDataSandbox />;
   if (toolId === "music-studio" || toolId.startsWith("music-") || op === "music-studio") return <AudioMusicStudio mode={initialMode ?? (toolId.replace("music-", "") || "separate")} />;

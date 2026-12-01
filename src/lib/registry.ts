@@ -39,6 +39,29 @@ const musicDownloaderTool: ToolMeta = {
 };
 
 
+const generalAudioConverterTool: ToolMeta = {
+  id: "general-audio-converter",
+  name: "General Audio Converter",
+  slug: "general-audio-converter",
+  description: "Convert audio between MP3, WAV, FLAC, OGG, M4A, Opus and AIFF, then edit common embedded tags and the exported file name.",
+  category: "audio",
+  subcategory: "Conversion",
+  keywords: ["audio", "music", "converter", "convert", "mp3", "wav", "flac", "ogg", "m4a", "aac", "opus", "aiff", "metadata", "id3", "tags", "title", "artist", "album", "filename", "bitrate", "sample rate", "channels"],
+  tags: ["audio", "convert", "metadata", "tags", "formats", "ffmpeg"],
+  icon: "AudioLines",
+  iconBackground: "#17212b",
+  iconAccent: "#8de1ef",
+  popularity: 760,
+  featured: false,
+  clientSide: false,
+  requiresBackend: true,
+  requiresAuth: false,
+  status: "active",
+  related: ["audio-to-wav", "audio-to-mp3-server", "audio-file-inspector", "song-metadata-analyzer"],
+  engine: { type: "audio", op: "general-converter" },
+  isNew: true,
+};
+
 const songMetadataAnalyzerTool: ToolMeta = {
   id: "song-metadata-analyzer",
   name: "AI Music Data Sandbox",
@@ -345,6 +368,7 @@ const catalogRuntimeTools: ToolMeta[] = [
   ...(!catalogTools.some((tool) => tool.id === designHexColorConverterTool.id) ? [designHexColorConverterTool] : []),
   ...DATETIME_TOOL_EXTENSIONS.filter((extension) => !catalogTools.some((tool) => tool.id === extension.id)),
   ...(!catalogTools.some((tool) => tool.id === musicDownloaderTool.id) ? [musicDownloaderTool] : []),
+  ...(!catalogTools.some((tool) => tool.id === generalAudioConverterTool.id) ? [generalAudioConverterTool] : []),
   ...(!catalogTools.some((tool) => tool.id === songMetadataAnalyzerTool.id) ? [songMetadataAnalyzerTool] : []),
   ...(!catalogTools.some((tool) => tool.id === aBookTool.id) ? [aBookTool] : []),
   ...(!catalogTools.some((tool) => tool.id === zipAnyFileTool.id) ? [zipAnyFileTool] : []),
