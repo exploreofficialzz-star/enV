@@ -10,7 +10,8 @@ import { createMediaJobAdmission } from "./media/processor-admission.mjs";
 
 const HOST = process.env.MEDIA_HOST || "0.0.0.0";
 const PORT = Number(process.env.MEDIA_PORT || 8787);
-const MAX_BYTES = Number(process.env.MEDIA_MAX_BYTES || 250 * 1024 * 1024);
+const MAX_BYTES = Number(process.env.MEDIA_MAX_BYTES || 50 * 1024 * 1024);
+const MAX_REQUEST_BYTES = MAX_BYTES + 2 * 1024 * 1024;
 const FFMPEG_BIN = process.env.FFMPEG_BIN || "ffmpeg";
 const ALLOWED_ORIGIN = process.env.MEDIA_ALLOWED_ORIGIN || "*";
 const MEDIA_ADMISSION = createMediaJobAdmission(process.env.MEDIA_MAX_CONCURRENT_JOBS ?? 1);
@@ -65,7 +66,7 @@ function contentHeaders(mime, disposition) {
 
 async function readForm(req) {
   const request = new Request(`http://${req.headers.host || "localhost"}${req.url || "/"}`, { method: req.method, headers: req.headers, body: req, duplex: "half" });
-  return readFormDataBounded(request, MAX_BYTES);
+  return readFormDataBounded(request, MAX_REQUEST_BYTES);
 }
 
 function runFfmpeg(args, duration, signal) {
