@@ -159,7 +159,7 @@ export function AudioConverterEngine() {
   return (
     <div className="space-y-5">
       <div className="space-y-1">
-        <h2 className="text-lg font-semibold">General Audio Converter</h2>
+        <h2 className="text-lg font-semibold">Audio Converter</h2>
         <p className="text-sm text-subtle">Choose a file, pick an output format, edit its tags, then export a separate converted copy.</p>
       </div>
 

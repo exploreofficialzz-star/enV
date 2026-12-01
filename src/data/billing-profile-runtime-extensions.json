@@ -241,7 +241,7 @@
     },
     {
       "toolId": "general-audio-converter",
-      "toolName": "General Audio Converter",
+      "toolName": "Audio Converter",
       "category": "audio",
       "toolStatus": "active",
       "engineType": "audio",

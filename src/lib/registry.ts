@@ -41,7 +41,7 @@ const musicDownloaderTool: ToolMeta = {
 
 const generalAudioConverterTool: ToolMeta = {
   id: "general-audio-converter",
-  name: "General Audio Converter",
+  name: "Audio Converter",
   slug: "general-audio-converter",
   description: "Convert audio between MP3, WAV, FLAC, OGG, M4A, Opus and AIFF, then edit common embedded tags and the exported file name.",
   category: "audio",

@@ -11,6 +11,8 @@ const billing = JSON.parse(read("src/data/billing-profile-runtime-extensions.jso
 
 assert.match(registry, /generalAudioConverterTool/);
 assert.match(registry, /id: "general-audio-converter"/);
+assert.match(registry, /name: "Audio Converter"/);
+assert.ok(ui.includes('<h2 className="text-lg font-semibold">Audio Converter</h2>'));
 assert.ok(engine.includes('toolId === "general-audio-converter") return <AudioConverterEngine />'));
 for (const format of ["mp3", "wav", "flac", "ogg", "m4a", "opus", "aiff"]) {
   assert.ok(ui.includes(format), "UI format missing: " + format);
