@@ -9,6 +9,12 @@ import { extractMusicMetadata, type MusicMetadata } from "@/lib/media/music-meta
 import { createServerMediaAdapter } from "@/lib/media/media-backends";
 import { MediaJobController } from "@/lib/media/media-runtime";
 import { encodeWav, type WavBitDepth } from "@/lib/live-studio/wav";
+import {
+  AUDIO_INPUT_ACCEPT,
+  extractAudioFilesFromZip,
+  isSupportedAudioFile,
+  isZipAudioArchive,
+} from "@/lib/media/audio-archive";
 
 const MAX_TRACKS = 50;
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
@@ -165,8 +171,51 @@ async function convertWavLocally(
   return new Blob([tagged], { type: "audio/wav" });
 }
 
+
+function AudioTrackPreview({ file, active, onPlay, onPause }: {
+  file: File;
+  active: boolean;
+  onPlay: () => void;
+  onPause: () => void;
+}) {
+  const [source, setSource] = useState("");
+  const [previewError, setPreviewError] = useState("");
+  const audioRef = useRef<HTMLAudioElement>(null);
+
+  useEffect(() => {
+    const objectUrl = URL.createObjectURL(file);
+    setSource(objectUrl);
+    setPreviewError("");
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
+
+  useEffect(() => {
+    if (!active) audioRef.current?.pause();
+  }, [active]);
+
+  return (
+    <div className="mt-2 min-w-0">
+      <audio
+        ref={audioRef}
+        src={source || undefined}
+        controls
+        preload="none"
+        aria-label={"Play " + file.name}
+        className="block h-10 w-full min-w-0"
+        onPlay={onPlay}
+        onPause={onPause}
+        onError={() => setPreviewError("This browser cannot preview this audio format. You can still convert it.")}
+      />
+      {previewError ? <p className="mt-1 text-xs text-muted" role="status">{previewError}</p> : null}
+    </div>
+  );
+}
+
 export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
   const [queue, setQueue] = useState<QueueItem[]>([]);
+  const queueCountRef = useRef(0);
+  const [importing, setImporting] = useState(false);
+  const [activePreviewId, setActivePreviewId] = useState<string | null>(null);
   const [format, setFormat] = useState<OutputFormat>("mp3");
   const [bitrate, setBitrate] = useState("192");
   const [sampleRate, setSampleRate] = useState("source");
@@ -188,24 +237,74 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
   const pendingCount = queue.filter((item) => item.status === "queued" || item.status === "failed").length;
 
   const addFiles = useCallback((files: File[]) => {
-    setError("");
-    setNotice("");
-    const remaining = Math.max(0, MAX_TRACKS - queue.length);
-    const accepted = files.filter((file) => file.size > 0 && file.size <= MAX_FILE_BYTES).slice(0, remaining);
-    if (!accepted.length && files.length) {
-      setError(queue.length >= MAX_TRACKS
-        ? "The queue already contains 50 songs."
-        : "Each song must be a non-empty audio file no larger than 50 MB.");
-      return;
-    }
-    if (accepted.length < files.length) {
-      setError("Some files were skipped. The limit is 50 songs, with a 50 MB limit per file.");
-    }
-    setQueue((current) => [...current, ...accepted.map((file) => ({
-      id: file.name + "-" + file.lastModified + "-" + Math.random().toString(16).slice(2),
-      file, outputName: fileStem(file.name), title: "", metadata: {}, status: "queued" as const,
-    }))]);
-  }, [queue.length]);
+    if (!files.length) return;
+    void (async () => {
+      setImporting(true);
+      setError("");
+      setNotice("Reading audio files…");
+      const importedFiles: File[] = [];
+      const importErrors: string[] = [];
+      let skippedOversized = 0;
+      let skippedUnsupportedCompression = 0;
+      let skippedBeyondQueueLimit = 0;
+
+      try {
+        for (const file of files) {
+          if (isZipAudioArchive(file)) {
+            const availableSlots = Math.max(0, MAX_TRACKS - queueCountRef.current - importedFiles.length);
+            if (!availableSlots) {
+              skippedBeyondQueueLimit += 1;
+              continue;
+            }
+            try {
+              const result = await extractAudioFilesFromZip(file, availableSlots);
+              importedFiles.push(...result.files);
+              skippedOversized += result.skippedOversized;
+              skippedUnsupportedCompression += result.skippedUnsupportedCompression;
+              skippedBeyondQueueLimit += result.skippedBeyondQueueLimit;
+            } catch (cause) {
+              importErrors.push(cause instanceof Error ? cause.message : "Could not read " + file.name + ".");
+            }
+          } else if (isSupportedAudioFile(file)) {
+            importedFiles.push(file);
+          } else {
+            importErrors.push(file.name + " is not a supported audio file or ZIP archive.");
+          }
+        }
+
+        const oversizedFiles = importedFiles.filter((file) => file.size <= 0 || file.size > MAX_FILE_BYTES).length;
+        const availableSlots = Math.max(0, MAX_TRACKS - queueCountRef.current);
+        const accepted = importedFiles
+          .filter((file) => file.size > 0 && file.size <= MAX_FILE_BYTES)
+          .slice(0, availableSlots);
+
+        if (accepted.length) {
+          queueCountRef.current += accepted.length;
+          setQueue((current) => [...current, ...accepted.map((file) => ({
+            id: file.name + "-" + file.lastModified + "-" + Math.random().toString(16).slice(2),
+            file, outputName: fileStem(file.name), title: "", metadata: {}, status: "queued" as const,
+          }))]);
+          setNotice("Added " + accepted.length + (accepted.length === 1 ? " song." : " songs."));
+        } else {
+          setNotice("");
+        }
+
+        const warnings = [...importErrors];
+        if (oversizedFiles || skippedOversized) warnings.push("Songs over 50 MB were skipped.");
+        if (skippedUnsupportedCompression) warnings.push("Some ZIP entries use a compression method that is not supported.");
+        if (skippedBeyondQueueLimit || importedFiles.length - oversizedFiles > accepted.length) {
+          warnings.push("The queue holds up to 50 songs. Extra songs were skipped.");
+        }
+        if (!accepted.length && !warnings.length) warnings.push("No supported audio files were found.");
+        if (warnings.length) setError(warnings.join(" "));
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Could not add these audio files.");
+        setNotice("");
+      } finally {
+        setImporting(false);
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     if (!initialFile) return;
@@ -316,6 +415,8 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
   const clearQueue = () => {
     if (processing) return;
     setQueue([]);
+    queueCountRef.current = 0;
+    setActivePreviewId(null);
     setProgress(0);
     setBatchTotal(0);
     setNotice("");
@@ -333,11 +434,11 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
       </header>
 
       <FileDropzone
-        accept="audio/*,.mp3,.wav,.flac,.ogg,.oga,.opus,.m4a,.aac,.aiff,.aif,.webm"
+        accept={AUDIO_INPUT_ACCEPT}
         multiple
-        disabled={processing || queue.length >= MAX_TRACKS}
-        label="Add audio files"
-        hint="Up to 50 songs · 50 MB per song"
+        disabled={processing || importing || queue.length >= MAX_TRACKS}
+        label="Add audio files or ZIP"
+        hint="Up to 50 songs · ZIP supported · 50 MB per song"
         onFiles={addFiles}
       />
 
@@ -414,40 +515,49 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
               <Trash2 size={14} /> Clear
             </button>
           </div>
-          <div className="space-y-2">
+          <div className="space-y-3">
             {queue.map((item) => (
-              <details key={item.id} className="rounded-lg border border-border bg-surface-2/40 px-3 py-2">
-                <summary className="flex cursor-pointer list-none items-center gap-2 text-sm [&::-webkit-details-marker]:hidden">
-                  <span className="min-w-0 flex-1 truncate">{item.file.name}</span>
+              <article key={item.id} className="min-w-0 rounded-lg border border-border bg-surface-2/40 px-3 py-3">
+                <div className="flex min-w-0 items-center gap-2 text-sm">
+                  <span className="min-w-0 flex-1 truncate font-medium">{item.file.name}</span>
                   <span className="shrink-0 text-xs text-muted">{item.status === "ready" ? "Ready" : item.status === "processing" ? "Converting" : item.status === "failed" ? "Failed" : "Waiting"}</span>
                   <span className="shrink-0 text-xs text-muted">{formatFileSize(item.file.size)}</span>
-                </summary>
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  <label className="min-w-0 text-xs text-muted">Output file name
-                    <input className={fieldClass()} value={item.outputName} disabled={processing} onChange={(event) => updateItem(item.id, { outputName: event.target.value })} />
-                  </label>
-                  <label className="min-w-0 text-xs text-muted">Track title
-                    <input className={fieldClass()} value={item.title} placeholder="Keep current title" disabled={processing} onChange={(event) => updateItem(item.id, { title: event.target.value })} />
-                  </label>
                 </div>
+                <AudioTrackPreview
+                  file={item.file}
+                  active={activePreviewId === item.id}
+                  onPlay={() => setActivePreviewId(item.id)}
+                  onPause={() => setActivePreviewId((current) => current === item.id ? null : current)}
+                />
                 <details className="mt-3 rounded-lg border border-border px-3 py-2">
-                  <summary className="cursor-pointer text-xs font-semibold">Edit this song's tags</summary>
-                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                    {METADATA_FIELDS.map((field) => (
-                      <label key={field.key} className={"block min-w-0 text-xs text-muted" + (field.long ? " sm:col-span-2" : "")}>
-                        {field.label}
-                        {field.long ? (
-                          <textarea className={fieldClass()} rows={2} value={item.metadata[field.key] ?? ""} disabled={processing} onChange={(event) => updateItem(item.id, { metadata: { ...item.metadata, [field.key]: event.target.value } })} />
-                        ) : (
-                          <input className={fieldClass()} value={item.metadata[field.key] ?? ""} disabled={processing} onChange={(event) => updateItem(item.id, { metadata: { ...item.metadata, [field.key]: event.target.value } })} />
-                        )}
-                      </label>
-                    ))}
+                  <summary className="cursor-pointer text-xs font-semibold">Song settings and tags</summary>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    <label className="min-w-0 text-xs text-muted">Output file name
+                      <input className={fieldClass()} value={item.outputName} disabled={processing} onChange={(event) => updateItem(item.id, { outputName: event.target.value })} />
+                    </label>
+                    <label className="min-w-0 text-xs text-muted">Track title
+                      <input className={fieldClass()} value={item.title} placeholder="Keep current title" disabled={processing} onChange={(event) => updateItem(item.id, { title: event.target.value })} />
+                    </label>
                   </div>
+                  <details className="mt-3 rounded-lg border border-border px-3 py-2">
+                    <summary className="cursor-pointer text-xs font-semibold">Edit this song's tags</summary>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      {METADATA_FIELDS.map((field) => (
+                        <label key={field.key} className={"block min-w-0 text-xs text-muted" + (field.long ? " sm:col-span-2" : "")}>
+                          {field.label}
+                          {field.long ? (
+                            <textarea className={fieldClass()} rows={2} value={item.metadata[field.key] ?? ""} disabled={processing} onChange={(event) => updateItem(item.id, { metadata: { ...item.metadata, [field.key]: event.target.value } })} />
+                          ) : (
+                            <input className={fieldClass()} value={item.metadata[field.key] ?? ""} disabled={processing} onChange={(event) => updateItem(item.id, { metadata: { ...item.metadata, [field.key]: event.target.value } })} />
+                          )}
+                        </label>
+                      ))}
+                    </div>
+                  </details>
                 </details>
                 {item.error ? <p className="mt-2 text-xs text-danger" role="alert">{item.error}</p> : null}
                 {item.output ? <button type="button" className="mt-2 inline-flex min-h-9 items-center gap-2 rounded-lg border border-border px-3 text-xs font-medium hover:bg-surface-2" onClick={() => downloadBlob(item.output!, safeName(item.outputName) + "." + (item.outputFormat ?? format))}><Download size={14} /> Download song</button> : null}
-              </details>
+              </article>
             ))}
           </div>
           {processing ? (
@@ -460,10 +570,11 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={() => void startBatch()} disabled={!queue.length || !pendingCount || processing}>
+        <Button type="button" onClick={() => void startBatch()} disabled={!queue.length || !pendingCount || processing || importing}>
           {processing ? "Converting…" : readyItems.length ? "Convert remaining songs" : "Convert songs"}
         </Button>
         {processing ? <Button type="button" variant="ghost" onClick={() => { stopAfterCurrentRef.current = true; setNotice("The current song will finish before the batch stops."); }}>Stop after this song</Button> : null}
+        {importing ? <span className="self-center text-xs text-muted" role="status">Adding songs…</span> : null}
         {!processing && readyItems.length ? <Button type="button" variant="ghost" onClick={() => void downloadZip()}>Download ready songs</Button> : null}
       </div>
 
