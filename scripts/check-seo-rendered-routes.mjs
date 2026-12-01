@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { createHash } from "node:crypto";
 import { CATEGORIES } from "../src/data/categories.ts";
 import { BLOG_ARTICLES } from "../src/data/blog-articles.ts";
 import { getSearchableTools, getToolsByCategory, toolPath } from "../src/lib/registry.ts";
@@ -272,6 +273,100 @@ for (const route of renderedRoutes) {
   });
 }
 
+
+async function auditToolSocialCardRoutes() {
+  const candidates = canonicalToolPages.filter(isIndexableTool);
+  const firstTool = candidates[0];
+  const secondTool = candidates.find((tool) => tool.id !== firstTool?.id);
+  if (!firstTool || !secondTool) {
+    failures.push("Tool social-card audit requires at least two canonical indexable tool records.");
+    return;
+  }
+  if (!underProductionTool) {
+    failures.push("Tool social-card audit requires a registered non-indexable tool to verify share previews outside the sitemap.");
+    return;
+  }
+
+  async function fetchCard(kind, tool, label) {
+    const url = new URL("/og/" + kind + "/" + encodeURIComponent(tool.id) + ".png?v=4", baseUrl);
+    try {
+      const response = await fetch(url, {
+        redirect: "follow",
+        headers: { accept: "image/png" },
+        signal: AbortSignal.timeout(20_000),
+      });
+      const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
+      const cacheControl = response.headers.get("cache-control")?.toLowerCase() ?? "";
+      const nosniff = response.headers.get("x-content-type-options")?.toLowerCase() ?? "";
+      const bytes = Buffer.from(await response.arrayBuffer());
+      const responseBody = response.status === 200 ? "" : bytes.toString("utf8").slice(0, 500);
+      const prefix = [137, 80, 78, 71, 13, 10, 26, 10];
+      const validSignature = bytes.length >= 24 && prefix.every((value, index) => bytes[index] === value);
+      const width = validSignature ? bytes.readUInt32BE(16) : 0;
+      const height = validSignature ? bytes.readUInt32BE(20) : 0;
+      const hash = createHash("sha256").update(bytes).digest("hex");
+
+      if (response.status !== 200) failures.push(label + ": expected HTTP 200, received " + response.status + "; response body: " + responseBody);
+      if (!contentType.includes("image/png")) failures.push(label + ": expected image/png, received " + contentType);
+      if (bytes.length < 1_024) failures.push(label + ": PNG response is unexpectedly small or empty (" + bytes.length + " bytes)");
+      if (!validSignature) failures.push(label + ": response does not contain a valid PNG signature and IHDR header");
+      if (width !== 1200 || height !== 630) failures.push(label + ": expected 1200x630 PNG, received " + width + "x" + height);
+      if (!cacheControl.includes("s-maxage=86400")) failures.push(label + ": shared-cache policy is missing the one-day s-maxage");
+      if (nosniff !== "nosniff") failures.push(label + ": X-Content-Type-Options must be nosniff");
+
+      const result = {
+        path: url.pathname + url.search,
+        status: response.status,
+        contentType,
+        contentLength: bytes.length,
+        width,
+        height,
+        sha256: hash,
+        cacheControl,
+        nosniff,
+      };
+      report.push({ kind: "tool-social-card", label, toolId: tool.id, ...result });
+      return response.status === 200 && contentType.includes("image/png") && validSignature && width === 1200 && height === 630
+        ? result
+        : null;
+    } catch (error) {
+      failures.push(label + ": social-card request failed: " + String(error));
+      return null;
+    }
+  }
+
+  const toolCard = await fetchCard("tools", firstTool, "first canonical tool card");
+  const secondToolCard = await fetchCard("tools", secondTool, "second canonical tool card");
+  const guideCard = await fetchCard("guides", firstTool, "canonical tool guide card");
+  const noindexCard = await fetchCard("tools", underProductionTool, "registered non-indexable tool card");
+
+  if (toolCard && secondToolCard && toolCard.sha256 === secondToolCard.sha256) {
+    failures.push("Different tools returned identical social-card PNG bytes.");
+  }
+  if (toolCard && guideCard && toolCard.sha256 === guideCard.sha256) {
+    failures.push("A tool page and its guide returned identical social-card PNG bytes.");
+  }
+  if (!noindexCard) {
+    failures.push("A registered non-indexable tool must still serve its own share preview.");
+  }
+
+  for (const [path, expectedKind] of [
+    ["/og/tools/this-tool-does-not-exist-seo-audit.png?v=4", "unknown tool ID"],
+    ["/og/articles/this-tool-does-not-exist-seo-audit.png?v=4", "unsupported card kind"],
+  ]) {
+    try {
+      const response = await fetch(new URL(path, baseUrl), {
+        redirect: "follow",
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (response.status !== 404) failures.push("Social-card route for " + expectedKind + " must return HTTP 404, received " + response.status);
+      report.push({ kind: "tool-social-card-negative", path, status: response.status });
+    } catch (error) {
+      failures.push("Social-card negative route check for " + expectedKind + " failed: " + String(error));
+    }
+  }
+}
+
 async function auditStaticDiscoveryFiles() {
   const assets = [
     { path: "/robots.txt", required: ["User-agent: OAI-SearchBot", "User-agent: GPTBot", "User-agent: Google-Extended", "Sitemap: https://envtools.store/sitemap.xml"] },
@@ -359,10 +454,11 @@ async function auditStaticDiscoveryFiles() {
   }
 }
 
+await auditToolSocialCardRoutes();
 await auditStaticDiscoveryFiles();
 process.stdout.write(JSON.stringify({ checked: report.length, report, failures }, null, 2) + "\n");
 if (failures.length) {
   process.stderr.write("Rendered SEO audit failed with " + failures.length + " issue(s):\n" + failures.map((item) => "- " + item).join("\n") + "\n");
   process.exit(1);
 }
-process.stdout.write("PASS: rendered metadata, canonicals, structured data, noindex policies, robots.txt, sitemap.xml and llms.txt (" + toolCollisionRoutes + " tool collision routes, " + guideCollisionRoutes + " guide collision routes).\n");
+process.stdout.write("PASS: rendered metadata, canonicals, structured data, noindex policies, robots.txt, sitemap.xml, llms.txt and live tool/guide social-card PNG delivery (" + toolCollisionRoutes + " tool collision routes, " + guideCollisionRoutes + " guide collision routes).\n");
