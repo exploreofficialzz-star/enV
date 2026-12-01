@@ -69,7 +69,7 @@ export function toolSocialCard(
   void canonicalTools;
   const label = kind === "guides" ? "usage guide for " : "tool preview for ";
   return {
-    image: SITE_ORIGIN + "/og/" + kind + "/" + encodeURIComponent(tool.id) + ".png?v=4",
+    image: SITE_ORIGIN + "/og/" + kind + "/" + encodeURIComponent(tool.id) + "?v=5",
     imageAlt: "enV " + label + tool.name + ", with its own tool icon and " + tool.category + " details",
     imageWidth: SOCIAL_CARD_WIDTH,
     imageHeight: SOCIAL_CARD_HEIGHT,

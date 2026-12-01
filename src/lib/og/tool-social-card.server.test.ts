@@ -70,8 +70,8 @@ test("every registered tool and guide receives a distinct stable share-card URL"
   const guideUrls = tools.map((tool) => toolSocialCard(tool, tools, "guides").image);
   assert.equal(new Set(toolUrls).size, tools.length, "every tool route must have its own image URL");
   assert.equal(new Set(guideUrls).size, tools.length, "every tool guide must have its own image URL");
-  assert.ok(toolUrls.every((url, index) => url.endsWith("/og/tools/" + encodeURIComponent(tools[index].id) + ".png?v=4")));
-  assert.ok(guideUrls.every((url, index) => url.endsWith("/og/guides/" + encodeURIComponent(tools[index].id) + ".png?v=4")));
+  assert.ok(toolUrls.every((url, index) => url.endsWith("/og/tools/" + encodeURIComponent(tools[index].id) + "?v=5")));
+  assert.ok(guideUrls.every((url, index) => url.endsWith("/og/guides/" + encodeURIComponent(tools[index].id) + "?v=5")));
 });
 
 test("a registered non-indexable tool can still render a real share card", async () => {
@@ -87,8 +87,8 @@ test("guide and tool cards have separate stable, tool-specific URLs", () => {
   assert.ok(tool);
   const page = toolSocialCard(tool, [tool], "tools");
   const guide = toolSocialCard(tool, [tool], "guides");
-  assert.match(page.image, /\/og\/tools\/music-downloader\.png\?v=4$/);
-  assert.match(guide.image, /\/og\/guides\/music-downloader\.png\?v=4$/);
+  assert.match(page.image, /\/og\/tools\/music-downloader\?v=5$/);
+  assert.match(guide.image, /\/og\/guides\/music-downloader\?v=5$/);
   assert.equal(page.imageWidth, 1200);
   assert.equal(page.imageHeight, 630);
 });

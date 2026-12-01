@@ -1,7 +1,6 @@
-import { defineHandler } from "nitro/h3";
-import { getToolById } from "../../../../src/lib/registry";
-import interFontData from "../../../../public/uxui/fonts/inter.ttf?inline";
-import { registerToolSocialCardFonts, renderToolSocialCard } from "../../../../src/lib/og/tool-social-card.server";
+import { getToolById } from "../../src/lib/registry";
+import interFontData from "../../public/uxui/fonts/inter.ttf?inline";
+import { registerToolSocialCardFonts, renderToolSocialCard } from "../../src/lib/og/tool-social-card.server";
 
 function decodeFontDataUrl(dataUrl: string): Buffer {
   const separator = dataUrl.indexOf(",");
@@ -11,19 +10,9 @@ function decodeFontDataUrl(dataUrl: string): Buffer {
 
 registerToolSocialCardFonts(decodeFontDataUrl(interFontData));
 
-export default defineHandler(async (event) => {
-  const params = event.context.params ?? {};
-  const kind = params.kind;
-  const id = params.id;
-
-  if ((kind !== "tools" && kind !== "guides") || !id) {
-    return new Response("Not found", { status: 404 });
-  }
-
+export async function handleToolSocialCard(id: string, kind: "tools" | "guides"): Promise<Response> {
   const tool = getToolById(id);
-  if (!tool) {
-    return new Response("Not found", { status: 404 });
-  }
+  if (!tool) return new Response("Not found", { status: 404 });
 
   const image = await renderToolSocialCard(tool, kind);
   const body = new Uint8Array(image.byteLength);
@@ -37,4 +26,4 @@ export default defineHandler(async (event) => {
       "X-Content-Type-Options": "nosniff",
     },
   });
-});
+}

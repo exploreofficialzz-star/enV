@@ -288,7 +288,7 @@ async function auditToolSocialCardRoutes() {
   }
 
   async function fetchCard(kind, tool, label) {
-    const url = new URL("/og/" + kind + "/" + encodeURIComponent(tool.id) + ".png?v=4", baseUrl);
+    const url = new URL("/og/" + kind + "/" + encodeURIComponent(tool.id) + "?v=5", baseUrl);
     try {
       const response = await fetch(url, {
         redirect: "follow",
@@ -351,8 +351,8 @@ async function auditToolSocialCardRoutes() {
   }
 
   for (const [path, expectedKind] of [
-    ["/og/tools/this-tool-does-not-exist-seo-audit.png?v=4", "unknown tool ID"],
-    ["/og/articles/this-tool-does-not-exist-seo-audit.png?v=4", "unsupported card kind"],
+    ["/og/tools/this-tool-does-not-exist-seo-audit?v=5", "unknown tool ID"],
+    ["/og/articles/this-tool-does-not-exist-seo-audit?v=5", "unsupported card kind"],
   ]) {
     try {
       const response = await fetch(new URL(path, baseUrl), {
