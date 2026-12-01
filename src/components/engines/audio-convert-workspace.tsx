@@ -29,6 +29,7 @@ type QueueItem = {
   file: File;
   outputName: string;
   title: string;
+  metadata: Partial<MetadataDraft>;
   status: QueueStatus;
   error?: string;
   output?: Blob;
@@ -202,7 +203,7 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
     }
     setQueue((current) => [...current, ...accepted.map((file) => ({
       id: file.name + "-" + file.lastModified + "-" + Math.random().toString(16).slice(2),
-      file, outputName: fileStem(file.name), title: "", status: "queued" as const,
+      file, outputName: fileStem(file.name), title: "", metadata: {}, status: "queued" as const,
     }))]);
   }, [queue.length]);
 
@@ -219,10 +220,11 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
   };
 
   const convertOne = async (item: QueueItem) => {
+    const trackMetadata = Object.fromEntries(METADATA_FIELDS.map(({ key }) => [key, item.metadata[key]?.trim() || metadata[key]])) as MetadataDraft;
     if (format === "wav") {
       try {
         return await convertWavLocally(item.file, {
-          sampleRate, channels, bitDepth, clearMetadata, metadata, title: item.title,
+          sampleRate, channels, bitDepth, clearMetadata, metadata: trackMetadata, title: item.title,
         });
       } catch (localError) {
         if (!navigator.onLine) throw localError;
@@ -248,7 +250,7 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
         channels: channels === "source" ? 0 : Number(channels),
         clearMetadata,
         title: item.title.trim(),
-        ...metadata,
+        ...trackMetadata,
       },
     });
     return result.blob;
@@ -381,7 +383,7 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
       </div>
 
       <details className="rounded-xl border border-border px-3 py-3">
-        <summary className="cursor-pointer text-sm font-semibold">Edit metadata for all songs</summary>
+        <summary className="cursor-pointer text-sm font-semibold">Default metadata for all songs</summary>
         <p className="mt-2 text-xs text-muted">Blank fields keep the current tag when the format supports it.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           {METADATA_FIELDS.map((field) => (
@@ -428,6 +430,21 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
                     <input className={fieldClass()} value={item.title} placeholder="Keep current title" disabled={processing} onChange={(event) => updateItem(item.id, { title: event.target.value })} />
                   </label>
                 </div>
+                <details className="mt-3 rounded-lg border border-border px-3 py-2">
+                  <summary className="cursor-pointer text-xs font-semibold">Edit this song's tags</summary>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {METADATA_FIELDS.map((field) => (
+                      <label key={field.key} className={"block min-w-0 text-xs text-muted" + (field.long ? " sm:col-span-2" : "")}>
+                        {field.label}
+                        {field.long ? (
+                          <textarea className={fieldClass()} rows={2} value={item.metadata[field.key] ?? ""} disabled={processing} onChange={(event) => updateItem(item.id, { metadata: { ...item.metadata, [field.key]: event.target.value } })} />
+                        ) : (
+                          <input className={fieldClass()} value={item.metadata[field.key] ?? ""} disabled={processing} onChange={(event) => updateItem(item.id, { metadata: { ...item.metadata, [field.key]: event.target.value } })} />
+                        )}
+                      </label>
+                    ))}
+                  </div>
+                </details>
                 {item.error ? <p className="mt-2 text-xs text-danger" role="alert">{item.error}</p> : null}
                 {item.output ? <button type="button" className="mt-2 inline-flex min-h-9 items-center gap-2 rounded-lg border border-border px-3 text-xs font-medium hover:bg-surface-2" onClick={() => downloadBlob(item.output!, safeName(item.outputName) + "." + (item.outputFormat ?? format))}><Download size={14} /> Download song</button> : null}
               </details>
