@@ -15,7 +15,7 @@ if (!source.includes('Tools restore it from local browser storage') || !source.i
 console.log('Audio studio interface check passed: 7 distinct workspace dashboards, file preview/waveform, drag-and-drop import, bounded local handoff, destination selector and focused tool actions.');
 
 const convertWorkspace = fs.readFileSync('src/components/engines/audio-convert-workspace.tsx', 'utf8');
-for (const token of ['MAX_TRACKS = 50', 'MAX_FILE_BYTES = 50 * 1024 * 1024', 'convertWavLocally', 'server-media:audio-convert', 'Default metadata for all songs', 'Edit this song\\'s tags', 'Download ready songs', 'Stop after this song']) {
+for (const token of ['MAX_TRACKS = 50', 'MAX_FILE_BYTES = 50 * 1024 * 1024', 'convertWavLocally', 'server-media:audio-convert', 'Default metadata for all songs', "Edit this song's tags", 'Download ready songs', 'Stop after this song']) {
   if (!convertWorkspace.includes(token)) throw new Error('Audio Convert Studio is missing: ' + token);
 }
 if (convertWorkspace.includes('general-audio-converter')) throw new Error('The converter must use the Audio Convert Studio tool identity.');
