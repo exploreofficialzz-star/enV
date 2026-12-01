@@ -235,6 +235,7 @@ assert.match(iosAdsPolicyTests, /requiresMonetizedAccess\(adTool\(\)\)/, "iOS ne
 assert.match(iosAds, /forResource: "token-access-tools"/, "iOS online token access must load the compact approved tool-ID manifest.");
 assert.match(iosAds, /approvedTokenAccessIDs/, "iOS online token access must be derived from the explicit approved-price registry.");
 assert.match(iosProject, /token-access-tools\.json in Resources/, "The compact token access manifest must be bundled in the iOS app.");
+assert.match(iosProject, /name = token-access-tools\.json; path = \.\.\/shared\/token-access-tools\.json;/, "The iOS bundle must use the same generated shared token-access manifest as Web and Android.");
 assert.match(iosAds, /static func isOfflineAllowanceTool\(_ tool: Tool\) -> Bool/, "iOS offline eligibility must remain independent from online token pricing.");
 assert.match(iosAds, /static func isTokenAccessTool\(_ tool: Tool\) -> Bool/);
 assert.match(iosAds, /NativeAdsPolicy\.isTokenAccessTool\(tool\)/);
