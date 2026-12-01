@@ -57,9 +57,10 @@ The Render blueprint is defined in `render.yaml`. Before enabling server-depende
 1. Deploy the processor service and confirm its `/health` endpoint reports ready.
 2. Render generates `PROCESSOR_SHARED_SECRET` for the processor service. Copy that exact value into the Vercel server-side `PROCESSOR_SHARED_SECRET` environment setting. The two values must match; do not expose this secret through a `VITE_` variable or commit it.
 3. Configure Vercel `MEDIA_PROCESSOR_URL=https://env-q3mq.onrender.com/media`, `URL_MEDIA_PROCESSOR_URL=https://env-q3mq.onrender.com`, and `BACKEND_ALLOWED_ORIGIN=https://envtools.store` for the canonical production site. Keep processor URLs and credentials server-side.
-4. Verify media and URL-media health, upload-size rejection, a successful safe test operation, and temporary-upstream-failure handling from the deployed web API.
+4. Keep the same `PROCESSOR_SHARED_SECRET` on Vercel and Render. The browser requests a short-lived, single-use HMAC upload token from the same-origin gateway, then uploads the file directly to Render; the shared secret is never sent to the browser.
+5. Set Render `MEDIA_MAX_BYTES=52428800` (50 MiB) and verify a successful upload at the cap, rejection above the cap, media and URL-media health, and temporary-upstream-failure handling.
 
-The Render service has an aggregate request-body limit as well as per-file validation. The web document, image, screenshot, PDF and local OCR handlers enforce a 100 MB combined request-body cap before parsing multipart uploads. The standalone transcription service remains disabled until a supported runtime/model is deployed.
+The Render media processor accepts up to 50 MiB of combined input files per job. Its streaming multipart parser allows an additional 2 MiB for multipart framing and form fields. The web document, image, screenshot, PDF and local OCR handlers enforce a separate 100 MB combined request-body cap before parsing multipart uploads. The standalone transcription service remains disabled until a supported runtime/model is deployed.
 
 ## Security headers
 
