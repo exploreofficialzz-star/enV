@@ -21,7 +21,7 @@ export type AdEligibleTool = {
   engine: { type: string; id?: string; op?: string };
 };
 
-const TOOL_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,119}$/;
+const TOOL_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,119}$/i;
 const RESTRICTED_DISCLAIMERS = new Set(["health", "finance", "earnings"]);
 const RESTRICTED_CATEGORIES = new Set(["health", "finance", "earnings", "fitness", "personal"]);
 const ADSTERRA_EXCLUDED_CATEGORIES = new Set(["ai", "lab", "labs", "studio", "studios"]);

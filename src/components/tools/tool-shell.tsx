@@ -67,6 +67,9 @@ export function ToolShell({
   const [accessAttemptNonce, setAccessAttemptNonce] = useState(0);
   const [accessNotice, setAccessNotice] = useState<string | null>(null);
   const accessNoticeTimerRef = useRef<number | null>(null);
+  const accessNoticeValueRef = useRef<string | null>(null);
+  const tokenAccessRequestInFlightRef = useRef(false);
+  const lastTokenAccessAttemptAtRef = useRef(0);
   const [applicationOnline, setApplicationOnline] = useState(() =>
     typeof navigator === "undefined" ? true : navigator.onLine
   );
@@ -162,17 +165,29 @@ export function ToolShell({
     };
   }, [adAccessGateEnabled, adsterraAdsEnabled]);
 
+  const clearAccessNotice = useCallback(() => {
+    if (accessNoticeTimerRef.current !== null) window.clearTimeout(accessNoticeTimerRef.current);
+    accessNoticeTimerRef.current = null;
+    accessNoticeValueRef.current = null;
+    setAccessNotice(null);
+  }, []);
+
   const showAccessNotice = useCallback((message: string) => {
+    if (accessNoticeValueRef.current === message && accessNoticeTimerRef.current !== null) return;
+    accessNoticeValueRef.current = message;
     setAccessNotice(message);
     if (accessNoticeTimerRef.current !== null) window.clearTimeout(accessNoticeTimerRef.current);
     accessNoticeTimerRef.current = window.setTimeout(() => {
       setAccessNotice(null);
+      accessNoticeValueRef.current = null;
       accessNoticeTimerRef.current = null;
     }, 4_500);
   }, []);
 
   useEffect(() => () => {
     if (accessNoticeTimerRef.current !== null) window.clearTimeout(accessNoticeTimerRef.current);
+    accessNoticeTimerRef.current = null;
+    accessNoticeValueRef.current = null;
   }, []);
 
   const updateToolAccessFailure = useCallback((reason: ToolAccessFailureReason | null) => {
@@ -209,7 +224,16 @@ export function ToolShell({
   const blockToolAction = (event: React.SyntheticEvent) => {
     event.preventDefault();
     event.stopPropagation();
-    setAccessAttemptNonce((value) => value + 1);
+    const now = Date.now();
+    if (
+      toolAccessFailure === "verification_failed" &&
+      !tokenAccessRequestInFlightRef.current &&
+      now - lastTokenAccessAttemptAtRef.current >= 15_000
+    ) {
+      // A user action may retry a transient outage, but repeated taps cannot flood billing.
+      lastTokenAccessAttemptAtRef.current = now;
+      setAccessAttemptNonce((value) => value + 1);
+    }
     showAccessNotice(accessBlockedMessage());
   };
 
@@ -224,39 +248,49 @@ export function ToolShell({
     if (tokenReservationRef.current) {
       return { ok: false as const, message: "Your previous token session is still being reconciled. Reload this tool before starting another paid session.", errorCode: "RESERVATION_PENDING" };
     }
-    const sessionId = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID()
-      : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (character) => {
-          const random = Math.floor(Math.random() * 16);
-          return (character === "x" ? random : (random & 0x3) | 0x8).toString(16);
-        });
-    const response = await fetch("/api/billing/tool-access", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "reserve", toolId: tool.id, sessionId }),
-    });
-    const payload = await response.json().catch(() => null) as {
-      ok?: boolean;
-      data?: { reservationId?: string; reservedTokens?: number; unitLabel?: string };
-      error?: string;
-      message?: string;
-    } | null;
-    if (!response.ok || payload?.ok !== true || !payload.data?.reservationId) {
-      return {
-        ok: false as const,
-        message: payload?.message ?? "Token access could not be approved. No tokens were charged.",
-        errorCode: payload?.error,
-      };
+    if (tokenAccessRequestInFlightRef.current) {
+      return { ok: false as const, message: "An enV access check is already in progress.", errorCode: "REQUEST_IN_PROGRESS" };
     }
-    tokenReservationRef.current = payload.data.reservationId;
-    tokenReservationFinalizedRef.current = false;
-    return {
-      ok: true as const,
-      reservationId: payload.data.reservationId,
-      reservedTokens: payload.data.reservedTokens ?? 0,
-      unitLabel: payload.data.unitLabel ?? "run",
-    };
+
+    tokenAccessRequestInFlightRef.current = true;
+    lastTokenAccessAttemptAtRef.current = Date.now();
+    try {
+      const sessionId = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (character) => {
+            const random = Math.floor(Math.random() * 16);
+            return (character === "x" ? random : (random & 0x3) | 0x8).toString(16);
+          });
+      const response = await fetch("/api/billing/tool-access", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "reserve", toolId: tool.id, sessionId }),
+      });
+      const payload = await response.json().catch(() => null) as {
+        ok?: boolean;
+        data?: { reservationId?: string; reservedTokens?: number; unitLabel?: string };
+        error?: string;
+        message?: string;
+      } | null;
+      if (!response.ok || payload?.ok !== true || !payload.data?.reservationId) {
+        return {
+          ok: false as const,
+          message: payload?.message ?? "Token access could not be approved. No tokens were charged.",
+          errorCode: payload?.error,
+        };
+      }
+      tokenReservationRef.current = payload.data.reservationId;
+      tokenReservationFinalizedRef.current = false;
+      return {
+        ok: true as const,
+        reservationId: payload.data.reservationId,
+        reservedTokens: payload.data.reservedTokens ?? 0,
+        unitLabel: payload.data.unitLabel ?? "run",
+      };
+    } finally {
+      tokenAccessRequestInFlightRef.current = false;
+    }
   }, [accessUser, tool.id]);
 
   const finalizeTokenReservation = useCallback(async (outcome: ToolExecutionOutcome) => {
@@ -292,9 +326,9 @@ export function ToolShell({
       tokenReservationFinalizedRef.current = false;
     }
     setToolAccessFailure(null);
-    setAccessNotice(null);
+    clearAccessNotice();
     setToolAccessUnlocked(true);
-  }, []);
+  }, [clearAccessNotice]);
 
   const releasePendingTokenAccess = useCallback((reservationId: string) => {
     void fetch("/api/billing/tool-access", {
@@ -388,13 +422,13 @@ export function ToolShell({
     toolViewedAtRef.current = Date.now();
     setToolAccessUnlocked(false);
     setToolAccessFailure(null);
-    setAccessNotice(null);
+    clearAccessNotice();
     setAdsterraPlacementLoaded(false);
     setAdsterraLoadFailed(false);
     setForceAdsterraFallback(false);
     tokenReservationRef.current = null;
     tokenReservationFinalizedRef.current = false;
-  }, [tool.id, recordRecent]);
+  }, [tool.id, recordRecent, clearAccessNotice]);
 
   useEffect(() => {
     const releaseUnusedReservation = () => {

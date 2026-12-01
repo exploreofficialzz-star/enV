@@ -11,7 +11,7 @@ import { getApprovedToolAccessPrice, isToolAccessBillingEnabled } from "../../..
 import { isSameOriginRequest, jsonResponse, readJsonObject, requireOfflineBillingUser } from "../../../../src/lib/billing/http.server";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const TOOL_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,119}$/;
+const TOOL_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,119}$/i;
 
 function errorResponse(error: unknown) {
   if (error instanceof BillingError) {

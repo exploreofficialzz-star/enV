@@ -64,6 +64,8 @@ test("all approved local tools have online token prices independently from offli
   assert.equal(hasApprovedToolAccessPrice("average-speed-calculator"), true);
   assert.equal(hasApprovedToolAccessPrice("json-formatter"), true);
   assert.equal(hasApprovedToolAccessPrice("video-merger"), false);
+  assert.equal(hasApprovedToolAccessPrice("math-exercise-annuity-future-value-FV"), true);
+  assert.equal(hasApprovedToolAccessPrice("camera-studio"), true);
   assert.equal(hasApprovedToolAccessPrice("../wallet"), false);
 });
 
