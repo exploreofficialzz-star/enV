@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorBanner } from "@/components/tools/error-banner";
 import { FileDropzone } from "@/components/tools/file-dropzone";
 import { downloadBlob, formatFileSize } from "@/lib/utils";
-import { extractMusicMetadata } from "@/lib/media/music-metadata";
+import { extractMusicMetadata, type MusicMetadata } from "@/lib/media/music-metadata";
 import { createServerMediaAdapter } from "@/lib/media/media-backends";
 import { MediaJobController } from "@/lib/media/media-runtime";
 import { encodeWav, type WavBitDepth } from "@/lib/live-studio/wav";
@@ -32,6 +32,7 @@ type QueueItem = {
   status: QueueStatus;
   error?: string;
   output?: Blob;
+  outputFormat?: OutputFormat;
 };
 type MetadataDraft = {
   artist: string; album: string; albumArtist: string; year: string; genre: string;
@@ -113,7 +114,7 @@ async function convertWavLocally(
   options: { sampleRate: string; channels: string; bitDepth: WavBitDepth; clearMetadata: boolean; metadata: MetadataDraft; title: string },
 ) {
   const bytes = await file.arrayBuffer();
-  const sourceTags = options.clearMetadata ? {} : extractMusicMetadata(new Uint8Array(bytes.slice(0)), file.name);
+  const sourceTags: MusicMetadata = options.clearMetadata ? {} : extractMusicMetadata(new Uint8Array(bytes.slice(0)), file.name);
   const tags: Record<string, string> = {
     title: options.title.trim() || sourceTags.title || fileStem(file.name),
     artist: options.metadata.artist.trim() || sourceTags.artist || "",
@@ -269,10 +270,10 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
       updateItem(item.id, { status: "processing", error: undefined, output: undefined });
       try {
         const output = await convertOne(item);
-        updateItem(item.id, { status: "ready", output, error: undefined });
+        updateItem(item.id, { status: "ready", output, outputFormat: format, error: undefined });
         succeeded += 1;
       } catch (cause) {
-        updateItem(item.id, { status: "failed", output: undefined, error: cause instanceof Error ? cause.message : "Conversion failed." });
+        updateItem(item.id, { status: "failed", output: undefined, outputFormat: undefined, error: cause instanceof Error ? cause.message : "Conversion failed." });
       }
       completed += 1;
       setProgress(completed);
@@ -295,9 +296,10 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
       const used = new Set<string>();
       for (const item of readyItems) {
         const base = safeName(item.outputName);
-        let name = base + "." + format;
+        const outputFormat = item.outputFormat ?? format;
+        let name = base + "." + outputFormat;
         let suffix = 2;
-        while (used.has(name.toLowerCase())) name = base + "-" + suffix++ + "." + format;
+        while (used.has(name.toLowerCase())) name = base + "-" + suffix++ + "." + outputFormat;
         used.add(name.toLowerCase());
         entries[name] = new Uint8Array(await item.output!.arrayBuffer());
       }
@@ -427,7 +429,7 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
                   </label>
                 </div>
                 {item.error ? <p className="mt-2 text-xs text-danger" role="alert">{item.error}</p> : null}
-                {item.output ? <button type="button" className="mt-2 inline-flex min-h-9 items-center gap-2 rounded-lg border border-border px-3 text-xs font-medium hover:bg-surface-2" onClick={() => downloadBlob(item.output!, safeName(item.outputName) + "." + format)}><Download size={14} /> Download song</button> : null}
+                {item.output ? <button type="button" className="mt-2 inline-flex min-h-9 items-center gap-2 rounded-lg border border-border px-3 text-xs font-medium hover:bg-surface-2" onClick={() => downloadBlob(item.output!, safeName(item.outputName) + "." + (item.outputFormat ?? format))}><Download size={14} /> Download song</button> : null}
               </details>
             ))}
           </div>
