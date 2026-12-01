@@ -8,6 +8,7 @@ const dispatcher = read("src/components/engines/audio-engine.tsx");
 const registry = read("src/lib/registry.ts");
 const offline = read("src/lib/offline/local-operation-policy.mjs");
 const billing = JSON.parse(read("src/data/billing-profile-runtime-extensions.json"));
+const archive = read("src/lib/media/audio-archive.ts");
 
 assert.match(workspace, /MAX_TRACKS = 50/);
 assert.match(workspace, /MAX_FILE_BYTES = 50 \* 1024 \* 1024/);
@@ -30,6 +31,17 @@ for (const field of ["artist", "album", "albumArtist", "year", "genre", "trackNu
 assert.match(workspace, /outputFormat: format/, "Each result must remember its own extension.");
 assert.match(workspace, /MAX_ZIP_BYTES/);
 assert.match(workspace, /Download ready songs/);
+assert.match(workspace, /<AudioTrackPreview/);
+assert.match(workspace, /controls/);
+assert.match(workspace, /activePreviewId/);
+assert.match(workspace, /accept={AUDIO_INPUT_ACCEPT}/);
+assert.match(workspace, /extractAudioFilesFromZip/);
+assert.match(workspace, /disabled={processing || importing || queue.length >= MAX_TRACKS}/);
+assert.match(archive, /new Unzip/);
+assert.match(archive, /UnzipInflate/);
+assert.match(archive, /MAX_FILE_BYTES/);
+assert.match(archive, /MAX_ARCHIVE_AUDIO_BYTES/);
+assert.match(archive, /skippedBeyondQueueLimit/);
 assert.match(studio, /import \{ AudioConvertWorkspace \}/);
 assert.match(studio, /studio === "convert"\) return <AudioConvertWorkspace/);
 assert.match(studio, /"audio-convert-studio"/, "The Studio route must accept the existing local file handoff.");
@@ -38,4 +50,4 @@ assert.ok(!registry.includes("general-audio-converter"), "Old standalone tool mu
 assert.ok(!workspace.includes("general-audio-converter"), "Batch jobs must use the Audio Convert Studio identity.");
 assert.ok(!offline.includes("general-audio-converter"), "Old standalone tool must not remain in offline policy.");
 assert.ok(!billing.profiles.some((profile) => profile.toolId === "general-audio-converter"), "Old standalone billing profile must be removed.");
-console.log("Audio Convert Studio checks passed: 50-song queue, local WAV conversion, online format conversions, shared and per-song metadata, sequential batch recovery, and no standalone converter registry.");
+console.log("Audio Convert Studio checks passed: per-song players, ZIP imports, 50-song queue, local WAV conversion, online formats, editable metadata and no standalone converter registry.");
