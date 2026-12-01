@@ -73,8 +73,8 @@ export function createServerMediaAdapter(): MediaRuntimeAdapter {
       delete safeParams.fileNames;
       onProgress(5);
       const fileNames = Array.isArray(request.params?.fileNames) ? request.params.fileNames.map(String) : [];
-      const sourceFiles = input instanceof Blob ? [{ value: input, name: String(request.params?.fileName ?? "input") }] : inputs.map((value, index) => ({ value, name: fileNames[index] ?? `input-${index + 1}` }));
-      const totalFileBytes = sourceFiles.reduce((total, file) => total + file.value.size, 0);
+      const totalFileBytes = (input instanceof Blob ? input.size : 0)
+        + inputs.reduce((total, value) => total + value.size, 0);
       const gatewayEndpoint = apiUrl("/api/backend/media");
       const gatewayLimit = 4 * 1024 * 1024;
       const maxFileBytes = 50 * 1024 * 1024;
