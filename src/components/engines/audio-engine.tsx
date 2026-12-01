@@ -50,17 +50,20 @@ function AudioMediaProcessorStatus() {
   useEffect(() => {
     const controller = new AbortController();
     const healthUrl = apiUrl("/api/backend/health");
-    const directEndpoint = (() => {
-      try { return new URL(getServerMediaConfig().endpoint, window.location.origin).href !== new URL(apiUrl("/api/backend/media"), window.location.origin).href; }
-      catch { return false; }
-    })();
-    if (directEndpoint) { setState("direct-configured"); return () => controller.abort(); }
     fetch(healthUrl, { signal: controller.signal, headers: { Accept: "application/json" } })
       .then(async (response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        return await response.json() as { ok?: boolean; processors?: { media?: boolean } };
+        return await response.json() as {
+          ok?: boolean;
+          processors?: { media?: boolean };
+          mediaUpload?: { directUploadEnabled?: boolean; maxFileBytes?: number };
+        };
       })
-      .then((body) => setState(body.ok && body.processors?.media ? "configured" : "not-configured"))
+      .then((body) => setState(
+        body.mediaUpload?.directUploadEnabled
+          ? "direct-configured"
+          : body.ok && body.processors?.media ? "configured" : "not-configured",
+      ))
       .catch((error: unknown) => { if (!(error instanceof Error && error.name === "AbortError")) setState("unavailable"); });
     return () => controller.abort();
   }, []);
@@ -68,11 +71,11 @@ function AudioMediaProcessorStatus() {
     checking: { title: "Checking media processor configuration…", description: "The browser is checking the server-side setup without uploading your audio.", style: "border-border bg-surface-2" },
     configured: { title: "Media processor configured", description: "The gateway reports a configured processor. This is a configuration check, not a guarantee that the next job will succeed; job errors are shown directly.", style: "border-emerald-600/40 bg-emerald-50/50 dark:bg-emerald-950/15" },
     "not-configured": { title: "Media processor not configured", description: "Set MEDIA_PROCESSOR_URL and PROCESSOR_SHARED_SECRET on the server. This tool cannot convert files until the processor is configured.", style: "border-amber-500/50 bg-amber-50/50 dark:bg-amber-950/15" },
-    "direct-configured": { title: "Direct media endpoint configured", description: "This tool uploads the selected audio to the configured media endpoint. Reachability is checked when the job runs; do not choose this path for private audio unless you trust that endpoint.", style: "border-border bg-surface-2" },
+    "direct-configured": { title: "Direct media upload configured", description: "Large files are sent straight to the trusted Render processor using short-lived signed access. The shared processor key stays on the server.", style: "border-border bg-surface-2" },
     unavailable: { title: "Cannot verify media processor setup", description: "The health check failed. The converter will surface the server's response if you run it; your selected file is uploaded only when you start conversion.", style: "border-amber-500/50 bg-amber-50/50 dark:bg-amber-950/15" },
   };
   const item = copy[state];
-  return <div className={`rounded-xl border p-4 text-sm ${item.style}`} role="status" aria-live="polite"><strong>{item.title}</strong><p className="mt-1 text-muted-foreground">{item.description}</p><p className="mt-1 text-xs text-muted-foreground">The same-origin gateway has a 4 MB aggregate upload limit. Configure a trusted direct MEDIA_PROCESSOR_URL for larger files.</p></div>;
+  return <div className={`rounded-xl border p-4 text-sm ${item.style}`} role="status" aria-live="polite"><strong>{item.title}</strong><p className="mt-1 text-muted-foreground">{item.description}</p><p className="mt-1 text-xs text-muted-foreground">Direct media uploads support up to 50 MB of combined input files per job.</p></div>;
 }
 
 const LOCAL_AUDIO_OPS = new Set(["inspector", "duration", "waveform", "to-wav", "trim", "reverse", "normalize", "fade-in", "fade-out", "mono", "stereo", "peak", "rms", "silence", "channel-balance", "dc-offset", "voice-noise-reducer", "voice-noise-gate", "audio-hum-reducer", "audio-trim-silence", "audio-lufs-meter", "audio-spectrogram", "audio-compressor", "audio-eq-simple", "audio-pitch-shift", "audio-tempo-change", "volume-local", "resample-local", "channels-local", "webcodecs-audio"]);
