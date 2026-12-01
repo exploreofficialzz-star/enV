@@ -11,7 +11,7 @@ const localProfiles = [
 ].filter((profile) =>
   (profile.toolStatus === undefined || profile.toolStatus === "active") &&
   typeof profile.toolId === "string" &&
-  /^([a-z0-9][a-z0-9-]{0,119})$/.test(profile.toolId) &&
+  /^([a-z0-9][a-z0-9-]{0,119})$/i.test(profile.toolId) &&
   typeof profile.billingKey === "string" &&
   profile.billingKey.startsWith("local.") &&
   profile.pricingMode === "per-unit-hypothesis" &&
