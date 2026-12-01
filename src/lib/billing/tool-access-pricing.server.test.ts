@@ -52,7 +52,7 @@ test("every owner-approved local tariff entry validates independently and remain
   assert.ok(expectedToolIds.length > 0, "The generated local profile set must not be empty.");
   assert.equal(new Set(expectedToolIds).size, expectedToolIds.length, "Generated local profiles must have unique tool IDs.");
   assert.equal(approvals.toolCount, approvals.profiles.length);
-  assert.match(approvals.pricingVersion, /^env-tool-access-local-catalog-v\\d+$/);
+  assert.match(approvals.pricingVersion, /^env-tool-access-local-catalog-v\d+$/);
   assert.match(approvals.approvalBasis, /Owner-directed initial local tariff/);
 
   const approvedById = new Map(approvals.profiles.map((profile) => [profile.toolId, profile]));
