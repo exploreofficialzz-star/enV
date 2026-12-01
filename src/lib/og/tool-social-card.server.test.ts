@@ -26,6 +26,7 @@ test("every supported tool share card is a distinct 1200x630 PNG rendered from i
   });
   const images = await Promise.all(tools.map((tool) => renderToolSocialCard(tool, "tools")));
   const imageHashes = images.map((image) => createHash("sha256").update(image).digest("hex"));
+  const iconHashes = [];
   assert.equal(new Set(imageHashes).size, tools.length, "different tools must not reuse a generic image");
   for (const image of images) {
     assert.deepEqual(dimensions(image), { width: 1200, height: 630 });
@@ -40,7 +41,25 @@ test("every supported tool share card is a distinct 1200x630 PNG rendered from i
       }
     }
     assert.ok(visibleTextPixels > 350, "title and description must render as visible text");
+
+    // The tool's own Lucide glyph is drawn in this fixed icon tile. Compare a
+    // white-pixel mask, not the background colors, so distinct icon artwork is
+    // verified independently from the text and per-tool color treatment.
+    const iconMask = Buffer.alloc(124 * 124);
+    let iconPixels = 0;
+    let maskIndex = 0;
+    for (let y = 234; y < 358; y += 1) {
+      for (let x = 912; x < 1036; x += 1) {
+        const offset = (y * png.width + x) * 4;
+        const isGlyph = png.data[offset] > 220 && png.data[offset + 1] > 220 && png.data[offset + 2] > 220;
+        iconMask[maskIndex++] = isGlyph ? 1 : 0;
+        if (isGlyph) iconPixels += 1;
+      }
+    }
+    assert.ok(iconPixels > 75, "the individual tool's icon glyph must be visible inside its preview tile");
+    iconHashes.push(createHash("sha256").update(iconMask).digest("hex"));
   }
+  assert.equal(new Set(iconHashes).size, tools.length, "different tools must render different icon glyphs, not a shared fallback");
 });
 
 test("every registered tool and guide receives a distinct stable share-card URL", () => {
