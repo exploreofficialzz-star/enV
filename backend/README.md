@@ -8,13 +8,14 @@ The Web client calls the same-origin Vercel routes at `/api/backend/*` and `/api
 
 ## Routes
 
-- `GET /api/backend/health` reports whether the configured processors are reachable by configuration (it never exposes secrets).
-- `POST /api/backend/media` proxies FFmpeg file-processing requests.
+- `GET /api/backend/health` reports whether the configured processors and secure direct-media upload path are configured (it never exposes secrets).
+- `POST /api/backend/media` proxies small FFmpeg file-processing requests through Vercel.
+- `POST /api/backend/media-upload-token` issues a short-lived, single-use HMAC grant so browser uploads larger than the 4 MB gateway threshold can go directly to the configured Render `/media` endpoint. The processor shared secret remains server-only.
 - `POST /api/backend/url-media/info` proxies metadata inspection for supported public URLs.
 - `POST /api/backend/url-media/download` proxies downloads for supported public URLs, including YouTube, TikTok, Facebook, Instagram, and X when the upstream processor supports them.
 - `POST /api/backend/transcribe` proxies audio/video transcription.
 
-Same-origin media, URL-media, and transcription requests are proxied directly to the configured processors. The browser enforces a conservative 4MB aggregate input limit for same-origin media/transcription because Vercel Function request payload limits apply. Configure the processor URL as a direct browser endpoint when larger uploads are required, and protect that processor with its own authentication/rate limits.
+Small media jobs (up to 4 MiB) use the same-origin Vercel gateway. Larger media jobs request a two-minute, single-use HMAC grant and upload directly to the configured Render `MEDIA_PROCESSOR_URL`; the browser never receives `PROCESSOR_SHARED_SECRET`. The Render processor validates the grant, enforces a 50 MiB combined input-file cap, and accepts up to 2 MiB of multipart framing overhead. URL-media and transcription continue through their configured same-origin gateway routes.
 
 ## Vercel environment variables
 
@@ -30,7 +31,7 @@ The Vercel gateway intentionally does not run FFmpeg, yt-dlp, or Whisper itself.
 
 The repository includes a Render-ready processor in `processor/` and `render.yaml`. It packages the existing FFmpeg and yt-dlp implementations into one HTTPS service. Render Free is appropriate for initial testing but may sleep after inactivity, has limited CPU/RAM, and has no persistent filesystem; Blob remains the durable file store.
 
-For same-origin media conversion and transcription, the browser sends the selected file to the gateway as multipart form data and is limited to 4MB to stay below the Vercel Function request ceiling. For larger files, configure a direct processor URL and apply authentication/rate limiting at that processor.
+For direct media uploads, keep `MEDIA_PROCESSOR_URL` and the identical `PROCESSOR_SHARED_SECRET` configured in Vercel and Render; direct-upload authorization will fail closed if either is missing.
 
 ## Active backend-tool coverage
 
