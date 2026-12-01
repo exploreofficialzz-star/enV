@@ -172,14 +172,14 @@ export const AI_FEATURES: readonly AiFeature[] = [
   {
     toolId: "video-audio-extractor",
     taskId: "video.transcript.generate",
-    title: "Transcribe audio with AI",
-    description: "Upload a short audio clip (up to about 2.8 MB) to get a transcript with timestamps. Longer recordings are not supported yet. Extract and compress the audio first.",
+    title: "Optional AI transcription",
+    description: "This is separate from local audio extraction: it sends the selected audio clip to an external AI service for a transcript with timestamps. The AI request is currently limited to 2.8 MB; extracting audio from video itself does not use this upload or limit.",
     actionLabel: "Transcribe",
     resultKind: "transcript",
     requiresConsent: true,
     consentLabel: "I understand this recording is sent to an external AI service.",
     fields: [
-      { name: "audio", label: "Audio file", kind: "audio", required: true, accept: "audio/*,.mp3,.m4a,.wav,.webm,.ogg,.flac", help: "MP3, M4A, WAV, WebM, OGG or FLAC, up to 2.8 MB." },
+      { name: "audio", label: "Audio file for AI transcription", kind: "audio", required: true, accept: "audio/*,.mp3,.m4a,.wav,.webm,.ogg,.flac", help: "Optional upload to the external AI service; maximum 2.8 MB. Local extraction has no AI-upload requirement." },
       { name: "language", label: "Language code (optional)", kind: "text", maxLength: 3, placeholder: "auto-detect", help: "Two letters, for example en or fr." },
     ],
   },
