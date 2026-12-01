@@ -82,29 +82,38 @@ export function createServerMediaAdapter(): MediaRuntimeAdapter {
 
       let endpoint = gatewayEndpoint;
       let uploadHeaders: Record<string, string> = {};
-      let grantResponse: Response | undefined;
-      try {
-        grantResponse = await fetch(apiUrl("/api/backend/media-upload-token"), {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { Accept: "application/json" },
-          signal,
-          cache: "no-store",
-        });
-      } catch (error) {
-        if (signal.aborted) throw error;
-        if (totalFileBytes > gatewayLimit) {
+      if (totalFileBytes > gatewayLimit) {
+        let grantResponse: Response;
+        try {
+          grantResponse = await fetch(apiUrl("/api/backend/media-upload-token"), {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { Accept: "application/json" },
+            signal,
+            cache: "no-store",
+          });
+        } catch (error) {
+          if (signal.aborted) throw error;
           throw new Error("Direct media upload authorization is unavailable. Configure MEDIA_PROCESSOR_URL and PROCESSOR_SHARED_SECRET on the server.");
         }
-      }
-
-      if (grantResponse?.ok) {
+        if (!grantResponse.ok) {
+          const failure = await grantResponse.json().catch(() => ({})) as { error?: string };
+          throw new Error(failure.error || "Direct media uploads are not configured. Set MEDIA_PROCESSOR_URL and PROCESSOR_SHARED_SECRET on the server.");
+        }
         const grant = await grantResponse.json() as { endpoint?: unknown; token?: unknown; maxFileBytes?: unknown };
         if (typeof grant.endpoint !== "string" || typeof grant.token !== "string" || !grant.token) {
           throw new Error("The media upload authorization response is invalid.");
         }
         const directUrl = new URL(grant.endpoint, window.location.origin);
-        if (!["https:", "http:"].includes(directUrl.protocol) || directUrl.pathname !== "/media" || directUrl.username || directUrl.password || directUrl.search || directUrl.hash) {
+        const localHttp = directUrl.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(directUrl.hostname);
+        if (
+          (directUrl.protocol !== "https:" && !localHttp)
+          || directUrl.pathname !== "/media"
+          || directUrl.username
+          || directUrl.password
+          || directUrl.search
+          || directUrl.hash
+        ) {
           throw new Error("The configured direct media endpoint is invalid.");
         }
         endpoint = directUrl.href;
@@ -115,13 +124,6 @@ export function createServerMediaAdapter(): MediaRuntimeAdapter {
         if (totalFileBytes > authorizedMaxBytes) {
           throw new Error(`The media processor accepts up to ${Math.floor(authorizedMaxBytes / (1024 * 1024))} MB of combined input files per job.`);
         }
-      } else if (totalFileBytes > gatewayLimit) {
-        const failure = await grantResponse?.json().catch(() => ({})) as { error?: string } | undefined;
-        throw new Error(failure?.error || "Direct media uploads are not configured. Set MEDIA_PROCESSOR_URL and PROCESSOR_SHARED_SECRET on the server.");
-      }
-
-      if (endpoint === gatewayEndpoint && totalFileBytes > gatewayLimit) {
-        throw new Error("Files larger than 4 MB must use the configured direct media processor.");
       }
 
       let response: Response;
