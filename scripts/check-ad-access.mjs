@@ -53,7 +53,7 @@ assert.match(shell, /AdsterraNativeBanner/, "Qualified Web tools must mount the 
 assert.doesNotMatch(shell, /<AdsterraSmartlink\b/, "A static Smartlink must not sit apart from a tool output action.");
 assert.match(shell, /openAdsterraSmartlinkFromOutput/, "Eligible tool actions must use the shared Smartlink opener.");
 assert.match(shell, /openSmartlinkForOutputAction\(\)/, "Run and form-submit actions must trigger the shared Smartlink opener.");
-assert.match(shell, /!tokenReservationRef\.current/, "A token-funded reservation must never open the Smartlink.");
+assert.match(shell, /\|\| tokenReservationRef\.current/, "A token-funded reservation must never open the Smartlink.");
 assert.match(shell, /toolAccessMode !== "ads" \|\| adsterraAdsEnabled/, "Disabling fallback must revoke an ads-only access unlock.");
 assert.doesNotMatch(shell, /recordBrowserAdSupportedVisit|showAdFreeOffer|AdFreeAfterThreeVisitsDialog/, "Ad-supported tool access must not have a visit-based cutoff or upsell.");
 assert.doesNotMatch(gate, /AdFreeAfterThreeVisitsDialog|three eligible visits|3 ad-supported visits|current visit stays free/i, "Tool access must remain available on the ad-supported path without a visit quota prompt.");
