@@ -13,7 +13,7 @@ if (!registry || typeof registry.pricingVersion !== "string" || !Array.isArray(r
   throw new Error("The manually approved token-price registry has an unexpected shape.");
 }
 
-const toolIdPattern = /^[a-z0-9][a-z0-9-]{0,119}$/;
+const toolIdPattern = /^[a-z0-9][a-z0-9-]{0,119}$/i;
 const unitLabelPattern = /^[a-z][a-z0-9 -]{0,39}$/;
 const toolIds = registry.profiles
   .filter((entry) => entry?.adFreeAccessEnabled === true)
