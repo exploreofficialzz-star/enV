@@ -79,7 +79,7 @@
     "check:developer:recipe-parity": "node scripts/check-developer-recipe-parity.mjs",
     "check:business-studios": "node scripts/check-business-studios.mjs",
     "audit:business-studios-map": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/export-business-studios-map.mjs",
-    "check:audio-studios": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/check-audio-studios.mjs && node scripts/check-audio-convert-studio.mjs && node scripts/check-audio-studio-interfaces.mjs",
+    "check:audio-studios": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/check-audio-studios.mjs && node scripts/check-audio-convert-studio.mjs && node scripts/check-audio-studio-interfaces.mjs && npm run check:audio-archive",
     "generate:audio-studio-map": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/generate-audio-studio-map.mjs",
     "check:audio-studio-interfaces": "node scripts/check-audio-studio-interfaces.mjs",
     "check:audio-session-handoff": "node scripts/check-audio-session-handoff.mjs",
@@ -139,7 +139,8 @@
     "test:discovery": "npm run check:seo && node --experimental-strip-types --import ./scripts/register-ts-alias.mjs --test src/lib/tool-documentation.test.ts src/components/engines/celebration-engine-utils.test.ts && node --test scripts/generic-workflow-policy.test.mjs scripts/audit-evidence-provenance.test.mjs scripts/source-inspection-evidence.test.mjs scripts/write-tool-audit-report.test.mjs scripts/reconcile-tool-inventories.test.mjs",
     "audit:tool-ledger": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/generate-tool-functional-audit-ledger.mjs",
     "check:video-link-recorder": "node scripts/check-video-link-recorder.mjs",
-    "audit:dependencies": "node scripts/check-npm-audit.mjs"
+    "audit:dependencies": "node scripts/check-npm-audit.mjs",
+    "check:audio-archive": "node --experimental-strip-types scripts/check-audio-archive.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
