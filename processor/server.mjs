@@ -146,13 +146,13 @@ function startPotProvider() {
 }
 startPotProvider();
 
-spawnService("media", "scripts/media-processor.mjs", 8787, { MEDIA_HOST: "127.0.0.1", MEDIA_PORT: "8787", MEDIA_ALLOWED_ORIGIN: ALLOWED_ORIGIN, MEDIA_MAX_BYTES: process.env.MEDIA_MAX_BYTES || String(100 * 1024 * 1024) });
+spawnService("media", "scripts/media-processor.mjs", 8787, { MEDIA_HOST: "127.0.0.1", MEDIA_PORT: "8787", MEDIA_ALLOWED_ORIGIN: ALLOWED_ORIGIN, MEDIA_MAX_BYTES: process.env.MEDIA_MAX_BYTES || String(50 * 1024 * 1024) });
 spawnService("url-media", "scripts/url-media-processor.mjs", 8790, { URL_MEDIA_HOST: "127.0.0.1", URL_MEDIA_PORT: "8790", URL_MEDIA_ALLOWED_ORIGIN: ALLOWED_ORIGIN });
 if (process.env.TRANSCRIBE_ENABLED === "true") spawnService("transcription", "scripts/transcription-processor.mjs", 8788, { TRANSCRIBE_HOST: "127.0.0.1", TRANSCRIBE_PORT: "8788", TRANSCRIBE_ALLOWED_ORIGIN: ALLOWED_ORIGIN });
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`); const { pathname, search } = url;
-  if (req.method === "OPTIONS") return json(req, res, 204, {});
+  if (req.method === "OPTIONS") { res.writeHead(204, responseHeaders(req, { "cache-control": "no-store" })); return res.end(); }
   if (pathname === "/health" && req.method === "GET") {
     const processors = await childServiceReadiness();
     const servicesReady = Object.keys(processors).length > 0 && Object.values(processors).every(Boolean);
@@ -164,7 +164,7 @@ const server = http.createServer(async (req, res) => {
       authentication: Boolean(SHARED_SECRET),
       processors,
       routes: ["/api/*", "/media", "/info", "/download", ...(services.has("transcription") ? ["/transcribe"] : [])],
-      limits: { maxMediaBytes: Number(process.env.MEDIA_MAX_BYTES || 100 * 1024 * 1024) }
+      limits: { maxMediaBytes: Number(process.env.MEDIA_MAX_BYTES || 50 * 1024 * 1024) }
     });
   }
   const urlMediaPath = urlMediaProcessorPath(req.method || "GET", pathname);
