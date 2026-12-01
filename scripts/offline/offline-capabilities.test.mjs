@@ -41,6 +41,28 @@ test("remote music downloading remains online-only", () => {
   assert.equal(result.mayRunWithoutNetwork, false);
 });
 
+test("video audio extraction remains device-local while MP3 encoding stays server-backed", () => {
+  const extracted = classifyOfflineToolRecord(tool({
+    id: "video-audio-extractor",
+    category: "video",
+    clientSide: true,
+    requiresBackend: false,
+    engine: { type: "video", op: "extract-audio" },
+  }));
+  assert.equal(extracted.execution, "device-local");
+  assert.equal(extracted.mayRunWithoutNetwork, true);
+
+  const mp3 = classifyOfflineToolRecord(tool({
+    id: "video-to-mp3",
+    category: "video",
+    clientSide: true,
+    requiresBackend: false,
+    engine: { type: "video", op: "video-to-mp3" },
+  }));
+  assert.equal(mp3.execution, "online-required");
+  assert.equal(mp3.mayRunWithoutNetwork, false);
+});
+
 test("local custom tool categories are eligible while unknown custom engines fail closed", () => {
   for (const category of ["accessibility", "career", "celebrations", "communication", "ecommerce", "events", "food", "gaming", "interactive", "marketing", "mockups", "personal", "photography", "productivity", "relationships", "screenshots", "social", "streaming", "travel", "webdesign"]) {
     const result = classifyOfflineToolRecord(tool({ category, engine: { type: "custom", id: "local-workflow" } }));
