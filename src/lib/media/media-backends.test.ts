@@ -23,6 +23,31 @@ test("FFmpeg adapter delegates to the configured runner", async () => {
   configureFfmpegRunner(null);
 });
 
+test("small server media jobs stay on the same-origin gateway without a direct upload grant", async () => {
+  const previousFetch = globalThis.fetch;
+  let requestUrl = "";
+  let uploadHeaders: HeadersInit | undefined;
+  globalThis.fetch = async (input, init) => {
+    requestUrl = String(input);
+    uploadHeaders = init?.headers as HeadersInit;
+    return new Response(new Blob(["done"], { type: "audio/webm" }), { status: 200 });
+  };
+  try {
+    const adapter = createServerMediaAdapter();
+    const result = await adapter.execute({
+      id: "small-upload",
+      toolId: "extract-test",
+      operation: "server-media:audio-to-wav",
+      params: { input: new Blob(["small audio"]), fileName: "small.webm" },
+    }, new AbortController().signal, () => {});
+    assert.equal(result.type, "audio/webm");
+    assert.match(requestUrl, /\/api\/backend\/media$/);
+    assert.equal(new Headers(uploadHeaders).has("x-env-media-upload-token"), false);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
 test("server media adapter strips binary fields before serializing params", async () => {
   const previousFetch = globalThis.fetch;
   let received = "";
