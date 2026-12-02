@@ -3,7 +3,8 @@ import { ArrowRight, Folder } from "lucide-react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/app-shell";
 import { ToolCard } from "@/components/tools/tool-card";
-import { getToolsByCategory } from "@/lib/registry";
+import { getSearchableTools, getToolsByCategory, toolPath } from "@/lib/registry";
+import { toolDocumentationPath } from "@/lib/tool-documentation";
 import { groupToolsBySubcategory } from "@/lib/category-tool-groups";
 import { CATEGORY_MAP } from "@/data/categories";
 import { toolIcon } from "@/lib/icons";
@@ -42,6 +43,14 @@ function Category() {
   const { category } = Route.useParams();
   const tools = useMemo(() => getToolsByCategory(category as CategoryId).sort((a, b) => b.popularity - a.popularity || a.name.localeCompare(b.name)), [category]);
   const developerStudios = category === "developer" ? tools.filter((tool) => tool.tags.includes("developer-studio")) : [];
+  const developerLegacyTools = useMemo(
+    () => category === "developer"
+      ? getSearchableTools()
+          .filter((tool) => tool.category === "developer" && !tool.tags.includes("developer-studio"))
+          .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true }) || a.id.localeCompare(b.id))
+      : [],
+    [category],
+  );
   const legacyTools = category === "developer" ? tools.filter((tool) => !tool.tags.includes("developer-studio")) : tools;
   const [visibleCount, setVisibleCount] = useState(6);
   const visibleLegacyTools = legacyTools.slice(0, visibleCount);
@@ -72,6 +81,31 @@ function Category() {
               <div className="rounded-xl border bg-surface p-4 transition hover:bg-surface-2"><a href="/tools/business/ops-studio?mode=meeting-agenda" className="block"><h3 className="font-semibold">Ops Studio</h3><p className="mt-1 text-sm text-muted">Agendas, minutes, signatures and clearly marked payslip demos.</p></a><div className="mt-3 flex flex-wrap gap-x-3 gap-y-2 text-xs">{[["Agenda", "meeting-agenda"], ["Minutes", "meeting-minutes"], ["Signature", "email-signature"], ["Payslip demo", "payslip"]].map(([label, mode]) => <a key={mode} className="min-h-10 inline-flex items-center underline underline-offset-2" href={`/tools/business/ops-studio?mode=${mode}`}>{label}</a>)}</div></div>
             </div><div className="mb-3 mt-8"><h2 className="text-xl font-semibold">All business tools</h2><p className="mt-1 text-sm text-muted">Legacy slugs are preserved for direct links and bookmarks.</p></div></div> : null}
             {category === "developer" ? <div className="mt-7"><div className="mb-3"><h2 className="text-xl font-semibold">Developer Studios</h2><p className="mt-1 text-sm text-muted">Focused studios for related developer tasks. Search still finds individual tools and opens the matching mode here.</p></div><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{developerStudios.map((tool) => <ToolCard key={tool.id} tool={tool} />)}</div></div> : null}
+            {category === "developer" && developerLegacyTools.length > 0 ? (
+              <details className="mt-8 rounded-2xl border border-border bg-surface">
+                <summary className="cursor-pointer px-4 py-4 text-sm font-semibold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                  Browse all {developerLegacyTools.length.toLocaleString()} individual developer tools and guides
+                </summary>
+                <ul className="divide-y divide-border px-4 pb-2">
+                  {developerLegacyTools.map((tool) => (
+                    <li key={tool.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <div className="min-w-0 flex-1">
+                        <a href={toolPath(tool)} className="font-medium text-fg underline-offset-4 hover:text-accent hover:underline">
+                          {tool.name}
+                        </a>
+                        <p className="mt-1 text-xs leading-5 text-muted">{tool.description}</p>
+                      </div>
+                      <a
+                        href={toolDocumentationPath(tool)}
+                        className="shrink-0 text-xs font-semibold text-accent underline underline-offset-4"
+                      >
+                        Read guide
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
             {category === "design" ? (
               <DesignCategoryExplorer tools={tools} />
             ) : (
