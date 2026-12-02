@@ -30,7 +30,7 @@ jobs:
           fi
           tar -xJf "$RUNNER_TEMP/device-first-source.tar.xz" -C "$GITHUB_WORKSPACE" --no-same-owner
           rm .github/device-first-source-*.b64
-          rm .github/workflows/apply-device-first-bundle.yml
+          rm .github/workflows/device-helper.yml
           node scripts/package-device-helper.mjs
           node --check apps/browser-extension/src/background.js
           node --check apps/browser-extension/src/offscreen.js
