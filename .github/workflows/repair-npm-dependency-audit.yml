@@ -31,7 +31,10 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install the current locked dependencies
+      - name: Synchronize the lockfile with patched dependency overrides
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install the synchronized locked dependencies
         run: npm ci --no-audit --no-fund
 
       - name: Apply compatible npm security updates
