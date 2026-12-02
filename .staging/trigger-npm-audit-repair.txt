@@ -1,1 +1,1 @@
-Retry compatible npm remediation with the scoped minimatch 11.0.8 override; audit, build, typecheck, and commit only if clean.
+Apply npm security updates using the existing minimatch override updated to patched version 11.0.8. Enforce audit and full build/typecheck before commit.
