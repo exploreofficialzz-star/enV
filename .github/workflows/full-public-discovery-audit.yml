@@ -59,6 +59,7 @@ on:
       - "src/data/catalog.ts"
       - "src/data/categories.ts"
       - "src/routes/**"
+      - "src/components/tools/tool-shell.tsx"
       - "package.json"
   pull_request:
     paths:
@@ -121,6 +122,7 @@ on:
       - "src/data/catalog.ts"
       - "src/data/categories.ts"
       - "src/routes/**"
+      - "src/components/tools/tool-shell.tsx"
       - "package.json"
 
 permissions:
