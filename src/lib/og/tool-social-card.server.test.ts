@@ -107,8 +107,8 @@ test("tool and guide metadata point to distinct stable URLs for the same branded
   assert.ok(tool);
   const page = toolSocialCard(tool, [tool], "tools");
   const guide = toolSocialCard(tool, [tool], "guides");
-  assert.match(page.image, /\/og\/tools\/music-downloader\?v=7$/);
-  assert.match(guide.image, /\/og\/guides\/music-downloader\?v=7$/);
+  assert.match(page.image, /\/og\/tools\/music-downloader\.png\?v=8$/);
+  assert.match(guide.image, /\/og\/guides\/music-downloader\.png\?v=8$/);
   assert.equal(page.imageWidth, 1200);
   assert.equal(page.imageHeight, 630);
   assert.match(page.imageAlt, /official homepage logo in the upper-right/i);
