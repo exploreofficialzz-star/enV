@@ -42,7 +42,7 @@
     "build": "node scripts/with-app-env.mjs vite build",
     "build:dev": "node scripts/with-app-env.mjs vite build --mode development",
     "build:device-helper": "node scripts/package-device-helper.mjs",
-    "check:device-helper": "node --test scripts/browser-extension.test.mjs scripts/package-device-helper.test.mjs scripts/device-downloads-wiring.test.mjs && node --experimental-strip-types --import ./scripts/register-ts-alias.mjs --test src/lib/media/device-helper.test.ts src/lib/media/device-first.test.ts",
+    "check:device-helper": "node scripts/package-device-helper.mjs --check && node --test scripts/browser-extension.test.mjs scripts/package-device-helper.test.mjs scripts/device-downloads-wiring.test.mjs && node --experimental-strip-types --import ./scripts/register-ts-alias.mjs --test src/lib/media/device-helper.test.ts src/lib/media/device-first.test.ts",
     "build:game-studio:android-pack": "node scripts/build-android-game-pack.mjs",
     "build:game-studio:android-presets": "node --experimental-strip-types scripts/build-android-game-presets.mjs",
     "check:a-book-entry": "node scripts/check-a-book-entry-experience.mjs",
