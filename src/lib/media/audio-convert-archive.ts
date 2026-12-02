@@ -26,7 +26,7 @@ export async function writeAudioConvertArchive(
   const names = new Set<string>();
   for (const entry of entries) {
     const name = entry.name.trim();
-    if (!name || name.includes("/") || name.includes("\\\\") || name.includes("\\0")) {
+    if (!name || name.includes("/") || name.includes("\\") || name.includes("\0")) {
       throw new Error("A converted song has an invalid ZIP file name.");
     }
     const key = name.toLocaleLowerCase();
