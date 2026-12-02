@@ -1,0 +1,1 @@
+Run the full package verification with strict media-upload JSDoc and ArrayBuffer ZIP-part fixes.
