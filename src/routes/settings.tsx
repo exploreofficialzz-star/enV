@@ -27,7 +27,7 @@ const viewOptions: { value: ViewModePreference; title: string; description: stri
 function Settings() {
   const hydrated = usePrefs((state) => state.hydrated);
   const themePreference = usePrefs((state) => state.themePreference);
-  const viewModePreference = usePrefs((state) => state.viewModePreference);
+  const viewMode = usePrefs((state) => state.viewMode);
   const storageAvailable = usePrefs((state) => state.storageAvailable);
   const setThemePreference = usePrefs((state) => state.setThemePreference);
   const setViewMode = usePrefs((state) => state.setViewMode);
@@ -126,7 +126,7 @@ function Settings() {
               <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {viewOptions.map((option) => {
                   const Icon = option.icon;
-                  const selected = viewModePreference === option.value;
+                  const selected = viewMode === option.value;
                   return (
                     <button
                       key={option.value}
@@ -146,7 +146,7 @@ function Settings() {
                 })}
               </div>
               <p className="mt-4 text-xs leading-5 text-muted">
-                Automatic follows this device. Manual layout choices are saved on this device.
+                The layout defaults to this device. Manual layout choices are saved on this device.
               </p>
             </section>
 
