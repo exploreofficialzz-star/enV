@@ -5,7 +5,7 @@ on:
     branches:
       - chore/import-music-tools-v4
     paths:
-      - .staging/music-v4/trigger-v5.txt
+      - .staging/music-v4/trigger-v6.txt
 
 concurrency:
   group: music-v4-apply-${{ github.ref }}
@@ -283,6 +283,23 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for file in \
+            package.json \
+            src/components/engines/music-live-video-studio.tsx \
+            src/components/engines/music-ui.tsx \
+            src/components/engines/song-analysis-panel.tsx \
+            src/components/engines/audio-extra-tools.tsx \
+            src/components/engines/audio-music-studio.tsx \
+            src/components/engines/live-studio-panels.tsx \
+            src/lib/music-studio/analysis/melody-export.ts \
+            scripts/check-music-live-video-studio.mjs \
+            scripts/check-audio-studio-usability.mjs \
+            scripts/check-audio-studios.mjs \
+            docs/music-tools-status.md \
+            backend/media-upload-auth.mjs \
+            src/lib/media/audio-archive.ts; do
+            sed -i 's/[[:blank:]]*$//' "$file"
+          done
           git add package.json \
             src/components/engines/music-live-video-studio.tsx \
             src/components/engines/music-ui.tsx \
