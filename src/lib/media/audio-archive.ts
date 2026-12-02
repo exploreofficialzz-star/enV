@@ -92,7 +92,7 @@ export async function extractAudioFilesFromZip(
       return;
     }
 
-    const chunks: Uint8Array[] = [];
+    const chunks: ArrayBuffer[] = [];
     let currentFileBytes = 0;
     let rejected = false;
 
@@ -110,7 +110,9 @@ export async function extractAudioFilesFromZip(
           entry.terminate();
           return;
         }
-        chunks.push(chunk.slice());
+        const copy = new Uint8Array(chunk.byteLength);
+        copy.set(chunk);
+        chunks.push(copy.buffer);
         currentFileBytes = nextFileBytes;
       }
       if (final && !rejected && currentFileBytes > 0) {
