@@ -1,1 +1,1 @@
-Apply npm's non-forced semver-compatible security fixes, enforce the dependency audit, build and typecheck, then commit only the dependency lockfile changes.
+Retry compatible npm remediation with the scoped minimatch 11.0.8 override; audit, build, typecheck, and commit only if clean.
