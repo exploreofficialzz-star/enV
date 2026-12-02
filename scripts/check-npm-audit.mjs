@@ -1,15 +1,13 @@
 #!/usr/bin/env node
 /**
  * Run npm's production dependency audit with a narrow, evidence-backed exception
- * for the currently unpatched picomatch ReDoS advisory.
+ * for the picomatch ReDoS advisory while it is active and unpatched.
  *
  * This does not disable npm audit. Every moderate/high/critical finding must
  * either resolve exclusively to the exact approved advisory below or the check
- * fails. The exception also requires the locked picomatch version, affected
- * range, and there being no viable Picomatch fix. npm may suggest downgrading a
- * parent package across a major version; that is not treated as a safe remediation.
- *
- * Remove this exception and upgrade picomatch as soon as an upstream fix ships.
+ * fails. If the advisory has been withdrawn and npm no longer reports it, the
+ * exception is not applied. The exception also requires the locked picomatch
+ * version, affected range, and there being no viable Picomatch fix.
  */
 import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
@@ -133,21 +131,22 @@ if (audit.error) {
           fixAvailable: vulnerability.fixAvailable,
         }));
 
-      if (!approvedPicomatchAdvisory) {
-        fail("The picomatch advisory no longer matches the narrowly approved, unpatched state. Review and update dependencies; current picomatch data: " + JSON.stringify(picomatch ?? null));
+      if (picomatch && !approvedPicomatchAdvisory) {
+        fail("The active picomatch advisory no longer matches the narrowly approved, unpatched state. Review and update the dependency policy; current picomatch data: " + JSON.stringify(picomatch));
       } else if (unapproved.length > 0) {
         fail("Unapproved moderate-or-higher vulnerabilities remain: " + JSON.stringify(unapproved));
       } else if (audit.status !== 0 && !audit.stdout) {
         fail("npm audit failed without a readable audit report: " + (audit.stderr || "unknown npm error"));
-      } else {
+      } else if (approvedPicomatchAdvisory) {
         const inheritedCount = blocking.length - 1;
         console.warn(
           "[dependency-audit] npm reports one currently unpatched high-severity advisory (GHSA-fc5q-39xc-vjpf) in picomatch " +
           PICOMATCH_VERSION + "; " + inheritedCount +
           " affected dependency-path entr" + (inheritedCount === 1 ? "y is" : "ies are") +
-          " inherited only from that advisory. No patched Picomatch version is published. npm's suggested Vite remediation crosses the project's locked Vite major and is not applied. " +
-          "All other moderate/high/critical findings remain blocking. Upgrade Picomatch and remove this exception as soon as a fixed release is available."
+          " inherited only from that advisory. The narrowly scoped exception is active; all other moderate/high/critical findings remain blocking."
         );
+      } else {
+        console.log("[dependency-audit] No active picomatch advisory is reported; all other npm audit findings have been checked.");
       }
     }
   }
