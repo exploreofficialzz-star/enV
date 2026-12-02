@@ -839,7 +839,21 @@ export function ToolShell({
         </section>
       ) : null}
         </>
-      ) : null}
+      ) : (
+        <section className="mt-6 rounded-xl border border-border bg-surface p-4" aria-labelledby="creator-tool-guide-heading">
+          <h2 id="creator-tool-guide-heading" className="font-semibold text-fg">Tool guide</h2>
+          <p className="mt-1 text-sm leading-6 text-muted">
+            See what {tool.name} does, how to use it, and what to expect from its output.
+          </p>
+          <a
+            href={toolDocumentationPath(tool)}
+            className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-accent underline underline-offset-4"
+          >
+            <BookOpen className="size-4" aria-hidden="true" />
+            Read the full guide
+          </a>
+        </section>
+      )}
       <UnderProductionDialog
         open={productionTool !== null}
         toolName={productionTool?.name ?? "This tool"}
