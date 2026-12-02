@@ -1,0 +1,1 @@
+Run the commit stage with trailing-whitespace cleanup after successful build and typecheck.
