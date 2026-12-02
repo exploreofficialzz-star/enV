@@ -372,7 +372,7 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
   };
 
   const startBatch = async () => {
-    if (processing || !queue.length || !pendingCount) return;
+    if (processing || archiving || !queue.length || !pendingCount) return;
     setError("");
     setNotice("");
     setProgress(0);
