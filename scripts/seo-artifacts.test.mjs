@@ -63,3 +63,18 @@ test("homepage shares the official, compact enV brand card with complete image m
   assert.match(metadata, /twitter:image:alt/);
   assert.ok(!generator.includes("public/og/cards/home.png"), "the build must not regenerate the rejected homepage card");
 });
+
+
+test("the complete guide directory is included in the public SEO route contract", () => {
+  const generator = readFileSync(new URL("./generate-seo-artifacts.mjs", import.meta.url), "utf8");
+  const offline = readFileSync(new URL("./validate-seo-offline.mjs", import.meta.url), "utf8");
+  const rendered = readFileSync(new URL("./audit-full-public-discovery.mjs", import.meta.url), "utf8");
+  const directory = readFileSync(new URL("../src/routes/blog.all-guides.tsx", import.meta.url), "utf8");
+  const blogIndex = readFileSync(new URL("../src/routes/blog.index.tsx", import.meta.url), "utf8");
+
+  assert.ok(generator.includes('"/blog/all-guides"'), "the SEO sitemap generator must publish the guide directory");
+  assert.ok(offline.includes('u === "/blog/all-guides"'), "the offline SEO validator must classify the guide directory");
+  assert.ok(rendered.includes('["/blog/all-guides", "CollectionPage"]'), "the rendered-route audit must validate the directory schema");
+  assert.ok(directory.includes('href={"/blog/tool-" + tool.id}'), "the directory must render a direct HTML link for every canonical guide");
+  assert.ok(blogIndex.includes('to="/blog/all-guides"'), "the Blog index must link to the complete guide directory");
+});
