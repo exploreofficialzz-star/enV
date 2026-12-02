@@ -60,6 +60,7 @@ function createRouteSpecs(artifacts) {
     ["/tools", "CollectionPage"],
     ["/community", "CollectionPage"],
     ["/blog", "CollectionPage"],
+    ["/blog/all-guides", "CollectionPage"],
     ["/about", "AboutPage"],
     ["/pricing", "WebPage"],
     ["/help", "CollectionPage"],
