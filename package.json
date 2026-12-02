@@ -8,8 +8,7 @@
     "zod": "$zod",
     "fast-uri": "3.1.9",
     "undici": "6.29.1",
-    "minimatch": "11.0.3",
-    "minimatch@^11.0.0": "11.0.8"
+    "minimatch": "11.0.8"
   },
   "scripts": {
     "audit:accessibility:live": "node scripts/audit-accessibility-live.mjs",
