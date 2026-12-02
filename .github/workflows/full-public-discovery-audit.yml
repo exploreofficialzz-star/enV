@@ -65,6 +65,10 @@ on:
       - "src/data/catalog.ts"
       - "src/data/categories.ts"
       - "src/routes/**"
+      - "server/routes/api/og/**"
+      - "server/utils/tool-social-card.ts"
+      - "src/lib/seo-social-cards.ts"
+      - "src/lib/og/**"
       - "src/components/tools/tool-shell.tsx"
       - "package.json"
   pull_request:
@@ -134,6 +138,10 @@ on:
       - "src/data/catalog.ts"
       - "src/data/categories.ts"
       - "src/routes/**"
+      - "server/routes/api/og/**"
+      - "server/utils/tool-social-card.ts"
+      - "src/lib/seo-social-cards.ts"
+      - "src/lib/og/**"
       - "src/components/tools/tool-shell.tsx"
       - "package.json"
 
