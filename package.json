@@ -147,7 +147,18 @@
     "world-lab:worker": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/world-lab-worker.mjs",
     "world-lab:worker:once": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/world-lab-worker.mjs --once",
     "refresh:dependency-lock": "npm install --package-lock-only --ignore-scripts --no-audit --no-fund",
-    "verify:dependency-lock": "npm ci --ignore-scripts --no-audit --no-fund && npm run audit:dependencies"
+    "verify:dependency-lock": "npm ci --ignore-scripts --no-audit --no-fund && npm run audit:dependencies",
+    "discovery:inventory": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/generate-discovery-inventory.mjs",
+    "discovery:inventory:check": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/generate-discovery-inventory.mjs --check",
+    "discovery:knowledge-index": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/generate-tool-knowledge-index.mjs",
+    "discovery:knowledge-index:check": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/generate-tool-knowledge-index.mjs --check",
+    "discovery:seo-offline": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/validate-seo-offline.mjs",
+    "discovery:seo-offline:check": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/validate-seo-offline.mjs --check",
+    "discovery:related-audit": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/audit-related-tools.mjs",
+    "discovery:search-golden": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/generate-search-golden.mjs",
+    "discovery:search-golden:check": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/generate-search-golden.mjs --check",
+    "discovery:check": "npm run discovery:inventory:check && npm run discovery:knowledge-index:check && npm run discovery:seo-offline:check && npm run discovery:search-golden:check && node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/evaluate-search-quality.mjs --gate && node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/evaluate-phrasing-hypotheses.mjs --gate && node --test scripts/discovery-inventory.test.mjs scripts/related-tools-baseline.test.mjs scripts/search-demand-core.test.mjs && node --experimental-strip-types --import ./scripts/register-ts-alias.mjs --test src/lib/discovery-collections.test.ts src/lib/discovery-filters.test.ts",
+    "audit:discovery:full": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/audit-full-public-discovery.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
