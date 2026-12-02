@@ -22,6 +22,7 @@ assert.match(workspace, /OfflineAudioContext/);
 assert.match(workspace, /encodeWav/);
 assert.match(workspace, /server-media:audio-convert/);
 assert.match(workspace, /await convertOne\(item\)/, "Batch jobs must be processed sequentially to protect device memory.");
+assert.match(workspace, /processing \\|\\| archiving \\|\\| !queue.length/, "A conversion batch cannot start while its ZIP package is being written.");
 assert.match(workspace, /status: "failed"/, "Failures must be isolated to individual songs.");
 assert.match(workspace, /Default metadata for all songs/);
 assert.match(workspace, /item\.metadata\[key\] === undefined \? metadata\[key\]/, "Blank per-song overrides must not silently inherit shared values.");
