@@ -1,0 +1,178 @@
+name: Apply and verify enV music tools v4
+
+on:
+  push:
+    branches:
+      - chore/import-music-tools-v4
+
+permissions:
+  contents: write
+
+jobs:
+  apply-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out staging branch
+        uses: actions/checkout@v4
+        with:
+          ref: chore/import-music-tools-v4
+          fetch-depth: 0
+
+      - name: Reconstruct and verify uploaded source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(
+            .staging/music-v4/part-00.b64
+            .staging/music-v4/part-01seg-00.b64
+            .staging/music-v4/part-01seg-01.b64
+            .staging/music-v4/part-01seg-02.b64
+            .staging/music-v4/part-01seg-03.b64
+            .staging/music-v4/part-01seg-04.b64
+            .staging/music-v4/part-02.b64
+            .staging/music-v4/part-03.b64
+            .staging/music-v4/part-04.b64
+          )
+          for n in $(seq 50 96); do
+            files+=( ".staging/music-v4/chunk-${n}.b64" )
+          done
+          for file in "${files[@]}"; do
+            test -s "$file"
+          done
+          cat "${files[@]}" > "$RUNNER_TEMP/music-v4.tar.xz.b64"
+          test "$(wc -c < "$RUNNER_TEMP/music-v4.tar.xz.b64" | tr -d ' ')" = "96924"
+          base64 --decode "$RUNNER_TEMP/music-v4.tar.xz.b64" > "$RUNNER_TEMP/music-v4.tar.xz"
+          echo "fd4de937371e5f9887f315299d04e14f5455caaf9baed430a10974495e0573ec  $RUNNER_TEMP/music-v4.tar.xz" | sha256sum --check -
+          mkdir -p "$RUNNER_TEMP/music-v4"
+          tar -xJf "$RUNNER_TEMP/music-v4.tar.xz" -C "$RUNNER_TEMP/music-v4"
+          expected=(
+            src/components/engines/music-live-video-studio.tsx
+            src/components/engines/music-ui.tsx
+            src/components/engines/song-analysis-panel.tsx
+            src/components/engines/audio-extra-tools.tsx
+            src/components/engines/audio-music-studio.tsx
+            src/components/engines/live-studio-panels.tsx
+            src/lib/music-studio/analysis/melody-export.ts
+            scripts/check-music-live-video-studio.mjs
+            scripts/check-audio-studio-usability.mjs
+            scripts/check-audio-studios.mjs
+            docs/music-tools-status.md
+          )
+          for file in "${expected[@]}"; do
+            test -s "$RUNNER_TEMP/music-v4/$file"
+          done
+          printf '%s\n' "${expected[@]}" > "$RUNNER_TEMP/music-v4-files.txt"
+          echo "Archive checksum verified; all 11 intended files extracted."
+
+      - name: Apply music source files and merge test registrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r file; do
+            mkdir -p "$(dirname "$file")"
+            cp "$RUNNER_TEMP/music-v4/$file" "$file"
+          done < "$RUNNER_TEMP/music-v4-files.txt"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          if (typeof pkg.scripts?.test !== 'string') throw new Error('Current package.json test script is missing');
+          const files = [
+            'src/lib/live-studio/voice-chain.test.ts',
+            'src/lib/live-studio/music-theory.test.ts',
+            'src/lib/live-studio/studio-presets.test.ts',
+            'src/lib/live-studio/wav.test.ts',
+            'src/lib/live-studio/lyrics.test.ts',
+            'src/lib/live-studio/compositor.test.ts',
+            'src/lib/music-studio/analysis/analyze-track.test.ts',
+            'src/lib/music-studio/analysis/analysis-view.test.ts',
+            'src/lib/music-studio/analysis/melody-export.test.ts',
+            'src/lib/music-studio/analysis/harmony.test.ts',
+            'src/lib/music-studio/analysis/melody.test.ts',
+            'src/lib/music-studio/analysis/rhythm.test.ts',
+            'src/lib/music-studio/model-store.test.ts',
+            'src/lib/music-studio/segmented-separator.test.ts',
+            'src/lib/music-studio/separation-limits.test.ts',
+            'src/lib/music-studio/stretch-engine.test.ts',
+            'src/lib/music-studio/stretch-player.test.ts',
+            'src/lib/music-studio/stretch-render.test.ts'
+          ];
+          const additions = files.filter(file => !pkg.scripts.test.includes(file));
+          if (additions.length) {
+            pkg.scripts.test += ' && node --experimental-strip-types --import ./scripts/register-ts-alias.mjs --test ' + additions.join(' ');
+          }
+          if (!pkg.scripts.test.includes('scripts/fetch-separation-assets.test.mjs')) {
+            pkg.scripts.test += ' && node --test scripts/fetch-separation-assets.test.mjs';
+          }
+          fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+          console.log(`Preserved the current test command and added ${additions.length} missing music test registrations.`);
+          NODE
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run music and live studio unit tests
+        run: |
+          set -euo pipefail
+          node --test scripts/fetch-separation-assets.test.mjs
+          node --experimental-strip-types --import ./scripts/register-ts-alias.mjs --test \
+            src/lib/live-studio/voice-chain.test.ts \
+            src/lib/live-studio/music-theory.test.ts \
+            src/lib/live-studio/studio-presets.test.ts \
+            src/lib/live-studio/wav.test.ts \
+            src/lib/live-studio/lyrics.test.ts \
+            src/lib/live-studio/compositor.test.ts \
+            src/lib/music-studio/analysis/analyze-track.test.ts \
+            src/lib/music-studio/analysis/analysis-view.test.ts \
+            src/lib/music-studio/analysis/melody-export.test.ts \
+            src/lib/music-studio/analysis/harmony.test.ts \
+            src/lib/music-studio/analysis/melody.test.ts \
+            src/lib/music-studio/analysis/rhythm.test.ts \
+            src/lib/music-studio/model-store.test.ts \
+            src/lib/music-studio/segmented-separator.test.ts \
+            src/lib/music-studio/separation-limits.test.ts \
+            src/lib/music-studio/stretch-engine.test.ts \
+            src/lib/music-studio/stretch-player.test.ts \
+            src/lib/music-studio/stretch-render.test.ts
+
+      - name: Run audio studio regression guards
+        run: |
+          set -euo pipefail
+          npm run check:audio-studios
+          npm run check:audio-studio-interfaces
+          npm run check:audio-studio-usability
+          npm run check:audio-session-handoff
+          npm run check:music-live-video-studio
+          npm run check:audio-studio-round9
+          node scripts/check-music-live-video-studio.mjs
+          node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/check-audio-studios.mjs
+
+      - name: Build and typecheck full web application
+        run: |
+          npm run build
+          npm run typecheck
+
+      - name: Commit only the verified music update
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json \
+            src/components/engines/music-live-video-studio.tsx \
+            src/components/engines/music-ui.tsx \
+            src/components/engines/song-analysis-panel.tsx \
+            src/components/engines/audio-extra-tools.tsx \
+            src/components/engines/audio-music-studio.tsx \
+            src/components/engines/live-studio-panels.tsx \
+            src/lib/music-studio/analysis/melody-export.ts \
+            scripts/check-music-live-video-studio.mjs \
+            scripts/check-audio-studio-usability.mjs \
+            scripts/check-audio-studios.mjs \
+            docs/music-tools-status.md
+          git diff --cached --check
+          git rm -r .staging/music-v4
+          git rm .github/workflows/apply-music-package-v4.yml
+          git diff --cached --check
+          git commit -m "feat(music): update web music studio engines and interfaces"
+          git push origin HEAD:chore/import-music-tools-v4
