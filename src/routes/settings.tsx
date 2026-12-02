@@ -146,7 +146,7 @@ function Settings() {
                 })}
               </div>
               <p className="mt-4 text-xs leading-5 text-muted">
-                The layout defaults to this device. Manual layout choices are saved on this device.
+                Layout follows the device detected by enV until you choose Mobile, Tablet or Desktop. Manual choices are saved on this device.
               </p>
             </section>
 
