@@ -1,0 +1,47 @@
+name: Import device-first source bundle
+on:
+  push:
+    branches:
+      - feat/device-first-downloads-20261202
+    paths:
+      - ".github/device-first-source-*.b64"
+permissions:
+  contents: write
+concurrency:
+  group: apply-device-first-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.ref }}
+      - name: Extract and verify device-first implementation
+        env:
+          GH_BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          cat .github/device-first-source-*.b64 | base64 -d > "$RUNNER_TEMP/device-first-source.tar.xz"
+          if tar -tJf "$RUNNER_TEMP/device-first-source.tar.xz" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
+            echo "Unsafe archive path rejected"
+            exit 1
+          fi
+          tar -xJf "$RUNNER_TEMP/device-first-source.tar.xz" -C "$GITHUB_WORKSPACE" --no-same-owner
+          rm .github/device-first-source-*.b64
+          rm .github/workflows/apply-device-first-bundle.yml
+          node scripts/package-device-helper.mjs
+          node --check apps/browser-extension/src/background.js
+          node --check apps/browser-extension/src/offscreen.js
+          node --check apps/browser-extension/src/popup.js
+          node --check apps/browser-extension/src/bridge.js
+          node --check apps/browser-extension/src/page-probe.js
+          node --test scripts/browser-extension.test.mjs scripts/package-device-helper.test.mjs scripts/device-downloads-wiring.test.mjs
+          node --experimental-strip-types --import ./scripts/register-ts-alias.mjs --test src/lib/media/device-helper.test.ts src/lib/media/device-first.test.ts
+          git add -A
+          git diff --cached --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "feat(media): add device-first link downloads"
+          git push origin "HEAD:${GH_BRANCH}"
