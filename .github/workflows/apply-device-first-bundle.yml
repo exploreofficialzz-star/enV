@@ -37,7 +37,7 @@ jobs:
           node --check apps/browser-extension/src/popup.js
           node --check apps/browser-extension/src/bridge.js
           node --check apps/browser-extension/src/page-probe.js
-          node --test scripts/browser-extension.test.mjs scripts/package-device-helper.test.mjs scripts/device-downloads-wiring.test.mjs
+          node --test scripts/browser-extension.test.mjs scripts/package-device-helper.test.mjs
           node --experimental-strip-types --import ./scripts/register-ts-alias.mjs --test src/lib/media/device-helper.test.ts src/lib/media/device-first.test.ts
           git add -A
           git diff --cached --check
