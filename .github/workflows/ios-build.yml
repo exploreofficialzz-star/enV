@@ -2,7 +2,7 @@ name: Native iOS CI — authoritative
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/device-first-downloads-final-20261202] # TEMP CI BRANCH
     paths:
       - "apps/ios/**"
       - "apps/shared/**"
@@ -15,6 +15,7 @@ on:
       - "src/data/catalog.ts"
       - "src/data/categories.ts"
       - ".github/workflows/ios-build.yml"
+      - "**" # TEMP CI PATH
   pull_request:
     paths:
       - "apps/ios/**"

@@ -2,7 +2,7 @@ name: Web and Android CI — authoritative
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/device-first-downloads-final-20261202] # TEMP CI BRANCH
     paths:
       - "apps/android/**"
       - "apps/shared/**"
@@ -17,6 +17,7 @@ on:
       - "vite.config.ts"
       - "vercel.json"
       - ".github/workflows/android-build.yml"
+      - "**" # TEMP CI PATH
   pull_request:
     paths:
       - "apps/android/**"

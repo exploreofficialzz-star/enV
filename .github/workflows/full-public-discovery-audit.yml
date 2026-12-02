@@ -5,7 +5,7 @@ on:
   schedule:
     - cron: "23 4 * * 1"
   push:
-    branches: [main]
+    branches: [main, feat/device-first-downloads-final-20261202] # TEMP CI BRANCH
     paths:
       - ".github/workflows/full-public-discovery-audit.yml"
       - "scripts/audit-full-public-discovery.mjs"
@@ -50,6 +50,7 @@ on:
       - "src/data/categories.ts"
       - "src/routes/**"
       - "package.json"
+      - "**" # TEMP CI PATH
   pull_request:
     paths:
       - ".github/workflows/full-public-discovery-audit.yml"
