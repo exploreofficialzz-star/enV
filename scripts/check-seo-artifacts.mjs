@@ -273,7 +273,9 @@ assert.ok(websiteEntity, "The official website must be a first-class JSON-LD ent
 assert.equal(websiteEntity["@id"], "https://envtools.store/#website");
 assert.equal(websiteEntity.publisher["@id"], organization["@id"]);
 assert.equal(websiteEntity.about["@id"], brand["@id"]);
-const homePageEntity = pageSchema("enV | Online Tools, Calculators & Utilities", "Explore enV at envtools.store for online calculators, converters, creative tools, media utilities and developer resources across Web, Android and iOS.", "/", "WebPage");
+const homePageJsonLd = pageSchema("enV | Online Tools, Calculators & Utilities", "Explore enV at envtools.store for online calculators, converters, creative tools, media utilities and developer resources across Web, Android and iOS.", "/", "WebPage");
+const homePageEntity = homePageJsonLd["@graph"].find((entity) => entity["@type"] === "WebPage");
+assert.ok(homePageEntity, "The homepage WebPage must be a first-class JSON-LD entity.");
 assert.equal(homePageEntity["@id"], "https://envtools.store/#webpage");
 assert.equal(homePageEntity.publisher["@id"], organization["@id"]);
 assert.equal(homePageEntity.about["@id"], brand["@id"]);
