@@ -141,9 +141,20 @@ try {
       }
       if (tool.id.endsWith("interactive-card") || tool.id.endsWith("reveal-page") || tool.id.endsWith("surprise-page")) {
         const reveal = frame.locator("details.reveal-toggle");
+        const revealContent = reveal.locator("[data-reveal-content]");
+        const expectedRevealMessage = tool.id.endsWith("interactive-card")
+          ? "A hidden card message."
+          : "A hidden surprise message.";
+        await revealContent.waitFor({ state: "attached" });
+        await revealContent.getByText(expectedRevealMessage, { exact: true }).waitFor({ state: "attached" });
         await reveal.locator("summary").click();
-        await frame.locator("[data-reveal-content]").waitFor({ state: "visible" });
-        assert.equal(await reveal.evaluate((node) => node.open), true, `${tool.id}: native reveal disclosure should open`);
+        await revealContent.waitFor({ state: "visible", timeout: 10_000 });
+        assert.equal(await reveal.evaluate((node) => node.open), true, `${tool.id}: tapping the reveal control must open the native disclosure`);
+        assert.equal(
+          await revealContent.getByText(expectedRevealMessage, { exact: true }).isVisible(),
+          true,
+          `${tool.id}: the user-entered reveal message must become visible after opening`,
+        );
       }
       if (tool.id.endsWith("quiz-generator")) {
         await frame.locator('button[data-choice]').filter({ hasText: "2030" }).click();
