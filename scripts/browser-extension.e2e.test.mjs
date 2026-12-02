@@ -1,3 +1,4 @@
+/* global chrome */
 /**
  * End-to-end test of the enV device helper in a real Chromium with the extension loaded.
  *
