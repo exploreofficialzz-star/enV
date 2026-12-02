@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "evidenceSetId": "full-public-discovery-source-review-20261123",
-  "inspectedAgainstCommit": "b940b21eefa1146c253eb08ad4856f5f0a6e6b27",
-  "note": "Content-pinned source review for the 17 Files/CSS tool IDs with browser evidence. Source implementation hashes were revalidated against the 24 November discovery branch head. The registry adds Scene Studio and its three adjacent video-workflow links, removes the retired video-link runtime extension, and routes Web related-tool rendering through the canonical safe resolver while preserving same-category fallback. The 17 reviewed Files/CSS tool entries and their execution dispatch remain unchanged. The only change to the pinned tool-route file in this reconciliation is canonical metadata handling for business Studio and the legacy break-even route; the route loader and ToolEngine dispatch remain unchanged. All listed paths are pinned to their exact Git blob SHA-1. Source inspection does not imply full functional, token, offline, backend, accessibility, or native verification.",
+  "inspectedAgainstCommit": "352bd7e5cbc39331e2c3612a9d1d2f80ad9078be",
+  "note": "Content-pinned source review for the same 17 Files/CSS tool IDs with browser evidence, revalidated against the 2 December 2026 discovery branch head. The exact File Workspace, ZIP, file conversion, unit conversion, MIME, and developer transformation engine files remain byte-for-byte unchanged from their prior reviewed versions. The shared Web registry, ToolEngine dispatcher, and tool route were re-inspected at this head: stable tool IDs and engine operations remain correctly registered/dispatched; the route's new canonical metadata resolver preserves the CSS minifier legacy route and redirects the individual developer utilities to their canonical Studio modes. All listed paths are pinned to exact current Git blob SHA-1 values. Source inspection remains separate from unit, browser, native, token, offline, backend, accessibility, and physical-device verification.",
   "records": [
     {
       "id": "files-workspace-six-source-review",
@@ -21,11 +21,11 @@
         },
         {
           "path": "src/lib/registry.ts",
-          "gitBlobSha1": "e96ac3d739a7d8178854577f6fd35ed995afbc93"
+          "gitBlobSha1": "d13d3e437e1d23fb56e49b34fb76ce476480ed12"
         },
         {
           "path": "src/components/tools/tool-engine.tsx",
-          "gitBlobSha1": "c5230b32e1672c0f6218ab84ef1f9501f58a3704"
+          "gitBlobSha1": "a1595df619573317ae84f2a9c56777ebbb03a381"
         }
       ],
       "reviewedAreas": [
@@ -51,7 +51,7 @@
         },
         {
           "path": "src/components/tools/tool-engine.tsx",
-          "gitBlobSha1": "c5230b32e1672c0f6218ab84ef1f9501f58a3704"
+          "gitBlobSha1": "a1595df619573317ae84f2a9c56777ebbb03a381"
         }
       ],
       "reviewedAreas": [
@@ -81,7 +81,7 @@
         },
         {
           "path": "src/components/tools/tool-engine.tsx",
-          "gitBlobSha1": "c5230b32e1672c0f6218ab84ef1f9501f58a3704"
+          "gitBlobSha1": "a1595df619573317ae84f2a9c56777ebbb03a381"
         }
       ],
       "reviewedAreas": [
@@ -112,7 +112,7 @@
         },
         {
           "path": "src/components/tools/tool-engine.tsx",
-          "gitBlobSha1": "c5230b32e1672c0f6218ab84ef1f9501f58a3704"
+          "gitBlobSha1": "a1595df619573317ae84f2a9c56777ebbb03a381"
         }
       ],
       "reviewedAreas": [
@@ -134,7 +134,7 @@
         },
         {
           "path": "src/lib/registry.ts",
-          "gitBlobSha1": "e96ac3d739a7d8178854577f6fd35ed995afbc93"
+          "gitBlobSha1": "d13d3e437e1d23fb56e49b34fb76ce476480ed12"
         },
         {
           "path": "scripts/gen-catalog.mjs",
@@ -142,7 +142,7 @@
         },
         {
           "path": "src/components/tools/tool-engine.tsx",
-          "gitBlobSha1": "c5230b32e1672c0f6218ab84ef1f9501f58a3704"
+          "gitBlobSha1": "a1595df619573317ae84f2a9c56777ebbb03a381"
         }
       ],
       "reviewedAreas": [
@@ -177,7 +177,7 @@
         },
         {
           "path": "src/components/tools/tool-engine.tsx",
-          "gitBlobSha1": "c5230b32e1672c0f6218ab84ef1f9501f58a3704"
+          "gitBlobSha1": "a1595df619573317ae84f2a9c56777ebbb03a381"
         }
       ],
       "reviewedAreas": [
@@ -196,15 +196,15 @@
       "files": [
         {
           "path": "src/lib/registry.ts",
-          "gitBlobSha1": "e96ac3d739a7d8178854577f6fd35ed995afbc93"
+          "gitBlobSha1": "d13d3e437e1d23fb56e49b34fb76ce476480ed12"
         },
         {
           "path": "src/routes/tools/$category/$slug.tsx",
-          "gitBlobSha1": "1997c2be29341158b4bce0fde447dcacf5d6c47f"
+          "gitBlobSha1": "82fdcecbf2a914d17b9eb7f28694af311a3a1114"
         },
         {
           "path": "src/components/tools/tool-engine.tsx",
-          "gitBlobSha1": "c5230b32e1672c0f6218ab84ef1f9501f58a3704"
+          "gitBlobSha1": "a1595df619573317ae84f2a9c56777ebbb03a381"
         },
         {
           "path": "src/components/engines/developer-engine.tsx",
@@ -233,7 +233,7 @@
         "CSS comment, whitespace and trailing-semicolon handling",
         "Web execution dispatch"
       ],
-      "notes": "Reviewed the current Web source path at the discovery head. The route now uses a precomputed canonical SEO resolver; the legacy CSS minify route still preserves css-minify while redirecting into Markup & Style Studio. Separate browser evidence verifies representative execution and output; source review alone is not native or full functional acceptance."
+      "notes": "Re-reviewed the current legacy CSS minifier entry, canonical route handling, Developer Studio lookup, Web text-engine dispatch and unchanged CSS transform implementation. The individual CSS minifier URL remains routable while the UI redirects into Markup & Style Studio. This source review does not claim native execution or exhaustive browser behavior."
     }
   ]
 }
