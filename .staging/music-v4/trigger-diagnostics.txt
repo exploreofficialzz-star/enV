@@ -1,0 +1,1 @@
+Run per-segment archive and full-digest verification.
