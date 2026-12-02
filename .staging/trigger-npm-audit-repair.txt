@@ -1,0 +1,1 @@
+Apply npm's non-forced semver-compatible security fixes, enforce the dependency audit, build and typecheck, then commit only the dependency lockfile changes.
