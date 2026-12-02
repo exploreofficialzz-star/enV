@@ -19,7 +19,6 @@ const themeOptions: { value: ThemePreference; title: string; description: string
 ];
 
 const viewOptions: { value: ViewModePreference; title: string; description: string; icon: typeof Monitor }[] = [
-  { value: "auto", title: "Automatic", description: "Match the layout to this device.", icon: SettingsIcon },
   { value: "mobile", title: "Mobile view", description: "Use the compact phone layout on this device.", icon: Smartphone },
   { value: "tablet", title: "Tablet view", description: "Use the tablet layout on this device.", icon: Tablet },
   { value: "desktop", title: "Desktop view", description: "Use the desktop layout, even on a smaller screen.", icon: Monitor },
