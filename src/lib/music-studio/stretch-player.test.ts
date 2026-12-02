@@ -8,14 +8,14 @@ function fakeBuffer(channels: Float32Array[], sampleRate = 44100) {
 
 function setup() {
   const posted: Array<{ message: Record<string, unknown>; transfer?: Transferable[] }> = [];
-  let node: FakeNode | null = null;
   let disconnected = false;
   class FakeNode {
+    static lastInstance: FakeNode | null = null;
     port: { onmessage: ((event: { data: unknown }) => void) | null; postMessage: (message: Record<string, unknown>, transfer?: Transferable[]) => void };
     context: unknown; name: string; options: Record<string, unknown>;
     constructor(context: unknown, name: string, options: Record<string, unknown>) {
       this.context = context; this.name = name; this.options = options;
-      node = this;
+      FakeNode.lastInstance = this;
       this.port = { onmessage: null, postMessage: (message, transfer) => { posted.push({ message, transfer }); if (message.type === "load") queueMicrotask(() => this.port.onmessage?.({ data: { type: "loaded", length: 0, sampleRate: 44100 } })); } };
     }
     connect() { return this; }
@@ -27,7 +27,7 @@ function setup() {
   const modules: string[] = [];
   const clock = { currentTime: 10 };
   const context = { sampleRate: 44100, get currentTime() { return clock.currentTime; }, audioWorklet: { addModule: async (url: string) => { modules.push(url); } } } as unknown as BaseAudioContext;
-  return { posted, modules, clock, context, get node() { return node!; }, get disconnected() { return disconnected; }, restore: () => { globals.AudioWorkletNode = original; } };
+  return { posted, modules, clock, context, get node() { return FakeNode.lastInstance!; }, get disconnected() { return disconnected; }, restore: () => { globals.AudioWorkletNode = original; } };
 }
 
 test("16-bit conversion clips, rejects bad samples and dithers by at most one step", () => {
