@@ -171,6 +171,20 @@ jobs:
             pkg.scripts.test += ' && node --test scripts/fetch-separation-assets.test.mjs';
           }
           fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
+
+          // The supplied Music Studio UI must retain the existing Audio Convert Studio dispatch.
+          // The uploaded redesign omitted this integration, so preserve the repository's working route.
+          const studioPath = 'src/components/engines/audio-music-studio.tsx';
+          let studio = fs.readFileSync(studioPath, 'utf8');
+          const convertImport = 'import { AudioConvertWorkspace } from "@/components/engines/audio-convert-workspace";\n';
+          if (!studio.includes('import { AudioConvertWorkspace }')) studio = convertImport + studio;
+          if (!studio.includes('if (studio === "convert") return <AudioConvertWorkspace')) {
+            const routeMarker = '  const isPlatform = studio === "platform";\n  return <section';
+            if (!studio.includes(routeMarker)) throw new Error('Cannot restore Audio Convert Studio route: Music Studio render boundary changed.');
+            studio = studio.replace(routeMarker, '  const isPlatform = studio === "platform";\n  if (studio === "convert") return <AudioConvertWorkspace initialFile={file ?? undefined} />;\n  return <section');
+          }
+          fs.writeFileSync(studioPath, studio);
+          console.log('Preserved Audio Convert Studio import and route while applying the redesigned Music Studio.');
           console.log(`Preserved the current test command and added ${additions.length} missing music test registrations.`);
           NODE
 
