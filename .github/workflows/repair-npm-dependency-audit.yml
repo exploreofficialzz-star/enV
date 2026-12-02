@@ -1,0 +1,64 @@
+name: Repair npm dependency audit
+
+on:
+  push:
+    branches:
+      - chore/import-music-tools-v4
+    paths:
+      - .staging/trigger-npm-audit-repair.txt
+
+permissions:
+  contents: write
+
+concurrency:
+  group: npm-audit-repair-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out current PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: chore/import-music-tools-v4
+          fetch-depth: 0
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install the current locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Apply compatible npm security updates
+        run: npm audit fix --no-fund
+
+      - name: Enforce the repository dependency audit
+        run: npm run audit:dependencies
+
+      - name: Verify the updated lockfile with the full web build and typecheck
+        run: |
+          npm run build
+          npm run typecheck
+
+      - name: Commit the dependency remediation and remove this helper workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git diff --cached --check
+          if git diff --cached --quiet; then
+            echo "npm audit fix did not produce any dependency or lockfile changes." >&2
+            exit 1
+          fi
+          git rm .github/workflows/repair-npm-dependency-audit.yml
+          git rm .staging/trigger-npm-audit-repair.txt
+          git diff --cached --check
+          git commit -m "fix(deps): resolve npm audit findings"
+          git push origin HEAD:chore/import-music-tools-v4
