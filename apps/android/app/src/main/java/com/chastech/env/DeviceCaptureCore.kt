@@ -185,7 +185,7 @@ object DeviceCaptureCore {
     }
 
     fun parseHls(text: String, baseUrl: String): HlsPlaylist {
-        val lines = text.removePrefix("﻿").split(Regex("\r?\n")).map { it.trim() }
+        val lines = text.removePrefix("\uFEFF").split(Regex("\r?\n")).map { it.trim() }
         if (lines.firstOrNull() != "#EXTM3U") throw IllegalArgumentException("This is not an HLS playlist.")
 
         if (lines.any { it.startsWith("#EXT-X-STREAM-INF") }) {
