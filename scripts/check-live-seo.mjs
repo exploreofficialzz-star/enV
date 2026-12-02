@@ -4,7 +4,8 @@ import { SEO_CANONICAL_ORIGIN, SEO_REDIRECT_HOSTS } from "./seo-domain-policy.mj
 import { DEPLOYMENT_WAIT_TIMEOUT_MS, waitForHomepageDeployment as waitForMatchingHomepageDeployment } from "./live-seo-deployment-wait.mjs";
 
 const ORIGIN = SEO_CANONICAL_ORIGIN;
-const EXPECTED_HOMEPAGE_TITLE = "enV | Tools for everyday tasks";
+const EXPECTED_HOMEPAGE_TITLE = "enV | Online Tools, Calculators & Utilities";
+const EXPECTED_HOMEPAGE_DESCRIPTION = "Explore enV at envtools.store for online calculators, converters, creative tools, media utilities and developer resources across Web, Android and iOS.";
 const EXPECTED_BUILD_SHA = process.env.GITHUB_SHA?.trim() ?? "";
 const USER_AGENT = "enV-production-seo-smoke/1.0";
 const failures = [];
@@ -280,7 +281,7 @@ async function checkRenderedRoute(path, schema) {
   assert(title.length >= 8 && title.length <= 65, path + " title is missing or exceeds 65 characters (" + title.length + ")");
   if (path === "/") {
     assert(title === EXPECTED_HOMEPAGE_TITLE, "Homepage title must use the canonical enV product identity: " + title);
-    assert(description.includes("Find a tool for the task you are working on."), "Homepage description must explain the product in plain language.");
+    assert(description === EXPECTED_HOMEPAGE_DESCRIPTION, "Homepage description must associate enV with its canonical domain and actual tool categories.");
   }
   assert(description.length >= 40 && description.length <= 170, path + " has an invalid description length (" + description.length + ")");
   assert(robots && !robots.includes("noindex"), path + " should be indexable but has robots=" + robots);
