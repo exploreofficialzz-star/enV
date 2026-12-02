@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, Music2, Trash2 } from "lucide-react";
-import { zipSync } from "fflate";
+import { writeAudioConvertArchive } from "@/lib/media/audio-convert-archive";
 import { Button } from "@/components/ui/button";
 import { ErrorBanner } from "@/components/tools/error-banner";
 import { FileDropzone } from "@/components/tools/file-dropzone";
@@ -18,8 +18,23 @@ import {
 
 const MAX_TRACKS = 50;
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
-const MAX_ZIP_BYTES = 250 * 1024 * 1024;
+const MAX_BROWSER_BUFFER_BYTES = 256 * 1024 * 1024;
 const jobs = new MediaJobController([createServerMediaAdapter()]);
+
+type AudioConvertSaveFileHandle = {
+  createWritable(): Promise<WritableStream<Uint8Array>>;
+};
+type AudioConvertWindow = Window & {
+  showSaveFilePicker?: (options?: unknown) => Promise<AudioConvertSaveFileHandle>;
+};
+
+function isSavePickerPermissionError(cause: unknown) {
+  return cause instanceof DOMException && (cause.name === "NotAllowedError" || cause.name === "SecurityError");
+}
+
+function isSavePickerAbortError(cause: unknown) {
+  return cause instanceof DOMException && cause.name === "AbortError";
+}
 
 const OUTPUT_FORMATS = [
   { value: "mp3", label: "MP3" }, { value: "wav", label: "WAV" },
@@ -224,6 +239,8 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
   const [metadata, setMetadata] = useState<MetadataDraft>(EMPTY_METADATA);
   const [clearMetadata, setClearMetadata] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [archiving, setArchiving] = useState(false);
+  const [archiveProgress, setArchiveProgress] = useState(0);
   const [progress, setProgress] = useState(0);
   const [batchTotal, setBatchTotal] = useState(0);
   const [notice, setNotice] = useState("");
@@ -233,7 +250,6 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
 
   const totalBytes = queue.reduce((sum, item) => sum + item.file.size, 0);
   const readyItems = queue.filter((item) => item.status === "ready" && item.output);
-  const readyBytes = readyItems.reduce((sum, item) => sum + (item.output?.size ?? 0), 0);
   const pendingCount = queue.filter((item) => item.status === "queued" || item.status === "failed").length;
 
   const addFiles = useCallback((files: File[]) => {
@@ -386,34 +402,114 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
       : "Batch finished. " + (previouslyReady + succeeded) + " songs are ready.");
   };
 
-  const downloadZip = async () => {
-    if (!readyItems.length) return;
-    if (readyBytes > MAX_ZIP_BYTES) {
-      setError("The finished files are too large for one archive. Download them individually from the list.");
-      return;
+  const downloadZip = () => {
+    if (!readyItems.length || processing || archiving) return;
+
+    const entries: Array<{ name: string; blob: Blob }> = [];
+    const used = new Set<string>();
+    for (const item of readyItems) {
+      const base = safeName(item.outputName);
+      const outputFormat = item.outputFormat ?? format;
+      let name = base + "." + outputFormat;
+      let suffix = 2;
+      while (used.has(name.toLowerCase())) name = base + "-" + suffix++ + "." + outputFormat;
+      used.add(name.toLowerCase());
+      entries.push({ name, blob: item.output! });
     }
-    try {
-      const entries: Record<string, Uint8Array> = {};
-      const used = new Set<string>();
-      for (const item of readyItems) {
-        const base = safeName(item.outputName);
-        const outputFormat = item.outputFormat ?? format;
-        let name = base + "." + outputFormat;
-        let suffix = 2;
-        while (used.has(name.toLowerCase())) name = base + "-" + suffix++ + "." + outputFormat;
-        used.add(name.toLowerCase());
-        entries[name] = new Uint8Array(await item.output!.arrayBuffer());
+
+    // Request the save picker synchronously from this click, before starting ZIP work.
+    const picker = (window as AudioConvertWindow).showSaveFilePicker;
+    let saveHandlePromise: Promise<AudioConvertSaveFileHandle> | null = null;
+    if (picker) {
+      try {
+        saveHandlePromise = picker.call(window, {
+          suggestedName: "audio-converted.zip",
+          types: [{ description: "ZIP archive", accept: { "application/zip": [".zip"] } }],
+        });
+      } catch (cause) {
+        saveHandlePromise = Promise.reject(cause);
       }
-      const archive = zipSync(entries, { level: 0 });
-      downloadBlob(new Blob([archive.buffer as ArrayBuffer], { type: "application/zip" }), "audio-converted.zip");
-      setError("");
+    }
+    void createAndDownloadZip(entries, saveHandlePromise);
+  };
+
+  const createAndDownloadZip = async (
+    entries: Array<{ name: string; blob: Blob }>,
+    saveHandlePromise: Promise<AudioConvertSaveFileHandle> | null,
+  ) => {
+    if (!entries.length || archiving) return;
+    setError("");
+    setArchiveProgress(0);
+    setNotice("Preparing one ZIP package for the converted songs…");
+    setArchiving(true);
+
+    const totalBytes = entries.reduce((sum, entry) => sum + entry.blob.size, 0);
+    const bufferedChunks: ArrayBuffer[] = [];
+    let bufferedBytes = 0;
+    let output: WritableStream<Uint8Array> | null = null;
+    let savedToFile = false;
+
+    try {
+      let handle: AudioConvertSaveFileHandle | null = null;
+      if (saveHandlePromise) {
+        try {
+          handle = await saveHandlePromise;
+        } catch (cause) {
+          if (isSavePickerAbortError(cause)) {
+            setNotice("ZIP saving was cancelled.");
+            return;
+          }
+          if (!isSavePickerPermissionError(cause)) throw cause;
+          setNotice("The save dialog was blocked. Preparing a normal browser download.");
+        }
+      }
+
+      if (handle) {
+        output = await handle.createWritable();
+        savedToFile = true;
+      } else {
+        if (totalBytes > MAX_BROWSER_BUFFER_BYTES) {
+          throw new Error("This batch is too large for a safe in-memory ZIP download in this browser. Open enV in Chrome or Edge and use Save file to package the entire batch.");
+        }
+        output = new WritableStream<Uint8Array>({
+          write(chunk) {
+            bufferedBytes += chunk.byteLength;
+            if (bufferedBytes > MAX_BROWSER_BUFFER_BYTES) {
+              throw new Error("The ZIP package exceeds this browser's 256 MB download buffer.");
+            }
+            const copy = new Uint8Array(chunk.byteLength);
+            copy.set(chunk);
+            bufferedChunks.push(copy.buffer as ArrayBuffer);
+          },
+        });
+      }
+
+      await writeAudioConvertArchive(entries, output, (completedBytes, archiveBytes, currentName) => {
+        setArchiveProgress(archiveBytes ? Math.min(100, Math.round((completedBytes / archiveBytes) * 100)) : 100);
+        setNotice("Adding " + currentName + " to the ZIP package…");
+      });
+
+      if (savedToFile) {
+        setNotice(entries.length + " converted songs saved together as audio-converted.zip.");
+      } else {
+        downloadBlob(new Blob(bufferedChunks, { type: "application/zip" }), "audio-converted.zip");
+        setNotice(entries.length + " converted songs downloaded together as one ZIP package.");
+      }
+      setArchiveProgress(100);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not create the archive. Download the finished songs individually.");
+      try {
+        await output?.abort(cause);
+      } catch {
+        // The ZIP writer may already have closed or aborted the destination.
+      }
+      setError(cause instanceof Error ? cause.message : "Could not create the batch ZIP package.");
+    } finally {
+      setArchiving(false);
     }
   };
 
   const clearQueue = () => {
-    if (processing) return;
+    if (processing || archiving) return;
     setQueue([]);
     queueCountRef.current = 0;
     setActivePreviewId(null);
@@ -436,7 +532,7 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
       <FileDropzone
         accept={AUDIO_INPUT_ACCEPT}
         multiple
-        disabled={processing || importing || queue.length >= MAX_TRACKS}
+        disabled={processing || importing || archiving || queue.length >= MAX_TRACKS}
         label="Add audio files or ZIP"
         hint="Up to 50 songs · ZIP supported · 50 MB per song"
         onFiles={addFiles}
@@ -511,7 +607,7 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
               <h3 className="text-sm font-semibold">{queue.length} of {MAX_TRACKS} songs</h3>
               <p className="text-xs text-muted">{formatFileSize(totalBytes)} selected · {readyItems.length} ready</p>
             </div>
-            <button type="button" className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs text-muted hover:bg-surface-2 disabled:opacity-50" disabled={processing} onClick={clearQueue}>
+            <button type="button" className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs text-muted hover:bg-surface-2 disabled:opacity-50" disabled={processing || archiving} onClick={clearQueue}>
               <Trash2 size={14} /> Clear
             </button>
           </div>
@@ -570,13 +666,26 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={() => void startBatch()} disabled={!queue.length || !pendingCount || processing || importing}>
+        <Button type="button" onClick={() => void startBatch()} disabled={!queue.length || !pendingCount || processing || importing || archiving}>
           {processing ? "Converting…" : readyItems.length ? "Convert remaining songs" : "Convert songs"}
         </Button>
         {processing ? <Button type="button" variant="ghost" onClick={() => { stopAfterCurrentRef.current = true; setNotice("The current song will finish before the batch stops."); }}>Stop after this song</Button> : null}
         {importing ? <span className="self-center text-xs text-muted" role="status">Adding songs…</span> : null}
-        {!processing && readyItems.length ? <Button type="button" variant="ghost" onClick={() => void downloadZip()}>Download ready songs</Button> : null}
+        {!processing && readyItems.length ? (
+          <Button type="button" variant="ghost" onClick={downloadZip} disabled={archiving}>
+            {archiving ? "Preparing ZIP… " + archiveProgress + "%" : "Download " + readyItems.length + " ready songs as ZIP"}
+          </Button>
+        ) : null}
       </div>
+
+      {archiving ? (
+        <div className="space-y-2" aria-live="polite">
+          <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+            <div className="h-full rounded-full bg-accent transition-all" style={{ width: archiveProgress + "%" }} />
+          </div>
+          <p className="text-xs text-muted">Creating ZIP package · {archiveProgress}%</p>
+        </div>
+      ) : null}
 
       <p className="text-xs text-muted">WAV conversion and WAV tag editing run on this device. Other formats use online conversion. A failed song does not stop the rest.</p>
       {notice ? <p className="text-sm text-muted" role="status">{notice}</p> : null}
