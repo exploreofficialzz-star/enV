@@ -115,6 +115,7 @@ function BlogIndex() {
 
 
         {view === "tools" ? (
+          <>
           <section id="tool-documentation-panel" aria-label="Tool documentation" className="pt-6">
             <div className="mb-5 flex justify-end">
               <a
@@ -270,7 +271,7 @@ function BlogIndex() {
               ))}
             </ul>
           </section>
-
+          </>
         ) : (
           <section id="articles-panel" aria-label="Articles and product guides" className="pt-6">
             <div className="mb-5 flex justify-end">
