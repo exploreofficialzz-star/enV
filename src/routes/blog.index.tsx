@@ -11,7 +11,7 @@ import {
   toolExecutionLabel,
   toolStatusLabel,
 } from "@/lib/tool-documentation";
-import { canonicalSeoTools, seoPageHead, pageSchema } from "@/lib/seo-metadata";
+import { seoPageHead, pageSchema } from "@/lib/seo-metadata";
 import { blogIndexSocialCard } from "@/lib/seo-social-cards";
 
 export const Route = createFileRoute("/blog/")({
