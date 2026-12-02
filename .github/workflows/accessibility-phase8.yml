@@ -99,6 +99,8 @@ jobs:
           SEO_AUDIT_BASE_URL: http://127.0.0.1:8081
       - name: Verify Read the full guide navigation
         run: node scripts/check-blog-guide-navigation.mjs
+        env:
+          BLOG_GUIDE_BASE_URL: http://127.0.0.1:8081
       - name: Run rendered-route accessibility audit
         run: npm run audit:accessibility:live -- --base-url=http://127.0.0.1:8081 --max-pages=40 --max-interactions=4 --fail-on-scan-errors
       - name: Upload rendered audit evidence
