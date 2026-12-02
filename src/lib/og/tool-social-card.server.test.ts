@@ -82,8 +82,8 @@ test("every registered tool and guide receives its own stable, branded share URL
   const guideUrls = tools.map((tool) => toolSocialCard(tool, tools, "guides").image);
   assert.equal(new Set(toolUrls).size, tools.length, "every tool route must have its own image URL");
   assert.equal(new Set(guideUrls).size, tools.length, "every tool guide must have its own image URL");
-  assert.ok(toolUrls.every((url, index) => url.endsWith("/og/tools/" + encodeURIComponent(tools[index].id) + ".png?v=8")));
-  assert.ok(guideUrls.every((url, index) => url.endsWith("/og/guides/" + encodeURIComponent(tools[index].id) + ".png?v=8")));
+  assert.ok(toolUrls.every((url, index) => url.endsWith("/api/og/tools/" + encodeURIComponent(tools[index].id) + "?v=9")));
+  assert.ok(guideUrls.every((url, index) => url.endsWith("/api/og/guides/" + encodeURIComponent(tools[index].id) + "?v=9")));
 });
 
 test("tool pages and usage guides render the same icon with the same enV homepage logo", async () => {
@@ -107,8 +107,8 @@ test("tool and guide metadata point to distinct stable URLs for the same branded
   assert.ok(tool);
   const page = toolSocialCard(tool, [tool], "tools");
   const guide = toolSocialCard(tool, [tool], "guides");
-  assert.match(page.image, /\/og\/tools\/music-downloader\.png\?v=8$/);
-  assert.match(guide.image, /\/og\/guides\/music-downloader\.png\?v=8$/);
+  assert.match(page.image, /\/api\/og\/tools\/music-downloader\?v=9$/);
+  assert.match(guide.image, /\/api\/og\/guides\/music-downloader\?v=9$/);
   assert.equal(page.imageWidth, 1200);
   assert.equal(page.imageHeight, 630);
   assert.match(page.imageAlt, /official homepage logo in the upper-right/i);
