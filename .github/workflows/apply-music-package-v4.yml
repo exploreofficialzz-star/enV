@@ -178,10 +178,10 @@ jobs:
           let studio = fs.readFileSync(studioPath, 'utf8');
           const convertImport = 'import { AudioConvertWorkspace } from "@/components/engines/audio-convert-workspace";\n';
           if (!studio.includes('import { AudioConvertWorkspace }')) studio = convertImport + studio;
-          if (!studio.includes('if (studio === "convert") return <AudioConvertWorkspace')) {
+          if (!studio.includes('studio === "audio-convert-studio"')) {
             const routeMarker = '  const isPlatform = studio === "platform";\n  return <section';
             if (!studio.includes(routeMarker)) throw new Error('Cannot restore Audio Convert Studio route: Music Studio render boundary changed.');
-            studio = studio.replace(routeMarker, '  const isPlatform = studio === "platform";\n  if (studio === "convert") return <AudioConvertWorkspace initialFile={file ?? undefined} />;\n  return <section');
+            studio = studio.replace(routeMarker, '  const isPlatform = studio === "platform";\n  if (studio === "convert" || studio === "audio-convert-studio") return <AudioConvertWorkspace initialFile={file ?? undefined} />;\n  return <section');
           }
           fs.writeFileSync(studioPath, studio);
           console.log('Preserved Audio Convert Studio import and route while applying the redesigned Music Studio.');
