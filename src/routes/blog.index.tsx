@@ -282,6 +282,44 @@ function BlogIndex() {
             ) : null}
           </section>
         )}
+
+        {view === "tools" ? (
+          <section className="mt-12 border-t border-border pt-8" aria-labelledby="product-articles-heading">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 id="product-articles-heading" className="text-xl font-semibold tracking-tight text-fg">
+                  enV product articles
+                </h2>
+                <p className="mt-1 text-sm leading-6 text-muted">
+                  Read about the platform, privacy, security and product decisions.
+                </p>
+              </div>
+              <Link
+                to="/blog"
+                search={{ view: "articles" }}
+                className="text-sm font-semibold text-accent underline underline-offset-4"
+              >
+                Browse all articles
+              </Link>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {BLOG_ARTICLES.map((article) => (
+                <article key={article.slug} className="rounded-xl border border-border bg-surface p-4">
+                  <h3 className="font-semibold leading-snug text-fg">
+                    <Link
+                      to="/blog/$slug"
+                      params={{ slug: article.slug }}
+                      className="hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      {article.title}
+                    </Link>
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-muted">{article.summary}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+        ) : null}
       </main>
     </AppShell>
   );
