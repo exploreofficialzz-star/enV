@@ -37,9 +37,6 @@ jobs:
           for n in $(seq 50 96); do
             files+=( ".staging/music-v4/chunk-${n}.b64" )
           done
-          for file in "${files[@]}"; do
-            test -s "$file"
-          done
           expected_sha=(
             930c49b54f2f0fcc6a6c8e594eaf6cfe6218e1db
             b6b91f68b05788c4f53d65ec3fcb8029d53d681a
@@ -99,14 +96,16 @@ jobs:
             9c03d393e813d9c5345641e0658686c7d2f97894
           )
           test "${#files[@]}" = "${#expected_sha[@]}"
+          : > "$RUNNER_TEMP/music-v4.tar.xz.b64"
           for i in "${!files[@]}"; do
-            actual="$(git hash-object "${files[$i]}")"
+            file="${files[$i]}"
+            actual="$(git rev-parse "HEAD:$file")"
             if [[ "$actual" != "${expected_sha[$i]}" ]]; then
-              echo "Staged segment checksum mismatch: ${files[$i]} ($actual)" >&2
+              echo "Committed source blob mismatch: $file ($actual)" >&2
               exit 1
             fi
+            git cat-file blob "HEAD:$file" >> "$RUNNER_TEMP/music-v4.tar.xz.b64"
           done
-          cat "${files[@]}" > "$RUNNER_TEMP/music-v4.tar.xz.b64"
           test "$(wc -c < "$RUNNER_TEMP/music-v4.tar.xz.b64" | tr -d ' ')" = "96924"
           echo "8cdd3d8c9f69d3252313ef1d26e97956f5cf39b54d348ecbcd04c26be80cb225  $RUNNER_TEMP/music-v4.tar.xz.b64" | sha256sum --check -
           base64 --decode "$RUNNER_TEMP/music-v4.tar.xz.b64" > "$RUNNER_TEMP/music-v4.tar.xz"
