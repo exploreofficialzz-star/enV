@@ -163,8 +163,8 @@ test("device view is detected before first paint and manual choices survive refr
     "Settings must offer Automatic first, followed by the three manual layout overrides.",
   );
   assert.match(viewOptionsBlock, /title: "Automatic", description: "Match the layout to this device\."/);
-  assert.ok(settingsPage.includes("const viewMode = usePrefs((state) => state.viewMode)"));
-  assert.ok(settingsPage.includes("const selected = viewMode === option.value"));
+  assert.ok(settingsPage.includes("const viewModePreference = usePrefs((state) => state.viewModePreference)"));
+  assert.ok(settingsPage.includes("const selected = viewModePreference === option.value"));
   const viewModeStart = header.indexOf('aria-label="View mode"');
   const viewModeEnd = header.indexOf("</section>", viewModeStart);
   const viewModeMenu = viewModeStart >= 0 && viewModeEnd > viewModeStart ? header.slice(viewModeStart, viewModeEnd) : "";
