@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - chore/import-music-tools-v4
+    paths:
+      - .staging/music-v4/trigger-v5.txt
+
+concurrency:
+  group: music-v4-apply-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -188,6 +194,42 @@ jobs:
           }
           fs.writeFileSync(studioPath, studio);
           console.log('Preserved Audio Convert Studio import and route while applying the redesigned Music Studio.');
+
+          // Restore precise JSDoc types for the media-upload token helpers so the repository's
+          // strict checkJs TypeScript pass can validate this existing backend module.
+          const authPath = 'backend/media-upload-auth.mjs';
+          let auth = fs.readFileSync(authPath, 'utf8');
+          const authSignatures = [
+            ['function signatureFor(secret, expiresAt, nonce) {',
+             '/**\n * @param {string} secret\n * @param {number} expiresAt\n * @param {string} nonce\n */\nfunction signatureFor(secret, expiresAt, nonce) {'],
+            ['/** Create a short-lived token scoped to one POST /media upload. */\nexport function createMediaUploadToken(secret, now = Date.now()) {',
+             '/**\n * Create a short-lived token scoped to one POST /media upload.\n * @param {string} secret\n * @param {number} [now]\n * @returns {{ token: string, expiresAt: number }}\n */\nexport function createMediaUploadToken(secret, now = Date.now()) {'],
+            ['/** Verify a token without revealing timing information about its signature. */\nexport function verifyMediaUploadToken(token, secret, now = Date.now()) {',
+             '/**\n * Verify a token without revealing timing information about its signature.\n * @param {unknown} token\n * @param {string} secret\n * @param {number} [now]\n * @returns {boolean}\n */\nexport function verifyMediaUploadToken(token, secret, now = Date.now()) {']
+          ];
+          for (const [before, after] of authSignatures) {
+            if (auth.includes(before)) auth = auth.replace(before, after);
+          }
+          if (!auth.includes('@param {unknown} token') || !auth.includes('@returns {{ token: string, expiresAt: number }}')) {
+            throw new Error('Could not apply the strict JSDoc contracts to backend/media-upload-auth.mjs.');
+          }
+          fs.writeFileSync(authPath, auth);
+
+          // File parts must own ArrayBuffer-backed bytes. The decoder can expose
+          // ArrayBufferLike views, which are not valid BlobPart values under TS 5.7+.
+          const archivePath = 'src/lib/media/audio-archive.ts';
+          let archiveSource = fs.readFileSync(archivePath, 'utf8');
+          archiveSource = archiveSource.replace('    const chunks: Uint8Array[] = [];', '    const chunks: ArrayBuffer[] = [];');
+          archiveSource = archiveSource.replace(
+            '        chunks.push(chunk.slice());',
+            '        const filePart = new ArrayBuffer(chunk.byteLength);\n        new Uint8Array(filePart).set(chunk);\n        chunks.push(filePart);'
+          );
+          if (!archiveSource.includes('const chunks: ArrayBuffer[] = [];') ||
+              !archiveSource.includes('new Uint8Array(filePart).set(chunk);')) {
+            throw new Error('Could not convert decoded ZIP chunks to owned ArrayBuffer BlobParts.');
+          }
+          fs.writeFileSync(archivePath, archiveSource);
+          console.log('Applied strict JSDoc and ArrayBuffer BlobPart fixes required by the full TypeScript build.');
           console.log(`Preserved the current test command and added ${additions.length} missing music test registrations.`);
           NODE
 
@@ -197,7 +239,7 @@ jobs:
       - name: Run music and live studio unit tests
         run: |
           set -euo pipefail
-          node --test scripts/fetch-separation-assets.test.mjs
+          node --test scripts/fetch-separation-assets.test.mjs scripts/media-upload-auth.test.mjs
           node --experimental-strip-types --import ./scripts/register-ts-alias.mjs --test \
             src/lib/live-studio/voice-chain.test.ts \
             src/lib/live-studio/music-theory.test.ts \
@@ -252,7 +294,9 @@ jobs:
             scripts/check-music-live-video-studio.mjs \
             scripts/check-audio-studio-usability.mjs \
             scripts/check-audio-studios.mjs \
-            docs/music-tools-status.md
+            docs/music-tools-status.md \
+            backend/media-upload-auth.mjs \
+            src/lib/media/audio-archive.ts
           git diff --cached --check
           git rm -r .staging/music-v4
           git rm .github/workflows/apply-music-package-v4.yml
