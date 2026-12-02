@@ -1,1 +1,1 @@
-Apply npm security updates using the existing minimatch override updated to patched version 11.0.8. Enforce audit and full build/typecheck before commit.
+Regenerate package-lock.json for minimatch 11.0.8, install the synchronized lockfile, apply semver-compatible audit fixes, enforce audit, build and typecheck, then commit dependency updates only if clean.
