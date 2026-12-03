@@ -113,8 +113,7 @@ test("bounded multipart parser rejects oversized declared uploads", async () => 
       "content-type": "multipart/form-data; boundary=enV-test",
       "content-length": "999",
     },
-    body: "--enV-test--\r
-",
+    body: "--enV-test--\r\n",
   });
   await assert.rejects(
     readFormDataBounded(req, 64),
