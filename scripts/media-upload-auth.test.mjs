@@ -17,7 +17,7 @@ test("media upload tokens reject malformed, tampered, and overlong grants", () =
   const now = 1_800_000_000_000;
   const grant = createMediaUploadToken(secret, now);
   const [expiresAt, nonce, signature] = grant.token.split(".");
-  const tampered = `${expiresAt}.${nonce}.${signature.slice(0, -1)}0`;
+  const replacement = signature.endsWith("0") ? "1" : "0";\n  const tampered = `${expiresAt}.${nonce}.${signature.slice(0, -1)}${replacement}`;
   assert.equal(verifyMediaUploadToken(tampered, secret, now), false);
   assert.equal(verifyMediaUploadToken("not-a-token", secret, now), false);
   assert.equal(verifyMediaUploadToken(grant.token, "short", now), false);
