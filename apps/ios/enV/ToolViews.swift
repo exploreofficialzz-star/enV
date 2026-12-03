@@ -773,7 +773,7 @@ struct ToolCommunityPanel: View {
                 .fullScreenCover(isPresented: $showingComments) {
                     commentsOverlay
                 }
-                .task(id: toolID) { await refresh() }
+                .task(id: toolID) { hasRecordedView = false; await refresh() }
             }
         }
     }
@@ -1070,7 +1070,7 @@ enum NativeCoverage {
         case "converter": return NativeConverterEngine.operation(for: tool) != nil
         case "calculator": return NativeAudioEngine.supports(tool) || NativeCalculatorEngine.operation(for: tool.id) != nil || NativeExpansionCalculatorEngine.operation(for: tool.id) != nil || NativeMathExerciseEngine.operation(for: tool.id) != nil
         case "generator", "network", "seo", "developer", "cssgen": return NativeUtilityEngine.supports(tool)
-        case "custom": return tool.id == "a-book" || tool.id == "camera-studio" || tool.id == "video-link-screen-recording" || NativeProductivityEngine.supports(tool.id) || tool.category == "communication" || (tool.category == "celebrations" && NativeCelebrationEngine.parse(tool.id) != nil) || NativeAccessibilityEngine.supports(tool) || NativeEventEngine.supports(tool.id) || NativeEcommerceEngine.supports(tool)
+        case "custom": return tool.id == "a-book" || tool.id == "camera-studio" || NativeProductivityEngine.supports(tool.id) || tool.category == "communication" || (tool.category == "celebrations" && NativeCelebrationEngine.parse(tool.id) != nil) || NativeAccessibilityEngine.supports(tool) || NativeEventEngine.supports(tool.id) || NativeEcommerceEngine.supports(tool)
         default: return false
         }
     }
