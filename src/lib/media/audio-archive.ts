@@ -110,9 +110,9 @@ export async function extractAudioFilesFromZip(
           entry.terminate();
           return;
         }
-        const copy = new Uint8Array(chunk.byteLength);
-        copy.set(chunk);
-        chunks.push(copy.buffer);
+        const filePart = new ArrayBuffer(chunk.byteLength);
+        new Uint8Array(filePart).set(chunk);
+        chunks.push(filePart);
         currentFileBytes = nextFileBytes;
       }
       if (final && !rejected && currentFileBytes > 0) {
