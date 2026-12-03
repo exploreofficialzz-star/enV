@@ -41,7 +41,7 @@ function AllToolGuides() {
     <AppShell>
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
         <header className="max-w-3xl space-y-4">
-          <Link to="/blog" className="text-sm font-semibold text-accent underline underline-offset-4">
+          <Link to="/blog" search={{ view: undefined }} className="text-sm font-semibold text-accent underline underline-offset-4">
             Blogs &amp; Guides
           </Link>
           <h1 className="text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
@@ -93,7 +93,7 @@ function AllToolGuides() {
         </div>
 
         <footer className="mt-10 border-t border-border pt-5">
-          <Link to="/blog" className="text-sm font-semibold text-accent underline underline-offset-4">
+          <Link to="/blog" search={{ view: undefined }} className="text-sm font-semibold text-accent underline underline-offset-4">
             Return to Blogs &amp; Guides
           </Link>
         </footer>
