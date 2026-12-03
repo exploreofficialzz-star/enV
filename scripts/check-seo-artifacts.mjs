@@ -7,7 +7,7 @@ import { getAllTools, getSearchableTools, getToolByPath, getToolsByCategory } fr
 import { developerModeForLegacySlug, developerStudioForLegacySlug } from "../src/lib/developer-studios-catalog.ts";
 import { businessStudioAnchorSlug } from "../src/lib/business-studios-catalog.ts";
 import { toolTaskGuidanceSource } from "../src/lib/tool-documentation.ts";
-import { isIndexableTool, toolSeoDescription, toolGuideSeoDescription, toolSeoTitle, toolGuideSeoTitle, toolSearchIntentTerms, categorySeoTitle, articleSeoTitle, canonicalToolPath, canonicalToolName, categorySchema, technicalArticleSchema, toolSchema, organizationSchema, websiteSchema, boundedToolSeoTitle, createCanonicalSeoToolResolver } from "@/lib/seo-metadata";
+import { isIndexableTool, toolSeoDescription, toolGuideSeoDescription, toolSeoTitle, toolGuideSeoTitle, toolSearchIntentTerms, categorySeoTitle, articleSeoTitle, canonicalToolPath, canonicalToolName, categorySchema, technicalArticleSchema, toolSchema, organizationSchema, brandSchema, websiteSchema, pageSchema, boundedToolSeoTitle, createCanonicalSeoToolResolver } from "@/lib/seo-metadata";
 
 const nativeInventory = JSON.parse(readFileSync(new URL("../apps/shared/native-engine-inventory.json", import.meta.url), "utf8"));
 const result = buildSeoArtifacts();
@@ -124,8 +124,9 @@ const seoHeadSource = seoMetadataSource.slice(seoMetadataSource.indexOf("export 
 assert.ok(rootRouteSource.includes("...webmasterVerificationMeta()"), "Search Console verification must be emitted once from the root document.");
 assert.ok(rootRouteSource.includes('name: "env-build-sha", content: __ENV_BUILD_SHA__'), "Every route must expose the source revision used to build it.");
 assert.doesNotMatch(seoHeadSource, /env-build-sha/, "The build revision marker must be emitted once by the root document.");
-assert.ok(homepageRouteSource.includes('title: "enV | Tools for everyday tasks"'), "Homepage title must use the enV product name without an appended product label.");
-assert.ok(homepageRouteSource.includes("Find a tool for the task you are working on."), "Homepage description must explain the user purpose in plain language.");
+assert.ok(homepageRouteSource.includes('title: "enV | Online Tools, Calculators & Utilities"'), "Homepage title must clearly identify enV and its online-tool purpose.");
+assert.ok(homepageRouteSource.includes("Explore enV at envtools.store for online calculators, converters, creative tools, media utilities and developer resources across Web, Android and iOS."), "Homepage description must associate enV with the official envtools.store domain and its actual tool categories.");
+assert.ok(rootRouteSource.includes('name: "application-name", content: APP_NAME'), "The root document must expose the canonical enV application name.");
 assert.ok(homepageRouteSource.includes('<h1 className="sr-only">Tools for everyday tasks</h1>'), "Homepage must expose one primary H1 matching its purpose.");
 const searchableLegacyDeveloperTools = getSearchableTools().filter((tool) =>
   tool.category === "developer" && !tool.tags.includes("developer-studio")
@@ -147,7 +148,8 @@ const publicLegacyDeveloperGuides = result.guideTools.filter((tool) =>
 );
 assert.equal(publicLegacyDeveloperGuides.length, 475, "All 475 legacy Developer guides must remain available.");
 assert.ok(categoryRouteSource.includes('const legacyTools = category === "developer" ? tools.filter((tool) => !tool.tags.includes("developer-studio")) : tools;'), "Legacy Developer utilities must remain in the standard category tool list.");
-assert.ok(categoryRouteSource.includes("visibleLegacyTools.map((tool) => <ToolCard") && categoryRouteSource.includes("visibleCount < legacyTools.length") && categoryRouteSource.includes("See more tools"), "Developer utilities must use the existing paginated tool cards, not a separate Browse all directory.");
+assert.ok(categoryRouteSource.includes("visibleLegacyTools.map((tool) => <ToolCard") && categoryRouteSource.includes("visibleCount < legacyTools.length") && categoryRouteSource.includes("See more tools"), "Developer utilities must use the existing paginated tool cards.");
+assert.ok(categoryRouteSource.includes('id="developer-legacy-route-index"') && categoryRouteSource.includes("legacyTools.map((tool) => (") && categoryRouteSource.includes("toolDocumentationPath(tool)"), "The server-rendered Developer category must link every individual tool route and guide in its compact route index.");
 assert.ok(blogIndexRouteSource.includes("const tools = getSearchableTools();") && blogIndexRouteSource.includes('params={{ slug: "tool-" + tool.id }}') && blogIndexRouteSource.includes("Load more guides"), "The Blogs & Guides index must retain searchable, paginated links to individual tool guides.");
 assert.doesNotMatch(categoryRouteSource, /Browse all|DEVELOPER_LEGACY_TOOLS|DEVELOPER_GUIDE_TOOLS/, "Category pages must not add duplicate Browse all panels.");
 assert.doesNotMatch(creatorCategoryLauncherSource, /Browse all creator tool pages and guides/, "The Creator category must not add a duplicate Browse all panel.");
@@ -253,14 +255,30 @@ const expansionFingerprints = result.guideTools
   .map((tool) => [tool.category, tool.name.trim().toLocaleLowerCase(), tool.description.trim().toLocaleLowerCase()].join("|"));
 assert.equal(new Set(expansionFingerprints).size, expansionFingerprints.length, "Generated equation search pages must be unique by equation and description.");
 const organization = organizationSchema();
+const brand = brandSchema();
 const website = websiteSchema();
+const websiteGraph = website["@graph"];
+const websiteEntity = websiteGraph.find((entity) => entity["@type"] === "WebSite");
 assert.equal(organization.name, "chAs Technologies LLC");
 assert.equal(organization.legalName, "chAs Technologies LLC");
 assert.ok(organization.description.includes("enV"));
-assert.equal(organization.brand.name, "enV");
-assert.equal(organization.brand.alternateName, undefined);
+assert.equal(organization["@id"], "https://envtools.store/#organization");
+assert.equal(brand.name, "enV");
+assert.equal(brand["@id"], "https://envtools.store/#brand");
+assert.ok(brand.disambiguatingDescription.includes("envtools.store"));
+assert.deepEqual(organization.brand, { "@id": brand["@id"] });
 assert.ok(organization.sameAs.includes("https://x.com/chAstechllc"));
-assert.ok(organization.brand.sameAs.includes("https://x.com/envtoolz"));
+assert.ok(brand.sameAs.includes("https://x.com/envtoolz"));
+assert.ok(websiteEntity, "The official website must be a first-class JSON-LD entity.");
+assert.equal(websiteEntity["@id"], "https://envtools.store/#website");
+assert.equal(websiteEntity.publisher["@id"], organization["@id"]);
+assert.equal(websiteEntity.about["@id"], brand["@id"]);
+const homePageJsonLd = pageSchema("enV | Online Tools, Calculators & Utilities", "Explore enV at envtools.store for online calculators, converters, creative tools, media utilities and developer resources across Web, Android and iOS.", "/", "WebPage");
+const homePageEntity = homePageJsonLd["@graph"].find((entity) => entity["@type"] === "WebPage");
+assert.ok(homePageEntity, "The homepage WebPage must be a first-class JSON-LD entity.");
+assert.equal(homePageEntity["@id"], "https://envtools.store/#webpage");
+assert.equal(homePageEntity.publisher["@id"], organization["@id"]);
+assert.equal(homePageEntity.about["@id"], brand["@id"]);
 const serializedWebsite = JSON.stringify(website);
 assert.ok(serializedWebsite.includes('"name":"enV"'));
 assert.doesNotMatch(serializedWebsite, /enV Digital Toolkit|enV Browser Toolkit|enV by chAs Technologies LLC/);

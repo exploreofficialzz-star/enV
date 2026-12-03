@@ -448,12 +448,16 @@ function alphabeticalKey(value: string): string {
 }
 
 export function getToolsByCategory(category: CategoryId): ToolMeta[] {
-  // Developer category discovery shows only the fourteen Studio workspaces.
-  // Legacy tools stay searchable and their original direct routes remain routable.
+  // Keep the Developer Studios as the main entry points, then expose every
+  // individual legacy utility so category browsing and discovery crawlers can
+  // reach the stable tool IDs and their dedicated usage guides.
   const items = category === "accessibility"
     ? accessibilityStudios
     : category === "developer"
-      ? developerStudios
+      ? [
+          ...developerStudios,
+          ...allTools.filter((t) => t.category === category && isDiscoverable(t)),
+        ]
       : [
           ...allTools.filter((t) => t.category === category && isDiscoverable(t)),
           ...legacyAccessibilityCategoryTools.filter((t) => t.category === category && isDiscoverable(t)),

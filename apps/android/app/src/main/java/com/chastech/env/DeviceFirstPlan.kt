@@ -56,8 +56,7 @@ object DeviceFirstPlan {
         if (DeviceCaptureCore.isExcludedHost(DeviceCaptureCore.hostOf(want.url))) return "excluded-site"
         if (!DeviceCaptureCore.isSafeCaptureTarget(want.url).ok) return "not-capturable"
         return when (want) {
-            is Want.Video -> if (want.quality != "best") "needs-server" else null
-            is Want.Audio -> if (want.embedCover) "needs-server" else null
+            is Want.Video, is Want.Audio -> "needs-server"
             is Want.MediaFile -> null
         }
     }

@@ -34,8 +34,8 @@ class DeviceFirstPlanTest {
 
     @Test
     fun requestsThePhoneCannotDeliverExactlyNeverOpenAnything() {
-        assertNull(DeviceFirstPlan.skipReason(video))
-        assertNull(DeviceFirstPlan.skipReason(audio))
+        assertEquals("needs-server", DeviceFirstPlan.skipReason(video))
+        assertEquals("needs-server", DeviceFirstPlan.skipReason(audio))
         assertNull(DeviceFirstPlan.skipReason(DeviceFirstPlan.Want.MediaFile("https://cdn.example/clip.mp4")))
         assertEquals("needs-server", DeviceFirstPlan.skipReason(DeviceFirstPlan.Want.Video(page, "mp4", "720")))
         assertEquals("needs-server", DeviceFirstPlan.skipReason(DeviceFirstPlan.Want.Audio(audio.url, "mp3", true)))
