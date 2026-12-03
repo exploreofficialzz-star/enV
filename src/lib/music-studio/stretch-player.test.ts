@@ -8,15 +8,15 @@ function fakeBuffer(channels: Float32Array[], sampleRate = 44100) {
 
 function setup() {
   const posted: Array<{ message: Record<string, unknown>; transfer?: Transferable[] }> = [];
-  let node: FakeNode | null = null;
+  let port: FakeNode["port"] | null = null;
   let disconnected = false;
   class FakeNode {
     port: { onmessage: ((event: { data: unknown }) => void) | null; postMessage: (message: Record<string, unknown>, transfer?: Transferable[]) => void };
     context: unknown; name: string; options: Record<string, unknown>;
     constructor(context: unknown, name: string, options: Record<string, unknown>) {
       this.context = context; this.name = name; this.options = options;
-      node = this;
       this.port = { onmessage: null, postMessage: (message, transfer) => { posted.push({ message, transfer }); if (message.type === "load") queueMicrotask(() => this.port.onmessage?.({ data: { type: "loaded", length: 0, sampleRate: 44100 } })); } };
+      port = this.port;
     }
     connect() { return this; }
     disconnect() { disconnected = true; }
@@ -27,7 +27,7 @@ function setup() {
   const modules: string[] = [];
   const clock = { currentTime: 10 };
   const context = { sampleRate: 44100, get currentTime() { return clock.currentTime; }, audioWorklet: { addModule: async (url: string) => { modules.push(url); } } } as unknown as BaseAudioContext;
-  return { posted, modules, clock, context, get node() { return node!; }, get disconnected() { return disconnected; }, restore: () => { globals.AudioWorkletNode = original; } };
+  return { posted, modules, clock, context, get port() { return port!; }, get disconnected() { return disconnected; }, restore: () => { globals.AudioWorkletNode = original; } };
 }
 
 test("16-bit conversion clips, rejects bad samples and dithers by at most one step", () => {
@@ -70,14 +70,14 @@ test("loads stems as transferable 16-bit data and drives the transport", async (
     player.play();
     t.clock.currentTime += 0.2;
     assert.ok(Math.abs(player.getPosition() - 0.9) < 1e-9, "position moves at the chosen speed (2x here), independent of key");
-    t.node.port.onmessage?.({ data: { type: "position", seconds: 0.62, playing: true } });
+    t.port.onmessage?.({ data: { type: "position", seconds: 0.62, playing: true } });
     assert.ok(Math.abs(player.getPosition() - 0.62) < 1e-9);
     player.setLoop(0.2, 0.7);
     t.clock.currentTime += 0.25;
     const looped = player.getPosition();
     assert.ok(looped >= 0.2 && looped < 0.7, `extrapolated position ${looped} must stay inside the loop`);
     let ended = 0; player.onEnded = () => { ended++; };
-    t.node.port.onmessage?.({ data: { type: "ended" } });
+    t.port.onmessage?.({ data: { type: "ended" } });
     assert.equal(ended, 1);
     assert.equal(player.playing, false);
     player.pause();
