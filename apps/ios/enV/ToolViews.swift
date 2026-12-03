@@ -550,6 +550,7 @@ struct ToolCommunityPanel: View {
     @State private var visitorID = NativeCommunityIdentity.visitorID
     @State private var feed: NativeCommunityFeedData?
     @State private var loading = true
+    @State private var hasRecordedView = false
     @State private var enabled = true
     @State private var isSending = false
     @State private var showingComments = false
@@ -838,8 +839,24 @@ struct ToolCommunityPanel: View {
             let data = try await NativeCommunityClient.feed(toolID: toolID, visitorID: visitorID)
             feed = data
             errorMessage = nil
-            try await NativeCommunityClient.post("api/community/view", payload: ["toolId": toolID, "visitorId": visitorID])
-            feed = try await NativeCommunityClient.feed(toolID: toolID, visitorID: visitorID)
+            if !hasRecordedView {
+                let optimisticCounts = NativeCommunityCounts(
+                    comments: data.counts.comments,
+                    likes: data.counts.likes,
+                    dislikes: data.counts.dislikes,
+                    views: data.counts.views + 1,
+                    views30Days: data.counts.views30Days + 1
+                )
+                feed = NativeCommunityFeedData(toolId: data.toolId, counts: optimisticCounts, myReaction: data.myReaction, comments: data.comments)
+                do {
+                    try await NativeCommunityClient.post("api/community/view", payload: ["toolId": toolID, "visitorId": visitorID])
+                    hasRecordedView = true
+                    feed = try await NativeCommunityClient.feed(toolID: toolID, visitorID: visitorID)
+                } catch {
+                    feed = data
+                    throw error
+                }
+            }
         } catch {
             if error.localizedDescription.localizedCaseInsensitiveContains("not enabled") {
                 enabled = false
@@ -852,19 +869,61 @@ struct ToolCommunityPanel: View {
 
     @MainActor
     private func react(_ reaction: String) async {
+        guard let previous = feed else { return }
+        let nextReaction: String? = previous.myReaction == reaction ? nil : reaction
+        let optimisticCounts = NativeCommunityCounts(
+            comments: previous.counts.comments,
+            likes: max(0, previous.counts.likes + (nextReaction == "like" ? 1 : 0) - (previous.myReaction == "like" ? 1 : 0)),
+            dislikes: max(0, previous.counts.dislikes + (nextReaction == "dislike" ? 1 : 0) - (previous.myReaction == "dislike" ? 1 : 0)),
+            views: previous.counts.views,
+            views30Days: previous.counts.views30Days
+        )
+        feed = NativeCommunityFeedData(toolId: previous.toolId, counts: optimisticCounts, myReaction: nextReaction, comments: previous.comments)
         do {
             try await NativeCommunityClient.post("api/community/reactions", payload: ["toolId": toolID, "visitorId": visitorID, "reaction": reaction])
             NativeAnalyticsClient.record("reaction_created", toolID: toolID, outcome: "success")
             feed = try await NativeCommunityClient.feed(toolID: toolID, visitorID: visitorID)
             errorMessage = nil
-        } catch { errorMessage = error.localizedDescription }
+        } catch {
+            feed = previous
+            errorMessage = error.localizedDescription
+        }
     }
 
     @MainActor
     private func submitComment() async {
         let text = commentText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
+        let parentId = replyTo
+        let previous = feed
         let publicAccountIdentity = accountSignedIn && publicIdentity
+        let publicName = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let optimisticComment = NativeCommunityComment(
+            id: UUID().uuidString.lowercased(),
+            parentId: parentId,
+            body: text,
+            authorLabel: publicAccountIdentity ? (publicName.isEmpty ? "enV member" : publicName) : "Anonymous",
+            identityMode: publicAccountIdentity ? "public" : "anonymous",
+            createdAt: ISO8601DateFormatter().string(from: Date()),
+            isMine: true
+        )
+        if let previous {
+            let optimisticCounts = NativeCommunityCounts(
+                comments: previous.counts.comments + 1,
+                likes: previous.counts.likes,
+                dislikes: previous.counts.dislikes,
+                views: previous.counts.views,
+                views30Days: previous.counts.views30Days
+            )
+            feed = NativeCommunityFeedData(
+                toolId: previous.toolId,
+                counts: optimisticCounts,
+                myReaction: previous.myReaction,
+                comments: previous.comments + [optimisticComment]
+            )
+        }
+        commentText = ""
+        replyTo = nil
         isSending = true
         defer { isSending = false }
         let payload: [String: Any] = [
@@ -873,18 +932,23 @@ struct ToolCommunityPanel: View {
             "idempotencyKey": UUID().uuidString.lowercased(),
             "body": text,
             "identityMode": publicAccountIdentity ? "public" : "anonymous",
-            "displayName": publicAccountIdentity ? (displayName.trimmingCharacters(in: .whitespacesAndNewlines) as Any) : NSNull(),
-            "parentId": replyTo as Any? ?? NSNull()
+            "displayName": publicAccountIdentity ? (publicName.isEmpty ? "enV member" : publicName) : NSNull(),
+            "parentId": parentId as Any? ?? NSNull()
         ]
         do {
             try await NativeCommunityClient.post("api/community/comments", payload: payload)
             NativeAnalyticsClient.record("comment_created", toolID: toolID, outcome: "success")
-            commentText = ""
-            replyTo = nil
             notice = "Comment posted."
-            feed = try await NativeCommunityClient.feed(toolID: toolID, visitorID: visitorID)
+            if let refreshed = try? await NativeCommunityClient.feed(toolID: toolID, visitorID: visitorID) {
+                feed = refreshed
+            }
             errorMessage = nil
-        } catch { errorMessage = error.localizedDescription }
+        } catch {
+            if let previous { feed = previous }
+            commentText = text
+            replyTo = parentId
+            errorMessage = error.localizedDescription
+        }
     }
 
     @MainActor
