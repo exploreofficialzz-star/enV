@@ -215,7 +215,7 @@ jobs:
 
       - name: Crawl all canonical tool, guide, category and article routes
         env:
-          SEO_AUDIT_BASE_URL: http://127.0.0.1:8080
+          SEO_AUDIT_BASE_URL: http://127.0.0.1:8081
           DISCOVERY_AUDIT_CONCURRENCY: "8"
           DISCOVERY_AUDIT_REQUEST_TIMEOUT_MS: "20000"
         run: npm run audit:discovery:full -- --report=artifacts/full-discovery-audit/report.json
