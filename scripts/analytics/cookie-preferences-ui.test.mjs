@@ -152,7 +152,7 @@ test("device view is detected before first paint and manual choices survive refr
   assert.match(storage, /viewModePreference/);
   assert.match(storage, /detectDefaultViewMode\(\)/);
   const viewOptionsStart = settingsPage.indexOf("const viewOptions:");
-  const viewOptionsEnd = settingsPage.indexOf("\\n];", viewOptionsStart);
+  const viewOptionsEnd = settingsPage.indexOf("\n];", viewOptionsStart);
   const viewOptionsBlock = viewOptionsStart >= 0 && viewOptionsEnd > viewOptionsStart ? settingsPage.slice(viewOptionsStart, viewOptionsEnd) : "";
   const viewChoicePositions = ["mobile", "tablet", "desktop"].map((mode) => viewOptionsBlock.indexOf('value: "' + mode + '"'));
   assert.ok(viewChoicePositions.every((position) => position >= 0));
