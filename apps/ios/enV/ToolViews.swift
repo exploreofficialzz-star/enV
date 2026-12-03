@@ -553,6 +553,7 @@ struct ToolCommunityPanel: View {
     @State private var hasRecordedView = false
     @State private var enabled = true
     @State private var isSending = false
+    @State private var isReacting = false
     @State private var showingComments = false
     @State private var commentText = ""
     @State private var publicIdentity = false
@@ -594,7 +595,7 @@ struct ToolCommunityPanel: View {
                         .background(feed?.myReaction == "like" ? Color.envAccent.opacity(0.12) : Color.envSurface2, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .disabled(loading)
+                .disabled(loading || isReacting)
                 Button {
                     showingComments = true
                     Task { await refresh() }
@@ -616,7 +617,7 @@ struct ToolCommunityPanel: View {
                         .background(feed?.myReaction == "dislike" ? Color.envAccent.opacity(0.12) : Color.envSurface2, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .disabled(loading)
+                .disabled(loading || isReacting)
                 Label(compactCount(feed?.counts.views ?? 0), systemImage: "eye")
                     .font(.envScaled(size: 12, weight: .medium))
                     .foregroundStyle(Color.envMuted)
@@ -871,7 +872,9 @@ struct ToolCommunityPanel: View {
 
     @MainActor
     private func react(_ reaction: String) async {
-        guard let previous = feed else { return }
+        guard !isReacting, let previous = feed else { return }
+        isReacting = true
+        defer { isReacting = false }
         let nextReaction: String? = previous.myReaction == reaction ? nil : reaction
         let optimisticCounts = NativeCommunityCounts(
             comments: previous.counts.comments,
