@@ -851,7 +851,9 @@ struct ToolCommunityPanel: View {
                 do {
                     try await NativeCommunityClient.post("api/community/view", payload: ["toolId": toolID, "visitorId": visitorID])
                     hasRecordedView = true
-                    feed = try await NativeCommunityClient.feed(toolID: toolID, visitorID: visitorID)
+                    if let refreshed = try? await NativeCommunityClient.feed(toolID: toolID, visitorID: visitorID) {
+                        feed = refreshed
+                    }
                 } catch {
                     feed = data
                     throw error
@@ -882,8 +884,10 @@ struct ToolCommunityPanel: View {
         do {
             try await NativeCommunityClient.post("api/community/reactions", payload: ["toolId": toolID, "visitorId": visitorID, "reaction": reaction])
             NativeAnalyticsClient.record("reaction_created", toolID: toolID, outcome: "success")
-            feed = try await NativeCommunityClient.feed(toolID: toolID, visitorID: visitorID)
             errorMessage = nil
+            if let refreshed = try? await NativeCommunityClient.feed(toolID: toolID, visitorID: visitorID) {
+                feed = refreshed
+            }
         } catch {
             feed = previous
             errorMessage = error.localizedDescription
