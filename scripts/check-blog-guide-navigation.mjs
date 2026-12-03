@@ -204,8 +204,9 @@ try {
     pageErrors,
   });
   try {
-    const guideUrlPromise = page.waitForURL(
-      (url) => url.origin === targetUrl.origin && url.pathname === targetUrl.pathname,
+    const guideUrlPromise = page.waitForFunction(
+      ({ origin, pathname }) => window.location.origin === origin && window.location.pathname === pathname,
+      { origin: targetUrl.origin, pathname: targetUrl.pathname },
       { timeout: 20_000 },
     );
     await guideLink.click();
