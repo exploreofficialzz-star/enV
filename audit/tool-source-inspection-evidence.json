@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "evidenceSetId": "full-public-discovery-source-review-20261123",
   "inspectedAgainstCommit": "e96c67f4278398b564944d24bc0c2cbed9673c1b",
-  "note": "Content-pinned source review of the listed Files/CSS tool IDs. The shared files were re-reviewed against main commit e96c67f4278398b564944d24bc0c2cbed9673c1b on 2026-12-02 and their Git blob SHA-1 values updated. The review now explicitly records the task-ranked related-tool fallback, the canonical tool-page social-card metadata and legacy-route handling, and the current shared ToolEngine dispatch branches. The named file operations, archive safety rules, converter logic and CSS operations remain the reviewed scope. Source inspection does not imply full functional, token, offline, backend, accessibility or native verification.",
+  "note": "Content-pinned source review of the listed Files/CSS tool IDs. The registry source was rechecked against the current PR tree: its only discovery delta adds active legacy Developer utilities to the Developer category listing; it does not change the reviewed Files, MIME, CSS operation or dispatcher paths. The registry Git blob SHA-1 is pinned to that current content. The named file operations, archive safety rules, converter logic and CSS operations remain the reviewed scope. Source inspection does not imply full functional, token, offline, backend, accessibility or native verification.",
   "records": [
     {
       "id": "files-workspace-six-source-review",
@@ -21,7 +21,7 @@
         },
         {
           "path": "src/lib/registry.ts",
-          "gitBlobSha1": "4769551e29690b7fa291dea7ef5af705cc579808"
+          "gitBlobSha1": "67d8c87a0e40b4d2e370a8bfe6485f2ccbe6c0b9"
         },
         {
           "path": "src/components/tools/tool-engine.tsx",
@@ -35,7 +35,7 @@
         "Related-tool selection: validated declared links, task-ranked lexical neighbours, and final category fallback; exclude self, duplicates and planned entries.",
         "Shared dispatcher re-review: ZIP Archive, File Workspace, file-converter, MIME, CSS generator, and related named-engine branches; additional Scene Studio and URL-media branches are separate."
       ],
-      "notes": "Reviewed the six exact File Workspace tool routes and their shared local implementation. Not a substitute for every edge case, permission, token, offline, or native test. Rechecked against the 2026-12-02 main source: the newer task-ranked related-tool fallback, SEO social-card metadata and shared dispatch additions are reflected in the pinned hashes; the listed tool-specific operation paths remain the subject of this review."
+      "notes": "Reviewed the six exact File Workspace tool routes and their shared local implementation. Not a substitute for every edge case, permission, token, offline, or native test. Rechecked against the current PR source: the newer task-ranked related-tool fallback, SEO social-card metadata and shared dispatch additions are reflected in the pinned hashes; the listed tool-specific operation paths remain the subject of this review."
     },
     {
       "id": "zip-any-file-source-review",
@@ -62,7 +62,7 @@
         "Runtime dispatch",
         "Shared dispatcher re-review: ZIP Archive, File Workspace, file-converter, MIME, CSS generator, and related named-engine branches; additional Scene Studio and URL-media branches are separate."
       ],
-      "notes": "Reviewed the archive implementation and shared safety helpers. The browser audit separately tests representative create/extract round trips. Rechecked against the 2026-12-02 main source: the newer task-ranked related-tool fallback, SEO social-card metadata and shared dispatch additions are reflected in the pinned hashes; the listed tool-specific operation paths remain the subject of this review."
+      "notes": "Reviewed the archive implementation and shared safety helpers. The browser audit separately tests representative create/extract round trips. Rechecked against the current PR source: the newer task-ranked related-tool fallback, SEO social-card metadata and shared dispatch additions are reflected in the pinned hashes; the listed tool-specific operation paths remain the subject of this review."
     },
     {
       "id": "file-to-txt-source-review",
@@ -94,7 +94,7 @@
         "Scanned PDF no-OCR behavior, output-size limits, and download/dispatch",
         "Shared dispatcher re-review: ZIP Archive, File Workspace, file-converter, MIME, CSS generator, and related named-engine branches; additional Scene Studio and URL-media branches are separate."
       ],
-      "notes": "Reviewed local extraction code and explicit limits. OCR is not included and is not claimed. Rechecked against the 2026-12-02 main source: the newer task-ranked related-tool fallback, SEO social-card metadata and shared dispatch additions are reflected in the pinned hashes; the listed tool-specific operation paths remain the subject of this review."
+      "notes": "Reviewed local extraction code and explicit limits. OCR is not included and is not claimed. Rechecked against the current PR source: the newer task-ranked related-tool fallback, SEO social-card metadata and shared dispatch additions are reflected in the pinned hashes; the listed tool-specific operation paths remain the subject of this review."
     },
     {
       "id": "file-size-converter-source-review",
@@ -125,7 +125,7 @@
         "Catalogue definition and generic converter UI",
         "Shared dispatcher re-review: ZIP Archive, File Workspace, file-converter, MIME, CSS generator, and related named-engine branches; additional Scene Studio and URL-media branches are separate."
       ],
-      "notes": "Reviewed storage-unit definitions and converter dispatch. This does not claim exhaustive numerical tests for every pair. Rechecked against the 2026-12-02 main source: the newer task-ranked related-tool fallback, SEO social-card metadata and shared dispatch additions are reflected in the pinned hashes; the listed tool-specific operation paths remain the subject of this review."
+      "notes": "Reviewed storage-unit definitions and converter dispatch. This does not claim exhaustive numerical tests for every pair. Rechecked against the current PR source: the newer task-ranked related-tool fallback, SEO social-card metadata and shared dispatch additions are reflected in the pinned hashes; the listed tool-specific operation paths remain the subject of this review."
     },
     {
       "id": "mime-type-lookup-source-review",
@@ -139,7 +139,7 @@
         },
         {
           "path": "src/lib/registry.ts",
-          "gitBlobSha1": "4769551e29690b7fa291dea7ef5af705cc579808"
+          "gitBlobSha1": "67d8c87a0e40b4d2e370a8bfe6485f2ccbe6c0b9"
         },
         {
           "path": "scripts/gen-catalog.mjs",
@@ -157,7 +157,7 @@
         "Related-tool selection: validated declared links, task-ranked lexical neighbours, and final category fallback; exclude self, duplicates and planned entries.",
         "Shared dispatcher re-review: ZIP Archive, File Workspace, file-converter, MIME, CSS generator, and related named-engine branches; additional Scene Studio and URL-media branches are separate."
       ],
-      "notes": "Reviewed local lookup and signature matching. Shared container signatures can be ambiguous; no network lookup is performed. Rechecked against the 2026-12-02 main source: the newer task-ranked related-tool fallback, SEO social-card metadata and shared dispatch additions are reflected in the pinned hashes; the listed tool-specific operation paths remain the subject of this review."
+      "notes": "Reviewed local lookup and signature matching. Shared container signatures can be ambiguous; no network lookup is performed. Rechecked against the current PR source: the newer task-ranked related-tool fallback, SEO social-card metadata and shared dispatch additions are reflected in the pinned hashes; the listed tool-specific operation paths remain the subject of this review."
     },
     {
       "id": "files-six-converters-source-review",
@@ -194,7 +194,7 @@
         "Local file import, output blob creation, filename mapping, and dispatcher wiring",
         "Shared dispatcher re-review: ZIP Archive, File Workspace, file-converter, MIME, CSS generator, and related named-engine branches; additional Scene Studio and URL-media branches are separate."
       ],
-      "notes": "Reviewed six exact conversion operations. YAML and regex-based XML support are not described as complete standards implementations. Rechecked against the 2026-12-02 main source: the newer task-ranked related-tool fallback, SEO social-card metadata and shared dispatch additions are reflected in the pinned hashes; the listed tool-specific operation paths remain the subject of this review."
+      "notes": "Reviewed six exact conversion operations. YAML and regex-based XML support are not described as complete standards implementations. Rechecked against the current PR source: the newer task-ranked related-tool fallback, SEO social-card metadata and shared dispatch additions are reflected in the pinned hashes; the listed tool-specific operation paths remain the subject of this review."
     },
     {
       "id": "advanced-css-minifier-source-review",
@@ -204,7 +204,7 @@
       "files": [
         {
           "path": "src/lib/registry.ts",
-          "gitBlobSha1": "4769551e29690b7fa291dea7ef5af705cc579808"
+          "gitBlobSha1": "67d8c87a0e40b4d2e370a8bfe6485f2ccbe6c0b9"
         },
         {
           "path": "src/routes/tools/$category/$slug.tsx",
@@ -244,7 +244,7 @@
         "Shared dispatcher re-review: ZIP Archive, File Workspace, file-converter, MIME, CSS generator, and related named-engine branches; additional Scene Studio and URL-media branches are separate.",
         "Canonical tool-page head and legacy-route handling, including per-tool social-card metadata and canonical redirects."
       ],
-      "notes": "Reviewed the current Web source path at the discovery head. The route now uses a precomputed canonical SEO resolver; the legacy CSS minify route still preserves css-minify while redirecting into Markup & Style Studio. Separate browser evidence verifies representative execution and output; source review alone is not native or full functional acceptance. Rechecked against the 2026-12-02 main source: the newer task-ranked related-tool fallback, SEO social-card metadata and shared dispatch additions are reflected in the pinned hashes; the listed tool-specific operation paths remain the subject of this review."
+      "notes": "Reviewed the current Web source path at the discovery head. The route now uses a precomputed canonical SEO resolver; the legacy CSS minify route still preserves css-minify while redirecting into Markup & Style Studio. Separate browser evidence verifies representative execution and output; source review alone is not native or full functional acceptance. Rechecked against the current PR source: the newer task-ranked related-tool fallback, SEO social-card metadata and shared dispatch additions are reflected in the pinned hashes; the listed tool-specific operation paths remain the subject of this review."
     }
   ]
 }
