@@ -68,6 +68,49 @@ try {
     "The Blogs & Guides index must retain its existing Load more guides control.",
   );
 
+  await page.getByRole("link", { name: "All tool guides", exact: true }).waitFor({ state: "visible" });
+  for (const articlePath of [
+    "/blog/a-more-private-way-to-use-online-tools",
+    "/blog/designing-tools-that-feel-simple",
+    "/blog/how-env-tokens-are-designed-to-work",
+    "/blog/offline-tools-and-wallet-safety",
+  ]) {
+    assert.equal(
+      await page.locator('a[href="' + articlePath + '"]').count(),
+      1,
+      "The default Blogs & Guides page must provide a direct internal link to " + articlePath,
+    );
+  }
+
+  const directoryResponse = await page.goto(new URL("/blog/all-guides", baseUrl).href, {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
+  assert.equal(directoryResponse?.status(), 200, "The complete guide directory must return HTTP 200.");
+  await page.getByRole("heading", { name: "All tool guides", exact: true }).waitFor({ timeout: 15_000 });
+  const directoryLinks = page.locator('a[href^="/blog/tool-"]');
+  assert.ok(
+    await directoryLinks.count() >= 5_000,
+    "The crawlable directory must link to the full canonical guide catalogue, not only the first visible page.",
+  );
+  for (const guidePath of [
+    "/blog/tool-apple-music-caption-generator",
+    "/blog/tool-ascii-formatter",
+    "/blog/tool-base64-converter",
+  ]) {
+    assert.equal(
+      await page.locator('a[href="' + guidePath + '"]').count(),
+      1,
+      "The all-guides directory must expose a direct internal link to " + guidePath,
+    );
+  }
+
+  const backToBlog = await page.goto(new URL("/blog", baseUrl).href, {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
+  assert.equal(backToBlog?.status(), 200, "The Blogs & Guides index must reload after the directory check.");
+
   async function assertFiltersShareOneRow(width, label) {
     await page.setViewportSize({ width, height: 844 });
     const category = page.locator('select[aria-label="Filter by category"]');

@@ -172,7 +172,10 @@ async function handleMedia(req, res) {
   if (spec.multi && mediaFiles.length < 2) return json(res, 400, { error: "At least two media files are required." });
   const totalBytes = mediaFiles.reduce((sum, item) => sum + item.size, 0);
   if (mediaFiles.some((item) => item.size <= 0)) return json(res, 400, { error: "One of the uploaded media files is empty." });
-  if (totalBytes > MAX_BYTES) return json(res, 413, { error: `Combined upload exceeds the ${Math.round(MAX_BYTES / 1024 / 1024)} MB limit.` });
+  if (totalBytes > MAX_BYTES) {
+    const message = `The upload is too large. Keep the combined media files under ${Math.round(MAX_BYTES / 1024 / 1024)} MB and try again.`;
+    return json(res, 413, { ok: false, code: "REQUEST_TOO_LARGE", error: message, message });
+  }
   let params; try { params = JSON.parse(rawParams); } catch { return json(res, 400, { error: "Invalid media parameters." }); }
   const outputProfile = typeof spec.resolveOutput === "function" ? spec.resolveOutput(params) : spec;
   if (!outputProfile || typeof outputProfile.ext !== "string" || typeof outputProfile.mime !== "string") {

@@ -12,7 +12,7 @@ export interface MelodyMidiOptions {
 export interface MelodyMidi { bytes: Uint8Array; notes: MidiNote[] }
 
 export class NoMelodyFoundError extends Error {
-  constructor() { super("No clear melody was found. This works best on one voice or one instrument, such as a vocal stem."); this.name = "NoMelodyFoundError"; }
+  constructor() { super("No melody found"); this.name = "NoMelodyFoundError"; }
 }
 
 /**

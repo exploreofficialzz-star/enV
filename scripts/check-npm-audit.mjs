@@ -133,8 +133,10 @@ if (audit.error) {
           fixAvailable: vulnerability.fixAvailable,
         }));
 
-      if (!approvedPicomatchAdvisory) {
-        fail("The picomatch advisory no longer matches the narrowly approved, unpatched state. Review and update dependencies; current picomatch data: " + JSON.stringify(picomatch ?? null));
+      if (!picomatch) {
+        fail("npm audit reports moderate-or-higher vulnerabilities but no picomatch advisory to match the historical exception. Review these current findings: " + JSON.stringify(unapproved.length ? unapproved : blocking.map(([name, vulnerability]) => ({ name, severity: vulnerability.severity, range: vulnerability.range, via: vulnerability.via, fixAvailable: vulnerability.fixAvailable }))));
+      } else if (!approvedPicomatchAdvisory) {
+        fail("The picomatch advisory no longer matches the narrowly approved, unpatched state. Review and update dependencies; current picomatch data: " + JSON.stringify(picomatch));
       } else if (unapproved.length > 0) {
         fail("Unapproved moderate-or-higher vulnerabilities remain: " + JSON.stringify(unapproved));
       } else if (audit.status !== 0 && !audit.stdout) {

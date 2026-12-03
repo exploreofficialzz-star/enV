@@ -1,8 +1,16 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorBanner } from "@/components/tools/error-banner";
 import { ResultPanel } from "@/components/engines/result-panel";
 import { downloadBlob } from "@/lib/utils";
+import {
+  DEVICE_HELPER_DOWNLOAD_PATH,
+  DEVICE_HELPER_INSTALL_STEPS,
+  getDeviceFirst,
+  isDeviceExcludedUrl,
+  type DeviceHelperState,
+  type DeviceWant,
+} from "@/lib/media/device-first";
 import {
   URL_MEDIA_AUDIO_BITRATES,
   URL_MEDIA_AUDIO_FORMATS,
@@ -113,11 +121,23 @@ export function UrlMediaEngine({ provider, initialMode = "video" }: { provider: 
   const [progress, setProgress] = useState(0);
   const [transfer, setTransfer] = useState<{ bytes: number; total?: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [output, setOutput] = useState<{ size: number; type: string; name: string } | null>(null);
+  const [output, setOutput] = useState<{ size: number; type: string; name: string; onDevice?: boolean } | null>(null);
+  const [helperState, setHelperState] = useState<DeviceHelperState>("unknown");
   const [preview, setPreview] = useState<UrlMediaInfo | null>(null);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [controller, setController] = useState<AbortController | null>(null);
   const config = useMemo(() => getUrlMediaConfig(), []);
+  const deviceFirst = useMemo(() => getDeviceFirst(), []);
+
+  // Detect the optional desktop helper once and recheck when the tab regains focus after installation.
+  useEffect(() => {
+    let alive = true;
+    const look = () => { void deviceFirst.refresh().then((state) => { if (alive) setHelperState(state); }); };
+    look();
+    const onFocus = () => { if (deviceFirst.state() !== "ready") look(); };
+    window.addEventListener("focus", onFocus);
+    return () => { alive = false; window.removeEventListener("focus", onFocus); };
+  }, [deviceFirst]);
   const trimmedUrl = url.trim();
   const detectedProvider = trimmedUrl ? detectProvider(trimmedUrl) : null;
   const isDirectFile = isDirectMediaFileUrl(trimmedUrl);
@@ -149,6 +169,13 @@ export function UrlMediaEngine({ provider, initialMode = "video" }: { provider: 
     return { url: valid.trimmed, provider: valid.detected, format: videoFormat, audioOnly: false, quality: effectiveQuality };
   }
 
+  /** Request shape understood by the exact-file device route. Conversion stays on the server. */
+  function deviceWant(target: string): DeviceWant {
+    if (isDirectMediaFileUrl(target)) return { kind: "file", url: target };
+    if (mode === "audio") return { kind: "audio", url: target, format: audioFormat, embedCover };
+    return { kind: "video", url: target, format: videoFormat, quality: effectiveQuality };
+  }
+
   async function previewUrl() {
     setError(null); setPreview(null);
     const valid = validateUrl();
@@ -169,12 +196,29 @@ export function UrlMediaEngine({ provider, initialMode = "video" }: { provider: 
     const valid = validateUrl();
     if (!valid) return;
     if (valid.detected === "youtube" && !rightsConfirmed) { setError("Confirm that you own this media or have permission to process it, and that your use complies with YouTube Terms and applicable law."); return; }
-    if (!config.configured) { setError("The URL media service is not configured. Set VITE_URL_MEDIA_PROCESSOR_URL to enable downloads."); return; }
     const request = buildRequest(valid);
     const nextController = new AbortController();
     setController(nextController);
     setBusy(true);
     try {
+      // Try this device first only when it can save exactly the requested media as published.
+      // Unsupported, ambiguous and failed device attempts fall through to the existing enV server path.
+      const local = await deviceFirst.tryDownload(deviceWant(valid.trimmed), {
+        title: preview?.title,
+        signal: nextController.signal,
+        onProgress: (value) => {
+          if (typeof value.progress === "number") setProgress(Math.max(0, Math.min(100, value.progress * 100)));
+          if (value.received) setTransfer({ bytes: value.received, total: value.total });
+        },
+      });
+      if (local.used) {
+        setOutput({ size: local.files.reduce((sum, file) => sum + (file.bytes || 0), 0), type: "", name: local.files.map((file) => file.filename).join(" + "), onDevice: true });
+        setProgress(100);
+        return;
+      }
+      setProgress(0);
+      setTransfer(null);
+      if (!config.configured) { setError("The URL media service is not configured. Set VITE_URL_MEDIA_PROCESSOR_URL to enable downloads."); return; }
       const { blob, filename } = await downloadUrlMediaFile(
         request,
         nextController.signal,
@@ -245,6 +289,12 @@ export function UrlMediaEngine({ provider, initialMode = "video" }: { provider: 
       </div>
     </div> : null}
     {error ? <ErrorBanner message={error} /> : null}
-    {output ? <ResultPanel items={[{ label: "Download ready", value: `${output.name} · ${(output.size / 1024 / 1024).toFixed(2)} MB`, primary: true, hint: "The file was saved through your browser's downloads." }]} /> : null}
+    {output ? <ResultPanel items={[{ label: "Download ready", value: `${output.name} · ${(output.size / 1024 / 1024).toFixed(2)} MB`, primary: true, hint: output.onDevice ? "Saved to your Downloads folder, straight from your own connection." : "The file was saved through your browser's downloads." }]} /> : null}
+    {(helperState === "missing" || helperState === "outdated") && !isDeviceExcludedUrl(trimmedUrl) ? <details className="rounded-xl border border-border bg-surface-2 p-3 text-xs text-muted">
+      <summary className="cursor-pointer font-medium text-fg">{helperState === "outdated" ? "Update the enV device helper" : "Get more downloads working with the enV device helper"}</summary>
+      <p className="mt-2">Some sites block enV’s server but allow your own connection. With the helper added to this browser, enV tries your own connection first on every download and uses its server only when needed. It works in Chrome, Edge, Brave and other Chromium browsers on a computer, and it never runs on YouTube.</p>
+      <ol className="mt-2 list-decimal space-y-1 pl-5">{DEVICE_HELPER_INSTALL_STEPS.map((step) => <li key={step}>{step}</li>)}</ol>
+      <a className="mt-2 inline-block font-medium text-accent underline" href={DEVICE_HELPER_DOWNLOAD_PATH} download>Download the helper</a>
+    </details> : null}
   </div>;
 }

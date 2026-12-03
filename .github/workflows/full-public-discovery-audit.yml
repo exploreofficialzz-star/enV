@@ -152,17 +152,18 @@ jobs:
       - name: Run discovery relevance, phrasing and cross-link gates
         run: npm run discovery:check
 
-      # TanStack Start generates the ignored routeTree.gen.ts when Vite starts.
-      # Generate that source before tsc so file-route types are available in CI.
-      - name: Start local SSR server and generate route types
+      # Build generates TanStack route types and registers Nitro server routes.
+      # Vite's dev server does not mount server/routes handlers such as /og/:kind/:id.
+      - name: Build production server and start Nitro preview
         shell: bash
         run: |
           set -euo pipefail
-          npm run dev > /tmp/env-full-discovery-audit.log 2>&1 &
+          npm run build
+          npm run preview -- --host 127.0.0.1 --port 8081 --strictPort > /tmp/env-full-discovery-audit.log 2>&1 &
           echo $! > /tmp/env-full-discovery-audit.pid
           for attempt in {1..120}; do
-            if curl --fail --silent --show-error http://127.0.0.1:8080/ >/dev/null; then
-              echo "Local SSR server and generated route tree are ready."
+            if curl --fail --silent --show-error http://127.0.0.1:8081/ >/dev/null; then
+              echo "Production Nitro preview and generated route tree are ready."
               exit 0
             fi
             sleep 1
@@ -172,7 +173,7 @@ jobs:
 
       - name: Crawl all canonical tool, guide, category and article routes
         env:
-          SEO_AUDIT_BASE_URL: http://127.0.0.1:8080
+          SEO_AUDIT_BASE_URL: http://127.0.0.1:8081
           DISCOVERY_AUDIT_CONCURRENCY: "8"
           DISCOVERY_AUDIT_REQUEST_TIMEOUT_MS: "20000"
         run: npm run audit:discovery:full -- --report=artifacts/full-discovery-audit/report.json

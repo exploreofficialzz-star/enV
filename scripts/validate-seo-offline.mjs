@@ -39,7 +39,7 @@ export function validate() {
     else if (categoryPaths.has(u)) classes.category += 1;
     else if (u.startsWith("/blog/tool-") && guideIds.has(u.slice("/blog/tool-".length))) classes.guide += 1;
     else if (u.startsWith("/blog/") && articleSlugs.has(u.slice(6))) classes.article += 1;
-    else if (u.split("/").length <= 2 || u.startsWith("/platform/")) classes.static += 1;
+    else if (u === "/blog/all-guides" || u.split("/").length <= 2 || u.startsWith("/platform/")) classes.static += 1;
     else unclassified.push(u);
   }
   if (unclassified.length) fail("UNCLASSIFIED_URL", "Sitemap URL maps to no tool, guide, category, article or static page.", unclassified);

@@ -143,6 +143,19 @@ fun NativeBackendToolForm(tool: ToolRecord, backend: Boolean) {
                         JSONObject().put("pages", pages).put("text", watermarkText).toString()
                     } else if (tool.engine.type == "custom") "{}" else options
                     scope.launch {
+                        // Link downloads automatically try this phone's own connection first.
+                        // Only an exact, safe device result completes locally; all other cases use the enV server.
+                        if (tool.engine.type == "url-media") {
+                            val saved = deviceFirstSave(context, input.trim(), requestOptions) { fraction ->
+                                output = "Downloading ${(fraction * 100).toInt()}%"
+                            }
+                            if (saved != null) {
+                                output = saved
+                                telemetry?.finish(true)
+                                working = false
+                                return@launch
+                            }
+                        }
                         runCatching {
                             withContext(Dispatchers.IO) {
                                 NativeBackendEngine.execute(tool, input, requestOptions, files)
@@ -204,6 +217,36 @@ fun NativeBackendToolForm(tool: ToolRecord, backend: Boolean) {
             }
         }
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
+    }
+}
+
+/**
+ * Saves a link with this phone's own connection when it can return the exact requested media.
+ * Returns null for unsupported, ambiguous or failed attempts so the ordinary server route continues.
+ */
+private suspend fun deviceFirstSave(
+    context: Context,
+    url: String,
+    optionsJson: String,
+    onProgress: (Float) -> Unit,
+): String? {
+    val options = runCatching { JSONObject(optionsJson.ifBlank { "{}" }) }.getOrElse { JSONObject() }
+    val want = DeviceFirstPlan.wantFor(
+        url = url,
+        audioOnly = options.optBoolean("audioOnly", false),
+        format = options.optString("format").takeIf { it.isNotBlank() && !it.equals("best", ignoreCase = true) },
+        quality = options.optString("quality").takeIf { it.isNotBlank() },
+        embedCover = options.optBoolean("embedThumbnail", false),
+    )
+    return when (val outcome = DeviceFirstCapture.tryDownload(
+        context,
+        want,
+        options.optString("title").takeIf { it.isNotBlank() },
+        onProgress,
+    )) {
+        is DeviceFirstCapture.Outcome.Saved ->
+            "Saved ${outcome.names.joinToString(" and ")} to ${outcome.where}, straight from this phone's connection."
+        is DeviceFirstCapture.Outcome.Skipped -> null
     }
 }
 

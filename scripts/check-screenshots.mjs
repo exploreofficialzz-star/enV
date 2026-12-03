@@ -44,7 +44,7 @@ const engine = read("src/components/tools/tool-engine.tsx");
 const guard = engine.indexOf('tool.category === "screenshots"'), planned = engine.indexOf('tool.status === "planned"');
 if (guard < 0) fail("tool-engine.tsx has no screenshots routing guard");
 else if (planned >= 0 && guard > planned) fail("the screenshots guard must run before the planned check in tool-engine.tsx");
-if (!/import \{ ScreenshotEngine \}/.test(engine)) fail("tool-engine.tsx does not import ScreenshotEngine");
+if (!/const ScreenshotEngine = lazy\(\(\) => import\("@\/components\/engines\/screenshot-engine"\)/.test(engine)) fail("tool-engine.tsx does not lazy-load the shared ScreenshotEngine module");
 if (/DeviceEngine/.test(engine) || /DeviceEngine/.test(read("src/components/engines/mockup-engine.tsx"))) fail("the obsolete DeviceEngine prototype is still referenced");
 
 /* 4 + 5: source hygiene */

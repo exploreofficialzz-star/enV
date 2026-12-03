@@ -58,6 +58,12 @@ export default tseslint.config(
       "react-hooks/rules-of-hooks": "off",
     },
   },
+  {
+    files: ["apps/browser-extension/src/**/*.{js,mjs}"],
+    languageOptions: {
+      globals: { chrome: "readonly" },
+    },
+  },
   // Disable rules that conflict with Prettier formatting.
   prettier,
 );

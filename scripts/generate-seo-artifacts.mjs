@@ -122,7 +122,7 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
     .filter((category) => tools.some((tool) => tool.category === category.id))
     .sort((a, b) => a.name.localeCompare(b.name));
   const paths = new Set([
-    "/", "/tools", "/about", "/pricing", "/blog", "/contact", "/help",
+    "/", "/tools", "/about", "/pricing", "/blog", "/blog/all-guides", "/contact", "/help",
     "/privacy", "/terms", "/disclaimer", "/responsible-use",
     "/platform/android", "/platform/ios", "/token-guide", "/community",
   ]);

@@ -1,0 +1,69 @@
+name: Device helper (automatic own-device downloads)
+on:
+  pull_request:
+    paths:
+      - "apps/browser-extension/**"
+      - "apps/android/app/src/main/java/com/chastech/env/DeviceCapture*.kt"
+      - "apps/android/app/src/main/java/com/chastech/env/DeviceFirst*.kt"
+      - "apps/android/app/src/main/java/com/chastech/env/NativeBackendToolForm.kt"
+      - "apps/android/app/src/test/java/com/chastech/env/DeviceCaptureCoreTest.kt"
+      - "apps/android/app/src/test/java/com/chastech/env/DeviceFirstPlanTest.kt"
+      - "public/downloads/enV-device-helper.zip"
+      - "scripts/browser-extension.test.mjs"
+      - "scripts/browser-extension.e2e.test.mjs"
+      - "scripts/device-downloads-wiring.test.mjs"
+      - "scripts/package-device-helper.mjs"
+      - "scripts/package-device-helper.test.mjs"
+      - "src/lib/media/device-helper.ts"
+      - "src/lib/media/device-helper.test.ts"
+      - "src/lib/media/device-first.ts"
+      - "src/lib/media/device-first.test.ts"
+      - "src/components/engines/url-media-engine.tsx"
+      - "package.json"
+      - ".github/workflows/device-helper.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/browser-extension/**"
+      - "apps/android/app/src/main/java/com/chastech/env/DeviceCapture*.kt"
+      - "apps/android/app/src/main/java/com/chastech/env/DeviceFirst*.kt"
+      - "apps/android/app/src/main/java/com/chastech/env/NativeBackendToolForm.kt"
+      - "apps/android/app/src/test/java/com/chastech/env/DeviceCaptureCoreTest.kt"
+      - "apps/android/app/src/test/java/com/chastech/env/DeviceFirstPlanTest.kt"
+      - "public/downloads/enV-device-helper.zip"
+      - "scripts/browser-extension.test.mjs"
+      - "scripts/browser-extension.e2e.test.mjs"
+      - "scripts/device-downloads-wiring.test.mjs"
+      - "scripts/package-device-helper.mjs"
+      - "scripts/package-device-helper.test.mjs"
+      - "src/lib/media/device-helper.ts"
+      - "src/lib/media/device-helper.test.ts"
+      - "src/lib/media/device-first.ts"
+      - "src/lib/media/device-first.test.ts"
+      - "src/components/engines/url-media-engine.tsx"
+      - "package.json"
+      - ".github/workflows/device-helper.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  device-helper:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "22"
+      - name: Detection, packaging and web wiring tests
+        run: npm run check:device-helper
+      - name: Real Chromium end-to-end test of the extension
+        run: |
+          mkdir "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps chromium
+          cd "$GITHUB_WORKSPACE"
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/pw/node_modules/playwright/index.mjs" node --test scripts/browser-extension.e2e.test.mjs

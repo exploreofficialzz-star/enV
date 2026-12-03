@@ -160,7 +160,8 @@ test("standalone processors apply bounded multipart parsing and safe failures", 
   const media = await readFile(new URL("./media-processor.mjs", import.meta.url), "utf8");
   const transcription = await readFile(new URL("./transcription-processor.mjs", import.meta.url), "utf8");
   const docker = await readFile(new URL("../processor/Dockerfile", import.meta.url), "utf8");
-  assert.match(media, /readFormDataBounded\(request, MAX_BYTES\)/);
+  assert.match(media, /const MAX_REQUEST_BYTES = MAX_BYTES \+ 2 \* 1024 \* 1024/);
+  assert.match(media, /readFormDataBounded\(request, MAX_REQUEST_BYTES\)/);
   assert.match(media, /error instanceof RequestBodyError/);
   assert.match(transcription, /readFormDataBounded\(request, MAX_BYTES\)/);
   assert.match(transcription, /TRANSCRIPTION_FAILED/);

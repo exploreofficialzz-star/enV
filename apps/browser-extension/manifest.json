@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "enV device helper",
+  "version": "1.1.0",
+  "description": "Finds videos and audio on the page you are viewing and saves them using your own device and connection. Works with enV.",
+  "minimum_chrome_version": "116",
+  "icons": { "16": "icons/icon-16.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+  "permissions": ["webRequest", "downloads", "offscreen", "declarativeNetRequest", "scripting", "tabs", "storage"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "background": { "service_worker": "src/background.js", "type": "module" },
+  "action": {
+    "default_title": "enV device helper",
+    "default_popup": "src/popup.html",
+    "default_icon": { "16": "icons/icon-16.png", "48": "icons/icon-48.png" }
+  },
+  "content_scripts": [
+    { "matches": ["https://envtools.store/*", "https://*.envtools.store/*"], "js": ["src/bridge.js"], "run_at": "document_start" }
+  ]
+}
