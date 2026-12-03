@@ -86,6 +86,7 @@ object DeviceFirstCapture {
         val name = runCatching { URL(want.url).path.substringAfterLast('/').substringBeforeLast('.') }.getOrDefault("")
         return Plan.Go(candidate, headers, name)
     }
+}
 
 internal fun requestHeaders(userAgent: String?, pageUrl: String, cookie: String?): Map<String, String> {
     val headers = LinkedHashMap<String, String>()
