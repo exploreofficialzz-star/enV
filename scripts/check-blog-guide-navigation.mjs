@@ -237,22 +237,22 @@ try {
   // Return through the guide's in-app navigation so the next interaction follows
   // the same hydrated client-side journey a reader uses.
   await page.getByRole("link", { name: "Blogs & Guides", exact: true }).click();
-  await page.waitForURL(
-    (url) => url.origin === baseUrl.origin && (url.pathname === "/blog" || url.pathname === "/blog/"),
+  await page.waitForFunction(
+    ({ origin }) => window.location.origin === origin
+      && window.location.pathname.replace(/\/$/, "") === "/blog"
+      && window.location.search === "",
+    { origin: baseUrl.origin },
     { timeout: 15_000 },
   );
-  const articleViewResponsePromise = page.waitForResponse((response) => {
-    const url = new URL(response.url());
-    return response.request().isNavigationRequest()
-      && url.origin === baseUrl.origin
-      && url.pathname.replace(/\/$/, "") === "/blog"
-      && url.searchParams.get("view") === "articles";
-  }, { timeout: 20_000 });
+  // The articles listing's direct URL was independently probed above for HTTP 200.
+  // The visible action uses TanStack client navigation, so validate its URL state
+  // rather than waiting for a document-navigation response that is not emitted.
   await page.getByRole("link", { name: "Browse product articles", exact: true }).click();
-  const articleViewResponse = await articleViewResponsePromise;
-  assert.equal(articleViewResponse.status(), 200, "The articles listing URL must return HTTP 200.");
-  await page.waitForURL(
-    (url) => url.origin === baseUrl.origin && url.pathname.replace(/\/$/, "") === "/blog" && url.searchParams.get("view") === "articles",
+  await page.waitForFunction(
+    ({ origin }) => window.location.origin === origin
+      && window.location.pathname.replace(/\/$/, "") === "/blog"
+      && new URLSearchParams(window.location.search).get("view") === "articles",
+    { origin: baseUrl.origin },
     { timeout: 15_000 },
   );
   await page.getByRole("heading", { name: "Articles & product guides", exact: true }).waitFor({ timeout: 15_000 });
