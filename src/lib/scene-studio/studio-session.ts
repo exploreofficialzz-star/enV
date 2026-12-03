@@ -12,7 +12,7 @@ import type { ObjectPlan } from "./object-plan.ts";
 import { checkUploads } from "./project.ts";
 import { checkAgainstRegistry } from "./registry.ts";
 import type { LibraryLookup } from "./registry.ts";
-import { EXAMPLE_2D, EXAMPLE_3D } from "./prompt.ts";
+import { EXAMPLE_2D, EXAMPLE_3D, EXAMPLE_LESSON, EXAMPLE_PENCIL } from "./prompt.ts";
 import type { Scene, SceneIssue } from "./types.ts";
 import { parseScene } from "./validate.ts";
 import { checkSpeech } from "./voice.ts";
@@ -77,10 +77,12 @@ export function analyseScene(text: string, env: AnalysisEnv): SceneAnalysis {
 
 const sorted = (issues: SceneIssue[]): SceneIssue[] => [...issues.filter((i) => i.severity === "error"), ...issues.filter((i) => i.severity !== "error")];
 
-/** The two ready-made examples the person can load to see how a scene looks. */
+/** The ready-made examples the person can load to see how a scene looks: 3D, 2D, a pencil drawing and a maths lesson. */
 export const EXAMPLE_SCENES = {
   "3d": JSON.stringify(EXAMPLE_3D, null, 2),
   "2d": JSON.stringify(EXAMPLE_2D, null, 2),
+  pencil: JSON.stringify(EXAMPLE_PENCIL, null, 2),
+  lesson: JSON.stringify(EXAMPLE_LESSON, null, 2),
 } as const;
 
 /** Preview picture size: as wide as the space allows (never larger than the real video), keeping the scene's shape. */

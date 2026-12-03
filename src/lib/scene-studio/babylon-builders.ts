@@ -10,7 +10,14 @@ import * as B from "babylonjs";
 import "babylonjs-loaders";
 import type { ObjectState } from "./frame-state.ts";
 import type { ObjectPlan } from "./object-plan.ts";
+import { drawOps } from "./generator-draw.ts";
+import { generatorPixelSize, renderGenerator } from "./generator-style.ts";
+import { DEFAULT_GENERATOR_SIZE } from "./generators.ts";
+import type { LookPlan } from "./look-plan.ts";
 import { poseFor, resolveClip } from "./character-poses.ts";
+import { pickClipName } from "./clip-map.ts";
+import { bindSkeletonFromGlb, poseHumanoid, prepareHumanoid } from "./humanoid-retarget.ts";
+import type { Humanoid } from "./humanoid-retarget.ts";
 import { EMITTER_ADDITIVE, EMITTER_COLORS, hash01, particleAt, particleCount } from "./particles.ts";
 import type { EmitterType } from "./particles.ts";
 import type { QualityPlan } from "./render-look.ts";
@@ -30,6 +37,13 @@ export interface BuildContext {
   shadows: B.ShadowGenerator | null;
   assets: AssetBytes;
   softSprite: B.Texture;
+  /** How the scene is drawn (look-plan.ts); the generators draw their lines and wobble from it. */
+  look: LookPlan;
+  /** Height in pixels of the picture being drawn, and its frame rate (the wobble is redrawn per frame number). */
+  frameHeight: number;
+  fps: number;
+  /** Plain-words things to tell the person; builders add to it while the scene plays (the renderer's `notes`). */
+  notes: string[];
 }
 
 export interface UpdateContext {
@@ -435,6 +449,7 @@ interface Rig {
   knee: [B.TransformNode, B.TransformNode];
   shoulder: [B.TransformNode, B.TransformNode];
   elbow: [B.TransformNode, B.TransformNode];
+  mouth: B.Mesh;
   height: number;
 }
 
@@ -487,13 +502,30 @@ function buildCharacter(kit: Kit, o: SceneObject, p: ObjectPlan): Rig {
   skull.position.y = 0.05 * H;
   skull.material = skin;
   kit.mesh(skull, head);
+  // The mouth: a small dark flattened ball on the front of the face (the character faces +Z). applyMouth sizes it every frame.
+  const mouth = B.MeshBuilder.CreateSphere(`${o.id}-mouth`, { diameter: 1, segments: 8 }, kit.ctx.scene);
+  mouth.position.set(0, 0.021 * H, 0.0625 * H);
+  mouth.material = pbr(kit.ctx, `${o.id}-mouthmat`, "#4a2323", { metallic: 0, roughness: 0.8, emissiveIntensity: 1, doubleSided: false });
+  kit.mesh(mouth, head);
   if (look.cap) {
     const cap = B.MeshBuilder.CreateCylinder(`${o.id}-cap`, { height: 0.035 * H, diameter: 0.16 * H, tessellation: 24 }, kit.ctx.scene);
     cap.position.set(0, 0.105 * H, 0.01 * H);
     cap.material = pbr(kit.ctx, `${o.id}-capmat`, look.cap, { metallic: 0, roughness: 0.7, emissiveIntensity: 1, doubleSided: false });
     kit.mesh(cap, head);
   }
-  return { body, upper, head, hip: [legs[0].hip, legs[1].hip], knee: [legs[0].knee, legs[1].knee], shoulder: [arms[0].shoulder, arms[1].shoulder], elbow: [arms[0].elbow, arms[1].elbow], height: H };
+  const rig: Rig = { body, upper, head, hip: [legs[0].hip, legs[1].hip], knee: [legs[0].knee, legs[1].knee], shoulder: [arms[0].shoulder, arms[1].shoulder], elbow: [arms[0].elbow, arms[1].elbow], mouth, height: H };
+  applyMouth(rig, undefined); // resting size now, so the first frame is never a one-unit-wide ball
+  return rig;
+}
+
+/**
+ * Sizes the mouth from the speech: closed is a thin line, `open` grows it taller, `wide` stretches it sideways.
+ * With no mouth state (nobody is speaking) it rests as a closed line.
+ */
+function applyMouth(rig: Rig, mouth: { open: number; wide: number } | undefined): void {
+  const open = Math.min(1, Math.max(0, mouth?.open ?? 0));
+  const wide = Math.min(1, Math.max(0, mouth?.wide ?? 0.5));
+  rig.mouth.scaling.set((0.026 + 0.026 * wide) * rig.height, (0.004 + 0.026 * open) * rig.height, 0.012 * rig.height);
 }
 
 /** Applies a pose. Left side is +X (the character faces +Z). Forward swings turn about -X; see character-poses.ts. */
@@ -544,6 +576,11 @@ export async function textureFromBytes(ctx: BuildContext, name: string, bytes: U
 interface LoadedModel {
   kit: Kit;
   groups: B.AnimationGroup[];
+  /**
+   * Set for a model that has a person's skeleton but no clips of its own (a downloaded realistic body): the engine's own clips move it
+   * (humanoid-retarget.ts), `joints` being the model's bone nodes in the order of `humanoid.bind.names`.
+   */
+  driven?: { humanoid: Humanoid; joints: (B.TransformNode | undefined)[] };
 }
 
 async function loadModel(kit: Kit, o: SceneObject, p: ObjectPlan, fitHeight: number): Promise<LoadedModel | null> {
@@ -574,7 +611,7 @@ async function loadModel(kit: Kit, o: SceneObject, p: ObjectPlan, fitHeight: num
       else if (material instanceof B.MultiMaterial) for (const sub of material.subMaterials) if (sub instanceof B.PBRMaterial) useStandardFalloff(sub);
     }
     for (const g of result.animationGroups) g.stop();
-    return { kit, groups: result.animationGroups };
+    return { kit, groups: result.animationGroups, driven: result.animationGroups.length === 0 ? humanoidDriver(bytes, result.transformNodes) : undefined };
   } catch {
     return null;
   } finally {
@@ -582,14 +619,42 @@ async function loadModel(kit: Kit, o: SceneObject, p: ObjectPlan, fitHeight: num
   }
 }
 
+/** The retarget for a model without clips: its skeleton read from the file, and the scene's node for each bone (by name). Undefined when it is not a rig the retarget can drive. */
+function humanoidDriver(bytes: Uint8Array, nodes: readonly B.TransformNode[]): LoadedModel["driven"] {
+  const bind = bindSkeletonFromGlb(bytes);
+  if (!bind.ok) return undefined;
+  const prepared = prepareHumanoid(bind.bind);
+  if (!prepared.ok) return undefined;
+  const byName = new Map<string, B.TransformNode>();
+  for (const n of nodes) if (!byName.has(n.name)) byName.set(n.name, n);
+  const joints = bind.bind.names.map((name) => byName.get(name));
+  return joints[prepared.humanoid.map.hips] ? { humanoid: prepared.humanoid, joints } : undefined;
+}
+
 function findGroup(groups: readonly B.AnimationGroup[], clip: string | undefined): B.AnimationGroup | undefined {
-  if (groups.length === 0) return undefined;
-  const wanted = (clip ?? "Idle").toLowerCase();
-  return groups.find((g) => g.name.toLowerCase() === wanted) ?? groups.find((g) => g.name.toLowerCase().endsWith(`|${wanted}`)) ?? groups.find((g) => g.name.toLowerCase().includes(wanted));
+  // clip-map.ts decides which of the model's own clip names plays for a request: a pack's spelling ("CharacterArmature|Walk",
+  // "Sit_Idle", "Jogging"), and a clip the model lacks plays its Idle instead of leaving it in the bind pose (a T-pose)
+  const name = pickClipName(groups.map((g) => g.name), clip);
+  return name === undefined ? undefined : groups.find((g) => g.name === name);
 }
 
 function modelUpdater(model: LoadedModel): BuiltObject["update"] {
   const started = new Set<B.AnimationGroup>();
+  const driven = model.driven;
+  if (driven) {
+    // the same clips as the built-in character, aimed onto this model's bones: only turns, plus the hips' place
+    return (state) => {
+      const clip = resolveClip(state.clip);
+      const pose = poseHumanoid(driven.humanoid, clip, poseFor(clip, state.clipTime));
+      driven.joints.forEach((node, i) => {
+        if (!node) return;
+        const q = pose.rotations[i]!;
+        if (node.rotationQuaternion) node.rotationQuaternion.copyFromFloats(q[0], q[1], q[2], q[3]);
+        else node.rotationQuaternion = new B.Quaternion(q[0], q[1], q[2], q[3]);
+      });
+      driven.joints[driven.humanoid.map.hips]?.position.copyFromFloats(pose.hipsTranslation[0], pose.hipsTranslation[1], pose.hipsTranslation[2]);
+    };
+  }
   return (state) => {
     const group = findGroup(model.groups, state.clip);
     if (!group) return;
@@ -747,6 +812,65 @@ async function buildBillboard(kit: Kit, o: SceneObject, p: ObjectPlan): Promise<
   kit.mesh(plane, kit.root, false);
 }
 
+// ---- generated drawings ----------------------------------------------------------------------
+
+/**
+ * A generator (number line, graph, chart, title, ...) is a flat sheet in the scene, centred on the object's position and
+ * facing +Z. Its picture is drawn on a canvas from plain drawing instructions (generators.ts, generator-draw.ts) and is a
+ * pure function of the scene time, so any frame can be drawn alone; the canvas is only redrawn when the instructions change.
+ */
+function buildGenerator(kit: Kit, o: SceneObject, p: ObjectPlan): BuiltObject["update"] {
+  const ctx = kit.ctx;
+  const name = o.generator ?? "";
+  const width = o.size?.[0] ?? DEFAULT_GENERATOR_SIZE[0];
+  const height = o.size?.[1] ?? DEFAULT_GENERATOR_SIZE[1];
+  const pixels = generatorPixelSize(o.size, ctx.qualityName);
+  const tex = new B.DynamicTexture(`${o.id}-drawing`, { width: pixels.width, height: pixels.height }, ctx.scene, true);
+  tex.hasAlpha = true;
+  kit.disposables.push(tex);
+  const g = tex.getContext() as unknown as CanvasRenderingContext2D;
+  const plane = B.MeshBuilder.CreatePlane(`${o.id}-sheet`, { width, height, sideOrientation: B.Mesh.DOUBLESIDE }, ctx.scene);
+  const mat = new B.StandardMaterial(`${o.id}-sheet-material`, ctx.scene);
+  mat.disableLighting = true; // the drawing keeps its own colours, whatever the lights do
+  mat.diffuseColor = B.Color3.White();
+  mat.emissiveColor = B.Color3.Black();
+  mat.specularColor = B.Color3.Black();
+  mat.diffuseTexture = tex;
+  mat.useAlphaFromDiffuseTexture = true;
+  mat.transparencyMode = B.Material.MATERIAL_ALPHABLEND;
+  mat.backFaceCulling = false;
+  mat.fogEnabled = false;
+  plane.material = mat;
+  kit.mesh(plane, kit.root, false);
+  plane.receiveShadows = false;
+
+  let drawn = "";
+  const told = new Set<string>();
+  return (state, uc) => {
+    const out = renderGenerator(name, p.params, {
+      look: ctx.look,
+      objectColour: state.color ?? o.color,
+      size: o.size,
+      quality: ctx.qualityName,
+      frameHeight: ctx.frameHeight,
+      sceneSeed: ctx.seed,
+      time: uc.time,
+      fps: ctx.fps,
+    });
+    for (const note of out.notes) {
+      if (told.has(note)) continue;
+      told.add(note);
+      ctx.notes.push(`"${o.id}": ${note}`);
+    }
+    const key = JSON.stringify([out.ops, out.style]);
+    if (key === drawn) return;
+    drawn = key;
+    g.clearRect(0, 0, out.width, out.height);
+    drawOps(g, out.ops, out.style);
+    tex.update(true);
+  };
+}
+
 // ---- entry point -----------------------------------------------------------------------------
 
 /** A colour for every object that has none, by what it is. */
@@ -770,7 +894,10 @@ export async function buildObject(ctx: BuildContext, o: SceneObject, plan: Objec
       built = kit.built(modelUpdater(model));
     } else if (plan.type === "character") {
       const rig = buildCharacter(kit, o, plan);
-      built = kit.built((state) => applyPose(rig, resolveClip(state.clip), state.clipTime));
+      built = kit.built((state) => {
+        applyPose(rig, resolveClip(state.clip), state.clipTime);
+        applyMouth(rig, state.mouth);
+      });
     } else {
       buildStandIn(kit, o);
       built = kit.built();
@@ -781,6 +908,9 @@ export async function buildObject(ctx: BuildContext, o: SceneObject, plan: Objec
   } else if (plan.type === "water") {
     const kit = new Kit(ctx, o.id);
     built = kit.built(buildWater(kit, o, plan));
+  } else if (plan.type === "generator") {
+    const kit = new Kit(ctx, o.id);
+    built = kit.built(buildGenerator(kit, o, plan));
   } else if (["box", "sphere", "cylinder", "cone", "capsule", "plane", "torus"].includes(plan.type)) {
     built = buildShape(ctx, o, plan, color);
   } else {

@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://envtools.store/schemas/scene-studio/scene-v1.schema.json",
-  "title": "Scene Studio scene, version 1.0 (DRAFT rev 2, awaiting owner approval)",
-  "description": "Declarative scene document read by the Web (Babylon.js), Android (Kotlin) and iOS (Swift) Scene Studio. One format for 1D (audio on the time axis), 2D (layers) and 3D (glTF-style objects). 3D coordinates follow glTF 2.0 / three.js: right-handed, +Y up, metres, cameras look down -Z, a model's front faces +Z. Rotation is a quaternion [x,y,z,w] (glTF native) or Euler degrees with an explicit rotationOrder (default XYZ, the Blender and three.js default). 2D layers follow Lottie/SVG/canvas: pixels, origin top-left, +y down, clockwise degrees. Every optional field has a default; unknown fields are ignored with a warning, so additionalProperties is deliberately not false. Objects, layers and shots share one id space.",
+  "title": "Scene Studio scene, version 1.1 (DRAFT rev 3, awaiting owner approval)",
+  "description": "Declarative scene document read by the Web (Babylon.js), Android (Kotlin) and iOS (Swift) Scene Studio. One format for 1D (line-based content such as number lines, 1D graphs and line drawings), 2D (layers and flat generators) and 3D (glTF-style objects); sound and speech work in all three. 3D coordinates follow glTF 2.0 / three.js: right-handed, +Y up, metres, cameras look down -Z, a model's front faces +Z. Rotation is a quaternion [x,y,z,w] (glTF native) or Euler degrees with an explicit rotationOrder (default XYZ, the Blender and three.js default). 2D layers follow Lottie/SVG/canvas: pixels, origin top-left, +y down, clockwise degrees. Every optional field has a default; unknown fields are ignored with a warning, so additionalProperties is deliberately not false. Objects, layers and shots share one id space. Version 1.1 only adds optional fields: a scene-level `look` (how the scene is drawn), `generator` objects (content that built-in code draws), per-object `motion` presets, `physics` bodies with a baked `sim` sidecar reference, and word/mouth-shape timing on dialogue lines. Every 1.0 scene is still valid and unchanged. Reading 1.0 scenes never warns; a scene newer than the reader warns and its newer features are ignored.",
   "type": "object",
   "properties": {
     "version": {
       "type": "string",
       "pattern": "^\\d+\\.\\d+$",
-      "default": "1.0"
+      "default": "1.1"
     },
     "settings": {
       "type": "object",
@@ -177,12 +177,33 @@
             "type": "object",
             "maxProperties": 32,
             "additionalProperties": {
-              "type": [
-                "string",
-                "number",
-                "boolean"
+              "oneOf": [
+                {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "maxLength": 64
+                      }
+                    ]
+                  },
+                  "description": "v1.1: a short flat list, for example the marks on a number line."
+                }
               ]
-            }
+            },
+            "description": "Builder or generator settings. Values are a number, text, true/false or (v1.1) a short flat list of numbers or text."
           },
           "position": {
             "$ref": "#/$defs/vec3",
@@ -282,6 +303,51 @@
             "minimum": 0,
             "maximum": 10,
             "default": 1
+          },
+          "generator": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+            "maxLength": 32,
+            "description": "v1.1. For type \"generator\": the name of a built-in generator (numberLine, axis, graph, chart, title, caption, lowerThird, diagram, floorPlan, map, lsystem, molecule, solid, graph3d, shaderArt, figure). Settings go in params. Pasted code is never run."
+          },
+          "motion": {
+            "enum": [
+              "bounce",
+              "squash",
+              "stretch",
+              "anticipate"
+            ],
+            "description": "v1.1. A named animation principle that expands into keyframes."
+          },
+          "physics": {
+            "type": "object",
+            "description": "v1.1. Marks the object as part of the physics simulation. Mass and inertia come from the object's volume and its material.",
+            "properties": {
+              "body": {
+                "enum": [
+                  "dynamic",
+                  "static",
+                  "kinematic"
+                ],
+                "default": "dynamic"
+              },
+              "material": {
+                "type": "string",
+                "maxLength": 32,
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+                "default": "default",
+                "description": "A name from the physics material table; compared in lower case."
+              },
+              "velocity": {
+                "$ref": "#/$defs/vec3",
+                "default": [
+                  0,
+                  0,
+                  0
+                ],
+                "description": "Metres per second when the simulation starts."
+              }
+            }
           }
         }
       }
@@ -387,6 +453,82 @@
             "minimum": 0,
             "maximum": 120,
             "default": 0
+          },
+          "words": {
+            "type": "array",
+            "maxItems": 120,
+            "description": "v1.1. Real word timing, written by the voice engine when speech is baked: seconds from the start of the line, never going backwards.",
+            "items": {
+              "type": "object",
+              "required": [
+                "text",
+                "start",
+                "end"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "start": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 120
+                },
+                "end": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 120,
+                  "description": "At least start."
+                }
+              }
+            }
+          },
+          "visemes": {
+            "type": "array",
+            "maxItems": 600,
+            "description": "v1.1. Real mouth shapes (the 15 Oculus visemes), written by the voice engine when speech is baked: seconds from the start of the line.",
+            "items": {
+              "type": "object",
+              "required": [
+                "viseme",
+                "start",
+                "end"
+              ],
+              "properties": {
+                "viseme": {
+                  "enum": [
+                    "sil",
+                    "PP",
+                    "FF",
+                    "TH",
+                    "DD",
+                    "kk",
+                    "CH",
+                    "SS",
+                    "nn",
+                    "RR",
+                    "aa",
+                    "E",
+                    "I",
+                    "O",
+                    "U"
+                  ]
+                },
+                "start": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 120
+                },
+                "end": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 120,
+                  "description": "At least start."
+                }
+              }
+            }
           }
         }
       }
@@ -785,7 +927,7 @@
     "audio": {
       "type": "array",
       "maxItems": 16,
-      "description": "1D content: sounds placed on the time axis.",
+      "description": "Sounds placed on the time axis (any kind of scene).",
       "items": {
         "type": "object",
         "required": [
@@ -816,6 +958,75 @@
             "type": "boolean",
             "default": false
           }
+        }
+      }
+    },
+    "look": {
+      "type": "object",
+      "description": "How the whole scene is drawn (v1.1). The same scene can be drawn in any look. Defaults depend on the preset: realistic 3d; cartoon 3d; pencil 2d cream paper, wobble 0.4 on twos; ink 2d white paper, wobble 0.25 on twos; flat 2d; line 1d. A dimension the preset cannot be drawn in is replaced by the preset's own, with a warning.",
+      "properties": {
+        "preset": {
+          "enum": [
+            "realistic",
+            "cartoon",
+            "pencil",
+            "ink",
+            "flat",
+            "line"
+          ],
+          "default": "realistic"
+        },
+        "dimension": {
+          "enum": [
+            "1d",
+            "2d",
+            "3d"
+          ],
+          "description": "1d keeps only line geometry, 2d flattens to an orthographic view with filled shapes, 3d is the perspective camera with solids."
+        },
+        "lineWeight": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 12,
+          "description": "Pixels at a frame height of 1080, scaled with the frame."
+        },
+        "paper": {
+          "enum": [
+            "none",
+            "white",
+            "cream",
+            "grey",
+            "kraft"
+          ]
+        },
+        "wobble": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Hand-drawn line wobble."
+        },
+        "onTwos": {
+          "type": "boolean",
+          "description": "Redraw the wobble only every second frame."
+        }
+      }
+    },
+    "sim": {
+      "type": "object",
+      "required": [
+        "file",
+        "sha256"
+      ],
+      "description": "The baked physics file that goes with the scene (v1.1). A binary sidecar, because 1 MB of JSON cannot hold per-frame transforms. A sidecar whose hash differs is never used.",
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\\.sim$",
+          "description": "A plain file name next to scene.json, never a path."
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{64}$"
         }
       }
     }

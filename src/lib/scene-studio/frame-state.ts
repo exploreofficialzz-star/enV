@@ -11,12 +11,21 @@
  *    Tracks aimed at "camera" apply to the base camera only; tracks aimed at a shot id apply to that shot.
  *    Shake moves the camera position by 5 cm × the noise value in x and y and rolls it by 0.5° × the third value.
  *    An orthographic camera shows the same height as a perspective one would at the look-at distance:
- *    2 × distance × tan(fov / 2).
+ *    2 × distance × tan(fov / 2). The 2d and 1d looks (v1.1) draw with an orthographic camera whatever the scene's
+ *    camera type says, with that same height.
+ *  - Physics (v1.1): an object whose physics body is "dynamic" takes its position and rotation from the baked
+ *    simulation (`options.sim`) when the file has a track for it; its own fields and animation then do not apply.
+ *  - Motion presets (v1.1, motion.ts): an object with `motion` gets a small shift of position and a factor on scale on
+ *    top of everything above (its animation or its baked physics), a function of time alone.
  *  - Clips: playback time is seconds since the clip was switched on (0 at the start, or the time of the latest
  *    "clip" keyframe) × clipSpeed. Renderers loop it by the clip's length.
  */
 import { activeShotAt, cameraShake, layerOnScreen, sampleTrack, timeAtFrame } from "./animation.ts";
-import type { AnimationTrack, Scene, SceneLayer, TrackValue, Vec2, Vec3, Vec4 } from "./types.ts";
+import { lookIsOrthographic } from "./look-plan.ts";
+import { createMotion, motionBodyOf } from "./motion.ts";
+import type { MotionPose } from "./motion.ts";
+import type { SimPlayback } from "./sim-file.ts";
+import type { AnimationTrack, Scene, SceneLayer, SceneObject, TrackValue, Vec2, Vec3, Vec4 } from "./types.ts";
 
 const DEG = Math.PI / 180;
 
@@ -86,6 +95,11 @@ export interface ObjectState {
   clip?: string;
   /** Seconds into the clip, before looping. */
   clipTime: number;
+  /**
+   * Mouth shape while this object speaks (see lip-sync.ts): `open` 0 closed to 1 wide open, `wide` 0 pursed to 1 stretched.
+   * The frame sampler never sets it; the painter adds it from the speech timing, so frame vectors are unaffected.
+   */
+  mouth?: { open: number; wide: number };
 }
 
 export interface LayerState {
@@ -132,9 +146,31 @@ function indexTracks(tracks: readonly AnimationTrack[]): TrackIndex {
 const SHAKE_METRES = 0.05;
 const SHAKE_ROLL_DEGREES = 0.5;
 
+export interface FrameSamplerOptions {
+  /** The decoded physics file for this scene, when it has one. */
+  sim?: SimPlayback;
+  /** Apply the objects' `motion` presets (default true). The physics bake turns it off: a visual preset never moves a body. */
+  motion?: boolean;
+}
+
 /** Prepare a scene once; call the returned function for any frame, in any order. */
-export function createFrameSampler(scene: Scene): (frame: number) => FrameState {
+export function createFrameSampler(scene: Scene, options: FrameSamplerOptions = {}): (frame: number) => FrameState {
   const tracks = indexTracks(scene.animations);
+
+  // The position an object has at any time before its motion preset is added (same rule as in the loop below).
+  const positionOf = (o: SceneObject, time: number): Vec3 => {
+    const track = tracks.get(o.id)?.get("position");
+    let p = (track ? asVec3(sampleTrack(track, time)) : undefined) ?? o.position;
+    if (options.sim && o.physics?.body === "dynamic") p = options.sim.sample(o.id, time)?.position ?? p;
+    return p;
+  };
+  const motions = new Map<string, (time: number) => MotionPose>();
+  if (options.motion !== false) {
+    for (const o of scene.objects) {
+      if (o.motion) motions.set(o.id, createMotion(o.motion, motionBodyOf(o), (time) => positionOf(o, time), { fps: scene.settings.fps, duration: scene.settings.duration }));
+    }
+  }
+
   return (frame) => {
     const time = timeAtFrame(frame, scene.settings.fps);
     const get = (target: string, property: string): TrackValue | undefined => {
@@ -152,13 +188,14 @@ export function createFrameSampler(scene: Scene): (frame: number) => FrameState 
     const shake = cameraShake(scene.settings.seed, time, base.shake);
     const shaken: Vec3 = [position[0] + shake[0] * SHAKE_METRES, position[1] + shake[1] * SHAKE_METRES, position[2]];
     const distance = Math.hypot(lookAt[0] - position[0], lookAt[1] - position[1], lookAt[2] - position[2]);
+    const flat = base.type === "orthographic" || lookIsOrthographic(scene.look);
     const camera: CameraState = {
-      type: base.type,
+      type: flat ? "orthographic" : base.type,
       position: shaken,
       lookAt: [lookAt[0], lookAt[1], lookAt[2]],
       fov,
       roll: shake[2] * SHAKE_ROLL_DEGREES,
-      orthoHeight: base.type === "orthographic" ? 2 * distance * Math.tan(fov * DEG * 0.5) : 0,
+      orthoHeight: flat ? 2 * distance * Math.tan(fov * DEG * 0.5) : 0,
       shotIndex,
     };
 
@@ -172,6 +209,15 @@ export function createFrameSampler(scene: Scene): (frame: number) => FrameState 
       else if (o.quaternion) quaternion = o.quaternion;
       else quaternion = eulerToQuaternion(o.rotation, o.rotationOrder);
 
+      let position = asVec3(get(o.id, "position")) ?? o.position;
+      if (options.sim && o.physics?.body === "dynamic") {
+        const pose = options.sim.sample(o.id, time);
+        if (pose) {
+          position = pose.position;
+          quaternion = pose.quaternion;
+        }
+      }
+
       let clip = o.clip;
       let since = 0;
       const clipTrack = tracks.get(o.id)?.get("clip");
@@ -182,7 +228,7 @@ export function createFrameSampler(scene: Scene): (frame: number) => FrameState 
       const state: ObjectState = {
         id: o.id,
         type: o.type,
-        position: asVec3(get(o.id, "position")) ?? o.position,
+        position,
         quaternion,
         scale: asScale3(get(o.id, "scale")) ?? o.scale,
         color: asString(get(o.id, "color")) ?? o.color,
@@ -192,6 +238,11 @@ export function createFrameSampler(scene: Scene): (frame: number) => FrameState 
         clipTime: clip === undefined ? 0 : Math.max(0, time - since) * o.clipSpeed,
       };
       if (o.parent !== undefined) state.parent = o.parent;
+      const motion = motions.get(o.id)?.(time);
+      if (motion) {
+        state.position = [state.position[0] + motion.offset[0], state.position[1] + motion.offset[1], state.position[2] + motion.offset[2]];
+        state.scale = [state.scale[0] * motion.scale[0], state.scale[1] * motion.scale[1], state.scale[2] * motion.scale[2]];
+      }
       return state;
     });
 
@@ -224,4 +275,4 @@ export function createFrameSampler(scene: Scene): (frame: number) => FrameState 
 }
 
 /** One-off convenience for tests and tools. */
-export const frameStateAt = (scene: Scene, frame: number): FrameState => createFrameSampler(scene)(frame);
+export const frameStateAt = (scene: Scene, frame: number, options?: FrameSamplerOptions): FrameState => createFrameSampler(scene, options)(frame);

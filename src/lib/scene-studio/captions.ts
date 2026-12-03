@@ -96,6 +96,64 @@ export function retimeFromDurations(lines: readonly SpokenLine[], durations: rea
   });
 }
 
+/** One word as a speech engine reports it: seconds from the START of that line's audio, not from the scene start. */
+export interface RealWordTime {
+  text?: string;
+  start: number;
+  end: number;
+}
+
+const usableTime = (w: RealWordTime) => Number.isFinite(w.start) && Number.isFinite(w.end) && w.start >= 0 && w.end >= w.start;
+
+/**
+ * Re-time one line from the per-word times a speech engine reports, so captions follow the real voice instead of an
+ * estimate. `clipSeconds` is the length of the engine's audio for the line.
+ *  - Same number of words as the caption: each caption word takes the engine word's time directly.
+ *  - A different number (the engine split "3.5" or "don't" differently): every caption word is placed by the share of
+ *    letters it covers, measured against the engine's own word spans, so timing still follows the real speech.
+ *  - No usable times: the line is stretched evenly to `clipSeconds`, as {@link retimeFromDurations} does.
+ * Words never start before the line, never end after it, and never go backwards.
+ */
+export function retimeFromWordTimes(line: SpokenLine, real: readonly RealWordTime[], clipSeconds: number): SpokenLine {
+  const usable = real.length > 0 && real.every(usableTime);
+  if (!usable || !Number.isFinite(clipSeconds) || clipSeconds <= 0 || line.words.length === 0) return retimeFromDurations([line], [clipSeconds])[0];
+  const lineEnd = line.start + clipSeconds;
+  const spans: { start: number; end: number }[] = [];
+  if (real.length === line.words.length) {
+    for (const w of real) spans.push({ start: w.start, end: w.end });
+  } else {
+    const captionLetters = line.words.map((w) => letterCount(w.text));
+    const engineLetters = real.map((w) => (w.text ? letterCount(w.text) : 1));
+    const captionTotal = captionLetters.reduce((a, b) => a + b, 0);
+    const engineTotal = engineLetters.reduce((a, b) => a + b, 0);
+    const edges: number[] = [0];
+    for (const n of engineLetters) edges.push(edges[edges.length - 1] + n / engineTotal);
+    // time at fraction f of the line's letters; `atEnd` picks the earlier word when f sits exactly on a boundary
+    const timeAt = (f: number, atEnd: boolean): number => {
+      const x = Math.min(1, Math.max(0, f));
+      let j = 0;
+      while (j < real.length - 1 && (atEnd ? x > edges[j + 1] + 1e-12 : x >= edges[j + 1] - 1e-12)) j++;
+      const lo = edges[j];
+      const hi = edges[j + 1];
+      const local = hi > lo ? (x - lo) / (hi - lo) : 0;
+      return real[j].start + local * (real[j].end - real[j].start);
+    };
+    let seen = 0;
+    for (const n of captionLetters) {
+      spans.push({ start: timeAt(seen / captionTotal, false), end: timeAt((seen + n) / captionTotal, true) });
+      seen += n;
+    }
+  }
+  let previous = 0;
+  const words: SpokenWord[] = line.words.map((w, i) => {
+    const start = Math.min(clipSeconds, Math.max(previous, spans[i].start));
+    const end = Math.min(clipSeconds, Math.max(start, spans[i].end));
+    previous = start;
+    return { text: w.text, start: line.start + start, end: line.start + end };
+  });
+  return { ...line, end: lineEnd, words };
+}
+
 /** Split words into balanced groups of at most `perGroup`: 7 words at 3 per group become 3, 2, 2 (never 3, 3, 1). */
 export function groupWords<T>(words: readonly T[], perGroup: number): T[][] {
   const size = Math.max(1, Math.floor(perGroup));

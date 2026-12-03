@@ -1,12 +1,15 @@
 /**
  * Scene Studio scene format — shared constants.
  *
- * Status: DRAFT. The format is held at "1.0-draft" until the owner approves
+ * Status: DRAFT. The format stays a draft until the owner approves
  * the JSON Schema (apps/shared/scene-studio/scene-v1.schema.json). Kotlin and
  * Swift ports must mirror these values; a test keeps the JSON Schema and this
  * file in step.
+ *
+ * Version 1.1 only ADDS optional fields to 1.0 (look, generator objects, motion presets, physics and sim, speech
+ * timing), so every 1.0 scene is still valid and unchanged. Version 1.0 scenes are read without any warning.
  */
-export const SCENE_FORMAT_VERSION = "1.0";
+export const SCENE_FORMAT_VERSION = "1.1";
 export const SCENE_SCHEMA_LOCKED = false;
 
 /** Limits are assumptions chosen for low-end Android phones; owner may tune them. */
@@ -29,6 +32,13 @@ export const LIMITS = {
   maxDimension: 4096,
   maxCoordinate: 10_000,
   maxIdLength: 64,
+  /** Speech timing a dialogue line may carry (v1.1), so one very long line cannot fill the 1 MB of JSON. */
+  maxWordsPerLine: 120,
+  maxVisemesPerLine: 600,
+  maxNameLength: 32,
+  /** v1.1: a parameter may be a flat list (marks on a number line, a data series), kept short and simple. */
+  maxParamListItems: 100,
+  maxParamListItemLength: 64,
 } as const;
 
 export const EASINGS = ["linear", "easeIn", "easeOut", "easeInOut", "step"] as const;
@@ -44,6 +54,7 @@ export const LAYER_PROPERTIES = ["position", "scale", "rotation", "opacity", "co
  */
 export const ROTATION_ORDERS = ["XYZ", "XZY", "YXZ", "YZX", "ZXY", "ZYX"] as const;
 export const ENVIRONMENT_PRESETS = ["studio", "day", "sunset", "night", "overcast", "none"] as const;
+export type EnvironmentPresetName = (typeof ENVIRONMENT_PRESETS)[number];
 export const TONE_MAPPINGS = ["aces", "neutral", "none"] as const;
 export const LAYER_TYPES = ["solid", "rect", "ellipse", "text", "image"] as const;
 export const LAYER_PLANES = ["front", "back"] as const;
@@ -58,3 +69,52 @@ export const QUALITIES = ["low", "medium", "high"] as const;
 /** Reserved animation target for the scene camera. Objects, layers and shots may not use this id. */
 export const CAMERA_TARGET = "camera";
 export const ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]*$/;
+
+// ---- version 1.1 ---------------------------------------------------------------------------------------------------
+
+/** How a scene is drawn (the scene-level `look` block). A look is a way of drawing the same scene, not a different scene. */
+export const LOOK_PRESETS = ["realistic", "cartoon", "pencil", "ink", "flat", "line"] as const;
+/** 1d keeps only line geometry, 2d flattens to an orthographic view with filled shapes, 3d is the perspective camera with solids. */
+export const LOOK_DIMENSIONS = ["1d", "2d", "3d"] as const;
+export const PAPER_PRESETS = ["none", "white", "cream", "grey", "kraft"] as const;
+
+export type LookPresetName = (typeof LOOK_PRESETS)[number];
+export type LookDimensionName = (typeof LOOK_DIMENSIONS)[number];
+
+/**
+ * What each look means when a scene leaves a field out, and which dimensions it can be drawn in (build plan, "Styles and
+ * rendering"). A scene asking for a dimension the look cannot draw gets the look's own dimension, with a warning.
+ * `lineWeight` is in pixels at a frame height of 1080 and scales with the frame. These values are design choices, not
+ * measurements; Kotlin and Swift must give the same numbers (apps/shared/scene-studio/v1-1-vectors.json).
+ */
+export const LOOK_PRESET_DEFAULTS: Record<LookPresetName, { dimension: LookDimensionName; allowed: readonly LookDimensionName[]; lineWeight: number; paper: (typeof PAPER_PRESETS)[number]; wobble: number; onTwos: boolean }> = {
+  realistic: { dimension: "3d", allowed: ["3d"], lineWeight: 2, paper: "none", wobble: 0, onTwos: false },
+  cartoon: { dimension: "3d", allowed: ["2d", "3d"], lineWeight: 4, paper: "none", wobble: 0, onTwos: false },
+  pencil: { dimension: "2d", allowed: ["2d", "3d"], lineWeight: 2, paper: "cream", wobble: 0.4, onTwos: true },
+  ink: { dimension: "2d", allowed: ["2d", "3d"], lineWeight: 4, paper: "white", wobble: 0.25, onTwos: true },
+  flat: { dimension: "2d", allowed: ["2d"], lineWeight: 2, paper: "none", wobble: 0, onTwos: false },
+  line: { dimension: "1d", allowed: ["1d"], lineWeight: 3, paper: "none", wobble: 0, onTwos: false },
+};
+export const LOOK_LINE_WEIGHT = { min: 0.5, max: 12 } as const;
+
+/** Named animation principles that expand into keyframes (so a small model does not have to write dozens). */
+export const MOTION_PRESETS = ["bounce", "squash", "stretch", "anticipate"] as const;
+
+/** Physics bodies. dynamic: moved by the simulation. static: never moves (floors, walls). kinematic: follows its animation tracks and pushes dynamic bodies. */
+export const PHYSICS_BODIES = ["dynamic", "static", "kinematic"] as const;
+/** The material used when `physics.material` is left out. The material table itself lives with the physics code. */
+export const DEFAULT_PHYSICS_MATERIAL = "default";
+
+/**
+ * Built-in generators: content that code prints, the same output for the same inputs. This is the plan's starting
+ * proposal. A scene may name any of them; the ones not drawn yet are marked in registry.ts and show a placeholder with
+ * a note. Pasted code is never run: a missing recipe is added here, not executed.
+ */
+export const GENERATOR_NAMES = ["numberLine", "axis", "graph", "chart", "title", "caption", "lowerThird", "diagram", "floorPlan", "map", "lsystem", "molecule", "solid", "graph3d", "shaderArt", "figure"] as const;
+
+/** The physics sidecar named by a scene's `sim` block: a plain file name next to scene.json, never a path. */
+export const SIM_FILE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\.sim$/;
+export const SHA256_PATTERN = /^[0-9a-f]{64}$/;
+
+/** The 15 mouth shapes speech engines report (Oculus visemes). The shapes themselves are in lip-sync.ts. */
+export const VISEMES = ["sil", "PP", "FF", "TH", "DD", "kk", "CH", "SS", "nn", "RR", "aa", "E", "I", "O", "U"] as const;

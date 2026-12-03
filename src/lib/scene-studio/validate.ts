@@ -4,6 +4,7 @@ import {
   CAMERA_TYPES,
   CAPTION_PLACEMENTS,
   CAPTION_STYLES,
+  DEFAULT_PHYSICS_MATERIAL,
   EASINGS,
   ENVIRONMENT_PRESETS,
   EXPORT_FORMATS,
@@ -14,32 +15,47 @@ import {
   LAYER_TYPES,
   LIGHT_TYPES,
   LIMITS,
+  LOOK_DIMENSIONS,
+  LOOK_LINE_WEIGHT,
+  LOOK_PRESETS,
+  LOOK_PRESET_DEFAULTS,
+  MOTION_PRESETS,
   OBJECT_PROPERTIES,
+  PAPER_PRESETS,
+  PHYSICS_BODIES,
   QUALITIES,
   ROTATION_ORDERS,
   SCENE_FORMAT_VERSION,
+  SHA256_PATTERN,
+  SIM_FILE_PATTERN,
   TONE_MAPPINGS,
+  VISEMES,
 } from "./constants.ts";
 import type {
   AnimationTrack,
   AudioTrack,
   CaptionSettings,
   DialogueLine,
+  DialogueViseme,
+  DialogueWord,
   Easing,
   ExportSettings,
   Keyframe,
   MaterialSettings,
   ParamValue,
+  PhysicsSettings,
   Scene,
   SceneCamera,
   SceneEnvironment,
   SceneIssue,
   SceneLayer,
   SceneLight,
+  SceneLook,
   SceneObject,
   ScenePost,
   SceneSettings,
   SceneShot,
+  SimReference,
   TrackValue,
   ValidateOptions,
   ValidationResult,
@@ -156,6 +172,17 @@ function oneOf<T extends string>(ctx: Ctx, o: Rec, key: string, path: string, al
   if (typeof v !== "string" || !allowed.includes(v as T)) {
     ctx.error("bad-choice", `${path}.${key}`, `"${key}" is ${describe(v)}, which is not an option.`, `Use one of: ${allowed.map((a) => `"${a}"`).join(", ")}.`);
     return def;
+  }
+  return v as T;
+}
+
+/** Like oneOf, for a field that has no default: absent gives undefined. */
+function optionalOneOf<T extends string>(ctx: Ctx, o: Rec, key: string, path: string, allowed: readonly T[]): T | undefined {
+  if (!has(o, key) || o[key] === undefined) return undefined;
+  const v = o[key];
+  if (typeof v !== "string" || !allowed.includes(v as T)) {
+    ctx.error("bad-choice", `${path}.${key}`, `"${key}" is ${describe(v)}, which is not an option.`, `Use one of: ${allowed.map((a) => `"${a}"`).join(", ")}.`);
+    return undefined;
   }
   return v as T;
 }
@@ -418,6 +445,9 @@ function readLights(ctx: Ctx, input: unknown): SceneLight[] {
   return out;
 }
 
+const isParamList = (v: unknown): v is (string | number)[] =>
+  Array.isArray(v) && v.length <= LIMITS.maxParamListItems && v.every((x) => isNum(x) || (typeof x === "string" && x.length <= LIMITS.maxParamListItemLength));
+
 function readParams(ctx: Ctx, input: unknown, path: string): Record<string, ParamValue> {
   const out: Record<string, ParamValue> = {};
   if (input === undefined) return out;
@@ -433,8 +463,8 @@ function readParams(ctx: Ctx, input: unknown, path: string): Record<string, Para
   for (const k of keys) {
     if (UNSAFE_KEYS.has(k)) continue;
     const v = input[k];
-    if (typeof v === "string" && v.length <= LIMITS.maxTextLength || typeof v === "boolean" || isNum(v)) out[k] = v as ParamValue;
-    else ctx.error("wrong-type", `${path}.${k}`, `Parameter "${k}" must be a number, text or true/false.`, `Use a simple value for "${k}".`);
+    if (typeof v === "string" && v.length <= LIMITS.maxTextLength || typeof v === "boolean" || isNum(v) || isParamList(v)) out[k] = v as ParamValue;
+    else ctx.error("wrong-type", `${path}.${k}`, `Parameter "${k}" must be a number, text, true/false, or a short flat list of numbers or text.`, `Use a simple value for "${k}", for example 3, "oak", true or [1, 2, 3].`);
   }
   return out;
 }
@@ -459,6 +489,22 @@ function readMaterial(ctx: Ctx, input: unknown, path: string): MaterialSettings 
   return m;
 }
 
+function readPhysics(ctx: Ctx, input: unknown, path: string): PhysicsSettings | undefined {
+  if (input === undefined) return undefined;
+  if (!isRec(input)) {
+    ctx.error("wrong-type", path, `"physics" must be an object but ${describe(input)} was given.`, `Write physics as { "body": "dynamic", "material": "wood" }.`);
+    return undefined;
+  }
+  checkKnown(ctx, input, path, ["body", "material", "velocity"]);
+  const name = str(ctx, input, "material", path, LIMITS.maxNameLength);
+  let material = DEFAULT_PHYSICS_MATERIAL;
+  if (name !== undefined) {
+    if (/^[A-Za-z][A-Za-z0-9_-]*$/.test(name)) material = name.toLowerCase();
+    else ctx.error("bad-name", `${path}.material`, `The material name "${name}" must start with a letter and use only letters, digits, "_" or "-".`, `Use a material name such as "wood", "iron" or "rubber".`);
+  }
+  return { body: oneOf(ctx, input, "body", path, PHYSICS_BODIES, "dynamic"), material, velocity: vec3(ctx, input, "velocity", path, [0, 0, 0]) };
+}
+
 function readObjects(ctx: Ctx, input: unknown): SceneObject[] {
   if (input === undefined) return [];
   if (!Array.isArray(input)) {
@@ -477,7 +523,7 @@ function readObjects(ctx: Ctx, input: unknown): SceneObject[] {
       ctx.error("wrong-type", path, `Each object must be an object but ${describe(item)} was given.`, `Write an object as { "id": "hero", "type": "character" }.`);
       return;
     }
-    checkKnown(ctx, item, path, ["id", "type", "asset", "style", "color", "text", "size", "params", "position", "rotation", "rotationOrder", "quaternion", "scale", "visible", "opacity", "parent", "material", "clip", "clipSpeed"]);
+    checkKnown(ctx, item, path, ["id", "type", "asset", "style", "color", "text", "size", "params", "position", "rotation", "rotationOrder", "quaternion", "scale", "visible", "opacity", "parent", "material", "clip", "clipSpeed", "generator", "motion", "physics"]);
     const id = str(ctx, item, "id", path, LIMITS.maxIdLength);
     if (id === undefined) {
       if (!has(item, "id")) ctx.error("missing-field", `${path}.id`, `This object has no "id".`, `Give every object a unique "id" such as "hero".`);
@@ -532,6 +578,15 @@ function readObjects(ctx: Ctx, input: unknown): SceneObject[] {
     if (clip !== undefined) obj.clip = clip;
     const material = readMaterial(ctx, item.material, `${path}.material`);
     if (material) obj.material = material;
+    const generator = str(ctx, item, "generator", path, LIMITS.maxNameLength);
+    if (generator !== undefined) {
+      if (/^[A-Za-z][A-Za-z0-9]*$/.test(generator)) obj.generator = generator;
+      else ctx.error("bad-generator-name", `${path}.generator`, `The generator name "${generator}" must be letters and digits only, such as "numberLine".`, `Use one of the generator names listed in the instructions.`);
+    }
+    const motion = optionalOneOf(ctx, item, "motion", path, MOTION_PRESETS);
+    if (motion !== undefined) obj.motion = motion;
+    const physics = readPhysics(ctx, item.physics, `${path}.physics`);
+    if (physics) obj.physics = physics;
     out.push(obj);
     sourceIndex.set(id, i);
   });
@@ -804,7 +859,7 @@ function readDialogue(ctx: Ctx, input: unknown, duration: number): DialogueLine[
       ctx.error("wrong-type", path, `Each dialogue line must be an object but ${describe(item)} was given.`, `Write a line as { "speaker": "hero", "text": "Hello", "start": 1 }.`);
       return;
     }
-    checkKnown(ctx, item, path, ["speaker", "text", "start"]);
+    checkKnown(ctx, item, path, ["speaker", "text", "start", "words", "visemes"]);
     const speaker = str(ctx, item, "speaker", path, LIMITS.maxIdLength);
     const text = str(ctx, item, "text", path, LIMITS.maxTextLength);
     if (speaker === undefined || speaker.trim() === "") {
@@ -817,7 +872,68 @@ function readDialogue(ctx: Ctx, input: unknown, duration: number): DialogueLine[
     }
     const start = num(ctx, item, "start", path, 0, 0, LIMITS.maxDurationSeconds);
     if (start >= duration) ctx.warn("dialogue-after-end", `${path}.start`, `This line starts at ${start}s, but the scene ends at ${duration}s, so it will be cut off.`, `Start it earlier or lengthen "settings.duration".`);
-    out.push({ speaker, text, start });
+    const line: DialogueLine = { speaker, text, start };
+    const words = readSpeechTimes<DialogueWord>(ctx, item.words, `${path}.words`, "words", LIMITS.maxWordsPerLine, (rec, p) => {
+      const w = str(ctx, rec, "text", p, LIMITS.maxNameLength * 2);
+      if (w === undefined || w === "") {
+        ctx.error("missing-field", `${p}.text`, `This word has no "text".`, `Write each word as { "text": "Hello", "start": 0, "end": 0.4 }.`);
+        return null;
+      }
+      return { text: w };
+    });
+    if (words) line.words = words;
+    const visemes = readSpeechTimes<DialogueViseme>(ctx, item.visemes, `${path}.visemes`, "visemes", LIMITS.maxVisemesPerLine, (rec, p) => {
+      const v = rec.viseme;
+      if (typeof v !== "string" || !(VISEMES as readonly string[]).includes(v)) {
+        ctx.error("bad-choice", `${p}.viseme`, `"viseme" is ${describe(v)}, which is not a mouth shape.`, `Use one of: ${VISEMES.map((a) => `"${a}"`).join(", ")}.`);
+        return null;
+      }
+      return { viseme: v as (typeof VISEMES)[number] };
+    });
+    if (visemes) line.visemes = visemes;
+    out.push(line);
+  });
+  return out;
+}
+
+/**
+ * Word and mouth-shape timing for one dialogue line (v1.1). Times are seconds from the start of the line, never
+ * going backwards. `readOne` reads the part that differs (the word's text, or the mouth shape).
+ */
+function readSpeechTimes<T extends { start: number; end: number }>(ctx: Ctx, input: unknown, path: string, name: string, max: number, readOne: (rec: Rec, path: string) => Omit<T, "start" | "end"> | null): T[] | undefined {
+  if (input === undefined) return undefined;
+  if (!Array.isArray(input)) {
+    ctx.error("wrong-type", path, `"${name}" must be a list but ${describe(input)} was given.`, `Write ${name} as a list of { "start": 0, "end": 0.4 } items.`);
+    return undefined;
+  }
+  if (input.length > max) {
+    ctx.error("too-many", path, `"${name}" has ${input.length} entries; the limit is ${max} per line.`, `Keep at most ${max} entries, or leave ${name} out so it is estimated.`);
+    return undefined;
+  }
+  const out: T[] = [];
+  let previousStart = 0;
+  input.forEach((item, i) => {
+    const p = `${path}[${i}]`;
+    if (!isRec(item)) {
+      ctx.error("wrong-type", p, `Each entry in "${name}" must be an object but ${describe(item)} was given.`, `Write an entry like { "start": 0, "end": 0.4 }.`);
+      return;
+    }
+    checkKnown(ctx, item, p, name === "words" ? ["text", "start", "end"] : ["viseme", "start", "end"]);
+    const rest = readOne(item, p);
+    const start = num(ctx, item, "start", p, 0, 0, LIMITS.maxDurationSeconds);
+    const end = num(ctx, item, "end", p, start, 0, LIMITS.maxDurationSeconds);
+    if (!has(item, "start")) ctx.error("missing-field", `${p}.start`, `This entry has no "start".`, `Add "start": the seconds from the start of the line.`);
+    if (!has(item, "end")) ctx.error("missing-field", `${p}.end`, `This entry has no "end".`, `Add "end": the seconds from the start of the line when it stops.`);
+    if (end < start) {
+      ctx.error("bad-timing", `${p}.end`, `This entry ends (${end}s) before it starts (${start}s).`, `Make "end" at least as large as "start".`);
+      return;
+    }
+    if (start < previousStart) {
+      ctx.error("timing-out-of-order", `${p}.start`, `This entry starts at ${start}s, earlier than the one before it (${previousStart}s).`, `List ${name} in time order.`);
+      return;
+    }
+    previousStart = start;
+    if (rest) out.push({ ...rest, start, end } as T);
   });
   return out;
 }
@@ -869,6 +985,44 @@ function readCaptions(ctx: Ctx, input: unknown): CaptionSettings {
   };
 }
 
+function readLook(ctx: Ctx, input: unknown): SceneLook {
+  const o = isRec(input) ? input : {};
+  if (input !== undefined && !isRec(input)) ctx.error("wrong-type", "$.look", `"look" must be an object but ${describe(input)} was given.`, `Write look as { "preset": "pencil", "dimension": "2d" }.`);
+  checkKnown(ctx, o, "$.look", ["preset", "dimension", "lineWeight", "paper", "wobble", "onTwos"]);
+  const preset = oneOf(ctx, o, "preset", "$.look", LOOK_PRESETS, "realistic");
+  const d = LOOK_PRESET_DEFAULTS[preset];
+  let dimension = oneOf(ctx, o, "dimension", "$.look", LOOK_DIMENSIONS, d.dimension);
+  if (!d.allowed.includes(dimension)) {
+    ctx.warn("look-dimension-adjusted", "$.look.dimension", `The "${preset}" look is drawn in ${d.allowed.map((a) => `"${a}"`).join(" or ")}, not "${dimension}", so "${d.dimension}" is used.`, `Use "dimension": "${d.dimension}", or pick a look that can be drawn in "${dimension}".`);
+    dimension = d.dimension;
+  }
+  return {
+    preset,
+    dimension,
+    lineWeight: num(ctx, o, "lineWeight", "$.look", d.lineWeight, LOOK_LINE_WEIGHT.min, LOOK_LINE_WEIGHT.max),
+    paper: oneOf(ctx, o, "paper", "$.look", PAPER_PRESETS, d.paper),
+    wobble: num(ctx, o, "wobble", "$.look", d.wobble, 0, 1),
+    onTwos: bool(ctx, o, "onTwos", "$.look", d.onTwos),
+  };
+}
+
+function readSim(ctx: Ctx, input: unknown): SimReference | undefined {
+  if (input === undefined) return undefined;
+  if (!isRec(input)) {
+    ctx.error("wrong-type", "$.sim", `"sim" must be an object but ${describe(input)} was given.`, `Write sim as { "file": "scene.sim", "sha256": "<64 hex characters>" }.`);
+    return undefined;
+  }
+  checkKnown(ctx, input, "$.sim", ["file", "sha256"]);
+  const file = str(ctx, input, "file", "$.sim", 100);
+  const hash = str(ctx, input, "sha256", "$.sim", 64);
+  if (!has(input, "file")) ctx.error("missing-field", "$.sim.file", `"sim" has no "file".`, `Set "file" to the name of the physics file, for example "scene.sim".`);
+  else if (file !== undefined && !SIM_FILE_PATTERN.test(file)) ctx.error("bad-sim-file", "$.sim.file", `"${file}" is not a plain file name ending in ".sim".`, `Use a name like "scene.sim": letters, digits, "." "_" "-", no folders.`);
+  if (!has(input, "sha256")) ctx.error("missing-field", "$.sim.sha256", `"sim" has no "sha256", so the physics file could not be checked.`, `Set "sha256" to the 64-character hash of the physics file.`);
+  else if (hash !== undefined && !SHA256_PATTERN.test(hash.toLowerCase())) ctx.error("bad-hash", "$.sim.sha256", `"sha256" must be 64 hexadecimal characters.`, `Copy the hash exactly as the app wrote it.`);
+  if (file === undefined || hash === undefined || !SIM_FILE_PATTERN.test(file) || !SHA256_PATTERN.test(hash.toLowerCase())) return undefined;
+  return { file, sha256: hash.toLowerCase() };
+}
+
 function readExport(ctx: Ctx, input: unknown): ExportSettings {
   const o = isRec(input) ? input : {};
   if (input !== undefined && !isRec(input)) ctx.error("wrong-type", "$.export", `"export" must be an object but ${describe(input)} was given.`, `Write export as { "format": "mp4", "quality": "high" }.`);
@@ -888,7 +1042,7 @@ export function validateScene(input: unknown, options: ValidateOptions = {}): Va
       ctx.error("wrong-type", "$", `A scene must be a JSON object but ${describe(input)} was given.`, `Reply with a single JSON object that starts with { and ends with }.`);
       return { ok: false, scene: null, issues: ctx.issues };
     }
-    checkKnown(ctx, input, "$", ["version", "settings", "camera", "shots", "lights", "environment", "post", "objects", "layers", "audio", "animations", "dialogue", "voices", "captions", "export"]);
+    checkKnown(ctx, input, "$", ["version", "settings", "camera", "shots", "lights", "environment", "post", "objects", "layers", "audio", "animations", "dialogue", "voices", "captions", "export", "look", "sim"]);
     let version = SCENE_FORMAT_VERSION;
     if (!has(input, "version")) {
       ctx.warn("missing-version", "$.version", `The scene has no "version", so ${SCENE_FORMAT_VERSION} was assumed.`, `Add "version": "${SCENE_FORMAT_VERSION}" at the top.`);
@@ -898,7 +1052,8 @@ export function validateScene(input: unknown, options: ValidateOptions = {}): Va
       ctx.error("unsupported-version", "$.version", `This scene is version ${input.version}, but this app reads version ${SCENE_FORMAT_VERSION.split(".")[0]}.x.`, `Rewrite the scene as version "${SCENE_FORMAT_VERSION}".`);
     } else {
       version = input.version;
-      if (input.version.split(".")[1] !== SCENE_FORMAT_VERSION.split(".")[1]) ctx.warn("newer-minor-version", "$.version", `This scene is version ${input.version}; this app reads ${SCENE_FORMAT_VERSION}. Newer features will be ignored.`, `Use version "${SCENE_FORMAT_VERSION}" for best results.`);
+      // Older minor versions (1.0) only lack the newer optional fields, so they are read without a warning.
+      if (Number(input.version.split(".")[1]) > Number(SCENE_FORMAT_VERSION.split(".")[1])) ctx.warn("newer-minor-version", "$.version", `This scene is version ${input.version}; this app reads ${SCENE_FORMAT_VERSION}. Newer features will be ignored.`, `Use version "${SCENE_FORMAT_VERSION}" for best results.`);
     }
     const settings = readSettings(ctx, input.settings);
     const camera = readCamera(ctx, input.camera);
@@ -914,8 +1069,11 @@ export function validateScene(input: unknown, options: ValidateOptions = {}): Va
     const voices = readVoices(ctx, input.voices);
     const captions = readCaptions(ctx, input.captions);
     const exp = readExport(ctx, input.export);
+    const look = readLook(ctx, input.look);
+    const sim = readSim(ctx, input.sim);
     if (ctx.failed) return { ok: false, scene: null, issues: ctx.issues };
-    const scene: Scene = { version, settings, camera, shots, lights, environment, post, objects, layers, audio, animations, dialogue, voices, captions, export: exp };
+    const scene: Scene = { version, settings, camera, shots, lights, environment, post, objects, layers, audio, animations, dialogue, voices, captions, export: exp, look };
+    if (sim) scene.sim = sim;
     return { ok: true, scene, issues: ctx.issues };
   } catch (e) {
     // Defensive: a validator bug must still surface as a readable error, never a crash.

@@ -1,4 +1,11 @@
-import type { ParamValue, Scene, SceneIssue } from "./types.ts";
+import { GENERATOR_NAMES } from "./constants.ts";
+import type { LookDimensionName } from "./constants.ts";
+import { planPhysics } from "./physics-plan.ts";
+import { LSYSTEM_PRESET_NAMES } from "./generator-lsystem.ts";
+import { FIGURE_CLIPS, FIGURE_FACING, FIGURE_HAIR, FIGURE_MOUTHS, FIGURE_STYLES, FIGURE_VIEWS } from "./generator-figure.ts";
+import { PATTERNS } from "./generator-pattern.ts";
+import { SOLID_SHAPES } from "./generator-solid.ts";
+import type { ParamList, ParamValue, Scene, SceneIssue } from "./types.ts";
 
 /**
  * Builder registry — the single source of truth for which `type` values a scene may use.
@@ -9,16 +16,20 @@ export type ParamSpec =
   | { name: string; kind: "number"; min: number; max: number; default: number; description: string }
   | { name: string; kind: "boolean"; default: boolean; description: string }
   | { name: string; kind: "choice"; choices: readonly string[]; default: string; description: string }
-  | { name: string; kind: "color"; default: string; description: string };
+  | { name: string; kind: "color"; default: string; description: string }
+  /** v1.1, for generators: a short piece of text (a title, a formula). */
+  | { name: string; kind: "text"; maxLength: number; default: string; description: string }
+  /** v1.1, for generators: a flat list of numbers (a data series) or of text and numbers (labels). */
+  | { name: string; kind: "list"; item: "number" | "text"; maxItems: number; default: ParamList; description: string };
 
-export type BuilderCategory = "shape" | "prop" | "character" | "effect" | "environment" | "text" | "helper";
+export type BuilderCategory = "shape" | "prop" | "character" | "effect" | "environment" | "text" | "helper" | "generator";
 
 export interface BuilderSpec {
   type: string;
   category: BuilderCategory;
   description: string;
   /** Top-level object fields this builder reads, besides id/type/position/rotation/scale. */
-  uses: readonly ("size" | "color" | "material" | "asset" | "text" | "style" | "clip")[];
+  uses: readonly ("size" | "color" | "material" | "asset" | "text" | "style" | "clip" | "generator")[];
   params: readonly ParamSpec[];
   /** Animation clip names the builder understands without any file. */
   clips?: readonly string[];
@@ -26,6 +37,10 @@ export interface BuilderSpec {
 
 const n = (name: string, min: number, max: number, def: number, description: string): ParamSpec => ({ name, kind: "number", min, max, default: def, description });
 const choice = (name: string, choices: readonly string[], def: string, description: string): ParamSpec => ({ name, kind: "choice", choices, default: def, description });
+const flag = (name: string, def: boolean, description: string): ParamSpec => ({ name, kind: "boolean", default: def, description });
+const colour = (name: string, def: string, description: string): ParamSpec => ({ name, kind: "color", default: def, description });
+const text = (name: string, maxLength: number, def: string, description: string): ParamSpec => ({ name, kind: "text", maxLength, default: def, description });
+const list = (name: string, item: "number" | "text", maxItems: number, def: ParamList, description: string): ParamSpec => ({ name, kind: "list", item, maxItems, default: def, description });
 
 /** Procedural clips the built-in (code-built) character plays. Rigged GLB characters bring their own. */
 export const BUILT_IN_CLIPS = ["Idle", "Walk", "Run", "Wave", "Talk", "Swim", "Fall", "Sit"] as const;
@@ -88,7 +103,193 @@ export const BUILDERS: readonly BuilderSpec[] = [
   },
   { type: "billboard", category: "text", description: "An image on a flat sheet that always faces the camera.", uses: ["asset", "size"], params: [] },
   { type: "group", category: "helper", description: "An empty point used to move several objects together (set it as their parent).", uses: [], params: [] },
+  {
+    type: "generator",
+    category: "generator",
+    description: "Content that built-in code draws: number lines, graphs, charts, titles, diagrams, plans. Set \"generator\" to one of the generator names; its settings go in params. Never write code: only the listed generators exist.",
+    uses: ["generator", "color", "size"],
+    params: [],
+  },
 ];
+
+/**
+ * Generators: one entry per recipe, the same way builders are listed. `ready` is false until the recipe is drawn
+ * (a scene naming it then shows a placeholder and a note, never an error). Each generator is a pure function of its
+ * settings, time and the scene seed, so it scrubs exactly and exports identically.
+ */
+export interface GeneratorSpec {
+  name: (typeof GENERATOR_NAMES)[number];
+  /** Dimensions it can be drawn in (the plan's table). */
+  dimensions: readonly LookDimensionName[];
+  description: string;
+  /** Its settings, in `params` of the object. Checked and filled in like a builder's. */
+  params: readonly ParamSpec[];
+  ready: boolean;
+}
+
+/** Every animated generator can start late and draw itself in over a number of seconds. */
+const TIMING: readonly ParamSpec[] = [n("start", 0, 600, 0, "Seconds into the scene when it starts to appear"), n("draw", 0, 60, 0, "Seconds it takes to draw in; 0 shows it all at once")];
+const ACCENT = "#e4572e";
+const AXES: readonly ParamSpec[] = [
+  n("xMin", -1000, 1000, -5, "Left end of the horizontal axis"),
+  n("xMax", -1000, 1000, 5, "Right end of the horizontal axis"),
+  n("yMin", -1000, 1000, -5, "Bottom end of the vertical axis"),
+  n("yMax", -1000, 1000, 5, "Top end of the vertical axis"),
+  n("xStep", 0.001, 1000, 1, "Distance between tick marks on the horizontal axis"),
+  n("yStep", 0.001, 1000, 1, "Distance between tick marks on the vertical axis"),
+  flag("grid", true, "Draw faint grid lines"),
+  flag("numbers", true, "Write the numbers at the tick marks"),
+];
+const FONT_CHOICES = ["sans", "serif", "display", "mono"] as const;
+
+const gen = (name: GeneratorSpec["name"], dimensions: readonly LookDimensionName[], description: string, params: readonly ParamSpec[] = [], ready = false): GeneratorSpec => ({ name, dimensions, description, params: ready ? [...params, ...TIMING] : params, ready });
+
+export const GENERATORS: readonly GeneratorSpec[] = [
+  gen("numberLine", ["1d", "2d"], "A number line with tick marks and marked points. Size is the width and height of the picture in metres (default 8 by 4.5).", [
+    n("from", -1000, 1000, -5, "Number at the left end"),
+    n("to", -1000, 1000, 5, "Number at the right end"),
+    n("step", 0.001, 1000, 1, "Distance between tick marks"),
+    list("marks", "number", 20, [], "Numbers to mark with a dot, for example [-2, 3]"),
+    list("labels", "text", 20, [], "A name to write above each marked point, in the same order as marks, for example [\"a\", \"b\"]"),
+    flag("numbers", true, "Write the numbers at the tick marks"),
+    flag("arrows", true, "Arrow heads at both ends"),
+    colour("accent", ACCENT, "Colour of the marked points"),
+  ], true),
+  gen("axis", ["1d", "2d"], "Coordinate axes with tick marks and numbers.", AXES, true),
+  gen("graph", ["1d", "2d"], "Axes with a plot of a formula in x, of data points, or both.", [
+    ...AXES,
+    text("expression", 80, "x", "A formula in x such as \"x^2 - 3\", \"sin(x)\" or \"2*x + 1\" (+ - * / ^, parentheses, pi, e, and sin cos tan asin acos atan sqrt abs exp ln log floor ceil round). Use \"\" to plot only points"),
+    list("points", "number", 100, [], "Data points as x, y, x, y, ... for example [1, 2, 2, 4, 3, 9]"),
+    choice("mode", ["line", "points"], "line", "How the data points are shown: joined by a line, or as dots"),
+    colour("accent", ACCENT, "Colour of the plot"),
+  ], true),
+  gen("chart", ["2d"], "A bar, line, pie or scatter chart that animates in.", [
+    choice("kind", ["bar", "line", "pie", "scatter"], "bar", "Kind of chart"),
+    list("values", "number", 60, [3, 5, 2, 7], "The numbers to show. For scatter give x, y, x, y, ..."),
+    list("labels", "text", 30, [], "A name for each value (bar, line, pie)"),
+    text("title", 80, "", "A heading above the chart"),
+    colour("accent", ACCENT, "Colour of the bars, line or dots (the first slice of a pie)"),
+  ], true),
+  gen("title", ["2d"], "Large on-screen text that fits its picture.", [
+    text("text", 120, "Title", "The words"),
+    text("subtitle", 120, "", "A smaller line under it"),
+    choice("align", ["left", "center", "right"], "center", "Where the words sit"),
+    choice("font", FONT_CHOICES, "sans", "Typeface"),
+  ], true),
+  gen("caption", ["2d"], "A line of small on-screen text, with or without a dark box behind it.", [
+    text("text", 160, "Caption", "The words"),
+    choice("align", ["left", "center", "right"], "center", "Where the words sit"),
+    choice("font", FONT_CHOICES, "sans", "Typeface"),
+    flag("box", true, "Draw a dark box behind the words"),
+  ], true),
+  gen("lowerThird", ["2d"], "A name and title bar across the lower part of the picture that slides in.", [
+    text("name", 60, "Name", "The big line"),
+    text("subtitle", 80, "", "The small line under it"),
+    colour("accent", ACCENT, "Colour of the bar"),
+    choice("font", FONT_CHOICES, "sans", "Typeface"),
+  ], true),
+  gen("diagram", ["2d"], "Boxes joined by arrows (a flowchart) or dots along a line (a timeline).", [
+    choice("kind", ["flowchart", "timeline"], "flowchart", "Kind of diagram"),
+    list("items", "text", 12, ["Start", "Step", "End"], "The words in each box or at each dot, in order"),
+    choice("direction", ["right", "down"], "right", "Which way a flowchart reads"),
+    n("highlight", -1, 11, -1, "Number (from 0) of the item to colour, or -1 for none"),
+    colour("accent", ACCENT, "Colour of the highlighted item"),
+  ], true),
+  gen("floorPlan", ["2d"], "A plan drawn from rooms: walls, doors, windows, names, sizes and the total area. Rooms are packed into rows in the order given.", [
+    list("rooms", "text", 16, ["Living room 5x4", "Kitchen 3x4", "Bedroom 4x3.5", "Bathroom 2.5x2"], "Rooms written as a name then width by depth in metres, for example \"Kitchen 4x3\""),
+    flag("area", true, "Write the total floor area underneath"),
+    flag("background", true, "Draw the plan on its own light paper"),
+  ], true),
+  gen("map", ["2d"], "A schematic map of named regions (not real geography): borders, towns, roads, a compass, and optional shading by number.", [
+    list("regions", "text", 24, ["North", "East", "South", "West", "Centre"], "The name of each region"),
+    list("values", "number", 24, [], "A number for each region in the same order; regions are shaded from pale to the accent colour"),
+    text("title", 60, "", "A heading above the map"),
+    flag("roads", true, "Join the towns with roads"),
+    flag("labels", true, "Write the region names"),
+    flag("compass", true, "Draw a north arrow"),
+    colour("accent", ACCENT, "Colour of the most shaded region"),
+  ], true),
+  gen("lsystem", ["2d", "3d"], "Trees, ferns and fractal curves grown from rewriting rules. Pick a preset or write your own rules; view \"turning\" shows it in 3D.", [
+    choice("preset", LSYSTEM_PRESET_NAMES, "tree", "A named plant or curve, or \"custom\" to use your own axiom and rules"),
+    text("axiom", 40, "F", "For custom: the start word, made of F (draw), f (move), + - (turn), [ ] (branch), | (turn round), & ^ \\ / (3D turns)"),
+    list("rules", "text", 8, [], "For custom: rewriting rules like \"F=FF+[+F-F-F]\", one letter, an equals sign, then moves"),
+    n("angle", 0, 180, 0, "Turn angle in degrees (0 uses the preset's own)"),
+    n("iterations", -1, 9, -1, "Rounds of growth (-1 uses the preset's own)"),
+    n("wild", 0, 1, 0, "How much the angles and lengths wander for a natural look (0 is exact)"),
+    choice("view", ["flat", "turning"], "flat", "Flat picture, or the same plant in 3D turning on the sheet"),
+    n("spin", -360, 360, 20, "Degrees per second the 3D view turns"),
+    colour("accent", "#5aa469", "Colour of the leaves and twigs (branches start brown)"),
+  ], true),
+  gen("molecule", ["3d"], "A ball-and-stick model of a molecule turning on its sheet. Built-in molecules or your own list of atoms.", [
+    text("molecule", 40, "water", "A built-in molecule by name or formula: water, carbon dioxide, methane, ammonia, ethane, ethene, ethyne, benzene, methanol, ethanol, oxygen, nitrogen, hydrogen, ozone, hydrogen chloride"),
+    list("atoms", "text", 40, [], "Your own atoms, one per line like \"O 0 0 0\" (element, then x, y, z in angstroms); bonds are found from the distances. Leave empty to use the molecule setting"),
+    n("spin", -360, 360, 25, "Degrees per second it turns"),
+    n("tilt", -90, 90, 15, "Degrees it is tipped toward the viewer"),
+    flag("labels", true, "Write the element letter on each atom"),
+    flag("label", true, "Write the name and formula above"),
+  ], true),
+  gen("solid", ["3d"], "A geometric solid turning on its sheet, drawn solid or as a wire frame, with its faces, edges and corners counted.", [
+    choice("shape", SOLID_SHAPES, "cube", "Which solid"),
+    choice("style", ["solid", "wire"], "solid", "Filled faces, or a see-through wire frame"),
+    colour("accent", "#2e86ab", "Colour of the faces"),
+    n("spin", -360, 360, 30, "Degrees per second it turns"),
+    n("tilt", -90, 90, 20, "Degrees it is tipped toward the viewer"),
+    flag("facts", true, "Count the faces, edges and corners underneath"),
+    flag("label", true, "Write the name above"),
+    flag("hidden", true, "In wire style, draw the hidden edges faintly"),
+  ], true),
+  gen("graph3d", ["3d"], "A surface z = f(x, y) and / or a cloud of points, turning on its sheet and rising into place.", [
+    text("expression", 80, "sin(sqrt(x^2 + y^2))", "A formula in x and y such as \"x^2 - y^2\" or \"sin(x)*cos(y)\" (same names as the 2D graph). Use \"\" to plot only points"),
+    list("points", "number", 150, [], "Data points as x, y, z, x, y, z, ... for example [1, 2, 3, 2, 0, 1]"),
+    n("xMin", -100, 100, -3, "Where x starts"),
+    n("xMax", -100, 100, 3, "Where x ends"),
+    n("yMin", -100, 100, -3, "Where y starts"),
+    n("yMax", -100, 100, 3, "Where y ends"),
+    n("detail", 4, 40, 22, "How many patches along each side of the surface"),
+    choice("style", ["surface", "wire"], "surface", "Filled patches, or a see-through wire frame"),
+    n("spin", -360, 360, 20, "Degrees per second it turns"),
+    n("tilt", -90, 90, 28, "Degrees it is tipped toward the viewer"),
+    colour("accent", ACCENT, "Colour of the highest points"),
+    colour("low", "#2e86ab", "Colour of the lowest points"),
+    flag("label", true, "Write the formula underneath"),
+  ], true),
+  gen("shaderArt", ["2d"], "Procedural patterns and moving backgrounds (made of plain shapes, so they scrub and export exactly).", [
+    choice("pattern", PATTERNS, "waves", "Which pattern"),
+    colour("colorA", "#1b2a41", "Background colour"),
+    colour("colorB", "#324a5f", "Second colour"),
+    colour("accent", ACCENT, "Accent colour, used sparingly"),
+    n("scale", 2, 30, 8, "How many repeats across the picture"),
+    n("speed", -5, 5, 0.3, "How fast it moves, in repeats per second (negative goes the other way, 0 holds still)"),
+  ], true),
+  gen("figure", ["1d", "2d"], "A drawn person (a cartoon, or a stick figure in the line look) that moves like the 3D character: the same clips, proportions and joint angles, with eyes that blink, hair, hands, shoes, skin tone and a mouth that moves when it talks.", [
+    choice("clip", FIGURE_CLIPS, "Idle", "What the person is doing (the same clips as the 3D character)"),
+    choice("view", FIGURE_VIEWS, "auto", "Seen from the front, three-quarters or the side; auto picks what shows the clip best (side for walking, running and sitting)"),
+    choice("facing", FIGURE_FACING, "right", "Which way the person faces when not seen from the front"),
+    choice("style", FIGURE_STYLES, "cartoon", "cartoon is filled and outlined; stick is lines only (the line look always draws a stick figure)"),
+    colour("skin", "#e0b48f", "Skin colour, any shade (for example #f6d5bd, #e0b48f, #a56b46, #6b4226, #3d2314)"),
+    choice("hair", FIGURE_HAIR, "short", "Hair style"),
+    colour("hairColor", "#2b2118", "Hair and eyebrow colour"),
+    colour("shirt", "#3f7fd9", "Shirt colour (also the colour of a cap)"),
+    colour("pants", "#37474f", "Trousers colour"),
+    choice("mouth", FIGURE_MOUTHS, "auto", "auto: talking while the clip is Talk, surprised while falling, otherwise a smile"),
+    n("head", 1, 2, 1.4, "Head size: 1 is a real person's, 1.4 a friendly cartoon's, 2 is a big head"),
+    n("scale", 0.2, 1, 0.7, "Height of the person as a fraction of the picture"),
+    n("x", 0, 1, 0.5, "Where across the picture the person stands (0 left, 1 right)"),
+    n("speed", 0, 3, 1, "How fast the clip plays (1 is normal, 0 holds the first pose)"),
+    flag("ground", true, "Draw a shadow (or a ground line) under the feet"),
+    flag("chair", true, "Draw a chair under the person while the clip is Sit"),
+  ], true),
+];
+
+const generatorByName = new Map(GENERATORS.map((g) => [g.name as string, g]));
+export const getGenerator = (name: string): GeneratorSpec | undefined => generatorByName.get(name);
+
+/** Every setting of a generator with defaults filled in and values clamped (unknown names are dropped). */
+export function resolveGeneratorParams(name: string, given: Record<string, ParamValue>): Record<string, ParamValue> {
+  const out: Record<string, ParamValue> = {};
+  for (const p of generatorByName.get(name)?.params ?? []) out[p.name] = resolveParam(p, given[p.name]);
+  return out;
+}
 
 export const BUILDER_TYPES: readonly string[] = BUILDERS.map((b) => b.type);
 const byType = new Map(BUILDERS.map((b) => [b.type, b]));
@@ -109,8 +310,18 @@ export function resolveParam(spec: ParamSpec, value: ParamValue | undefined): Pa
       return typeof value === "string" && spec.choices.includes(value) ? value : spec.default;
     case "color":
       return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value.toLowerCase() : spec.default;
+    case "text":
+      return typeof value === "string" ? value.slice(0, spec.maxLength) : spec.default;
+    case "list": {
+      if (!Array.isArray(value)) return spec.default;
+      const kept = (value as ParamList).filter((x) => (spec.item === "number" ? typeof x === "number" && Number.isFinite(x) : typeof x === "string" || (typeof x === "number" && Number.isFinite(x))));
+      return kept.slice(0, spec.maxItems);
+    }
   }
 }
+
+/** Same value, whatever its type (lists are compared item by item). */
+export const sameParamValue = (a: ParamValue, b: ParamValue): boolean => (Array.isArray(a) || Array.isArray(b) ? JSON.stringify(a) === JSON.stringify(b) : a === b);
 
 /** Every parameter of a builder with defaults filled in and values clamped. */
 export function resolveParams(type: string, given: Record<string, ParamValue>): Record<string, ParamValue> {
@@ -140,16 +351,30 @@ export function checkAgainstRegistry(scene: Scene, library?: LibraryLookup): Sce
       warn("unknown-type", `${path}.type`, `The type "${o.type}" is not built in, so a plain box stands in for "${o.id}".`, `Use one of the supported types: ${BUILDER_TYPES.join(", ")}.`);
       return;
     }
-    for (const [name, value] of Object.entries(o.params)) {
-      const p = spec.params.find((x) => x.name === name);
+    // A generator's settings belong to the generator named in `generator`; a builder's to its type.
+    const generator = o.type === "generator" && o.generator !== undefined ? getGenerator(o.generator) : undefined;
+    const what = o.type === "generator" ? `generator "${o.generator ?? ""}"` : `"${o.type}"`;
+    const specs = o.type === "generator" ? (generator?.ready ? generator.params : undefined) : spec.params; // a planned generator has no settings to judge yet
+    for (const [name, value] of specs ? Object.entries(o.params) : []) {
+      const p = specs?.find((x) => x.name === name);
+      const choices = specs?.length ? specs.map((x) => x.name).join(", ") : "none";
       if (!p) {
-        warn("unknown-param", `${path}.params.${name}`, `"${name}" is not a setting of "${o.type}", so it was ignored.`, `Settings for "${o.type}": ${spec.params.length ? spec.params.map((x) => x.name).join(", ") : "none"}.`);
-      } else if (resolveParam(p, value) !== value) {
-        warn("param-adjusted", `${path}.params.${name}`, `"${name}" was ${JSON.stringify(value)}, which is outside what "${o.type}" accepts, so ${JSON.stringify(resolveParam(p, value))} is used.`, p.kind === "number" ? `Use a value from ${p.min} to ${p.max}.` : `Use one of: ${p.kind === "choice" ? p.choices.join(", ") : "a valid value"}.`);
+        warn("unknown-param", `${path}.params.${name}`, `"${name}" is not a setting of ${what}, so it was ignored.`, `Settings for ${what}: ${choices}.`);
+      } else if (!sameParamValue(resolveParam(p, value), value)) {
+        const fixHint = p.kind === "number" ? `Use a value from ${p.min} to ${p.max}.` : p.kind === "choice" ? `Use one of: ${p.choices.join(", ")}.` : p.kind === "text" ? `Use text of at most ${p.maxLength} characters.` : p.kind === "list" ? `Use a list of at most ${p.maxItems} ${p.item === "number" ? "numbers" : "words or numbers"}.` : `Use a valid value.`;
+        warn("param-adjusted", `${path}.params.${name}`, `"${name}" was ${JSON.stringify(value)}, which is outside what ${what} accepts, so ${JSON.stringify(resolveParam(p, value))} is used.`, fixHint);
       }
     }
     if (o.clip !== undefined && spec.clips && !o.asset && !spec.clips.includes(o.clip)) {
       warn("unknown-clip", `${path}.clip`, `The built-in "${o.type}" has no clip called "${o.clip}".`, `Use one of: ${spec.clips.join(", ")}, or give the object a rigged model in "asset".`);
+    }
+    if (o.type === "generator") {
+      const g = o.generator === undefined ? undefined : getGenerator(o.generator);
+      if (o.generator === undefined) warn("missing-generator", `${path}.generator`, `Object "${o.id}" has type "generator" but no "generator" name, so it shows as a placeholder.`, `Set "generator" to one of: ${GENERATOR_NAMES.join(", ")}.`);
+      else if (!g) warn("unknown-generator", `${path}.generator`, `"${o.generator}" is not a built-in generator, so a placeholder is shown.`, `Use one of: ${GENERATOR_NAMES.join(", ")}. Code cannot be run.`);
+      else if (!g.ready) warn("generator-not-ready", `${path}.generator`, `The generator "${g.name}" is planned but not drawn yet, so a placeholder is shown.`, `Use a generator that is drawn, or build the picture from layers and objects.`);
+    } else if (o.generator !== undefined) {
+      warn("generator-ignored", `${path}.generator`, `"generator" only has an effect on objects whose type is "generator", so it was ignored on "${o.id}".`, `Set the type to "generator", or remove "generator".`);
     }
     if (o.type === "asset" && !o.asset) warn("missing-asset", `${path}.asset`, `Object "${o.id}" has type "asset" but no "asset" name, so it shows as a placeholder.`, `Set "asset" to a library model or an uploaded file name.`);
     if (o.asset && library && o.asset.startsWith("library/")) {
@@ -158,5 +383,12 @@ export function checkAgainstRegistry(scene: Scene, library?: LibraryLookup): Sce
       else if (st === "planned") warn("library-asset-not-bundled", `${path}.asset`, `"${o.asset}" is planned but not bundled yet, so a placeholder is shown.`, `Use a bundled asset, or upload your own model.`);
     }
   });
+  if (scene.objects.some((o) => o.physics) || scene.sim) {
+    const plan = planPhysics(scene);
+    issues.push(...plan.issues);
+    if (scene.sim && !plan.bodies.some((b) => b.kind === "dynamic")) {
+      issues.push({ severity: "warning", code: "sim-without-physics", path: "$.sim", message: "The scene points at a physics file, but no object has a falling (dynamic) physics body, so the file is ignored.", fix: `Give an object "physics": { "body": "dynamic" }, or remove "sim".` });
+    }
+  }
   return issues;
 }

@@ -157,7 +157,16 @@
     "discovery:search-golden": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/generate-search-golden.mjs",
     "discovery:search-golden:check": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/generate-search-golden.mjs --check",
     "discovery:check": "npm run discovery:inventory:check && npm run discovery:knowledge-index:check && npm run discovery:seo-offline:check && npm run discovery:search-golden:check && node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/evaluate-search-quality.mjs --gate && node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/evaluate-phrasing-hypotheses.mjs --gate && node --test scripts/discovery-inventory.test.mjs scripts/related-tools-baseline.test.mjs scripts/search-demand-core.test.mjs && node --experimental-strip-types --import ./scripts/register-ts-alias.mjs --test src/lib/discovery-collections.test.ts src/lib/discovery-filters.test.ts",
-    "audit:discovery:full": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/audit-full-public-discovery.mjs"
+    "audit:discovery:full": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/audit-full-public-discovery.mjs",
+    "test:scene-studio": "node --experimental-strip-types --test src/lib/scene-studio/*.test.ts",
+    "check:scene-studio-assets": "node --experimental-strip-types scripts/check-scene-studio-assets.mjs",
+    "ingest:scene-studio-asset": "node --experimental-strip-types scripts/ingest-scene-studio-asset.mjs",
+    "check:scene-studio-browser": "node scripts/browser-check.mjs",
+    "fetch:voice-models": "node --experimental-strip-types scripts/fetch-voice-models.mjs",
+    "make:director-data": "node --experimental-strip-types scripts/make-director-data.mjs",
+    "eval:director-predictions": "node --experimental-strip-types scripts/eval-director-predictions.mjs",
+    "check:training": "node --experimental-strip-types scripts/check-training-manifest.mjs",
+    "build:source-policy": "python3 training/tools/build_source_policy.py"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",

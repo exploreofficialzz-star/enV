@@ -1,7 +1,10 @@
 import { bundledAssets } from "./assets.ts";
 import type { AssetManifest } from "./assets.ts";
-import { CAMERA_PROPERTIES, CAPTION_PLACEMENTS, CAPTION_STYLES, EASINGS, ENVIRONMENT_PRESETS, FONTS, LAYER_PROPERTIES, LAYER_TYPES, LIMITS, OBJECT_PROPERTIES, ROTATION_ORDERS, SCENE_FORMAT_VERSION, TONE_MAPPINGS } from "./constants.ts";
-import { BUILDERS } from "./registry.ts";
+import { CAMERA_PROPERTIES, CAPTION_PLACEMENTS, CAPTION_STYLES, EASINGS, ENVIRONMENT_PRESETS, FONTS, LAYER_PROPERTIES, LAYER_TYPES, LIMITS, LOOK_DIMENSIONS, LOOK_LINE_WEIGHT, LOOK_PRESET_DEFAULTS, LOOK_PRESETS, MOTION_PRESETS, OBJECT_PROPERTIES, PAPER_PRESETS, PHYSICS_BODIES, ROTATION_ORDERS, SCENE_FORMAT_VERSION, TONE_MAPPINGS } from "./constants.ts";
+import type { LookPresetName } from "./constants.ts";
+import { MATERIAL_NAMES } from "./physics-materials.ts";
+import { PHYSICS_TYPES } from "./physics-shapes.ts";
+import { BUILDERS, GENERATORS } from "./registry.ts";
 import type { ParamSpec } from "./registry.ts";
 import type { SceneIssue } from "./types.ts";
 
@@ -33,6 +36,51 @@ export const EXAMPLE_2D = {
   captions: { enabled: false },
 } as const;
 
+/** A hand-drawn pencil animation: a ball that bounces across a sheet of paper. */
+export const EXAMPLE_PENCIL = {
+  version: SCENE_FORMAT_VERSION,
+  settings: { width: 1920, height: 1080, fps: 24, duration: 4 },
+  look: { preset: "pencil" },
+  camera: { position: [0, 1.5, 7], lookAt: [0, 1, 0], fov: 40 },
+  objects: [
+    { id: "ground", type: "plane", color: "#d8d8d4", size: [30, 30, 1], rotation: [-90, 0, 0] },
+    { id: "ball", type: "sphere", color: "#e4572e", size: [1, 1, 1], position: [-3, 0.5, 0], motion: "bounce" },
+  ],
+  animations: [{ target: "ball", property: "position", easing: "linear", keyframes: [{ time: 0, value: [-3, 0.5, 0] }, { time: 4, value: [3, 0.5, 0] }] }],
+  captions: { enabled: false },
+} as const;
+
+/** A short maths lesson drawn with generators in the flat look: a title, a graph that draws itself, a name tag. Offered as a ready-made example in the screen, not in the chatbot text. */
+export const EXAMPLE_LESSON = {
+  version: SCENE_FORMAT_VERSION,
+  settings: { width: 1280, height: 720, fps: 30, duration: 8, background: "#ffffff" },
+  look: { preset: "flat", dimension: "2d" },
+  camera: { type: "orthographic", position: [0, 0, 10], lookAt: [0, 0, 0] },
+  objects: [
+    { id: "heading", type: "generator", generator: "title", position: [0, 3.45, 0], size: [14, 1.5, 1], params: { text: "Squaring a number", draw: 1 } },
+    { id: "plot", type: "generator", generator: "graph", position: [0, -0.35, 0], size: [10.5, 5.6, 1], params: { expression: "x^2 - 3", xMin: -4, xMax: 4, yMin: -4, yMax: 10, yStep: 2, start: 1, draw: 3 } },
+    { id: "who", type: "generator", generator: "lowerThird", position: [0, 0, 0.1], size: [16.6, 9.33, 1], params: { name: "Ms Okafor", subtitle: "Maths teacher", start: 4.5, draw: 0.6 } },
+  ],
+  dialogue: [{ speaker: "teacher", text: "Square a number and the answer is never below zero, then take three away.", start: 0.8 }],
+  captions: { style: "classic", placement: "bottomCenter" },
+} as const;
+
+const LOOK_WORDS: Record<LookPresetName, string> = {
+  realistic: "real lighting and materials, like a film (the default: leave \"look\" out for it)",
+  cartoon: "bold outlines and the light in 3 flat steps: a funny, bouncy cartoon",
+  pencil: "grey pencil on paper: the shade is drawn as hatching and the lines are a little shaky, redrawn every second frame like hand-drawn animation",
+  ink: "solid black ink on white paper with thick lines, like a comic or a woodcut",
+  flat: "plain flat colours with thin outlines, like a flat illustration or a lesson slide",
+  line: "only thin lines and no fill, like a technical line drawing or a graph on a board",
+};
+
+const MOTION_WORDS: Record<(typeof MOTION_PRESETS)[number], string> = {
+  bounce: "hops up and down and squashes a little when it lands (a ball, a jumping character)",
+  squash: "squashes when it hits something and springs back (use it on things that fall or collide)",
+  stretch: "stretches in the direction it is moving when it moves fast (a dash, a fall)",
+  anticipate: "winds back and crouches a moment before it starts to move, then launches",
+};
+
 const fmtParam = (p: ParamSpec): string => {
   switch (p.kind) {
     case "number":
@@ -41,6 +89,10 @@ const fmtParam = (p: ParamSpec): string => {
       return `${p.name} (${p.choices.join(" | ")}, default ${p.default}): ${p.description}`;
     case "boolean":
       return `${p.name} (true or false, default ${p.default}): ${p.description}`;
+    case "text":
+      return `${p.name} (text up to ${p.maxLength} characters, default ${JSON.stringify(p.default)}): ${p.description}`;
+    case "list":
+      return `${p.name} (a list of up to ${p.maxItems} ${p.item === "number" ? "numbers" : "words or numbers"}, default ${JSON.stringify(p.default)}): ${p.description}`;
     default:
       return `${p.name} (hex colour, default ${p.default}): ${p.description}`;
   }
@@ -77,7 +129,7 @@ HOW TO ANSWER
 ONE FORMAT FOR THREE KINDS OF CONTENT
 - 3D: "objects" placed in a world, lit by "environment", filmed by "camera" and "shots".
 - 2D: "layers" (text, shapes, images) on a flat canvas, like a motion-graphics timeline.
-- 1D: sound and speech placed along time: "audio" and "dialogue".
+- 1D: content made of lines: a number line, a 1D graph, a line drawing or an outline. Use "look": { "preset": "line" } and generators such as "numberLine". (Sound and speech, "audio" and "dialogue", work in every kind of scene.)
 They can be mixed in one scene (for example a 3D scene with 2D title layers on top).
 
 TOP-LEVEL FIELDS
@@ -115,14 +167,39 @@ ANIMATION
 - Keyframe times must not go backwards. Values: position, rotation, lookAt are [x, y, z]; quaternion is [x, y, z, w]; scale is a number or a list; color is "#rrggbb"; opacity is 0 to 1; visible is true or false; clip is a clip name.
 - "easeIn" starts slow, "easeOut" ends slow, "easeInOut" does both, "step" jumps. Time is in seconds from the start of the scene.
 
+PHYSICS (things that fall, bounce, slide, float or get pushed; it is worked out for you, so there is nothing to animate)
+- Add "physics": { "body": ${list(PHYSICS_BODIES)}, "material": "wood", "velocity": [x, y, z] } to an object. "velocity" is its speed in metres per second at the start and is optional.
+- "dynamic" moves by itself under gravity and collisions (a ball, a crate). "static" is fixed and solid (the floor, a wall, a table). "kinematic" is moved only by your own "animations" but is solid, so it can shove dynamic things (a moving platform, a bulldozer blade).
+- Anything dynamic needs something solid to land on: give the floor "physics": { "body": "static" } (a box, a plane or a road).
+- Never animate the position or rotation of a dynamic object: the physics decides where it goes.
+- Physics works on these types: ${PHYSICS_TYPES.join(", ")}. A cylinder, cone, capsule or ring acts like a box and a rock like a ball.
+- Weight comes from the material and the size, never from numbers you type. Materials: ${MATERIAL_NAMES.join(", ")}. A "foam" ball is light, an "iron" ball is heavy, "rubber" bounces, "ice" slides.
+- A "water" object makes dynamic things float or sink by their material: wood, pine, foam and ice float; iron, steel, stone and lead sink.
+- Do not write a "sim" field: Scene Studio works the motion out itself.
+
+LOOK (how the WHOLE scene is drawn. It is a way of drawing the same scene, so leave "look" out for a normal realistic picture)
+"look": { "preset": one of ${list(LOOK_PRESETS)}, "dimension": one of ${list(LOOK_DIMENSIONS)}, "lineWeight": ${LOOK_LINE_WEIGHT.min} to ${LOOK_LINE_WEIGHT.max}, "paper": one of ${list(PAPER_PRESETS)}, "wobble": 0 to 1, "onTwos": true or false }
+${LOOK_PRESETS.map((p) => `- "${p}": ${LOOK_WORDS[p]}. Drawn in ${list(LOOK_PRESET_DEFAULTS[p].allowed)} (default "${LOOK_PRESET_DEFAULTS[p].dimension}"), lineWeight ${LOOK_PRESET_DEFAULTS[p].lineWeight}, paper "${LOOK_PRESET_DEFAULTS[p].paper}", wobble ${LOOK_PRESET_DEFAULTS[p].wobble}.`).join("\n")}
+- Only "preset" is needed: everything else you leave out comes from the preset. Use "dimension" only to pick something the preset also allows ("2d" is a flat view with no perspective, "3d" keeps the perspective camera).
+- "paper" is the colour the picture is drawn on. With paper, the sky is not drawn, and glow, background blur, dark corners and film grain are turned off. "wobble" makes lines shaky like a hand; "onTwos" redraws the wobble every second frame.
+- The same objects, animations and dialogue work in every look. Do not change positions or sizes to suit a look.
+
+MOTION (a one-word animation principle on an object; never write keyframes for these)
+"motion": one of ${list(MOTION_PRESETS)}, on any object.
+${MOTION_PRESETS.map((m) => `- "${m}": ${MOTION_WORDS[m]}.`).join("\n")}
+- A motion works on top of the object's own "animations" or "physics", so a bouncing ball can also travel across the scene.
+
 OBJECT TYPES (use exactly these names in "type"; extra settings go in "params")`);
+  const drawnGenerators = GENERATORS.filter((g) => g.ready);
   for (const b of BUILDERS) {
+    if (b.type === "generator" && drawnGenerators.length === 0) continue; // nothing to offer yet: never send a chatbot to a placeholder
     const bits = [`- "${b.type}": ${b.description}`];
     if (b.uses.length) bits.push(`  uses: ${b.uses.join(", ")}`);
     for (const p of b.params) bits.push(`  params.${fmtParam(p)}`);
     if (b.clips) bits.push(`  built-in clips: ${b.clips.join(", ")}`);
     out.push(bits.join("\n"));
   }
+  if (drawnGenerators.length) out.push(`GENERATORS (for type "generator"; "generator" must be exactly one of these names, settings go in "params")\n${drawnGenerators.map((g) => [`- "${g.name}" (${g.dimensions.join(", ")}): ${g.description}`, ...g.params.map((p) => `    params.${fmtParam(p)}`)].join("\n")).join("\n")}\nA generator is drawn on a flat sheet standing in the world like a "plane": "size" is [width, height, 1] in metres (default [8, 4.5, 1]), "position" and "rotation" place it, and "color" tints it. Only these generators exist: never write code.`);
   out.push(`ASSETS YOU MAY USE (never invent names)
 Models:
   ${names(models)}
@@ -138,6 +215,9 @@ MAKING IT LOOK GOOD
 - Cinematic night scene: environment "night", fog density 0.03 to 0.06, post bloom 0.5 to 0.9, vignette 0.3 to 0.5, grain 0.15 to 0.3, contrast about 1.15, saturation about 0.85, camera shake amount 0.2 to 0.4.
 - Bright friendly scene: environment "day" or "sunset", bloom 0.2, saturation 1.1.
 - Use "shots" to cut between a wide view and close-ups every 2 to 4 seconds. Animate each shot's position slowly (a push-in) with "easeOut".
+- Hand-drawn pencil explainer: look { "preset": "pencil" }, a few simple objects, "motion": "bounce" or "anticipate" on the characters, no sky.
+- Funny cartoon: look { "preset": "cartoon" }, bright colours, "motion": "bounce" and "squash" on the main objects.
+- Maths or lesson video: look { "preset": "flat" } with "generator" objects (graph, numberLine, chart, title, lowerThird) and a light background.
 - Put captions near the lower third: placement "bottomCenter", anchorY about 0.78, wordsPerGroup 3.
 - Add "audio" ambience (rain, music) quietly (volume 0.3 to 0.5) under speech.
 
@@ -149,6 +229,11 @@ ${JSON.stringify(EXAMPLE_3D, null, 2)}
 EXAMPLE (2D)
 \`\`\`json
 ${JSON.stringify(EXAMPLE_2D, null, 2)}
+\`\`\`
+
+EXAMPLE (hand-drawn pencil look)
+\`\`\`json
+${JSON.stringify(EXAMPLE_PENCIL, null, 2)}
 \`\`\`
 
 Now wait for the person to describe the scene they want.`);

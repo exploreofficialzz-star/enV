@@ -1,0 +1,24 @@
+{
+  "version": "1.1",
+  "settings": { "width": 1080, "height": 1920, "fps": 30, "duration": 4, "background": "#101826" },
+  "objects": [{ "id": "hero", "type": "character", "style": "simple", "color": "#f4b942", "position": [0, 0, 0] }],
+  "voices": { "hero": { "voice": "am_adam", "speed": 1 } },
+  "dialogue": [
+    {
+      "speaker": "hero",
+      "text": "Hello there.",
+      "start": 0.5,
+      "words": [{ "text": "Hello", "start": 0, "end": 0.42 }, { "text": "there.", "start": 0.5, "end": 0.95 }],
+      "visemes": [
+        { "viseme": "kk", "start": 0, "end": 0.08 },
+        { "viseme": "E", "start": 0.08, "end": 0.2 },
+        { "viseme": "nn", "start": 0.2, "end": 0.28 },
+        { "viseme": "O", "start": 0.28, "end": 0.42 },
+        { "viseme": "TH", "start": 0.5, "end": 0.6 },
+        { "viseme": "E", "start": 0.6, "end": 0.8 },
+        { "viseme": "RR", "start": 0.8, "end": 0.95 }
+      ]
+    }
+  ],
+  "captions": { "style": "pop", "placement": "belowSpeaker" }
+}

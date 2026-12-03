@@ -1,0 +1,11 @@
+{
+  "version": "1.1",
+  "settings": { "width": 1280, "height": 720, "fps": 30, "duration": 8, "background": "#1b2430" },
+  "look": { "preset": "flat", "dimension": "2d" },
+  "camera": { "type": "orthographic", "position": [0, 0, 10], "lookAt": [0, 0, 0] },
+  "objects": [
+    { "id": "sales", "type": "generator", "generator": "chart", "position": [-4.1, 0, 0], "size": [7.8, 4.4, 1], "params": { "kind": "bar", "values": [12, 18, 9, 24], "labels": ["Q1", "Q2", "Q3", "Q4"], "title": "Sales", "draw": 3 } },
+    { "id": "steps", "type": "generator", "generator": "diagram", "position": [4.1, 0, 0], "size": [7.8, 4.4, 1], "params": { "kind": "flowchart", "items": ["Idea", "Plan", "Build", "Ship"], "highlight": 2, "start": 3, "draw": 3 } }
+  ],
+  "captions": { "enabled": false }
+}

@@ -13,9 +13,14 @@ import { SceneRenderer, webglAvailable } from "@/lib/scene-studio/babylon-render
 import { checkExportSupport, avcCodecString, bitrateFor, exportMp4, makeWebCodecsAdapters } from "@/lib/scene-studio/export-video";
 import type { FrameSource } from "@/lib/scene-studio/export-video";
 import { createFrameSampler } from "@/lib/scene-studio/frame-state";
+import type { FrameState } from "@/lib/scene-studio/frame-state";
+import { planLook } from "@/lib/scene-studio/look-plan";
+import { estimateVisemes, mouthsAt, speakerForObject } from "@/lib/scene-studio/lip-sync";
+import type { MouthTrack } from "@/lib/scene-studio/lip-sync";
 import type { ObjectPlan } from "@/lib/scene-studio/object-plan";
+import type { SimPlayback } from "@/lib/scene-studio/sim-file";
 import type { Quality, Scene } from "@/lib/scene-studio/types";
-import { buildSpeechTimeline, hasSound, mixAudio, SilentVoiceEngine } from "@/lib/scene-studio/voice";
+import { buildSpeechTimeline, hasSound, mixAudio, mouthTrackFor, SilentVoiceEngine } from "@/lib/scene-studio/voice";
 import type { MixSource, VoiceEngine } from "@/lib/scene-studio/voice";
 
 export interface PainterOptions {
@@ -29,6 +34,10 @@ export interface PainterOptions {
   quality: Quality;
   /** Dialogue with its (estimated or spoken) timing. */
   lines: readonly SpokenLine[];
+  /** Mouth shapes per speaker. Omit to estimate them from `lines`, so even a silent preview moves the mouth. */
+  mouths?: MouthTrack;
+  /** The baked physics for this scene (see physics-session.ts). Omit when nothing in the scene falls. */
+  sim?: SimPlayback;
 }
 
 const filesAsBytes = (files: ReadonlyMap<string, Uint8Array>) => ({ get: async (name: string) => files.get(name) ?? null });
@@ -41,20 +50,26 @@ export class FramePainter {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly sampler: ReturnType<typeof createFrameSampler>;
   private readonly groups: CaptionGroup[];
+  private readonly mouths: MouthTrack;
   private readonly images = new Map<string, Drawable>();
   private renderer: SceneRenderer | null = null;
   private readonly options: PainterOptions;
+  /** The scene as the 2D painter sees it: a paper look puts its paper colour where the background colour was. */
+  private readonly composed: Scene;
 
   private constructor(options: PainterOptions) {
     this.options = options;
+    const background = planLook(options.scene.look, { width: options.width, height: options.height }, options.scene.settings.background, options.quality).background;
+    this.composed = background === options.scene.settings.background ? options.scene : { ...options.scene, settings: { ...options.scene.settings, background } };
     this.canvas = document.createElement("canvas");
     this.canvas.width = options.width;
     this.canvas.height = options.height;
     const ctx = this.canvas.getContext("2d");
     if (!ctx) throw new Error("This browser cannot draw pictures on a canvas.");
     this.ctx = ctx;
-    this.sampler = createFrameSampler(options.scene);
+    this.sampler = createFrameSampler(options.scene, { sim: options.sim });
     this.groups = captionGroups(options.lines, options.scene.captions.wordsPerGroup);
+    this.mouths = options.mouths ?? estimateVisemes(options.lines);
   }
 
   static async create(options: PainterOptions): Promise<FramePainter> {
@@ -87,14 +102,14 @@ export class FramePainter {
       return;
     }
     this.renderer = await SceneRenderer.create({ scene, plans, assets: filesAsBytes(files), width, height, quality, transparent: scene.layers.some((l) => l.plane === "back") });
-    this.notes.push(...this.renderer.notes);
     await this.renderer.prepare(this.sampler(0));
+    this.notes.push(...this.renderer.notes); // after the first frame, so a generator's own notes (a formula it could not read) are included
   }
 
   /** Paints frame number `frame` (scene time = frame / fps) onto `canvas`. */
   paint(frame: number): void {
     const { scene, width } = this.options;
-    const state = this.sampler(frame);
+    const state = this.withMouths(this.sampler(frame));
     const ctx = this.ctx;
     ctx.setTransform(width / scene.settings.width, 0, 0, width / scene.settings.width, 0, 0);
     ctx.clearRect(0, 0, scene.settings.width, scene.settings.height);
@@ -105,7 +120,7 @@ export class FramePainter {
     }
     composeFrame({
       ctx,
-      scene,
+      scene: this.composed,
       layers: state.layers,
       picture3d: this.renderer ? this.renderer.canvas : null,
       transparent3d: this.renderer !== null && scene.layers.some((l) => l.plane === "back"),
@@ -114,6 +129,20 @@ export class FramePainter {
       assets: { images: this.images },
       speakerAnchors: anchors,
     });
+  }
+
+  /** A copy of `state` in which every character that is speaking has its mouth shape for this moment. */
+  private withMouths(state: FrameState): FrameState {
+    if (Object.keys(this.mouths).length === 0) return state;
+    const shapes = mouthsAt(this.mouths, state.time);
+    return {
+      ...state,
+      objects: state.objects.map((o) => {
+        if (o.type !== "character") return o;
+        const speaker = speakerForObject(this.mouths, o.id);
+        return speaker === undefined ? o : { ...o, mouth: shapes[speaker] };
+      }),
+    };
   }
 
   dispose(): void {
@@ -152,6 +181,8 @@ export interface VideoExportOptions {
   lines: readonly SpokenLine[];
   /** A speech engine that runs on this device. Omit for the built-in silent one (captions still work). */
   voice?: VoiceEngine;
+  /** The baked physics for this scene; the preview and the video must use the same one. */
+  sim?: SimPlayback;
   onStage(label: string): void;
   onProgress(done: number, total: number): void;
   signal: AbortSignal;
@@ -209,7 +240,7 @@ export async function exportSceneVideo(options: VideoExportOptions): Promise<Vid
   if (!sound) notes.push("The video has no sound: the scene has no sound files and no voice is installed.");
 
   options.onStage("Getting the scene ready");
-  const painter = await FramePainter.create({ scene, plans, files, width, height, quality: scene.export.quality, lines: timeline.lines });
+  const painter = await FramePainter.create({ scene, plans, files, width, height, quality: scene.export.quality, lines: timeline.lines, mouths: mouthTrackFor(timeline), sim: options.sim });
   notes.push(...painter.notes);
   try {
     painter.paint(0);

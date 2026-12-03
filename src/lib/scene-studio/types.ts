@@ -11,10 +11,16 @@ import type {
   LAYER_PROPERTIES,
   LAYER_TYPES,
   LIGHT_TYPES,
+  LOOK_DIMENSIONS,
+  LOOK_PRESETS,
+  MOTION_PRESETS,
   OBJECT_PROPERTIES,
+  PAPER_PRESETS,
+  PHYSICS_BODIES,
   QUALITIES,
   ROTATION_ORDERS,
   TONE_MAPPINGS,
+  VISEMES,
 } from "./constants.ts";
 
 export type Vec2 = [number, number];
@@ -23,7 +29,9 @@ export type Vec3 = [number, number, number];
 export type Vec4 = [number, number, number, number];
 export type Easing = (typeof EASINGS)[number];
 export type Quality = (typeof QUALITIES)[number];
-export type ParamValue = string | number | boolean;
+/** A flat list of numbers or short text (v1.1), for generators: marks on a number line, a data series. */
+export type ParamList = readonly (string | number)[];
+export type ParamValue = string | number | boolean | ParamList;
 export type TrackValue = number | Vec2 | Vec3 | Vec4 | string | boolean;
 
 /**
@@ -125,7 +133,7 @@ export interface SceneLayer {
   asset?: string;
 }
 
-/** 1D content: sound laid out along the single time axis. */
+/** A sound laid out along the time axis (works in any scene; 1D content is line-based, see `look.preset = "line"`). */
 export interface AudioTrack {
   id: string;
   asset: string;
@@ -167,6 +175,40 @@ export interface SceneObject {
   visible: boolean;
   opacity: number;
   parent?: string;
+  /** v1.1: which built-in generator draws this object (type "generator"). Settings go in `params`. */
+  generator?: string;
+  /** v1.1: a named animation principle that expands into keyframes. */
+  motion?: (typeof MOTION_PRESETS)[number];
+  /** v1.1: marks the object as part of the physics simulation. */
+  physics?: PhysicsSettings;
+}
+
+/** v1.1. `material` is a name from the physics material table (lower-case); the table itself lives with the physics code. */
+export interface PhysicsSettings {
+  body: (typeof PHYSICS_BODIES)[number];
+  material: string;
+  /** Metres per second when the simulation starts. */
+  velocity: Vec3;
+}
+
+/** v1.1: the baked physics file that goes with the scene (a binary sidecar, because 1 MB of JSON cannot hold per-frame transforms). */
+export interface SimReference {
+  file: string;
+  /** 64 lower-case hex characters; a sidecar whose hash differs is never used. */
+  sha256: string;
+}
+
+/** v1.1: how the whole scene is drawn. Always present after validation. */
+export interface SceneLook {
+  preset: (typeof LOOK_PRESETS)[number];
+  dimension: (typeof LOOK_DIMENSIONS)[number];
+  /** Pixels at a frame height of 1080, scaled with the frame. */
+  lineWeight: number;
+  paper: (typeof PAPER_PRESETS)[number];
+  /** Hand-drawn line wobble, 0 (none) to 1 (very shaky). */
+  wobble: number;
+  /** Redraw the wobble only every second frame, like hand-drawn animation. */
+  onTwos: boolean;
 }
 
 export interface Keyframe {
@@ -184,11 +226,29 @@ export interface AnimationTrack {
   keyframes: Keyframe[];
 }
 
+/** v1.1: one spoken word, in seconds from the start of its dialogue line. */
+export interface DialogueWord {
+  text: string;
+  start: number;
+  end: number;
+}
+
+/** v1.1: a mouth shape held for a while, in seconds from the start of its dialogue line. */
+export interface DialogueViseme {
+  viseme: (typeof VISEMES)[number];
+  start: number;
+  end: number;
+}
+
 export interface DialogueLine {
   speaker: string;
   text: string;
   /** Seconds from scene start. */
   start: number;
+  /** v1.1: real word timing, written by the voice engine when speech is baked. Absent means "estimate from the text". */
+  words?: DialogueWord[];
+  /** v1.1: real mouth shapes, written by the voice engine when speech is baked. */
+  visemes?: DialogueViseme[];
 }
 
 export interface VoiceSetting {
@@ -231,6 +291,10 @@ export interface Scene {
   voices: Record<string, VoiceSetting>;
   captions: CaptionSettings;
   export: ExportSettings;
+  /** v1.1: how the scene is drawn. Scenes without a `look` block get the realistic look. */
+  look: SceneLook;
+  /** v1.1: the baked physics file, when the scene has one. */
+  sim?: SimReference;
 }
 
 export type IssueSeverity = "error" | "warning";

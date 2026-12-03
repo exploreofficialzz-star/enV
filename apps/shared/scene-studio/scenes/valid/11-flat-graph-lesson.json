@@ -1,0 +1,13 @@
+{
+  "version": "1.1",
+  "settings": { "width": 1280, "height": 720, "fps": 30, "duration": 8, "background": "#ffffff" },
+  "look": { "preset": "flat", "dimension": "2d" },
+  "camera": { "type": "orthographic", "position": [0, 0, 10], "lookAt": [0, 0, 0] },
+  "objects": [
+    { "id": "heading", "type": "generator", "generator": "title", "position": [0, 3.45, 0], "size": [14, 1.5, 1], "params": { "text": "Squaring a number", "draw": 1 } },
+    { "id": "plot", "type": "generator", "generator": "graph", "position": [0, -0.35, 0], "size": [10.5, 5.6, 1], "params": { "expression": "x^2 - 3", "xMin": -4, "xMax": 4, "yMin": -4, "yMax": 10, "yStep": 2, "start": 1, "draw": 3 } },
+    { "id": "who", "type": "generator", "generator": "lowerThird", "position": [0, 0, 0.1], "size": [16.6, 9.33, 1], "params": { "name": "Ms Okafor", "subtitle": "Maths teacher", "start": 4.5, "draw": 0.6 } }
+  ],
+  "dialogue": [{ "speaker": "teacher", "text": "Square a number and the answer is never below zero, then take three away.", "start": 0.8 }],
+  "captions": { "style": "classic", "placement": "bottomCenter" }
+}

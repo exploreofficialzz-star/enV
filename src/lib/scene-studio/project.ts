@@ -135,6 +135,8 @@ export function checkUploads(scene: Scene, available: ReadonlySet<string>): Scen
   scene.audio.forEach((a, i) => need(a.asset, `$.audio[${i}].asset`));
   need(scene.environment.hdri, "$.environment.hdri");
   scene.layers.forEach((l, i) => need(l.asset, `$.layers[${i}].asset`));
+  // the baked physics file is checked and, when missing or out of date, made again by the screen (see physics-session.ts)
+  if (scene.sim) used.add(scene.sim.file);
   for (const name of [...available].sort()) {
     if (!used.has(name) && !/\.(txt|md)$/i.test(name)) {
       issues.push({ severity: "warning", code: "unused-upload", path: name, message: `"${name}" was uploaded but the scene does not use it.`, fix: "Remove it from the zip, or add an object, layer or audio track that uses it." });

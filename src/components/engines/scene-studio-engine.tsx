@@ -8,14 +8,22 @@ import type { AssetManifest } from "@/lib/scene-studio/assets";
 import { BUNDLE_LIMITS, checkLooseFile } from "@/lib/scene-studio/bundle";
 import { deflateRaw, inflateRaw } from "@/lib/scene-studio/bundle-streams";
 import { captionGroups, toSrt } from "@/lib/scene-studio/captions";
+import { directScene } from "@/lib/scene-studio/director";
+import { withSimReference } from "@/lib/scene-studio/physics-session";
 import { openProject, saveProject } from "@/lib/scene-studio/project";
 import { buildAiInstructions, buildFixRequest } from "@/lib/scene-studio/prompt";
 import { analyseScene, downloadName, EXAMPLE_SCENES, extraNotes, fileSizeLabel, frameAtElapsed, issueSummary, previewSize, timeLabel } from "@/lib/scene-studio/studio-session";
 import type { SceneAnalysis } from "@/lib/scene-studio/studio-session";
+import type { SimPlayback } from "@/lib/scene-studio/sim-file";
 import type { Quality } from "@/lib/scene-studio/types";
+import { viewerCheck, viewerSummary } from "@/lib/scene-studio/viewer-lint";
 import assetManifestJson from "../../../apps/shared/scene-studio/asset-manifest.json";
+import type { VoiceController } from "@/lib/scene-studio/voice-controller";
 import { exportSceneVideo, FramePainter } from "./scene-studio-runtime";
 import type { VideoExportResult } from "./scene-studio-runtime";
+import { playbackOf, simulationNotes, useSimulation } from "./scene-studio-physics";
+import type { SimulationState } from "./scene-studio-physics";
+import { useVoiceController, VoiceControls } from "./scene-studio-voice";
 
 const manifest = assetManifestJson as unknown as AssetManifest;
 const library = libraryLookup(manifest);
@@ -61,7 +69,7 @@ const PICKABLE = ".glb,.png,.jpg,.jpeg,.webp,.hdr,.wav,.mp3,.ogg,.m4a,.txt,.md,.
 
 // ---- preview ---------------------------------------------------------------------------------
 
-function PreviewPanel({ analysis, files, quality }: { analysis: SceneAnalysis; files: ReadonlyMap<string, Uint8Array>; quality: Quality }) {
+function PreviewPanel({ analysis, files, quality, simulation }: { analysis: SceneAnalysis; files: ReadonlyMap<string, Uint8Array>; quality: Quality; simulation: SimulationState }) {
   const scene = analysis.scene;
   const hostRef = useRef<HTMLDivElement>(null);
   const painterRef = useRef<FramePainter | null>(null);
@@ -73,6 +81,8 @@ function PreviewPanel({ analysis, files, quality }: { analysis: SceneAnalysis; f
   const [playing, setPlaying] = useState(false);
   const fps = scene?.settings.fps ?? 30;
   const frames = Math.max(1, analysis.frameCount);
+  const sim: SimPlayback | null = playbackOf(simulation);
+  const working = simulation.status === "baking";
 
   const show = useCallback((f: number) => {
     frameRef.current = f;
@@ -88,7 +98,8 @@ function PreviewPanel({ analysis, files, quality }: { analysis: SceneAnalysis; f
   // build the picture whenever the scene, the added files or the preview quality change
   useEffect(() => {
     setPlaying(false);
-    if (!scene || !analysis.ok) {
+    // the picture is built once the physics (if the scene has any) has been worked out
+    if (!scene || !analysis.ok || working) {
       setLoading(false);
       return;
     }
@@ -98,7 +109,7 @@ function PreviewPanel({ analysis, files, quality }: { analysis: SceneAnalysis; f
     setLoading(true);
     const host = hostRef.current;
     const size = previewSize(scene.settings.width, scene.settings.height, Math.min(960, host?.clientWidth || 640));
-    FramePainter.create({ scene, plans: analysis.plans, files, width: size.width, height: size.height, quality, lines: analysis.spokenLines })
+    FramePainter.create({ scene, plans: analysis.plans, files, width: size.width, height: size.height, quality, lines: analysis.spokenLines, sim: sim ?? undefined })
       .then((painter) => {
         if (cancelled) {
           painter.dispose();
@@ -125,7 +136,7 @@ function PreviewPanel({ analysis, files, quality }: { analysis: SceneAnalysis; f
       hostRef.current?.replaceChildren();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [analysis, files, quality]);
+  }, [analysis, files, quality, sim, working]);
 
   useEffect(() => {
     if (!playing || !scene) return;
@@ -147,10 +158,15 @@ function PreviewPanel({ analysis, files, quality }: { analysis: SceneAnalysis; f
         <div className="relative bg-black" style={scene ? { aspectRatio: `${scene.settings.width} / ${scene.settings.height}` } : { aspectRatio: "16 / 9" }}>
           <div ref={hostRef} className="absolute inset-0 [&>canvas]:h-full [&>canvas]:w-full [&>canvas]:rounded-none" />
           {!ready && <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white/70">Paste a scene on the right and it will play here.</div>}
-          {ready && loading && <div className="absolute inset-0 grid place-items-center bg-black/60 text-sm text-white/80" role="status">Building your scene…</div>}
+          {ready && working && (
+            <div className="absolute inset-0 grid place-items-center bg-black/60 text-sm text-white/80" role="status">
+              Working out the physics… {simulation.status === "baking" ? Math.round(simulation.fraction * 100) : 0}%
+            </div>
+          )}
+          {ready && !working && loading && <div className="absolute inset-0 grid place-items-center bg-black/60 text-sm text-white/80" role="status">Building your scene…</div>}
         </div>
         <div className="flex flex-wrap items-center gap-3 border-t border-border px-3 py-2.5">
-          <Button size="sm" variant="secondary" disabled={!ready || loading} onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause" : "Play"}>
+          <Button size="sm" variant="secondary" disabled={!ready || loading || working} onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause" : "Play"}>
             {playing ? <Pause /> : <Play />}
             {playing ? "Pause" : "Play"}
           </Button>
@@ -160,7 +176,7 @@ function PreviewPanel({ analysis, files, quality }: { analysis: SceneAnalysis; f
             min={0}
             max={Math.max(0, frames - 1)}
             value={Math.min(frame, frames - 1)}
-            disabled={!ready || loading}
+            disabled={!ready || loading || working}
             aria-label="Move through the scene"
             onChange={(e) => {
               setPlaying(false);
@@ -177,9 +193,9 @@ function PreviewPanel({ analysis, files, quality }: { analysis: SceneAnalysis; f
           {error}
         </p>
       )}
-      {notes.length > 0 && (
+      {[...notes, ...simulationNotes(simulation)].length > 0 && (
         <ul className="space-y-1 rounded-lg bg-surface-2 px-3 py-2 text-xs text-muted">
-          {notes.map((n, i) => (
+          {[...notes, ...simulationNotes(simulation)].map((n, i) => (
             <li key={i}>{n}</li>
           ))}
         </ul>
@@ -190,7 +206,7 @@ function PreviewPanel({ analysis, files, quality }: { analysis: SceneAnalysis; f
 
 // ---- export ----------------------------------------------------------------------------------
 
-function ExportPanel({ analysis, files, projectName }: { analysis: SceneAnalysis; files: ReadonlyMap<string, Uint8Array>; projectName: string }) {
+function ExportPanel({ analysis, files, projectName, voice, simulation }: { analysis: SceneAnalysis; files: ReadonlyMap<string, Uint8Array>; projectName: string; voice: VoiceController | null; simulation: SimulationState }) {
   const scene = analysis.scene;
   const [running, setRunning] = useState<{ stage: string; done: number; total: number } | null>(null);
   const [result, setResult] = useState<(VideoExportResult & { url: string; name: string }) | null>(null);
@@ -213,15 +229,23 @@ function ExportPanel({ analysis, files, projectName }: { analysis: SceneAnalysis
     setError(null);
     setRunning({ stage: "Starting", done: 0, total: analysis.frameCount });
     try {
+      // The voice is downloaded (once) before anything else, so a slow first download is never mistaken for a stuck video.
+      if (voice && analysis.spokenLines.length > 0) {
+        setRunning({ stage: "Getting the voice ready", done: 0, total: analysis.frameCount });
+        await voice.ensureReady();
+      }
       const made = await exportSceneVideo({
         scene,
         plans: analysis.plans,
         files,
         lines: analysis.spokenLines,
+        voice: voice?.engine(),
+        sim: playbackOf(simulation) ?? undefined,
         signal: controller.signal,
         onStage: (stage) => setRunning((r) => ({ stage, done: 0, total: r?.total ?? analysis.frameCount })),
         onProgress: (done, total) => setRunning((r) => ({ stage: r?.stage ?? "Making the video", done, total })),
       });
+      if (voice && voice.state.status === "failed") made.notes.unshift(`The voice was left out of this video: ${voice.state.message}`);
       if (resultUrl.current) URL.revokeObjectURL(resultUrl.current);
       const url = URL.createObjectURL(new Blob([made.bytes as BlobPart], { type: "video/mp4" }));
       resultUrl.current = url;
@@ -250,7 +274,7 @@ function ExportPanel({ analysis, files, projectName }: { analysis: SceneAnalysis
             <X /> Cancel
           </Button>
         ) : (
-          <Button size="sm" disabled={!scene || !analysis.ok} onClick={start}>
+          <Button size="sm" disabled={!scene || !analysis.ok || simulation.status === "baking"} onClick={start}>
             <Download /> Make MP4
           </Button>
         )}
@@ -303,7 +327,12 @@ export function SceneStudioEngine() {
   const [previewQuality, setPreviewQuality] = useState<Quality>("medium");
   const [message, setMessage] = useState<Message | null>(null);
   const [copied, setCopied] = useState<"ai" | "fix" | null>(null);
+  // "Describe your scene": the words, what the Director said about what it made, and the scene it replaced (so it can be put back)
+  const [words, setWords] = useState("");
+  const [made, setMade] = useState<{ summary: string; notes: string[] } | null>(null);
+  const [replaced, setReplaced] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const voiceController = useVoiceController();
 
   // check the scene a moment after typing stops (pasting is checked at once)
   useEffect(() => {
@@ -316,6 +345,7 @@ export function SceneStudioEngine() {
   const analysis = useMemo(() => (analysisText.trim() === "" ? null : analyseScene(analysisText, { library, uploads: uploadNames })), [analysisText, uploadNames]);
   const empty: SceneAnalysis = useMemo(() => analyseScene("", { library, uploads: uploadNames }), [uploadNames]);
   const shown = analysis ?? empty;
+  const simulation = useSimulation(shown.scene, shown.ok, files);
 
   const flash = (kind: Message["kind"], body: string) => setMessage({ kind, text: body });
 
@@ -326,6 +356,28 @@ export function SceneStudioEngine() {
       setCopied(what);
       setTimeout(() => setCopied((c) => (c === what ? null : c)), 2500);
     } else flash("problem", "Your browser blocked copying. Allow clipboard access for this site and try again.");
+  };
+
+  const makeFromWords = () => {
+    const result = directScene(words, { library, uploads: uploadNames });
+    if (!result.ok) {
+      setMade(null);
+      flash("problem", result.notes.join(" "));
+      return;
+    }
+    setReplaced(text.trim() !== "" && text !== result.text ? text : null);
+    setText(result.text);
+    setAnalysisText(result.text);
+    setMade({ summary: result.summary, notes: result.notes });
+    setMessage(null);
+  };
+
+  const putOldSceneBack = () => {
+    if (replaced === null) return;
+    setText(replaced);
+    setAnalysisText(replaced);
+    setReplaced(null);
+    setMade(null);
   };
 
   const addFiles = async (picked: FileList | null) => {
@@ -379,7 +431,15 @@ export function SceneStudioEngine() {
 
   const saveZip = async () => {
     try {
-      const bytes = await saveProject({ name: projectName, sceneText: text, assets: files }, deflateRaw);
+      // a project that has falling objects keeps the physics file it played, so it opens with exactly the same motion
+      const baked = simulation.status === "ready" && simulation.resolution.source === "baked" ? simulation.resolution : null;
+      const assets = new Map(files);
+      let sceneText = text;
+      if (baked?.file) {
+        assets.set(baked.file.name, baked.file.bytes);
+        sceneText = withSimReference(text, baked.scene.sim ?? null);
+      }
+      const bytes = await saveProject({ name: projectName, sceneText, assets }, deflateRaw);
       saveBytes(bytes, downloadName(projectName, "zip"), "application/zip");
       flash("ok", "Project saved. Open it again later with “Add files or open a project”.");
     } catch (e) {
@@ -397,12 +457,15 @@ export function SceneStudioEngine() {
   const notes = extraNotes(shown);
   const scene = shown.scene;
   const hasDialogue = !!scene && scene.dialogue.length > 0;
+  // "Viewer check": what a viewer is likely to miss (advice only, from the attention research). Uses the worked-out physics once it exists.
+  const viewerSim = playbackOf(simulation);
+  const viewer = useMemo(() => (scene && shown.ok ? viewerCheck(scene, { sim: viewerSim ?? undefined }) : null), [scene, shown.ok, viewerSim]);
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4">
       <header className="space-y-2">
         <h2 className="text-xl font-semibold tracking-tight text-fg">Scene Studio</h2>
-        <p className="max-w-3xl text-sm text-muted">Describe a scene to any AI chatbot, paste what it gives you, watch it play, and save it as a video. Works for 3D, flat 2D and sound, and runs on your own device.</p>
+        <p className="max-w-3xl text-sm text-muted">Describe a scene to any AI chatbot, paste what it gives you, watch it play, and save it as a video. Or type a few words and let Scene Studio build the scene for you. Works for 3D, flat 2D and sound, and runs on your own device.</p>
         <ol className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
           {[
             ["1", "Copy the AI instructions", "and paste them into your chatbot with your idea."],
@@ -423,11 +486,51 @@ export function SceneStudioEngine() {
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,.8fr)]">
         <div className="min-w-0 space-y-4">
-          <PreviewPanel analysis={shown} files={files} quality={previewQuality} />
-          <ExportPanel analysis={shown} files={files} projectName={projectName} />
+          <PreviewPanel analysis={shown} files={files} quality={previewQuality} simulation={simulation} />
+          <ExportPanel analysis={shown} files={files} projectName={projectName} voice={voiceController} simulation={simulation} />
         </div>
 
         <div className="min-w-0 space-y-4">
+          <section className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-border)]" aria-label="Describe your scene">
+            <label className="block text-sm font-medium text-fg" htmlFor="scene-studio-words">
+              Or just describe it
+            </label>
+            <Textarea
+              id="scene-studio-words"
+              value={words}
+              onChange={(e) => setWords(e.target.value)}
+              rows={3}
+              maxLength={2000}
+              placeholder="A girl chasing a dog through a rainy park, pencil style"
+            />
+            <p className="text-xs text-muted">Works on this device, with no chatbot and no internet. It understands people, animals, shapes, places, weather, speech in quotes, looks (pencil, ink, cartoon, flat, line) and lessons (graphs, number lines, charts). Anything it does not know is said below.</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" disabled={words.trim() === ""} onClick={makeFromWords}>
+                <Sparkles /> Make my scene
+              </Button>
+              {replaced !== null && (
+                <Button size="sm" variant="ghost" onClick={putOldSceneBack}>
+                  Put my old scene back
+                </Button>
+              )}
+            </div>
+            {made && (
+              <div className="space-y-1 text-xs" role="status">
+                <p className="font-medium text-fg">{made.summary}</p>
+                {made.notes.length > 0 && (
+                  <ul className="space-y-1 text-muted">
+                    {made.notes.map((n, i) => (
+                      <li key={i} className="flex gap-1.5">
+                        <Info className="mt-0.5 size-3.5 shrink-0" />
+                        {n}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </section>
+
           <section className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-border)]" aria-label="Your scene">
             <div className="flex flex-wrap gap-2">
               <Button size="sm" onClick={() => copy("ai")}>
@@ -439,6 +542,12 @@ export function SceneStudioEngine() {
               </Button>
               <Button size="sm" variant="outline" onClick={() => { setText(EXAMPLE_SCENES["2d"]); setAnalysisText(EXAMPLE_SCENES["2d"]); }}>
                 2D example
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => { setText(EXAMPLE_SCENES.pencil); setAnalysisText(EXAMPLE_SCENES.pencil); }}>
+                Pencil example
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => { setText(EXAMPLE_SCENES.lesson); setAnalysisText(EXAMPLE_SCENES.lesson); }}>
+                Maths lesson example
               </Button>
             </div>
             <label className="block text-sm font-medium text-fg" htmlFor="scene-studio-text">
@@ -462,7 +571,7 @@ export function SceneStudioEngine() {
                   {copied === "fix" ? <Check /> : <Copy />}
                   {copied === "fix" ? "Copied" : "Copy fix request"}
                 </Button>
-                <Button size="sm" variant="ghost" disabled={text === ""} onClick={() => { setText(""); setAnalysisText(""); }}>
+                <Button size="sm" variant="ghost" disabled={text === ""} onClick={() => { setText(""); setAnalysisText(""); setMade(null); setReplaced(null); }}>
                   <Trash2 /> Clear
                 </Button>
               </div>
@@ -492,6 +601,66 @@ export function SceneStudioEngine() {
               </ul>
             )}
           </section>
+
+          {viewer && (
+            <section className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-border)]" aria-label="Viewer check">
+              <div className="space-y-1">
+                <h3 className="text-sm font-semibold text-fg">Viewer check</h3>
+                <p className="text-xs text-muted">
+                  {viewerSummary(viewer).replace(/\.$/, "")}. This is advice from attention research, not a score: it checks timing, cuts, the opening and how much there is to follow. It never stops a video from being made.
+                </p>
+              </div>
+              {viewer.findings.length > 0 && (
+                <ul className="space-y-2" aria-label="Viewer check findings">
+                  {viewer.findings.map((f, i) => (
+                    <li key={`${f.id}-${i}`} className="rounded-lg border border-border bg-surface-2 p-2.5 text-xs">
+                      <p className={`flex items-start gap-1.5 font-medium ${f.severity === "flag" ? "text-danger" : "text-warn"}`}>
+                        <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+                        <span>{f.message}</span>
+                      </p>
+                      <p className="mt-1 text-muted">{f.fix}</p>
+                      <p className="mt-1 text-[11px] text-subtle">
+                        {f.at !== undefined ? `At ${f.at} s · ` : ""}Rule {f.law} · evidence {f.grade}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {viewer.notes.length > 0 && (
+                <ul className="space-y-1 text-xs text-muted">
+                  {viewer.notes.map((n, i) => (
+                    <li key={i} className="flex gap-1.5">
+                      <Info className="mt-0.5 size-3.5 shrink-0" />
+                      {n}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {viewer.passed.length > 0 && (
+                <ul className="space-y-1 text-xs text-muted" aria-label="Checks that passed">
+                  {viewer.passed.map((p) => (
+                    <li key={p.id} className="flex gap-1.5">
+                      <Check className="mt-0.5 size-3.5 shrink-0 text-accent" />
+                      {p.text}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <details className="text-xs text-muted">
+                <summary className="cursor-pointer font-medium text-fg">Questions only a person can answer</summary>
+                <ul className="mt-2 list-disc space-y-1 pl-5">
+                  {viewer.needsPerson.map((q) => (
+                    <li key={q}>{q}</li>
+                  ))}
+                </ul>
+                <ul className="mt-2 list-disc space-y-1 pl-5">
+                  {viewer.reminders.map((q) => (
+                    <li key={q}>{q}</li>
+                  ))}
+                </ul>
+              </details>
+            </section>
+          )}
 
           <section className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-border)]" aria-label="Files and projects">
             <div className="flex flex-wrap gap-2">
@@ -552,8 +721,9 @@ export function SceneStudioEngine() {
               <div className="space-y-2">
                 <p className="text-xs text-muted">
                   <Captions className="mr-1 inline size-3.5" />
-                  {scene?.captions.enabled ? "Captions are on and timed to the words." : "Captions are off in this scene."} No voice is installed yet, so speech is silent; add a recorded narration file as a sound track to hear it.
+                  {scene?.captions.enabled ? "Captions are on and timed to the words." : "Captions are off in this scene."} The character’s mouth moves with the words. Turn the voice on below to hear it, or add a recorded narration file as a sound track.
                 </p>
+                <VoiceControls controller={voiceController} />
                 <Button size="sm" variant="outline" onClick={saveCaptions}>
                   <Download /> Save captions (.srt)
                 </Button>

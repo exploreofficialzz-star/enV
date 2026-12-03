@@ -1,0 +1,141 @@
+{
+  "version": "1.1",
+  "settings": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30,
+    "duration": 5,
+    "background": "#1b2430",
+    "seed": 3
+  },
+  "look": {
+    "preset": "realistic"
+  },
+  "camera": {
+    "position": [
+      0,
+      2.5,
+      9
+    ],
+    "lookAt": [
+      0,
+      1.5,
+      0
+    ]
+  },
+  "lights": [
+    {
+      "type": "sun",
+      "intensity": 1.3
+    }
+  ],
+  "objects": [
+    {
+      "id": "floor",
+      "type": "box",
+      "color": "#7b8794",
+      "size": [
+        20,
+        0.4,
+        10
+      ],
+      "position": [
+        0,
+        -0.2,
+        0
+      ],
+      "physics": {
+        "body": "static",
+        "material": "concrete"
+      }
+    },
+    {
+      "id": "crate",
+      "type": "crate",
+      "position": [
+        -1,
+        4,
+        0
+      ],
+      "physics": {
+        "body": "dynamic",
+        "material": "Wood",
+        "velocity": [
+          1.5,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "ball",
+      "type": "sphere",
+      "color": "#e63946",
+      "size": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "position": [
+        2,
+        6,
+        0
+      ],
+      "physics": {
+        "body": "dynamic",
+        "material": "rubber"
+      }
+    },
+    {
+      "id": "pusher",
+      "type": "box",
+      "color": "#457b9d",
+      "size": [
+        0.4,
+        1,
+        1
+      ],
+      "position": [
+        -6,
+        0.5,
+        0
+      ],
+      "physics": {
+        "body": "kinematic",
+        "material": "iron"
+      }
+    }
+  ],
+  "animations": [
+    {
+      "target": "pusher",
+      "property": "position",
+      "easing": "easeInOut",
+      "keyframes": [
+        {
+          "time": 0,
+          "value": [
+            -6,
+            0.5,
+            0
+          ]
+        },
+        {
+          "time": 4,
+          "value": [
+            -3,
+            0.5,
+            0
+          ]
+        }
+      ]
+    }
+  ],
+  "captions": {
+    "enabled": false
+  },
+  "sim": {
+    "file": "crate-drop.sim",
+    "sha256": "e7cf04c65dfb6b17a291223c65e5e54af0b5267b2c7990413f21a1e6a17012cc"
+  }
+}

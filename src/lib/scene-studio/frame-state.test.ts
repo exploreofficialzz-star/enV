@@ -386,3 +386,26 @@ test("the flood scene's shots, shake, clip switches and quaternion animation sho
   const q = flood.filter((f: { objects: Record<string, { quaternion: number[] }> }) => f.objects.officer.quaternion.some((n) => n !== 0 && n !== 1));
   assert.ok(q.length >= 2);
 });
+
+// ---- looks and the camera (v1.1) ----------------------------------------------------------------
+
+test("the 2d and 1d looks draw with an orthographic camera that frames the scene like the perspective one; 3d looks keep the camera", () => {
+  const camera = { type: "perspective", position: [0, 0, 10], lookAt: [0, 0, 0], fov: 60 };
+  const base = { version: "1.1", camera, objects: [{ id: "b", type: "box" }] };
+  const perspective = frameStateAt(sceneOf(base), 0).camera;
+  assert.deepEqual([perspective.type, perspective.orthoHeight], ["perspective", 0]);
+  for (const look of [{ preset: "flat" }, { preset: "line" }, { preset: "pencil" }, { preset: "ink", dimension: "2d" }]) {
+    const c = frameStateAt(sceneOf({ ...base, look }), 0).camera;
+    assert.equal(c.type, "orthographic", JSON.stringify(look));
+    near(c.orthoHeight, 2 * 10 * Math.tan(Math.PI / 6));
+  }
+  for (const look of [{ preset: "realistic" }, { preset: "cartoon" }, { preset: "pencil", dimension: "3d" }]) {
+    const c = frameStateAt(sceneOf({ ...base, look }), 0).camera;
+    assert.deepEqual([c.type, c.orthoHeight], ["perspective", 0], JSON.stringify(look));
+  }
+  // every shot gets the same treatment, and a scene that already asks for an orthographic camera is unchanged
+  const shots = sceneOf({ ...base, look: { preset: "flat" }, shots: [{ id: "close", start: 1, position: [0, 0, 4], lookAt: [0, 0, 0], fov: 60 }] });
+  near(frameStateAt(shots, 30).camera.orthoHeight, 2 * 4 * Math.tan(Math.PI / 6));
+  const already = frameStateAt(sceneOf({ version: "1.1", camera: { ...camera, type: "orthographic" }, look: { preset: "realistic" } }), 0).camera;
+  assert.deepEqual([already.type, already.orthoHeight > 0], ["orthographic", true]);
+});

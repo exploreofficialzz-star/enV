@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { checkManifest } from "../src/lib/scene-studio/assets.ts";
+import { checkProvenance } from "../src/lib/scene-studio/asset-ingest.ts";
 
 const sharedDir = new URL("../apps/shared/scene-studio/", import.meta.url).pathname;
 const libraryRoot = new URL("../public/scene-studio/library/", import.meta.url).pathname;
@@ -17,6 +18,14 @@ const problems = checkManifest(manifest, {
     return { sha256: createHash("sha256").update(data).digest("hex"), bytes: statSync(full).size };
   },
 });
+
+// every bundled file also needs the record of where it came from and who cleared its rights (written by scripts/ingest-scene-studio-asset.mjs)
+problems.push(
+  ...checkProvenance(manifest, (file) => {
+    const full = join(libraryRoot, `${file}.provenance.json`);
+    return existsSync(full) ? JSON.parse(readFileSync(full, "utf8")) : null;
+  }),
+);
 
 if (problems.length) {
   console.error("Scene Studio asset manifest failed the license gate:");

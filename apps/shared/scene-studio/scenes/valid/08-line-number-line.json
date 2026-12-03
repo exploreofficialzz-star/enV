@@ -1,0 +1,11 @@
+{
+  "version": "1.1",
+  "settings": { "width": 1280, "height": 720, "fps": 30, "duration": 6, "background": "#ffffff" },
+  "look": { "preset": "line", "dimension": "1d", "lineWeight": 3 },
+  "camera": { "type": "orthographic", "position": [0, 0, 10], "lookAt": [0, 0, 0] },
+  "objects": [
+    { "id": "plot1", "type": "generator", "generator": "numberLine", "position": [0, 0, 0], "params": { "from": -5, "to": 5, "marks": [-2, 3], "labels": ["a", "b"] } }
+  ],
+  "dialogue": [{ "speaker": "teacher", "text": "Minus two sits left of zero, and three sits to the right.", "start": 0.5 }],
+  "captions": { "style": "classic", "placement": "bottomCenter" }
+}

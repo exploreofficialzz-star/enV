@@ -4,7 +4,7 @@
  * that was not uploaded, a library asset that is not bundled yet) turns into a plain-words note and a safe
  * stand-in, never an error, so the preview always shows something and says why.
  */
-import { FALLBACK_TYPE, getBuilder, resolveParams } from "./registry.ts";
+import { FALLBACK_TYPE, getBuilder, getGenerator, resolveGeneratorParams, resolveParams } from "./registry.ts";
 import type { LibraryLookup } from "./registry.ts";
 import type { ParamValue, Scene } from "./types.ts";
 
@@ -56,11 +56,17 @@ export function planObjects(scene: Pick<Scene, "objects">, env: PlanEnvironment)
       notes.push(`"${asset.name}" ${why}, so ${instead}.`);
       if (type === "asset") standIn = true;
     }
+    if (type === "generator" && !getGenerator(o.generator ?? "")?.ready) {
+      notes.push(o.generator === undefined ? `"${o.id}" has no generator name, so a stand-in box is shown.` : `The generator "${o.generator}" is not drawn yet, so a stand-in box is shown for "${o.id}".`);
+      standIn = true;
+    }
     if (type === "asset" && asset.kind === "none") {
       notes.push(`"${o.id}" has no model name, so a stand-in box is shown.`);
       standIn = true;
     }
-    return { id: o.id, requestedType: o.type, type, params: resolveParams(type, o.params), asset, standIn, notes };
+    // a drawn generator's settings are the generator's own list (defaults filled in, values clamped)
+    const params = type === "generator" && !standIn && o.generator !== undefined ? resolveGeneratorParams(o.generator, o.params) : resolveParams(type, o.params);
+    return { id: o.id, requestedType: o.type, type, params, asset, standIn, notes };
   });
 }
 

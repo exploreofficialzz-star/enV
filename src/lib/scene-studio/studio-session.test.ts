@@ -5,7 +5,7 @@ import { analyseScene, downloadName, EXAMPLE_SCENES, extraNotes, fileSizeLabel, 
 const none = { uploads: new Set<string>() };
 const scene = (extra: object = {}) => JSON.stringify({ version: "1.0", settings: { width: 640, height: 360, fps: 30, duration: 2 }, ...extra });
 
-test("both ready-made examples are usable scenes with no problems", () => {
+test("every ready-made example is a usable scene with no problems", () => {
   for (const [name, text] of Object.entries(EXAMPLE_SCENES)) {
     const a = analyseScene(text, none);
     assert.ok(a.ok, `${name}: ${JSON.stringify(a.issues)}`);
@@ -125,4 +125,14 @@ test("a stand-in note is not repeated when an issue already explains the same fi
   const unknownType = analyseScene(scene({ objects: [{ id: "thing", type: "dragon" }] }), none);
   assert.ok(extraNotes(unknownType).length + unknownType.issues.length >= 1);
   assert.deepEqual(extraNotes({ notes: ["something plain"], issues: [] }), ["something plain"]);
+});
+
+test("the pencil and lesson examples use their looks and draw everything they ask for", () => {
+  const pencil = analyseScene(EXAMPLE_SCENES.pencil, none);
+  assert.ok(pencil.ok && pencil.has3d);
+  assert.deepEqual(pencil.issues, []);
+  const lesson = analyseScene(EXAMPLE_SCENES.lesson, none);
+  assert.ok(lesson.ok && lesson.has3d);
+  assert.deepEqual(lesson.issues, []);
+  assert.deepEqual(lesson.notes, [], "no stand-ins: every generator in the lesson is drawn");
 });

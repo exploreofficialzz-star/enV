@@ -1,0 +1,677 @@
+{
+  "description": "Version 1.1 reading rules: look defaults per preset, adjusted dimensions, new object fields, the sim reference, speech timing, and what is refused. Kotlin and Swift readers must give the same result for every input. Regenerate with UPDATE_SCENE_STUDIO_VECTORS=1 only when a rule deliberately changes.",
+  "lookDefaults": {
+    "realistic": {
+      "dimension": "3d",
+      "allowed": [
+        "3d"
+      ],
+      "lineWeight": 2,
+      "paper": "none",
+      "wobble": 0,
+      "onTwos": false
+    },
+    "cartoon": {
+      "dimension": "3d",
+      "allowed": [
+        "2d",
+        "3d"
+      ],
+      "lineWeight": 4,
+      "paper": "none",
+      "wobble": 0,
+      "onTwos": false
+    },
+    "pencil": {
+      "dimension": "2d",
+      "allowed": [
+        "2d",
+        "3d"
+      ],
+      "lineWeight": 2,
+      "paper": "cream",
+      "wobble": 0.4,
+      "onTwos": true
+    },
+    "ink": {
+      "dimension": "2d",
+      "allowed": [
+        "2d",
+        "3d"
+      ],
+      "lineWeight": 4,
+      "paper": "white",
+      "wobble": 0.25,
+      "onTwos": true
+    },
+    "flat": {
+      "dimension": "2d",
+      "allowed": [
+        "2d"
+      ],
+      "lineWeight": 2,
+      "paper": "none",
+      "wobble": 0,
+      "onTwos": false
+    },
+    "line": {
+      "dimension": "1d",
+      "allowed": [
+        "1d"
+      ],
+      "lineWeight": 3,
+      "paper": "none",
+      "wobble": 0,
+      "onTwos": false
+    }
+  },
+  "cases": [
+    {
+      "name": "a 1.0 scene with no look block",
+      "scene": {
+        "version": "1.0"
+      },
+      "expect": {
+        "ok": true,
+        "issues": [],
+        "look": {
+          "preset": "realistic",
+          "dimension": "3d",
+          "lineWeight": 2,
+          "paper": "none",
+          "wobble": 0,
+          "onTwos": false
+        },
+        "sim": null,
+        "objects": [],
+        "dialogue": []
+      }
+    },
+    {
+      "name": "look preset realistic with nothing else",
+      "scene": {
+        "version": "1.1",
+        "look": {
+          "preset": "realistic"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "issues": [],
+        "look": {
+          "preset": "realistic",
+          "dimension": "3d",
+          "lineWeight": 2,
+          "paper": "none",
+          "wobble": 0,
+          "onTwos": false
+        },
+        "sim": null,
+        "objects": [],
+        "dialogue": []
+      }
+    },
+    {
+      "name": "look preset cartoon with nothing else",
+      "scene": {
+        "version": "1.1",
+        "look": {
+          "preset": "cartoon"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "issues": [],
+        "look": {
+          "preset": "cartoon",
+          "dimension": "3d",
+          "lineWeight": 4,
+          "paper": "none",
+          "wobble": 0,
+          "onTwos": false
+        },
+        "sim": null,
+        "objects": [],
+        "dialogue": []
+      }
+    },
+    {
+      "name": "look preset pencil with nothing else",
+      "scene": {
+        "version": "1.1",
+        "look": {
+          "preset": "pencil"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "issues": [],
+        "look": {
+          "preset": "pencil",
+          "dimension": "2d",
+          "lineWeight": 2,
+          "paper": "cream",
+          "wobble": 0.4,
+          "onTwos": true
+        },
+        "sim": null,
+        "objects": [],
+        "dialogue": []
+      }
+    },
+    {
+      "name": "look preset ink with nothing else",
+      "scene": {
+        "version": "1.1",
+        "look": {
+          "preset": "ink"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "issues": [],
+        "look": {
+          "preset": "ink",
+          "dimension": "2d",
+          "lineWeight": 4,
+          "paper": "white",
+          "wobble": 0.25,
+          "onTwos": true
+        },
+        "sim": null,
+        "objects": [],
+        "dialogue": []
+      }
+    },
+    {
+      "name": "look preset flat with nothing else",
+      "scene": {
+        "version": "1.1",
+        "look": {
+          "preset": "flat"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "issues": [],
+        "look": {
+          "preset": "flat",
+          "dimension": "2d",
+          "lineWeight": 2,
+          "paper": "none",
+          "wobble": 0,
+          "onTwos": false
+        },
+        "sim": null,
+        "objects": [],
+        "dialogue": []
+      }
+    },
+    {
+      "name": "look preset line with nothing else",
+      "scene": {
+        "version": "1.1",
+        "look": {
+          "preset": "line"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "issues": [],
+        "look": {
+          "preset": "line",
+          "dimension": "1d",
+          "lineWeight": 3,
+          "paper": "none",
+          "wobble": 0,
+          "onTwos": false
+        },
+        "sim": null,
+        "objects": [],
+        "dialogue": []
+      }
+    },
+    {
+      "name": "flat asked for 3d is adjusted to 2d",
+      "scene": {
+        "version": "1.1",
+        "look": {
+          "preset": "flat",
+          "dimension": "3d"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "issues": [
+          "warning:look-dimension-adjusted@$.look.dimension"
+        ],
+        "look": {
+          "preset": "flat",
+          "dimension": "2d",
+          "lineWeight": 2,
+          "paper": "none",
+          "wobble": 0,
+          "onTwos": false
+        },
+        "sim": null,
+        "objects": [],
+        "dialogue": []
+      }
+    },
+    {
+      "name": "line asked for 2d is adjusted to 1d",
+      "scene": {
+        "version": "1.1",
+        "look": {
+          "preset": "line",
+          "dimension": "2d"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "issues": [
+          "warning:look-dimension-adjusted@$.look.dimension"
+        ],
+        "look": {
+          "preset": "line",
+          "dimension": "1d",
+          "lineWeight": 3,
+          "paper": "none",
+          "wobble": 0,
+          "onTwos": false
+        },
+        "sim": null,
+        "objects": [],
+        "dialogue": []
+      }
+    },
+    {
+      "name": "ink with every look field set",
+      "scene": {
+        "version": "1.1",
+        "look": {
+          "preset": "ink",
+          "dimension": "3d",
+          "lineWeight": 7,
+          "paper": "kraft",
+          "wobble": 0,
+          "onTwos": false
+        }
+      },
+      "expect": {
+        "ok": true,
+        "issues": [],
+        "look": {
+          "preset": "ink",
+          "dimension": "3d",
+          "lineWeight": 7,
+          "paper": "kraft",
+          "wobble": 0,
+          "onTwos": false
+        },
+        "sim": null,
+        "objects": [],
+        "dialogue": []
+      }
+    },
+    {
+      "name": "generator, motion and physics objects",
+      "scene": {
+        "version": "1.1",
+        "objects": [
+          {
+            "id": "plot",
+            "type": "generator",
+            "generator": "numberLine",
+            "params": {
+              "from": -5,
+              "marks": [
+                -2,
+                "x"
+              ]
+            }
+          },
+          {
+            "id": "ball",
+            "type": "sphere",
+            "motion": "squash",
+            "physics": {
+              "material": "WOOD"
+            }
+          },
+          {
+            "id": "wall",
+            "type": "box",
+            "physics": {
+              "body": "static",
+              "velocity": [
+                1,
+                2,
+                3
+              ]
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "issues": [],
+        "look": {
+          "preset": "realistic",
+          "dimension": "3d",
+          "lineWeight": 2,
+          "paper": "none",
+          "wobble": 0,
+          "onTwos": false
+        },
+        "sim": null,
+        "objects": [
+          {
+            "id": "plot",
+            "generator": "numberLine",
+            "motion": null,
+            "physics": null,
+            "params": {
+              "from": -5,
+              "marks": [
+                -2,
+                "x"
+              ]
+            }
+          },
+          {
+            "id": "ball",
+            "generator": null,
+            "motion": "squash",
+            "physics": {
+              "body": "dynamic",
+              "material": "wood",
+              "velocity": [
+                0,
+                0,
+                0
+              ]
+            },
+            "params": {}
+          },
+          {
+            "id": "wall",
+            "generator": null,
+            "motion": null,
+            "physics": {
+              "body": "static",
+              "material": "default",
+              "velocity": [
+                1,
+                2,
+                3
+              ]
+            },
+            "params": {}
+          }
+        ],
+        "dialogue": []
+      }
+    },
+    {
+      "name": "a sim reference with an upper-case hash",
+      "scene": {
+        "version": "1.1",
+        "sim": {
+          "file": "scene.sim",
+          "sha256": "ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "issues": [],
+        "look": {
+          "preset": "realistic",
+          "dimension": "3d",
+          "lineWeight": 2,
+          "paper": "none",
+          "wobble": 0,
+          "onTwos": false
+        },
+        "sim": {
+          "file": "scene.sim",
+          "sha256": "abababababababababababababababababababababababababababababababab"
+        },
+        "objects": [],
+        "dialogue": []
+      }
+    },
+    {
+      "name": "dialogue with word and mouth timing",
+      "scene": {
+        "version": "1.1",
+        "dialogue": [
+          {
+            "speaker": "a",
+            "text": "Hello there.",
+            "start": 0,
+            "words": [
+              {
+                "text": "Hello",
+                "start": 0,
+                "end": 0.4
+              },
+              {
+                "text": "there.",
+                "start": 0.5,
+                "end": 0.9
+              }
+            ],
+            "visemes": [
+              {
+                "viseme": "E",
+                "start": 0,
+                "end": 0.2
+              },
+              {
+                "viseme": "sil",
+                "start": 0.2,
+                "end": 0.5
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "issues": [],
+        "look": {
+          "preset": "realistic",
+          "dimension": "3d",
+          "lineWeight": 2,
+          "paper": "none",
+          "wobble": 0,
+          "onTwos": false
+        },
+        "sim": null,
+        "objects": [],
+        "dialogue": [
+          {
+            "words": [
+              {
+                "text": "Hello",
+                "start": 0,
+                "end": 0.4
+              },
+              {
+                "text": "there.",
+                "start": 0.5,
+                "end": 0.9
+              }
+            ],
+            "visemes": [
+              {
+                "viseme": "E",
+                "start": 0,
+                "end": 0.2
+              },
+              {
+                "viseme": "sil",
+                "start": 0.2,
+                "end": 0.5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a newer minor version only warns",
+      "scene": {
+        "version": "1.2"
+      },
+      "expect": {
+        "ok": true,
+        "issues": [
+          "warning:newer-minor-version@$.version"
+        ],
+        "look": {
+          "preset": "realistic",
+          "dimension": "3d",
+          "lineWeight": 2,
+          "paper": "none",
+          "wobble": 0,
+          "onTwos": false
+        },
+        "sim": null,
+        "objects": [],
+        "dialogue": []
+      }
+    },
+    {
+      "name": "refused: bad look values",
+      "scene": {
+        "version": "1.1",
+        "look": {
+          "preset": "neon",
+          "lineWeight": 99
+        }
+      },
+      "expect": {
+        "ok": false,
+        "issues": [
+          "error:bad-choice@$.look.preset",
+          "error:out-of-range@$.look.lineWeight"
+        ]
+      }
+    },
+    {
+      "name": "refused: bad generator, motion and physics",
+      "scene": {
+        "version": "1.1",
+        "objects": [
+          {
+            "id": "a",
+            "type": "generator",
+            "generator": "bad name!"
+          },
+          {
+            "id": "b",
+            "type": "box",
+            "motion": "spin"
+          },
+          {
+            "id": "c",
+            "type": "box",
+            "physics": {
+              "body": "fluid",
+              "material": "9lives",
+              "velocity": [
+                1,
+                2
+              ]
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "issues": [
+          "error:bad-generator-name@$.objects[0].generator",
+          "error:bad-choice@$.objects[1].motion",
+          "error:bad-name@$.objects[2].physics.material",
+          "error:bad-choice@$.objects[2].physics.body",
+          "error:bad-vector@$.objects[2].physics.velocity"
+        ]
+      }
+    },
+    {
+      "name": "refused: bad sim reference",
+      "scene": {
+        "version": "1.1",
+        "sim": {
+          "file": "../scene.sim",
+          "sha256": "xyz"
+        }
+      },
+      "expect": {
+        "ok": false,
+        "issues": [
+          "error:bad-sim-file@$.sim.file",
+          "error:bad-hash@$.sim.sha256"
+        ]
+      }
+    },
+    {
+      "name": "refused: speech timing out of order",
+      "scene": {
+        "version": "1.1",
+        "dialogue": [
+          {
+            "speaker": "a",
+            "text": "Hello there.",
+            "start": 0,
+            "words": [
+              {
+                "text": "x",
+                "start": 1,
+                "end": 2
+              },
+              {
+                "text": "y",
+                "start": 0.5,
+                "end": 1
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "issues": [
+          "error:timing-out-of-order@$.dialogue[0].words[1].start"
+        ]
+      }
+    },
+    {
+      "name": "refused: nested parameter list",
+      "scene": {
+        "version": "1.1",
+        "objects": [
+          {
+            "id": "a",
+            "type": "box",
+            "params": {
+              "x": [
+                [
+                  1
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "issues": [
+          "error:wrong-type@$.objects[0].params.x"
+        ]
+      }
+    }
+  ]
+}

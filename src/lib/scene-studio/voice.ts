@@ -1,17 +1,21 @@
 /**
  * Voice and sound: turn dialogue into timed speech, and mix speech with sound tracks into one mono audio buffer.
  *
- * Honest scope: Scene Studio does not contain a speech synthesiser. A {@link VoiceEngine} is the plug-in point for
- * one that runs on the person's own device. Without one, the scene still gets correct caption timing (estimated)
- * and a silent speech track, and says so in plain words. Recorded narration goes in as normal audio tracks.
+ * Honest scope: this file contains no speech synthesiser. A {@link VoiceEngine} is the plug-in point for one that runs
+ * on the person's own device (voice-kokoro.ts adapts the Kokoro model once its files are installed). Without one, the
+ * scene still gets correct caption timing (estimated) and a silent speech track, and says so in plain words.
+ * Recorded narration goes in as normal audio tracks. An engine that reports per-word and mouth-shape timing makes the
+ * captions and the character's mouth follow the real voice.
  *
  * The mixing rules are plain arithmetic so Android and iOS can reproduce them exactly:
  *  - each source is placed at `start` seconds, read with linear interpolation, multiplied by `volume`;
  *  - looping sources repeat until the end of the scene;
  *  - the sum is only ever turned DOWN (to a peak of 0.98) when it would clip, never boosted.
  */
-import { estimateSpokenLines, retimeFromDurations } from "./captions.ts";
-import type { SpokenLine } from "./captions.ts";
+import { estimateSpokenLines, retimeFromDurations, retimeFromWordTimes } from "./captions.ts";
+import type { RealWordTime, SpokenLine } from "./captions.ts";
+import { estimateVisemes, parseViseme } from "./lip-sync.ts";
+import type { MouthTrack, VisemeEvent } from "./lip-sync.ts";
 import type { Scene, SceneIssue, VoiceSetting } from "./types.ts";
 
 export interface SpeakRequest {
@@ -20,11 +24,29 @@ export interface SpeakRequest {
   /** 0.5 to 2; the engine applies it. */
   speed: number;
   sampleRate: number;
+  /** Who is speaking, so an engine can give each speaker a different voice when the scene names none. */
+  speaker?: string;
+}
+
+/** A word of the spoken audio: seconds from the start of that audio. */
+export interface SpokenWordTime extends RealWordTime {
+  text: string;
+}
+
+/** A mouth shape (an Oculus viseme name such as "aa") held for a while: seconds from the start of that audio. */
+export interface SpokenViseme {
+  viseme: string;
+  start: number;
+  end: number;
 }
 
 export interface SpokenAudio {
   samples: Float32Array;
   sampleRate: number;
+  /** Real word timing, when the engine knows it. Captions then follow the voice instead of an estimate. */
+  words?: SpokenWordTime[];
+  /** Real mouth shapes, when the engine knows them. Otherwise they are estimated from the words. */
+  visemes?: SpokenViseme[];
 }
 
 export interface VoiceEngine {
@@ -33,6 +55,8 @@ export interface VoiceEngine {
   note?: string;
   /** Speak `text`, or return null when this engine cannot (the caption timing then stays estimated). */
   speak(req: SpeakRequest): Promise<SpokenAudio | null>;
+  /** Plain-words notes gathered while speaking (for example a voice that had to be swapped). Read once after all lines. */
+  report?(): string[];
 }
 
 /** Keeps timing and captions working with no sound: a silent track as long as the speech should take. */
@@ -57,6 +81,9 @@ export interface SpeechClip {
   start: number;
   audio: SpokenAudio;
 }
+
+/** True when the audio reports usable per-word timing. */
+const hasWordTiming = (audio: SpokenAudio): audio is SpokenAudio & { words: SpokenWordTime[] } => Array.isArray(audio.words) && audio.words.length > 0;
 
 export interface SpeechTimeline {
   engineId: string;
@@ -90,7 +117,7 @@ export async function buildSpeechTimeline(
     const setting = voices[line.speaker];
     let audio: SpokenAudio | null = null;
     try {
-      audio = await engine.speak({ text: line.text, voice: setting?.voice ?? "default", speed: setting?.speed ?? 1, sampleRate });
+      audio = await engine.speak({ text: line.text, voice: setting?.voice ?? "default", speed: setting?.speed ?? 1, sampleRate, speaker: line.speaker });
     } catch (e) {
       notes.push(`The voice could not speak "${line.text.slice(0, 40)}": ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -103,7 +130,43 @@ export async function buildSpeechTimeline(
     }
   }
   if (missing.size > 0 && engine.id !== "silent") notes.push(`No speech could be made for: ${[...missing].join(", ")}. Their captions are timed by estimate.`);
-  return { engineId: engine.id, lines: retimeFromDurations(lines, durations), clips, notes };
+  if (engine.report) {
+    try {
+      notes.push(...engine.report());
+    } catch {
+      // a note that cannot be read is not worth failing the video over
+    }
+  }
+  // Even stretch for every line first, then real per-word times for the lines whose voice reported them.
+  const retimed = retimeFromDurations(lines, durations);
+  for (const clip of clips) {
+    if (hasWordTiming(clip.audio)) retimed[clip.lineIndex] = retimeFromWordTimes(lines[clip.lineIndex], clip.audio.words, durations[clip.lineIndex] as number);
+  }
+  return { engineId: engine.id, lines: retimed, clips, notes };
+}
+
+/**
+ * Mouth shapes for every speaker, in scene seconds. A line whose voice reported real mouth shapes uses them;
+ * every other line gets shapes estimated from its (retimed) words, so the mouth moves for silent scenes too.
+ */
+export function mouthTrackFor(timeline: Pick<SpeechTimeline, "lines" | "clips">): MouthTrack {
+  const real = new Map(timeline.clips.map((c) => [c.lineIndex, c] as const));
+  const out: Record<string, VisemeEvent[]> = {};
+  const estimated = estimateVisemes(timeline.lines.filter((_, i) => !(real.get(i)?.audio.visemes?.length)));
+  for (const [speaker, events] of Object.entries(estimated)) out[speaker] = [...events];
+  timeline.lines.forEach((line, i) => {
+    const clip = real.get(i);
+    const given = clip?.audio.visemes;
+    if (!clip || !given || given.length === 0) return;
+    const list = (out[line.speaker] ??= []);
+    for (const v of given) {
+      const viseme = parseViseme(v.viseme);
+      if (!viseme || !Number.isFinite(v.start) || !Number.isFinite(v.end) || v.end <= v.start) continue;
+      list.push({ viseme, start: clip.start + v.start, end: clip.start + v.end });
+    }
+  });
+  for (const list of Object.values(out)) list.sort((a, b) => a.start - b.start || a.end - b.end);
+  return out;
 }
 
 // ---- mixing ----------------------------------------------------------------------------------

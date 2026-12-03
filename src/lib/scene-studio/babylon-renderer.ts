@@ -10,8 +10,12 @@ import * as B from "babylonjs";
 import "babylonjs-loaders";
 import { applyCommon, buildObject, makeSoftSprite } from "./babylon-builders.ts";
 import type { AssetBytes, BuildContext, BuiltObject, UpdateContext } from "./babylon-builders.ts";
+import { LookEffects, SOLID_TYPES } from "./babylon-looks.ts";
 import { cameraBasis, speakerAnchors } from "./camera-math.ts";
 import type { FrameState } from "./frame-state.ts";
+import { planLook } from "./look-plan.ts";
+import type { LookPlan } from "./look-plan.ts";
+import { paintsBackdrop, postForLook } from "./look-shader.ts";
 import type { ObjectPlan } from "./object-plan.ts";
 import { ambientFill, planLights, planPost, QUALITY_PLANS, SKY_PRESETS, skyColorAt } from "./render-look.ts";
 import type { PostPlan } from "./render-look.ts";
@@ -59,13 +63,20 @@ export class SceneRenderer {
   private order: BuiltObject[] = [];
   private shadows: B.ShadowGenerator | null = null;
   private disposed = false;
+  /** How the scene is drawn at this picture size (look-plan.ts). */
+  private readonly lookPlan: LookPlan;
+  /** The look's backdrop (paper or background colour) is painted by the look pass, so the engine clears to see-through. */
+  private readonly backdropByPass: boolean;
+  private looks: LookEffects | null = null;
 
   private constructor(options: RendererOptions) {
     this.options = options;
+    this.lookPlan = planLook(options.scene.look, { width: options.width, height: options.height }, options.scene.settings.background, options.quality);
+    this.backdropByPass = paintsBackdrop(this.lookPlan, options.transparent);
     this.canvas = document.createElement("canvas");
     this.canvas.width = options.width;
     this.canvas.height = options.height;
-    this.engine = new B.Engine(this.canvas, true, { preserveDrawingBuffer: true, stencil: true, alpha: options.transparent, premultipliedAlpha: true }, false);
+    this.engine = new B.Engine(this.canvas, true, { preserveDrawingBuffer: true, stencil: true, alpha: options.transparent || this.backdropByPass, premultipliedAlpha: true }, false);
     // Babylon 9 compiles shaders asynchronously when the WebGL extension is available.
     // prepare() warms the first frame, awaits scene.whenReadyAsync(), then renders again
     // before the renderer is returned, so no incomplete frame is presented to the user.
@@ -74,7 +85,7 @@ export class SceneRenderer {
     this.scene.useRightHandedSystem = true;
     this.scene.detachControl();
     const bg = color3(options.scene.settings.background);
-    this.scene.clearColor = new B.Color4(bg.r, bg.g, bg.b, options.transparent ? 0 : 1);
+    this.scene.clearColor = new B.Color4(bg.r, bg.g, bg.b, options.transparent || this.backdropByPass ? 0 : 1);
     this.camera = new B.FreeCamera("camera", new B.Vector3(0, 1, 5), this.scene);
     this.camera.minZ = 0.05;
     this.camera.maxZ = 4000;
@@ -102,7 +113,19 @@ export class SceneRenderer {
     this.addFog(def);
 
     const softSprite = makeSoftSprite(this.scene);
-    const ctx: BuildContext = { scene: this.scene, quality: qualityPlan, qualityName: quality, seed: def.settings.seed, shadows: this.shadows, assets: this.options.assets, softSprite };
+    const ctx: BuildContext = {
+      scene: this.scene,
+      quality: qualityPlan,
+      qualityName: quality,
+      seed: def.settings.seed,
+      shadows: this.shadows,
+      assets: this.options.assets,
+      softSprite,
+      look: this.lookPlan,
+      frameHeight: this.options.height,
+      fps: def.settings.fps,
+      notes: this.notes,
+    };
     for (let i = 0; i < def.objects.length; i++) {
       const o = def.objects[i];
       const plan = this.options.plans[i];
@@ -119,7 +142,31 @@ export class SceneRenderer {
       }
     }
     this.linkParents();
-    this.addPostEffects(planPost(def.post));
+    const styled = postForLook(planPost(def.post), this.lookPlan);
+    this.notes.push(...styled.notes);
+    this.addPostEffects(styled.post);
+    this.addLook();
+  }
+
+  /** Gives every solid object the scene's look and adds the look's picture-wide pass after the other post effects. */
+  private addLook(): void {
+    if (this.lookPlan.preset === "realistic" && !this.backdropByPass) return;
+    const { scene: def, width, height, transparent } = this.options;
+    const looks = new LookEffects({ scene: this.scene, camera: this.camera, engine: this.engine, plan: this.lookPlan, frame: { width, height }, seeThrough: transparent, sceneSeed: def.settings.seed, fps: def.settings.fps });
+    if (this.lookPlan.preset !== "realistic") {
+      for (let i = 0; i < def.objects.length; i++) {
+        const plan = this.options.plans[i];
+        const built = this.built.get(def.objects[i].id);
+        if (plan && built && !plan.standIn && SOLID_TYPES.has(plan.type)) looks.applyToSolid(built);
+      }
+    }
+    if (!looks.attachPost() && this.backdropByPass) {
+      // the pass that paints the backdrop is not available: keep the engine's own (opaque) background instead
+      const bg = color3(this.lookPlan.background);
+      this.scene.clearColor = new B.Color4(bg.r, bg.g, bg.b, 1);
+    }
+    this.notes.push(...looks.notes);
+    this.looks = looks;
   }
 
   // ---- lights, sky, fog ----------------------------------------------------------------------
@@ -158,12 +205,14 @@ export class SceneRenderer {
 
   private async addEnvironment(def: Scene): Promise<void> {
     const env = def.environment;
+    const lookHidesSky = this.lookPlan.paper || this.lookPlan.shading === "none" || this.lookPlan.orthographic;
+    if (env.skybox && lookHidesSky && !this.options.transparent) this.notes.push(`The ${this.lookPlan.preset} look is drawn on a plain background, so the sky is not drawn.`);
     const hdriBytes = env.hdri ? await this.options.assets.get(env.hdri) : null;
     if (env.hdri && !hdriBytes) this.notes.push(`The lighting image "${env.hdri}" is not available, so the ${env.preset} sky colours are used instead.`);
     if (hdriBytes) {
       const texture = await this.loadHdri(hdriBytes);
       if (texture) {
-        if (env.skybox && !this.options.transparent) {
+        if (env.skybox && !this.options.transparent && !lookHidesSky) {
           const sky = this.scene.createDefaultSkybox(texture, true, 1000, 0, true);
           if (sky?.material) sky.material.fogEnabled = false;
         } else {
@@ -176,7 +225,7 @@ export class SceneRenderer {
     }
     if (env.skybox) {
       if (this.options.transparent) this.notes.push("The scene has layers behind the 3D picture, so the sky is not drawn (it would cover them).");
-      else this.addSkyDome(def);
+      else if (!lookHidesSky) this.addSkyDome(def);
     }
   }
 
@@ -338,6 +387,7 @@ export class SceneRenderer {
       const o = byId.get(b.root.name);
       if (o) b.update(o, uc);
     }
+    this.looks?.update(state);
     this.scene.render(true, true);
   }
 
@@ -386,6 +436,8 @@ export class SceneRenderer {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.looks?.dispose();
+    this.looks = null;
     for (const b of this.built.values()) b.dispose();
     this.built.clear();
     this.scene.dispose();

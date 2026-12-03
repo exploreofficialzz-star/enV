@@ -1,0 +1,3276 @@
+{
+  "description": "Look vectors: what each look preset turns into at two frame sizes, outline thickness in the world, the orthographic height for 2d and 1d, and the hand-drawn wobble (seed, phase and offsets) per scene seed and frame. Kotlin and Swift must reproduce every number within `tolerance`; seeds and drawing indexes exactly. The picture's GPU wobble shader is not part of these vectors (it uses the phase). Regenerate with UPDATE_SCENE_STUDIO_VECTORS=1 only when a rule deliberately changes.",
+  "tolerance": 0.000001,
+  "constants": {
+    "referenceHeight": 1080,
+    "wobbleMaxPx": 6,
+    "paper": {
+      "white": "#fbfaf6",
+      "cream": "#f2e8cf",
+      "grey": "#d8d8d4",
+      "kraft": "#c8a97e"
+    }
+  },
+  "plans": [
+    {
+      "look": {
+        "preset": "realistic",
+        "dimension": "3d",
+        "lineWeight": 2,
+        "paper": "none",
+        "wobble": 0,
+        "onTwos": false
+      },
+      "frame": {
+        "width": 1920,
+        "height": 1080
+      },
+      "background": "#202830",
+      "plan": {
+        "preset": "realistic",
+        "dimension": "3d",
+        "shading": "pbr",
+        "bands": 0,
+        "tone": "colour",
+        "lines": {
+          "silhouette": false,
+          "creases": false,
+          "widthPx": 2,
+          "colour": "#f2f2f2",
+          "taper": 0,
+          "creaseCosine": 0.9
+        },
+        "hatch": {
+          "strength": 0,
+          "spacingPx": 7,
+          "widthPx": 1.2,
+          "angleDeg": 45,
+          "crossBelow": 0.35
+        },
+        "background": "#202830",
+        "paper": false,
+        "paperGrain": 0,
+        "wobble": {
+          "amplitudePx": 0,
+          "wavelengthPx": 90,
+          "onTwos": false
+        },
+        "orthographic": false,
+        "notes": []
+      }
+    },
+    {
+      "look": {
+        "preset": "realistic",
+        "dimension": "3d",
+        "lineWeight": 2,
+        "paper": "none",
+        "wobble": 0,
+        "onTwos": false
+      },
+      "frame": {
+        "width": 640,
+        "height": 360
+      },
+      "background": "#202830",
+      "plan": {
+        "preset": "realistic",
+        "dimension": "3d",
+        "shading": "pbr",
+        "bands": 0,
+        "tone": "colour",
+        "lines": {
+          "silhouette": false,
+          "creases": false,
+          "widthPx": 1,
+          "colour": "#f2f2f2",
+          "taper": 0,
+          "creaseCosine": 0.9
+        },
+        "hatch": {
+          "strength": 0,
+          "spacingPx": 3,
+          "widthPx": 1,
+          "angleDeg": 45,
+          "crossBelow": 0.35
+        },
+        "background": "#202830",
+        "paper": false,
+        "paperGrain": 0,
+        "wobble": {
+          "amplitudePx": 0,
+          "wavelengthPx": 30,
+          "onTwos": false
+        },
+        "orthographic": false,
+        "notes": []
+      }
+    },
+    {
+      "look": {
+        "preset": "cartoon",
+        "dimension": "3d",
+        "lineWeight": 4,
+        "paper": "none",
+        "wobble": 0,
+        "onTwos": false
+      },
+      "frame": {
+        "width": 1920,
+        "height": 1080
+      },
+      "background": "#202830",
+      "plan": {
+        "preset": "cartoon",
+        "dimension": "3d",
+        "shading": "toon",
+        "bands": 3,
+        "tone": "colour",
+        "lines": {
+          "silhouette": true,
+          "creases": false,
+          "widthPx": 4,
+          "colour": "#f2f2f2",
+          "taper": 0.3,
+          "creaseCosine": 0.9
+        },
+        "hatch": {
+          "strength": 0,
+          "spacingPx": 7,
+          "widthPx": 1.2,
+          "angleDeg": 45,
+          "crossBelow": 0.35
+        },
+        "background": "#202830",
+        "paper": false,
+        "paperGrain": 0,
+        "wobble": {
+          "amplitudePx": 0,
+          "wavelengthPx": 90,
+          "onTwos": false
+        },
+        "orthographic": false,
+        "notes": []
+      }
+    },
+    {
+      "look": {
+        "preset": "cartoon",
+        "dimension": "3d",
+        "lineWeight": 4,
+        "paper": "none",
+        "wobble": 0,
+        "onTwos": false
+      },
+      "frame": {
+        "width": 640,
+        "height": 360
+      },
+      "background": "#202830",
+      "plan": {
+        "preset": "cartoon",
+        "dimension": "3d",
+        "shading": "toon",
+        "bands": 3,
+        "tone": "colour",
+        "lines": {
+          "silhouette": true,
+          "creases": false,
+          "widthPx": 1.333333333,
+          "colour": "#f2f2f2",
+          "taper": 0.3,
+          "creaseCosine": 0.9
+        },
+        "hatch": {
+          "strength": 0,
+          "spacingPx": 3,
+          "widthPx": 1,
+          "angleDeg": 45,
+          "crossBelow": 0.35
+        },
+        "background": "#202830",
+        "paper": false,
+        "paperGrain": 0,
+        "wobble": {
+          "amplitudePx": 0,
+          "wavelengthPx": 30,
+          "onTwos": false
+        },
+        "orthographic": false,
+        "notes": []
+      }
+    },
+    {
+      "look": {
+        "preset": "pencil",
+        "dimension": "2d",
+        "lineWeight": 2,
+        "paper": "cream",
+        "wobble": 0.4,
+        "onTwos": true
+      },
+      "frame": {
+        "width": 1920,
+        "height": 1080
+      },
+      "background": "#202830",
+      "plan": {
+        "preset": "pencil",
+        "dimension": "2d",
+        "shading": "toon",
+        "bands": 5,
+        "tone": "graphite",
+        "lines": {
+          "silhouette": true,
+          "creases": true,
+          "widthPx": 2,
+          "colour": "#3a3a3a",
+          "taper": 0.2,
+          "creaseCosine": 0.9
+        },
+        "hatch": {
+          "strength": 0.7,
+          "spacingPx": 7,
+          "widthPx": 1.2,
+          "angleDeg": 45,
+          "crossBelow": 0.35
+        },
+        "background": "#f2e8cf",
+        "paper": true,
+        "paperGrain": 0.3,
+        "wobble": {
+          "amplitudePx": 2.4,
+          "wavelengthPx": 90,
+          "onTwos": true
+        },
+        "orthographic": true,
+        "notes": []
+      }
+    },
+    {
+      "look": {
+        "preset": "pencil",
+        "dimension": "2d",
+        "lineWeight": 2,
+        "paper": "cream",
+        "wobble": 0.4,
+        "onTwos": true
+      },
+      "frame": {
+        "width": 640,
+        "height": 360
+      },
+      "background": "#202830",
+      "plan": {
+        "preset": "pencil",
+        "dimension": "2d",
+        "shading": "toon",
+        "bands": 5,
+        "tone": "graphite",
+        "lines": {
+          "silhouette": true,
+          "creases": true,
+          "widthPx": 1,
+          "colour": "#3a3a3a",
+          "taper": 0.2,
+          "creaseCosine": 0.9
+        },
+        "hatch": {
+          "strength": 0.7,
+          "spacingPx": 3,
+          "widthPx": 1,
+          "angleDeg": 45,
+          "crossBelow": 0.35
+        },
+        "background": "#f2e8cf",
+        "paper": true,
+        "paperGrain": 0.3,
+        "wobble": {
+          "amplitudePx": 0.8,
+          "wavelengthPx": 30,
+          "onTwos": true
+        },
+        "orthographic": true,
+        "notes": []
+      }
+    },
+    {
+      "look": {
+        "preset": "ink",
+        "dimension": "2d",
+        "lineWeight": 4,
+        "paper": "white",
+        "wobble": 0.25,
+        "onTwos": true
+      },
+      "frame": {
+        "width": 1920,
+        "height": 1080
+      },
+      "background": "#202830",
+      "plan": {
+        "preset": "ink",
+        "dimension": "2d",
+        "shading": "toon",
+        "bands": 2,
+        "tone": "ink",
+        "lines": {
+          "silhouette": true,
+          "creases": true,
+          "widthPx": 4,
+          "colour": "#080808",
+          "taper": 0.7,
+          "creaseCosine": 0.9
+        },
+        "hatch": {
+          "strength": 0,
+          "spacingPx": 7,
+          "widthPx": 1.2,
+          "angleDeg": 45,
+          "crossBelow": 0.35
+        },
+        "background": "#fbfaf6",
+        "paper": true,
+        "paperGrain": 0.15,
+        "wobble": {
+          "amplitudePx": 1.5,
+          "wavelengthPx": 90,
+          "onTwos": true
+        },
+        "orthographic": true,
+        "notes": []
+      }
+    },
+    {
+      "look": {
+        "preset": "ink",
+        "dimension": "2d",
+        "lineWeight": 4,
+        "paper": "white",
+        "wobble": 0.25,
+        "onTwos": true
+      },
+      "frame": {
+        "width": 640,
+        "height": 360
+      },
+      "background": "#202830",
+      "plan": {
+        "preset": "ink",
+        "dimension": "2d",
+        "shading": "toon",
+        "bands": 2,
+        "tone": "ink",
+        "lines": {
+          "silhouette": true,
+          "creases": true,
+          "widthPx": 1.333333333,
+          "colour": "#080808",
+          "taper": 0.7,
+          "creaseCosine": 0.9
+        },
+        "hatch": {
+          "strength": 0,
+          "spacingPx": 3,
+          "widthPx": 1,
+          "angleDeg": 45,
+          "crossBelow": 0.35
+        },
+        "background": "#fbfaf6",
+        "paper": true,
+        "paperGrain": 0.15,
+        "wobble": {
+          "amplitudePx": 0.5,
+          "wavelengthPx": 30,
+          "onTwos": true
+        },
+        "orthographic": true,
+        "notes": []
+      }
+    },
+    {
+      "look": {
+        "preset": "flat",
+        "dimension": "2d",
+        "lineWeight": 2,
+        "paper": "none",
+        "wobble": 0,
+        "onTwos": false
+      },
+      "frame": {
+        "width": 1920,
+        "height": 1080
+      },
+      "background": "#202830",
+      "plan": {
+        "preset": "flat",
+        "dimension": "2d",
+        "shading": "flat",
+        "bands": 0,
+        "tone": "colour",
+        "lines": {
+          "silhouette": true,
+          "creases": true,
+          "widthPx": 2,
+          "colour": "#f2f2f2",
+          "taper": 0,
+          "creaseCosine": 0.9
+        },
+        "hatch": {
+          "strength": 0,
+          "spacingPx": 7,
+          "widthPx": 1.2,
+          "angleDeg": 45,
+          "crossBelow": 0.35
+        },
+        "background": "#202830",
+        "paper": false,
+        "paperGrain": 0,
+        "wobble": {
+          "amplitudePx": 0,
+          "wavelengthPx": 90,
+          "onTwos": false
+        },
+        "orthographic": true,
+        "notes": []
+      }
+    },
+    {
+      "look": {
+        "preset": "flat",
+        "dimension": "2d",
+        "lineWeight": 2,
+        "paper": "none",
+        "wobble": 0,
+        "onTwos": false
+      },
+      "frame": {
+        "width": 640,
+        "height": 360
+      },
+      "background": "#202830",
+      "plan": {
+        "preset": "flat",
+        "dimension": "2d",
+        "shading": "flat",
+        "bands": 0,
+        "tone": "colour",
+        "lines": {
+          "silhouette": true,
+          "creases": true,
+          "widthPx": 1,
+          "colour": "#f2f2f2",
+          "taper": 0,
+          "creaseCosine": 0.9
+        },
+        "hatch": {
+          "strength": 0,
+          "spacingPx": 3,
+          "widthPx": 1,
+          "angleDeg": 45,
+          "crossBelow": 0.35
+        },
+        "background": "#202830",
+        "paper": false,
+        "paperGrain": 0,
+        "wobble": {
+          "amplitudePx": 0,
+          "wavelengthPx": 30,
+          "onTwos": false
+        },
+        "orthographic": true,
+        "notes": []
+      }
+    },
+    {
+      "look": {
+        "preset": "line",
+        "dimension": "1d",
+        "lineWeight": 3,
+        "paper": "none",
+        "wobble": 0,
+        "onTwos": false
+      },
+      "frame": {
+        "width": 1920,
+        "height": 1080
+      },
+      "background": "#202830",
+      "plan": {
+        "preset": "line",
+        "dimension": "1d",
+        "shading": "none",
+        "bands": 0,
+        "tone": "none",
+        "lines": {
+          "silhouette": true,
+          "creases": true,
+          "widthPx": 3,
+          "colour": "#f2f2f2",
+          "taper": 0,
+          "creaseCosine": 0.9
+        },
+        "hatch": {
+          "strength": 0,
+          "spacingPx": 7,
+          "widthPx": 1.2,
+          "angleDeg": 45,
+          "crossBelow": 0.35
+        },
+        "background": "#202830",
+        "paper": false,
+        "paperGrain": 0,
+        "wobble": {
+          "amplitudePx": 0,
+          "wavelengthPx": 90,
+          "onTwos": false
+        },
+        "orthographic": true,
+        "notes": []
+      }
+    },
+    {
+      "look": {
+        "preset": "line",
+        "dimension": "1d",
+        "lineWeight": 3,
+        "paper": "none",
+        "wobble": 0,
+        "onTwos": false
+      },
+      "frame": {
+        "width": 640,
+        "height": 360
+      },
+      "background": "#202830",
+      "plan": {
+        "preset": "line",
+        "dimension": "1d",
+        "shading": "none",
+        "bands": 0,
+        "tone": "none",
+        "lines": {
+          "silhouette": true,
+          "creases": true,
+          "widthPx": 1,
+          "colour": "#f2f2f2",
+          "taper": 0,
+          "creaseCosine": 0.9
+        },
+        "hatch": {
+          "strength": 0,
+          "spacingPx": 3,
+          "widthPx": 1,
+          "angleDeg": 45,
+          "crossBelow": 0.35
+        },
+        "background": "#202830",
+        "paper": false,
+        "paperGrain": 0,
+        "wobble": {
+          "amplitudePx": 0,
+          "wavelengthPx": 30,
+          "onTwos": false
+        },
+        "orthographic": true,
+        "notes": []
+      }
+    }
+  ],
+  "lowQualityPencil": {
+    "preset": "pencil",
+    "dimension": "2d",
+    "shading": "toon",
+    "bands": 5,
+    "tone": "graphite",
+    "lines": {
+      "silhouette": true,
+      "creases": false,
+      "widthPx": 2,
+      "colour": "#3a3a3a",
+      "taper": 0.2,
+      "creaseCosine": 0.9
+    },
+    "hatch": {
+      "strength": 0,
+      "spacingPx": 7,
+      "widthPx": 1.2,
+      "angleDeg": 45,
+      "crossBelow": 0.35
+    },
+    "background": "#f2e8cf",
+    "paper": true,
+    "paperGrain": 0.3,
+    "wobble": {
+      "amplitudePx": 2.4,
+      "wavelengthPx": 90,
+      "onTwos": true
+    },
+    "orthographic": true,
+    "notes": [
+      "Low quality leaves out the inner edges to keep the preview quick.",
+      "Low quality leaves out the shading strokes to keep the preview quick."
+    ]
+  },
+  "outlines": [
+    {
+      "input": {
+        "widthPx": 4,
+        "frameHeightPx": 1080,
+        "fovDegrees": 50,
+        "distance": 4,
+        "focusDistance": 8,
+        "taper": 0
+      },
+      "worldWidth": 0.013816523
+    },
+    {
+      "input": {
+        "widthPx": 4,
+        "frameHeightPx": 1080,
+        "fovDegrees": 50,
+        "distance": 16,
+        "focusDistance": 8,
+        "taper": 1
+      },
+      "worldWidth": 0.027633046
+    },
+    {
+      "input": {
+        "widthPx": 2,
+        "frameHeightPx": 360,
+        "fovDegrees": 35,
+        "distance": 10,
+        "focusDistance": 6,
+        "taper": 0.5
+      },
+      "worldWidth": 0.028026559
+    },
+    {
+      "input": {
+        "widthPx": 3,
+        "frameHeightPx": 720,
+        "fovDegrees": 50,
+        "distance": 3,
+        "focusDistance": 6,
+        "taper": 0,
+        "orthoHeight": 7.2
+      },
+      "worldWidth": 0.03
+    }
+  ],
+  "ortho": [
+    {
+      "fovDegrees": 90,
+      "distance": 5,
+      "orthoHeight": 10
+    },
+    {
+      "fovDegrees": 45,
+      "distance": 10,
+      "orthoHeight": 8.284271247
+    },
+    {
+      "fovDegrees": 60,
+      "distance": 4,
+      "orthoHeight": 4.618802154
+    },
+    {
+      "fovDegrees": 30,
+      "distance": 7.5,
+      "orthoHeight": 4.019237886
+    }
+  ],
+  "wobble": [
+    {
+      "sceneSeed": 0,
+      "frame": 0,
+      "onTwos": true,
+      "drawing": 0,
+      "seed": 4077919833,
+      "phase": [
+        143.333548307,
+        254.001980066
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            0.614803696,
+            -1.875487311
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.051105263,
+            -1.152059882
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -0.683573909,
+            -0.281308505
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 0,
+      "frame": 0,
+      "onTwos": false,
+      "drawing": 0,
+      "seed": 4077919833,
+      "phase": [
+        143.333548307,
+        254.001980066
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            0.614803696,
+            -1.875487311
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.051105263,
+            -1.152059882
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -0.683573909,
+            -0.281308505
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 0,
+      "frame": 1,
+      "onTwos": true,
+      "drawing": 0,
+      "seed": 4077919833,
+      "phase": [
+        143.333548307,
+        254.001980066
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            0.614803696,
+            -1.875487311
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.051105263,
+            -1.152059882
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -0.683573909,
+            -0.281308505
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 0,
+      "frame": 1,
+      "onTwos": false,
+      "drawing": 1,
+      "seed": 2942518263,
+      "phase": [
+        81.676377892,
+        130.777080774
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -1.849576078,
+            -1.748928969
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -1.06847609,
+            -0.306688496
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -2.094247366,
+            1.9090092
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 0,
+      "frame": 2,
+      "onTwos": true,
+      "drawing": 1,
+      "seed": 2942518263,
+      "phase": [
+        81.676377892,
+        130.777080774
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -1.849576078,
+            -1.748928969
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -1.06847609,
+            -0.306688496
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -2.094247366,
+            1.9090092
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 0,
+      "frame": 2,
+      "onTwos": false,
+      "drawing": 2,
+      "seed": 381399343,
+      "phase": [
+        21.795292974,
+        186.504637778
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -0.292437224,
+            -0.641638503
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -0.682144136,
+            -0.605742227
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -1.985330297,
+            1.317005975
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 0,
+      "frame": 3,
+      "onTwos": true,
+      "drawing": 1,
+      "seed": 2942518263,
+      "phase": [
+        81.676377892,
+        130.777080774
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -1.849576078,
+            -1.748928969
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -1.06847609,
+            -0.306688496
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -2.094247366,
+            1.9090092
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 0,
+      "frame": 3,
+      "onTwos": false,
+      "drawing": 3,
+      "seed": 1619394978,
+      "phase": [
+        174.890054882,
+        59.936665773
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            2.463278416,
+            -1.272352624
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            2.012981914,
+            0.285314834
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            0.012567054,
+            0.586825156
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 0,
+      "frame": 10,
+      "onTwos": true,
+      "drawing": 5,
+      "seed": 4066158987,
+      "phase": [
+        189.040106177,
+        105.628804564
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -1.315106689,
+            -0.347374852
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -1.852803222,
+            0.417207939
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -1.818168542,
+            -2.475374663
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 0,
+      "frame": 10,
+      "onTwos": false,
+      "drawing": 10,
+      "seed": 1485091865,
+      "phase": [
+        68.211325109,
+        242.802607775
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            0.102358704,
+            0.296573713
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.12594608,
+            -0.447181613
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -2.256386861,
+            0.707551878
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 0,
+      "frame": 11,
+      "onTwos": true,
+      "drawing": 5,
+      "seed": 4066158987,
+      "phase": [
+        189.040106177,
+        105.628804564
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -1.315106689,
+            -0.347374852
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -1.852803222,
+            0.417207939
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -1.818168542,
+            -2.475374663
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 0,
+      "frame": 11,
+      "onTwos": false,
+      "drawing": 11,
+      "seed": 2366027315,
+      "phase": [
+        86.946447074,
+        105.465025127
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -0.893910421,
+            1.389157996
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -1.65215725,
+            0.529392239
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            0.821721975,
+            -1.269206933
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 0,
+      "frame": 600,
+      "onTwos": true,
+      "drawing": 300,
+      "seed": 1521423070,
+      "phase": [
+        136.497582793,
+        36.792382121
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            0.499142163,
+            1.427398281
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -0.420501744,
+            1.735566259
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -0.28601805,
+            1.031132318
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 0,
+      "frame": 600,
+      "onTwos": false,
+      "drawing": 600,
+      "seed": 3409393879,
+      "phase": [
+        215.727104306,
+        114.727201521
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -2.39051677,
+            2.006100705
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -0.698388311,
+            1.743955244
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            2.763253286,
+            0.475167615
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 1,
+      "frame": 0,
+      "onTwos": true,
+      "drawing": 0,
+      "seed": 3572354859,
+      "phase": [
+        151.270639777,
+        104.700032473
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            2.874390087,
+            1.752562753
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            1.692299484,
+            1.503726973
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -0.653895098,
+            2.320116352
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 1,
+      "frame": 0,
+      "onTwos": false,
+      "drawing": 0,
+      "seed": 3572354859,
+      "phase": [
+        151.270639777,
+        104.700032473
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            2.874390087,
+            1.752562753
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            1.692299484,
+            1.503726973
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -0.653895098,
+            2.320116352
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 1,
+      "frame": 1,
+      "onTwos": true,
+      "drawing": 0,
+      "seed": 3572354859,
+      "phase": [
+        151.270639777,
+        104.700032473
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            2.874390087,
+            1.752562753
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            1.692299484,
+            1.503726973
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -0.653895098,
+            2.320116352
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 1,
+      "frame": 1,
+      "onTwos": false,
+      "drawing": 1,
+      "seed": 2846487073,
+      "phase": [
+        161.708415985,
+        63.658618569
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -2.350793651,
+            2.77199087
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -0.703304523,
+            1.442006265
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            1.298576093,
+            -2.788924406
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 1,
+      "frame": 2,
+      "onTwos": true,
+      "drawing": 1,
+      "seed": 2846487073,
+      "phase": [
+        161.708415985,
+        63.658618569
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -2.350793651,
+            2.77199087
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -0.703304523,
+            1.442006265
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            1.298576093,
+            -2.788924406
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 1,
+      "frame": 2,
+      "onTwos": false,
+      "drawing": 2,
+      "seed": 544739152,
+      "phase": [
+        238.147565961,
+        66.740123808
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -2.164895416,
+            1.161460755
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -0.197821688,
+            1.752565776
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            1.24235673,
+            0.761565738
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 1,
+      "frame": 3,
+      "onTwos": true,
+      "drawing": 1,
+      "seed": 2846487073,
+      "phase": [
+        161.708415985,
+        63.658618569
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -2.350793651,
+            2.77199087
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -0.703304523,
+            1.442006265
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            1.298576093,
+            -2.788924406
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 1,
+      "frame": 3,
+      "onTwos": false,
+      "drawing": 3,
+      "seed": 774510418,
+      "phase": [
+        107.390337169,
+        41.89840132
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            0.865104583,
+            -0.656258449
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -0.171291836,
+            -1.330022538
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            2.006166265,
+            -0.602333451
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 1,
+      "frame": 10,
+      "onTwos": true,
+      "drawing": 5,
+      "seed": 4104619370,
+      "phase": [
+        239.016338468,
+        224.786512196
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            1.301575324,
+            -0.954022972
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            1.320885856,
+            -1.0207321
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            0.670233192,
+            0.083966968
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 1,
+      "frame": 10,
+      "onTwos": false,
+      "drawing": 10,
+      "seed": 3197971734,
+      "phase": [
+        77.530511796,
+        27.538796365
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            0.30814135,
+            0.038389464
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.565959344,
+            0.642536315
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -2.337643796,
+            2.281240185
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 1,
+      "frame": 11,
+      "onTwos": true,
+      "drawing": 5,
+      "seed": 4104619370,
+      "phase": [
+        239.016338468,
+        224.786512196
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            1.301575324,
+            -0.954022972
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            1.320885856,
+            -1.0207321
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            0.670233192,
+            0.083966968
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 1,
+      "frame": 11,
+      "onTwos": false,
+      "drawing": 11,
+      "seed": 1796621161,
+      "phase": [
+        85.261998832,
+        153.372555196
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -1.723225869,
+            -2.902067794
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -0.271143766,
+            -1.700032277
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            0.548202829,
+            0.492439372
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 1,
+      "frame": 600,
+      "onTwos": true,
+      "drawing": 300,
+      "seed": 3934061278,
+      "phase": [
+        126.469340026,
+        45.122540057
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            2.190760036,
+            0.099018342
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            1.989212224,
+            -0.529110255
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -0.008108075,
+            -1.149936987
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 1,
+      "frame": 600,
+      "onTwos": false,
+      "drawing": 600,
+      "seed": 1155352597,
+      "phase": [
+        203.401994169,
+        58.096835673
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -0.259066831,
+            -0.953856572
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.729936816,
+            -0.659636315
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            0.583503221,
+            0.25998491
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 42,
+      "frame": 0,
+      "onTwos": true,
+      "drawing": 0,
+      "seed": 4068375191,
+      "phase": [
+        117.831764698,
+        231.635317564
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -1.258461951,
+            1.161930552
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -0.86293091,
+            1.265438094
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -2.338582682,
+            1.333016204
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 42,
+      "frame": 0,
+      "onTwos": false,
+      "drawing": 0,
+      "seed": 4068375191,
+      "phase": [
+        117.831764698,
+        231.635317564
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -1.258461951,
+            1.161930552
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -0.86293091,
+            1.265438094
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -2.338582682,
+            1.333016204
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 42,
+      "frame": 1,
+      "onTwos": true,
+      "drawing": 0,
+      "seed": 4068375191,
+      "phase": [
+        117.831764698,
+        231.635317564
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -1.258461951,
+            1.161930552
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -0.86293091,
+            1.265438094
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -2.338582682,
+            1.333016204
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 42,
+      "frame": 1,
+      "onTwos": false,
+      "drawing": 1,
+      "seed": 2866385262,
+      "phase": [
+        1.114181876,
+        135.441166341
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -1.782372238,
+            1.313438691
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -1.53597982,
+            0.251534748
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            1.811168499,
+            0.36913869
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 42,
+      "frame": 2,
+      "onTwos": true,
+      "drawing": 1,
+      "seed": 2866385262,
+      "phase": [
+        1.114181876,
+        135.441166341
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -1.782372238,
+            1.313438691
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -1.53597982,
+            0.251534748
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            1.811168499,
+            0.36913869
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 42,
+      "frame": 2,
+      "onTwos": false,
+      "drawing": 2,
+      "seed": 3535803445,
+      "phase": [
+        191.584571004,
+        247.801667929
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            1.063795367,
+            -0.626758
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -0.271791975,
+            0.157834483
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            1.296308943,
+            -1.118212755
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 42,
+      "frame": 3,
+      "onTwos": true,
+      "drawing": 1,
+      "seed": 2866385262,
+      "phase": [
+        1.114181876,
+        135.441166341
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -1.782372238,
+            1.313438691
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -1.53597982,
+            0.251534748
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            1.811168499,
+            0.36913869
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 42,
+      "frame": 3,
+      "onTwos": false,
+      "drawing": 3,
+      "seed": 1044078267,
+      "phase": [
+        122.592892826,
+        52.658718765
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -2.339481829,
+            2.073727851
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -1.297102399,
+            1.015242965
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -1.950164818,
+            -0.74368622
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 42,
+      "frame": 10,
+      "onTwos": true,
+      "drawing": 5,
+      "seed": 720480535,
+      "phase": [
+        195.509110451,
+        16.894714773
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -0.869423645,
+            1.407244217
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -1.606750991,
+            0.942778179
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -0.67849454,
+            0.062218906
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 42,
+      "frame": 10,
+      "onTwos": false,
+      "drawing": 10,
+      "seed": 3983932129,
+      "phase": [
+        106.379771948,
+        247.034975171
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            1.247188026,
+            2.650535947
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            1.271858666,
+            2.057206196
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            1.275305749,
+            -1.827814593
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 42,
+      "frame": 11,
+      "onTwos": true,
+      "drawing": 5,
+      "seed": 720480535,
+      "phase": [
+        195.509110451,
+        16.894714773
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -0.869423645,
+            1.407244217
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -1.606750991,
+            0.942778179
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -0.67849454,
+            0.062218906
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 42,
+      "frame": 11,
+      "onTwos": false,
+      "drawing": 11,
+      "seed": 2652560825,
+      "phase": [
+        195.661543787,
+        89.530827999
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -1.90086589,
+            -0.291127925
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -1.566861497,
+            0.545735077
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -1.006315508,
+            0.507216533
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 42,
+      "frame": 600,
+      "onTwos": true,
+      "drawing": 300,
+      "seed": 2862525897,
+      "phase": [
+        26.948510945,
+        86.429821432
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            2.245320119,
+            -1.595262734
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.840681789,
+            -1.210021247
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -2.709963754,
+            0.638861144
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 42,
+      "frame": 600,
+      "onTwos": false,
+      "drawing": 600,
+      "seed": 3397162188,
+      "phase": [
+        232.576853395,
+        233.221622109
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -2.291573801,
+            1.734184207
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -2.118047557,
+            0.55057367
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -1.173574968,
+            0.870239676
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 123456789,
+      "frame": 0,
+      "onTwos": true,
+      "drawing": 0,
+      "seed": 715458972,
+      "phase": [
+        166.957192779,
+        236.890036225
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            1.592972576,
+            0.191690672
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.930835981,
+            0.715831774
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            1.554264601,
+            -0.127114191
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 123456789,
+      "frame": 0,
+      "onTwos": false,
+      "drawing": 0,
+      "seed": 715458972,
+      "phase": [
+        166.957192779,
+        236.890036225
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            1.592972576,
+            0.191690672
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.930835981,
+            0.715831774
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            1.554264601,
+            -0.127114191
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 123456789,
+      "frame": 1,
+      "onTwos": true,
+      "drawing": 0,
+      "seed": 715458972,
+      "phase": [
+        166.957192779,
+        236.890036225
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            1.592972576,
+            0.191690672
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.930835981,
+            0.715831774
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            1.554264601,
+            -0.127114191
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 123456789,
+      "frame": 1,
+      "onTwos": false,
+      "drawing": 1,
+      "seed": 3265788230,
+      "phase": [
+        120.240201056,
+        25.865711868
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            2.158294184,
+            1.755242674
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            1.040944553,
+            0.209874225
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            2.098538513,
+            1.4935851
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 123456789,
+      "frame": 2,
+      "onTwos": true,
+      "drawing": 1,
+      "seed": 3265788230,
+      "phase": [
+        120.240201056,
+        25.865711868
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            2.158294184,
+            1.755242674
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            1.040944553,
+            0.209874225
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            2.098538513,
+            1.4935851
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 123456789,
+      "frame": 2,
+      "onTwos": false,
+      "drawing": 2,
+      "seed": 1718767466,
+      "phase": [
+        132.190392971,
+        229.76227659
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -1.519034851,
+            -1.571282469
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -1.036639436,
+            -0.743166236
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            1.445770246,
+            2.576443913
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 123456789,
+      "frame": 3,
+      "onTwos": true,
+      "drawing": 1,
+      "seed": 3265788230,
+      "phase": [
+        120.240201056,
+        25.865711868
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            2.158294184,
+            1.755242674
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            1.040944553,
+            0.209874225
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            2.098538513,
+            1.4935851
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 123456789,
+      "frame": 3,
+      "onTwos": false,
+      "drawing": 3,
+      "seed": 2250070416,
+      "phase": [
+        6.171984971,
+        83.493924797
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            2.599934715,
+            0.63775784
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            1.878949503,
+            -0.572061221
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -1.224815878,
+            -1.19569211
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 123456789,
+      "frame": 10,
+      "onTwos": true,
+      "drawing": 5,
+      "seed": 480170674,
+      "phase": [
+        122.775167763,
+        229.26213342
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -0.467480073,
+            -2.387327118
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.421457234,
+            -1.277418558
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            0.109063922,
+            2.547494508
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 123456789,
+      "frame": 10,
+      "onTwos": false,
+      "drawing": 10,
+      "seed": 2344264243,
+      "phase": [
+        123.064035952,
+        113.253391266
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -0.30449284,
+            2.857876309
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.662852361,
+            0.913729046
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -1.305448196,
+            -0.599332767
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 123456789,
+      "frame": 11,
+      "onTwos": true,
+      "drawing": 5,
+      "seed": 480170674,
+      "phase": [
+        122.775167763,
+        229.26213342
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -0.467480073,
+            -2.387327118
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.421457234,
+            -1.277418558
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            0.109063922,
+            2.547494508
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 123456789,
+      "frame": 11,
+      "onTwos": false,
+      "drawing": 11,
+      "seed": 1750021757,
+      "phase": [
+        50.258675575,
+        198.203640521
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -0.329595376,
+            -0.480135599
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -0.122495746,
+            -1.283633512
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -1.91481737,
+            0.366904578
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 123456789,
+      "frame": 600,
+      "onTwos": true,
+      "drawing": 300,
+      "seed": 3374081114,
+      "phase": [
+        60.656489074,
+        74.553969502
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            1.798770314,
+            0.333422957
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.055151593,
+            0.813453618
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            0.124791358,
+            0.328067962
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 123456789,
+      "frame": 600,
+      "onTwos": false,
+      "drawing": 600,
+      "seed": 3269265730,
+      "phase": [
+        155.716783464,
+        176.221210182
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            2.579514218,
+            2.336796084
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.632277758,
+            0.482250467
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            0.648105724,
+            -1.806329776
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 4294967295,
+      "frame": 0,
+      "onTwos": true,
+      "drawing": 0,
+      "seed": 2658227512,
+      "phase": [
+        61.95964551,
+        136.162772894
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            0.648848805,
+            1.078502482
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.40799717,
+            0.423361519
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -1.512069378,
+            -1.090966422
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 4294967295,
+      "frame": 0,
+      "onTwos": false,
+      "drawing": 0,
+      "seed": 2658227512,
+      "phase": [
+        61.95964551,
+        136.162772894
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            0.648848805,
+            1.078502482
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.40799717,
+            0.423361519
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -1.512069378,
+            -1.090966422
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 4294967295,
+      "frame": 1,
+      "onTwos": true,
+      "drawing": 0,
+      "seed": 2658227512,
+      "phase": [
+        61.95964551,
+        136.162772894
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            0.648848805,
+            1.078502482
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.40799717,
+            0.423361519
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -1.512069378,
+            -1.090966422
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 4294967295,
+      "frame": 1,
+      "onTwos": false,
+      "drawing": 1,
+      "seed": 4219169980,
+      "phase": [
+        242.897767842,
+        101.923905849
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -2.755061468,
+            -0.477765698
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -2.51273451,
+            0.683389802
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            0.645585278,
+            1.700528461
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 4294967295,
+      "frame": 2,
+      "onTwos": true,
+      "drawing": 1,
+      "seed": 4219169980,
+      "phase": [
+        242.897767842,
+        101.923905849
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -2.755061468,
+            -0.477765698
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -2.51273451,
+            0.683389802
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            0.645585278,
+            1.700528461
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 4294967295,
+      "frame": 2,
+      "onTwos": false,
+      "drawing": 2,
+      "seed": 3129916510,
+      "phase": [
+        122.299265742,
+        101.700022936
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -2.941064827,
+            1.023142737
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -2.432635269,
+            -0.073208814
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            0.258462275,
+            2.346206401
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 4294967295,
+      "frame": 3,
+      "onTwos": true,
+      "drawing": 1,
+      "seed": 4219169980,
+      "phase": [
+        242.897767842,
+        101.923905849
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -2.755061468,
+            -0.477765698
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -2.51273451,
+            0.683389802
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            0.645585278,
+            1.700528461
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 4294967295,
+      "frame": 3,
+      "onTwos": false,
+      "drawing": 3,
+      "seed": 2059338424,
+      "phase": [
+        191.40918529,
+        209.085292399
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            2.535108154,
+            0.944175458
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            2.18106998,
+            1.251932666
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -0.900336769,
+            1.407887908
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 4294967295,
+      "frame": 10,
+      "onTwos": true,
+      "drawing": 5,
+      "seed": 3315279576,
+      "phase": [
+        78.976535141,
+        136.665650606
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            2.82987827,
+            2.290959137
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            2.112317297,
+            1.300386976
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            1.356463274,
+            1.652787404
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 4294967295,
+      "frame": 10,
+      "onTwos": false,
+      "drawing": 10,
+      "seed": 4080837564,
+      "phase": [
+        132.641027749,
+        37.48086518
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            1.059680028,
+            -0.167780839
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.766256269,
+            0.329756811
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            -0.143421814,
+            -0.124265811
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 4294967295,
+      "frame": 11,
+      "onTwos": true,
+      "drawing": 5,
+      "seed": 3315279576,
+      "phase": [
+        78.976535141,
+        136.665650606
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            2.82987827,
+            2.290959137
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            2.112317297,
+            1.300386976
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            1.356463274,
+            1.652787404
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 4294967295,
+      "frame": 11,
+      "onTwos": false,
+      "drawing": 11,
+      "seed": 1459742185,
+      "phase": [
+        149.206789017,
+        152.744554102
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -0.667019593,
+            0.198982474
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            0.293177763,
+            -0.941120636
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            0.967710786,
+            -1.979667917
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 4294967295,
+      "frame": 600,
+      "onTwos": true,
+      "drawing": 300,
+      "seed": 4133859005,
+      "phase": [
+        187.807375491,
+        39.533824742
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -1.298145864,
+            1.548356803
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -0.115550232,
+            1.440486847
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            1.911178372,
+            -1.632244221
+          ]
+        }
+      ]
+    },
+    {
+      "sceneSeed": 4294967295,
+      "frame": 600,
+      "onTwos": false,
+      "drawing": 600,
+      "seed": 253052422,
+      "phase": [
+        97.992398024,
+        88.401758969
+      ],
+      "offsets": [
+        {
+          "x": 0,
+          "y": 0,
+          "offset": [
+            -2.601339402,
+            1.910963778
+          ]
+        },
+        {
+          "x": 37.5,
+          "y": 12,
+          "offset": [
+            -1.054161873,
+            2.104181273
+          ]
+        },
+        {
+          "x": 300.25,
+          "y": 811.5,
+          "offset": [
+            2.081436988,
+            0.990485469
+          ]
+        }
+      ]
+    }
+  ]
+}

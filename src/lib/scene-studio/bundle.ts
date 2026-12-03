@@ -46,7 +46,7 @@ export const BUNDLE_LIMITS: BundleLimits = {
 export type Inflate = (compressed: Uint8Array, expectedSize: number) => Promise<Uint8Array>;
 export type Deflate = (data: Uint8Array) => Promise<Uint8Array>;
 
-export type AssetKind = "model" | "image" | "audio" | "hdri" | "text";
+export type AssetKind = "model" | "image" | "audio" | "hdri" | "text" | "physics";
 
 const ascii = (b: Uint8Array, at: number, s: string) => s.length + at <= b.length && [...s].every((ch, i) => b[at + i] === ch.charCodeAt(0));
 const isText = (b: Uint8Array) => {
@@ -85,6 +85,7 @@ const FORMATS: Record<string, Format> = {
   ogg: { kind: "audio", what: "an Ogg sound", matches: (b) => ascii(b, 0, "OggS") },
   m4a: { kind: "audio", what: "an M4A sound", matches: (b) => ascii(b, 4, "ftyp") },
   hdr: { kind: "hdri", what: "a Radiance HDR image", matches: (b) => ascii(b, 0, "#?RADIANCE") || ascii(b, 0, "#?RGBE") },
+  sim: { kind: "physics", what: "a baked physics file (.sim)", matches: (b) => b.length >= 52 && ascii(b, 0, "ESIM") },
   txt: { kind: "text", what: "a plain text file", matches: isText },
   md: { kind: "text", what: "a plain text file", matches: isText },
 };

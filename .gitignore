@@ -23,3 +23,7 @@ __pycache__/
 .pytest_cache/
 .venv/
 local-song-analyzer/data/
+
+# Speech model files are downloaded by `npm run fetch:voice-models`; only the shim is source.
+public/models/voice/*
+!public/models/voice/worker-shim.mjs
