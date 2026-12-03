@@ -8,7 +8,8 @@
     "zod": "$zod",
     "fast-uri": "3.1.9",
     "undici": "6.29.1",
-    "minimatch": "11.0.3"
+    "minimatch": "11.0.10",
+    "cross-spawn": "7.1.0"
   },
   "scripts": {
     "audit:accessibility:live": "node scripts/audit-accessibility-live.mjs",
@@ -249,7 +250,7 @@
     "globals": "^15.15.0",
     "playwright": "^1.62.0",
     "pngjs": "5.0.0",
-    "typescript-eslint": "^8.56.1"
+    "typescript-eslint": "^8.74.0"
   },
   "engines": {
     "node": "22.x"
