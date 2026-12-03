@@ -115,6 +115,7 @@ function BlogIndex() {
 
 
         {view === "tools" ? (
+          <>
           <section id="tool-documentation-panel" aria-label="Tool documentation" className="pt-6">
             <div className="mb-5 flex justify-end">
               <a
@@ -124,6 +125,16 @@ function BlogIndex() {
                 Browse product articles
               </a>
             </div>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted">Browse the full directory, including guides beyond the first page.</p>
+              <Link
+                to="/blog/all-guides"
+                className="text-sm font-semibold text-accent underline underline-offset-4 hover:text-fg"
+              >
+                All tool guides
+              </Link>
+            </div>
+
 
             <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,1fr)_12rem] md:gap-3">
               <label className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border border-border bg-surface px-3">
@@ -237,6 +248,30 @@ function BlogIndex() {
               </div>
             ) : null}
           </section>
+          <section aria-labelledby="featured-product-articles" className="mt-10 border-t border-border pt-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-3">
+              <div>
+                <h2 id="featured-product-articles" className="text-xl font-semibold tracking-tight text-fg">Product articles</h2>
+                <p className="mt-1 text-sm text-muted">Direct links to enV product, privacy and usage articles.</p>
+              </div>
+              <a href="/blog?view=articles" className="text-sm font-semibold text-accent underline underline-offset-4">
+                Browse article collection
+              </a>
+            </div>
+            <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+              {BLOG_ARTICLES.map((article) => (
+                <li key={article.slug}>
+                  <a
+                    href={"/blog/" + article.slug}
+                    className="block rounded-xl border border-border bg-surface px-4 py-3 text-sm font-medium text-accent hover:bg-surface-2 hover:text-fg"
+                  >
+                    {article.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+          </>
         ) : (
           <section id="articles-panel" aria-label="Articles and product guides" className="pt-6">
             <div className="mb-5 flex justify-end">
@@ -282,44 +317,6 @@ function BlogIndex() {
             ) : null}
           </section>
         )}
-
-        {view === "tools" ? (
-          <section className="mt-12 border-t border-border pt-8" aria-labelledby="product-articles-heading">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <h2 id="product-articles-heading" className="text-xl font-semibold tracking-tight text-fg">
-                  enV product articles
-                </h2>
-                <p className="mt-1 text-sm leading-6 text-muted">
-                  Read about the platform, privacy, security and product decisions.
-                </p>
-              </div>
-              <Link
-                to="/blog"
-                search={{ view: "articles" }}
-                className="text-sm font-semibold text-accent underline underline-offset-4"
-              >
-                Browse all articles
-              </Link>
-            </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {BLOG_ARTICLES.map((article) => (
-                <article key={article.slug} className="rounded-xl border border-border bg-surface p-4">
-                  <h3 className="font-semibold leading-snug text-fg">
-                    <Link
-                      to="/blog/$slug"
-                      params={{ slug: article.slug }}
-                      className="hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                    >
-                      {article.title}
-                    </Link>
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-muted">{article.summary}</p>
-                </article>
-              ))}
-            </div>
-          </section>
-        ) : null}
       </main>
     </AppShell>
   );
