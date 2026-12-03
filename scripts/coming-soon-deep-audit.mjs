@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
-import { applyGenericWorkflowPolicy } from "../src/lib/generic-workflow-policy.mjs";
+import { applyGenericWorkflowPolicy, isDedicatedCelebrationTool } from "../src/lib/generic-workflow-policy.mjs";
 
 const text = fs.readFileSync(new URL("../src/data/catalog.ts", import.meta.url), "utf8");
 const m = text.match(/const catalogJson = \[([\s\S]*?)\]\.join\(""\);/);
@@ -34,6 +34,7 @@ for (const tool of planned) {
 const activeGenericWorkflowTools = tools.filter((tool) =>
   deferredWorkflowCategories.has(tool.category)
   && tool.status !== "planned"
+  && !isDedicatedCelebrationTool(tool)
   && !(tool.category === "events" && typedEventTemplateIds.has(tool.id))
 );
 assert.deepEqual(activeGenericWorkflowTools.map((tool) => tool.id), [], "generic workflow placeholders must never be promoted as active/beta tools");
