@@ -1,0 +1,269 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "$id": "rights-manifest.schema.json",
+ "title": "Rights, consent and provenance record for one training file",
+ "description": "Section K of the data-sources research (28 Nov 2026). One JSON object per line in training/manifest/*.jsonl. src/lib/scene-studio/training-rights.ts applies the automated ingestion rule on top of this shape; the schema only describes the fields.",
+ "type": "object",
+ "required": [
+  "asset_id",
+  "source_platform",
+  "source_item_id",
+  "source_url",
+  "download_url",
+  "retrieved_at",
+  "source_version",
+  "media_type",
+  "file_format",
+  "sha256",
+  "creator_or_rightsholder",
+  "license_spdx",
+  "license_url",
+  "license_snapshot",
+  "commercial_product_use",
+  "raw_file_redistribution",
+  "ai_training_permission",
+  "fine_tuning_permission",
+  "commercial_model_deployment",
+  "share_alike_obligation",
+  "noai_marker",
+  "model_release",
+  "property_release",
+  "performer_voice_release",
+  "privacy_review",
+  "trademark_or_brand_review",
+  "cultural_or_sensitive_content_review",
+  "retention_and_deletion_terms",
+  "approved_by",
+  "approval_date"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "asset_id": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Stable unique internal ID."
+  },
+  "source_platform": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Name of the source platform. Must be found in training/source-policy.json."
+  },
+  "source_item_id": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Original item or dataset ID."
+  },
+  "source_url": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Canonical item page, not only a CDN URL."
+  },
+  "download_url": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Permitted download URL or API endpoint."
+  },
+  "retrieved_at": {
+   "type": "string",
+   "minLength": 1,
+   "description": "UTC date or date-time."
+  },
+  "source_version": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Dataset release, version, commit or item revision."
+  },
+  "media_type": {
+   "enum": [
+    "image",
+    "vector",
+    "mesh",
+    "pointcloud",
+    "texture",
+    "hdri",
+    "animation",
+    "motion",
+    "audio",
+    "video",
+    "text",
+    "geometry",
+    "scientific_data"
+   ]
+  },
+  "file_format": {
+   "type": "string",
+   "minLength": 1,
+   "description": "jpg, png, svg, glb, gltf, obj, fbx, stl, step, usdz, exr, wav, flac, mp3, mp4, json, csv, ..."
+  },
+  "sha256": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$",
+   "description": "Hash of the exact downloaded bytes."
+  },
+  "creator_or_rightsholder": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Named contributor, institution or rights holder. 'unknown' is refused."
+  },
+  "license_spdx": {
+   "type": "string",
+   "minLength": 1,
+   "description": "CC0-1.0, CC-BY-4.0, CC-BY-SA-4.0, MIT, Apache-2.0, ODbL-1.0, custom. 'unknown' is refused."
+  },
+  "license_url": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Link to the exact licence text."
+  },
+  "license_snapshot": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Archived local copy or legal-review reference."
+  },
+  "commercial_product_use": {
+   "enum": [
+    "yes",
+    "no",
+    "conditional",
+    "unknown"
+   ]
+  },
+  "raw_file_redistribution": {
+   "enum": [
+    "yes",
+    "no",
+    "conditional",
+    "unknown"
+   ]
+  },
+  "ai_training_permission": {
+   "enum": [
+    "explicit_yes",
+    "cc0_pd",
+    "cc_by_review",
+    "contract_required",
+    "prohibited",
+    "unknown"
+   ]
+  },
+  "fine_tuning_permission": {
+   "enum": [
+    "explicit_yes",
+    "cc0_pd",
+    "cc_by_review",
+    "contract_required",
+    "prohibited",
+    "unknown"
+   ],
+   "description": "Same decision, recorded separately: training and fine-tuning are not assumed to be identical under a contract."
+  },
+  "commercial_model_deployment": {
+   "enum": [
+    "yes",
+    "no",
+    "conditional",
+    "unknown"
+   ]
+  },
+  "attribution_text": {
+   "type": "string",
+   "description": "Exact credit to include in notices and the model card. Required when the licence asks for credit."
+  },
+  "share_alike_obligation": {
+   "enum": [
+    "yes",
+    "no",
+    "review"
+   ]
+  },
+  "noai_marker": {
+   "enum": [
+    "true",
+    "false",
+    "unknown"
+   ]
+  },
+  "model_release": {
+   "enum": [
+    "yes",
+    "no",
+    "not_applicable",
+    "unknown"
+   ]
+  },
+  "property_release": {
+   "enum": [
+    "yes",
+    "no",
+    "not_applicable",
+    "unknown"
+   ]
+  },
+  "performer_voice_release": {
+   "enum": [
+    "yes",
+    "no",
+    "not_applicable",
+    "unknown"
+   ]
+  },
+  "privacy_review": {
+   "enum": [
+    "pass",
+    "fail",
+    "pending"
+   ]
+  },
+  "trademark_or_brand_review": {
+   "enum": [
+    "pass",
+    "fail",
+    "pending"
+   ]
+  },
+  "cultural_or_sensitive_content_review": {
+   "enum": [
+    "pass",
+    "fail",
+    "pending"
+   ]
+  },
+  "opt_out_or_takedown_contact": {
+   "type": "string",
+   "description": "URL or email if known."
+  },
+  "retention_and_deletion_terms": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Documented text or reference."
+  },
+  "approved_by": {
+   "type": "string",
+   "minLength": 1,
+   "description": "Reviewer."
+  },
+  "approval_date": {
+   "type": "string",
+   "minLength": 1,
+   "description": "UTC date."
+  },
+  "contract_id": {
+   "type": "string",
+   "description": "Needed when ai_training_permission or fine_tuning_permission is contract_required; the id must be in the list of signed contracts on file."
+  },
+  "purpose_consent": {
+   "type": "array",
+   "items": {
+    "enum": [
+     "voice-cloning",
+     "identity-recognition"
+    ]
+   },
+   "description": "Purposes the contributor's consent explicitly covers beyond ordinary scene understanding."
+  },
+  "notes": {
+   "type": "string",
+   "description": "Caveats and dataset-specific requirements."
+  }
+ }
+}

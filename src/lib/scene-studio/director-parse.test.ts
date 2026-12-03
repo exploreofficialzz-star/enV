@@ -1,0 +1,129 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseBrief, MAX_PROMPT_CHARS } from "./director-parse.ts";
+import { checkBrief, emptyBrief, MAX_GENERATORS, MAX_SUBJECTS } from "./director-brief.ts";
+import { hash01 } from "./particles.ts";
+
+const subjectsOf = (p: string) => parseBrief(p).subjects.map((s) => `${s.name ?? s.noun}${s.count > 1 ? `x${s.count}` : ""}:${s.behaviour ?? "-"}${s.target ? `>${s.target}` : ""}`);
+
+test("who does what, and who chases whom", () => {
+  assert.deepEqual(subjectsOf("a girl chasing a dog through a rainy park, pencil style"), ["girl:chase>dog", "dog:run"]);
+  assert.deepEqual(subjectsOf("a man and a woman walk down a street"), ["man:walk", "woman:walk"]);
+  assert.deepEqual(subjectsOf("three red balls bounce on the ground"), ["ballx3:bounce"]);
+  const b = parseBrief("two small green cubes roll across a beach at sunset");
+  assert.equal(b.subjects[0].colour, "#4f9d5d");
+  assert.equal(b.subjects[0].scale, 0.7);
+  assert.equal(b.subjects[0].count, 2);
+});
+
+test("names: given names become people, speech belongs to its speaker, and captions are switched on", () => {
+  const b = parseBrief('Mia and Leo run through the snow at night. Mia says "Wait for me!"');
+  assert.deepEqual(b.subjects.map((s) => [s.name, s.behaviour]), [["Mia", "run"], ["Leo", "run"]]);
+  assert.deepEqual(b.speech, [{ speaker: "Mia", text: "Wait for me!" }]);
+  assert.equal(b.sky, "night");
+  assert.deepEqual(b.weather, ["snow"]);
+  assert.equal(b.captions, true);
+});
+
+test("a name right after a noun belongs to that noun, with or without 'named'", () => {
+  for (const text of ["my dog Max runs around the garden", "a dog named Max runs around the garden", "a dog called Max runs around the garden"]) {
+    const b = parseBrief(text);
+    assert.deepEqual(b.subjects.map((s) => [s.noun, s.name]), [["dog", "Max"]], text);
+  }
+});
+
+test("look words: the explicit look wins over a hint, wherever it is written", () => {
+  assert.equal(parseBrief("a short lesson: graph of y = x^2, pencil style").look, "pencil");
+  assert.equal(parseBrief("pencil sketch of a movie scene with a man").look, "pencil");
+  assert.equal(parseBrief("a funny cartoon of a cat").look, "cartoon");
+  assert.equal(parseBrief("a maths lesson: graph of y = x^2").look, "flat");
+  assert.equal(parseBrief("a girl walks").look, "realistic");
+  assert.equal(parseBrief("a stick figure waves, line drawing").look, "line");
+});
+
+test("charts stop where the numbers stop, so the style and length words after them still count", () => {
+  const b = parseBrief("a bar chart of cats 4, dogs 7, birds 2, in pencil style, vertical video, 12 seconds");
+  assert.deepEqual(b.generators, [{ kind: "chart", chart: "bar", labels: ["Cats", "Dogs", "Birds"], values: [4, 7, 2] }]);
+  assert.equal(b.look, "pencil");
+  assert.equal(b.format, "vertical");
+  assert.equal(b.duration, 12);
+  const none = parseBrief("a pie chart");
+  assert.equal(none.generators.length, 1);
+  assert.ok(none.notes.some((n) => n.includes("example numbers")));
+});
+
+test("lessons: graphs, number lines, titles and diagrams", () => {
+  const b = parseBrief('title "Fractions", then a number line from -5 to 5 marking 0 and 3, then graph of y = x^2 - 3 from -4 to 4');
+  assert.deepEqual(b.generators.map((g) => g.kind).sort(), ["graph", "numberLine", "title"]);
+  const line = b.generators.find((g) => g.kind === "numberLine");
+  assert.deepEqual(line && line.kind === "numberLine" ? [line.from, line.to, line.marks] : null, [-5, 5, [0, 3]]);
+  const graph = b.generators.find((g) => g.kind === "graph");
+  assert.ok(graph && graph.kind === "graph" && graph.xMin === -4 && graph.xMax === 4);
+  const flow = parseBrief("a flowchart: sunlight, leaves, glucose, oxygen");
+  assert.deepEqual(flow.generators, [{ kind: "diagram", diagram: "flowchart", items: ["Sunlight", "Leaves", "Glucose", "Oxygen"] }]);
+});
+
+test("place, weather, sky, camera and format each come from their own words", () => {
+  const b = parseBrief("a boy walks in a foggy forest at sunset, aerial view, tiktok, 15 seconds");
+  assert.equal(b.place, "forest");
+  assert.equal(b.ground, "grass");
+  assert.deepEqual(b.weather, ["fog"]);
+  assert.equal(b.sky, "sunset");
+  assert.equal(b.camera, "aerial");
+  assert.equal(b.format, "vertical");
+  assert.equal(b.duration, 15);
+});
+
+test("an empty or meaningless description gets a friendly starting scene and a note, never a crash", () => {
+  for (const text of ["", "   ", "asdf qwerty", "!!!???", "🙂🙂🙂"]) {
+    const b = parseBrief(text);
+    assert.ok(Array.isArray(b.subjects) && Array.isArray(b.notes), JSON.stringify(text));
+  }
+  const b = parseBrief("asdf qwerty");
+  assert.equal(b.subjects.length, 1);
+  assert.ok(b.notes.some((n) => n.includes("did not recognise")));
+});
+
+test("long and hostile input is cut down and still parses", () => {
+  const long = `a girl walks ${"and a dog runs ".repeat(400)}`;
+  const b = parseBrief(long);
+  assert.ok(long.length > MAX_PROMPT_CHARS);
+  assert.ok(b.notes.some((n) => n.includes("first")));
+  assert.ok(b.subjects.length <= MAX_SUBJECTS);
+  const many = parseBrief(Array.from({ length: 20 }, (_v, i) => `graph of y = ${i}x`).join(", then "));
+  assert.ok(many.generators.length <= MAX_GENERATORS);
+  assert.ok(parseBrief("a ball ".repeat(300)).subjects.every((s) => s.count <= 12));
+  // a typed "§" is the parser's own marker for set-aside speech: it must not be taken for one
+  assert.deepEqual(parseBrief("a girl §0 walks §§ 5 \u0000 and \"\"").subjects.map((s) => s.noun), ["girl"]);
+});
+
+test("anything a person could type gives a Brief that checkBrief accepts unchanged", () => {
+  const alphabet = ["a", "the", "girl", "dog", "ball", "chasing", "rain", "park", "pencil", "\"hi\"", "3", "red", "-", "y = x^2", "graph", "of", "chart", "Mia", "says", ",", ".", "seconds", "10", "at", "night", ":", "from", "to"];
+  let k = 0;
+  for (let n = 0; n < 400; n++) {
+    const words: string[] = [];
+    const length = 1 + Math.floor(hash01(5, k++, 1) * 14);
+    for (let w = 0; w < length; w++) words.push(alphabet[Math.floor(hash01(5, k++, 2) * alphabet.length)]);
+    const text = words.join(" ");
+    const brief = parseBrief(text);
+    const checked = checkBrief(JSON.parse(JSON.stringify(brief)));
+    assert.deepEqual(checked.issues.filter((i) => i.severity === "error"), [], text);
+    assert.deepEqual(checked.brief.subjects, brief.subjects, text);
+    assert.deepEqual(checked.brief.generators, brief.generators, text);
+  }
+});
+
+test("checkBrief repairs a model's answer and says what it changed", () => {
+  const bad = checkBrief({ look: "watercolour", format: "huge", duration: 9999, subjects: [{ noun: "spaceship", count: 2 }, { noun: "girl", count: 50, behaviour: "dance" }], weather: ["rain", "hail"], speech: [{ speaker: "girl", text: "x".repeat(900) }] });
+  assert.equal(bad.brief.look, "realistic");
+  assert.equal(bad.brief.duration, 120);
+  assert.deepEqual(bad.brief.subjects.map((s) => s.noun), ["girl"]);
+  assert.equal(bad.brief.subjects[0].count, 12);
+  assert.deepEqual(bad.brief.weather, ["rain"]);
+  assert.ok(bad.brief.speech[0].text.length <= 240);
+  assert.ok(bad.issues.length >= 4);
+  assert.ok(bad.issues.every((i) => i.fix.length > 0 && i.message.length > 0));
+  const notObject = checkBrief("hello");
+  assert.equal(notObject.issues[0].severity, "error");
+  assert.deepEqual(checkBrief(emptyBrief()).issues, []);
+});

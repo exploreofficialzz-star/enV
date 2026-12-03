@@ -1,0 +1,2690 @@
+{
+ "snapshot": "28 November 2026",
+ "source_file": "docs/scene-studio/research/Dimensional_AI_Training_Data_and_Asset_Sources_Research_2026-11-28.txt",
+ "guidance": "Research guidance, not legal advice. Four separate permissions: commercial project use, raw-file redistribution, AI/ML training, human/data rights. A source being listed here never clears an individual file: every file still needs its own manifest record.",
+ "status_key": {
+  "green": "Official source states training rights, or the exact assets are CC0 / public domain / unrestricted in copyright terms. Privacy, publicity, trademark and item-specific limits still apply.",
+  "amber": "Conditional: use only the clearly eligible subset after item-level licence filtering, with attribution and share-alike handled.",
+  "contract": "Only through a paid or written licence. Do not download first and ask later. Needs an executed contract id.",
+  "red": "Do not train. May still be a source of finished-scene assets under a separate project licence.",
+  "discovery": "A search engine, marketplace or host. It clears nothing; use the underlying source's own terms."
+ },
+ "ingestion_ranks": [
+  "green",
+  "amber",
+  "discovery",
+  "contract",
+  "red"
+ ],
+ "counts": {
+  "green": 25,
+  "amber": 52,
+  "discovery": 17,
+  "contract": 21,
+  "red": 26
+ },
+ "strictest_by_slug": {
+  "unsplashdataset": "green",
+  "shutterstockdatalicensing": "contract",
+  "appenofftheshelfaitrainingdatacatalog": "contract",
+  "definedaidatamarketplace": "contract",
+  "shaip": "contract",
+  "dataforcetransperfect": "contract",
+  "mozillacommonvoice": "green",
+  "africanvoices": "amber",
+  "oeisonlineencyclopediaofintegersequences": "amber",
+  "wikidatastructureddata": "green",
+  "naturalearth": "green",
+  "usgs3delevationprogram3dep": "green",
+  "copernicussentinel": "green",
+  "openstreetmap": "amber",
+  "usgsdatagovthenationalmap": "amber",
+  "noaadataanddigitalcollections": "amber",
+  "internetarchive": "amber",
+  "commoncrawl": "discovery",
+  "smithsonianopenaccess": "green",
+  "themetropolitanmuseumofartopenaccess": "green",
+  "clevelandmuseumofartopenaccess": "green",
+  "nationalgalleryofartusa": "green",
+  "rijksmuseumopendata": "amber",
+  "nationalmuseumofantiquitiesrijksmuseumvanoudhedenleiden": "green",
+  "libraryofcongressfreetouseandreuse": "amber",
+  "artinstituteofchicago": "green",
+  "waltersartmuseum": "amber",
+  "yalecenterforbritishart": "amber",
+  "wikimediacommons": "amber",
+  "openverse": "amber",
+  "digitalpubliclibraryofamericadpla": "amber",
+  "europeana": "amber",
+  "nypldigitalcollections": "amber",
+  "openclipart": "green",
+  "kenneyassets": "green",
+  "assetpolishoriginalvectorcollection": "green",
+  "tablericons": "amber",
+  "lucideicons": "amber",
+  "openmoji": "amber",
+  "googlefonts": "amber",
+  "svgrepo": "amber",
+  "opengameart": "amber",
+  "itchioassetmarketplace": "discovery",
+  "googlematerialsymbols": "amber",
+  "figmacommunity": "discovery",
+  "adobestockadobefirefly": "contract",
+  "unsplashstandardstock": "red",
+  "pexels": "red",
+  "pixabay": "red",
+  "polyhaven": "green",
+  "ambientcg": "green",
+  "cgbookcase": "green",
+  "quaternius": "amber",
+  "khronosgltfsampleassets": "amber",
+  "smithsonianopenaccess3d": "green",
+  "smithsonianopenaccess3dhuggingfacemirror": "green",
+  "amazonberkeleyobjectsabo": "amber",
+  "objaverse10": "amber",
+  "objaversexl": "amber",
+  "googlescannedobjects": "amber",
+  "thingiverse": "amber",
+  "thingi10k": "amber",
+  "nistcadmodelsandpmitestcases": "green",
+  "mfcad": "amber",
+  "usgs3deppointclouds": "green",
+  "nasa3dresources": "amber",
+  "openfoamscientificgeometrydatasources": "discovery",
+  "grabcadcommunity": "red",
+  "traceparts": "contract",
+  "partcommunity": "contract",
+  "grabcadresearchdatasets": "red",
+  "fabformerlysketchfabstore": "red",
+  "sketchfab": "red",
+  "cgtrader": "contract",
+  "quaterniusqalpacks": "amber",
+  "blenderkit": "contract",
+  "blendswap": "discovery",
+  "turbosquid": "contract",
+  "hum3d": "contract",
+  "3dwarehouse": "red",
+  "scannet": "contract",
+  "3dfront3dfuture": "red",
+  "cmugraphicslabmotioncapturedatabase": "amber",
+  "amass": "red",
+  "motionx": "red",
+  "lafan1": "red",
+  "kitmotionlanguagedataset": "contract",
+  "rokokomotionlibrary": "contract",
+  "mixamo": "red",
+  "actorcore": "contract",
+  "humanmotiondatafromshaipappendataforce": "contract",
+  "openposecocokeypointsposelabels": "amber",
+  "freesound": "amber",
+  "fsd50k": "amber",
+  "audioset": "amber",
+  "voxpopuli": "amber",
+  "librispeech": "amber",
+  "fleurs": "amber",
+  "gigaspeech": "amber",
+  "bbcsoundeffects": "contract",
+  "sonnissgdcgameaudiobundles": "red",
+  "libraryofcongressaudioandfilm": "amber",
+  "nasaaudiosounds": "amber",
+  "huggingfacedatasets": "discovery",
+  "kaggledatasets": "discovery",
+  "zenodo": "discovery",
+  "figshare": "discovery",
+  "awsopendataregistry": "discovery",
+  "awsdataexchange": "contract",
+  "googledatasetsearch": "discovery",
+  "openml": "discovery",
+  "datagov": "discovery",
+  "harvarddataverse": "discovery",
+  "dryad": "discovery",
+  "openaire": "discovery",
+  "europeandataportaldataeuropaeu": "discovery",
+  "openalex": "green",
+  "crossref": "green",
+  "internetarchivebooksopenlibrary": "amber",
+  "cococommonobjectsincontext": "red",
+  "openimagesv7": "amber",
+  "conceptualcaptions": "amber",
+  "multimediacommonsyfcc100mfeaturecorpus": "amber",
+  "yfcc100moriginalmedia": "amber",
+  "gbif": "amber",
+  "inaturalist": "red",
+  "shapenet": "red",
+  "fusion360gallery": "red",
+  "deepcadtext2cadcadrecode": "red",
+  "amassgrabegobody": "red",
+  "envatoelements": "red",
+  "sonnissgameaudiobundles": "red",
+  "sketchfabnoaicontent": "red",
+  "fabstandardlicenceassets": "red",
+  "quaterniusqal": "amber"
+ },
+ "first_commercial_pool": [
+  "1. Unsplash's official training Dataset (not standard Unsplash stock downloads).",
+  "2. Appen / Shutterstock / Defined.ai / Shaip / DataForce when budget permits and signed AI-training rights are available.",
+  "3. Mozilla Common Voice CC0 and African Voices CC BY 4.0 for language and voice-command input.",
+  "4. Poly Haven, ambientCG, Kenney and the CC0-only Smithsonian 3D packages for 3D geometry, materials, object shapes and visual scene assets.",
+  "5. The Met, Cleveland Museum of Art, National Gallery of Art, Rijksmuseum and verified public-domain Library of Congress items for 2D visual concepts.",
+  "6. Amazon Berkeley Objects CC BY 4.0, NIST CAD models and MFCAD MIT for product/geometry/engineering reasoning.",
+  "7. Natural Earth, USGS 3DEP and Copernicus Sentinel for spatial, terrain and geographic understanding.",
+  "8. Use all mixed-licence repositories only after automatic file-level licence filtering and human review."
+ ],
+ "entries": [
+  {
+   "number": 1,
+   "section": "A",
+   "section_title": "BEST FIRST SOURCES — TRAINING RIGHTS ARE CLEARER",
+   "name": "UNSPLASH DATASET",
+   "slug": "unsplashdataset",
+   "raw_tag": "GREEN / EXPLICIT DATASET",
+   "status": "green",
+   "urls": [
+    "https://unsplash.com/data"
+   ],
+   "fields": {
+    "URL": "https://unsplash.com/data",
+    "What it contains": "Photographer-contributed photographs plus image keywords, visual search interactions, metadata and popularity/context information. Useful for image understanding, scene semantics, visual concepts, object/context relationships, and image-text learning.",
+    "Available package": "Official page lists a 1.5 GB Lite package with 25,000 images, 25,000 keywords and 1,000,000 searches, free for commercial and non-commercial use. Full package is listed as 40 GB with 4.8m+ images, 7m+ keywords and 350m+ searches, access by contacting Unsplash.",
+    "Training note": "Use the official Unsplash Dataset route. Do NOT assume ordinary images downloaded under the normal Unsplash website licence or Unsplash+ stock licence have the same AI-training permission. Dataset permission is distinct from the ordinary stock licence. Do not expose individual contributor user-level data.",
+    "Priority": "VERY HIGH for 2D scene understanding."
+   }
+  },
+  {
+   "number": 2,
+   "section": "A",
+   "section_title": "BEST FIRST SOURCES — TRAINING RIGHTS ARE CLEARER",
+   "name": "SHUTTERSTOCK DATA LICENSING",
+   "slug": "shutterstockdatalicensing",
+   "raw_tag": "CONTRACT / EXPLICIT OFFER",
+   "status": "contract",
+   "urls": [
+    "https://www.shutterstock.com/data-licensing"
+   ],
+   "fields": {
+    "URL": "https://www.shutterstock.com/data-licensing",
+    "What it contains": "Large multimodal library: images, video, audio, 3D content and specialist datasets; the provider advertises training, fine-tuning, evaluation and inference data licensing.",
+    "Training note": "Negotiate the actual Data Licensing contract and confirm modality, territory, purpose, model type, derived features, retention, output rights, deletion/opt-out, redistribution and commercial deployment. A normal Shutterstock stock subscription/licence is NOT permission to use content as AI training data. This is not a free bulk download source.",
+    "Priority": "VERY HIGH if a commercial budget is available."
+   }
+  },
+  {
+   "number": 3,
+   "section": "A",
+   "section_title": "BEST FIRST SOURCES — TRAINING RIGHTS ARE CLEARER",
+   "name": "APPEN OFF-THE-SHELF AI TRAINING DATA CATALOG",
+   "slug": "appenofftheshelfaitrainingdatacatalog",
+   "raw_tag": "CONTRACT / EXPLICIT",
+   "status": "contract",
+   "urls": [
+    "https://www.appen.com/data-catalog"
+   ],
+   "fields": {
+    "URL": "https://www.appen.com/data-catalog",
+    "What it contains": "Pre-collected, pre-licensed datasets. The official catalog advertises 597 datasets across nine categories, including image/video, speech/audio, location data, code, tasks/verifiers, language resources and enterprise data.",
+    "Training note": "Appen states commercial model-training rights are available under dataset-specific licences and that each dataset has a spec sheet covering source, consent, annotation, limitations and licence. Obtain each spec sheet and verify rights for the intended scene-generation task; availability and pricing may require sales contact/NDA.",
+    "Priority": "VERY HIGH for legally documented training data."
+   }
+  },
+  {
+   "number": 4,
+   "section": "A",
+   "section_title": "BEST FIRST SOURCES — TRAINING RIGHTS ARE CLEARER",
+   "name": "DEFINED.AI DATA MARKETPLACE",
+   "slug": "definedaidatamarketplace",
+   "raw_tag": "CONTRACT / EXPLICIT",
+   "status": "contract",
+   "urls": [
+    "https://defined.ai/marketplace"
+   ],
+   "fields": {
+    "URL": "https://defined.ai/marketplace",
+    "What it contains": "Speech, text, image, video, multimodal and other human-generated datasets, with options for off-the-shelf and custom data.",
+    "Training note": "Review the exact Data License Agreement and dataset datasheet. Verify whether commercial training, fine-tuning, evaluation, inference, generated outputs, voice/avatar reproduction, retention and sublicensing are permitted. Some agreements permit commercial model use if source data is not disclosed and outputs do not reproduce identifiable contributor content; the actual contract controls.",
+    "Priority": "HIGH for multimodal and language data."
+   }
+  },
+  {
+   "number": 5,
+   "section": "A",
+   "section_title": "BEST FIRST SOURCES — TRAINING RIGHTS ARE CLEARER",
+   "name": "SHAIP",
+   "slug": "shaip",
+   "raw_tag": "CONTRACT / CUSTOM COLLECTION",
+   "status": "contract",
+   "urls": [
+    "https://www.shaip.com/"
+   ],
+   "fields": {
+    "URL": "https://www.shaip.com/",
+    "What it can supply": "Image/video data, object detection and segmentation labels, polygons, landmarks, pose tracking, 3D bounding boxes, LiDAR/depth, IMU, VR/motion capture, robotics trajectories, speech and text datasets.",
+    "Training note": "A data partner rather than a free asset library. Specify rights-cleared commercial model training, consent, model/performer releases, geographic and demographic representation, annotations, retention and onward-use rights in the signed agreement.",
+    "Priority": "HIGH for purpose-built 2D/3D/pose datasets."
+   }
+  },
+  {
+   "number": 6,
+   "section": "A",
+   "section_title": "BEST FIRST SOURCES — TRAINING RIGHTS ARE CLEARER",
+   "name": "DATAFORCE / TRANSPERFECT",
+   "slug": "dataforcetransperfect",
+   "raw_tag": "CONTRACT / CUSTOM COLLECTION",
+   "status": "contract",
+   "urls": [
+    "https://www.transperfect.com/dataforce"
+   ],
+   "fields": {
+    "URL": "https://www.transperfect.com/dataforce",
+    "What it can supply": "Speech, text, images, video, human gestures, object interaction and multilingual collection/annotation.",
+    "Training note": "Request an explicit commercial AI-training licence and documented participant consent/model releases. Confirm whether outputs can be used in commercial products and whether source files may be retained locally.",
+    "Priority": "HIGH for custom and multilingual data."
+   }
+  },
+  {
+   "number": 7,
+   "section": "A",
+   "section_title": "BEST FIRST SOURCES — TRAINING RIGHTS ARE CLEARER",
+   "name": "MOZILLA COMMON VOICE",
+   "slug": "mozillacommonvoice",
+   "raw_tag": "GREEN / CC0 DATASET, WITH SPECIAL RULES",
+   "status": "green",
+   "urls": [
+    "https://commonvoice.mozilla.org/datasets",
+    "https://mozilladatacollective.com/",
+    "https://mozilladatacollective.com/datasets/cmu621h7g00nhnq07sd8d8xat"
+   ],
+   "fields": {
+    "Main dataset portal": "https://commonvoice.mozilla.org/datasets",
+    "Current distribution portal": "https://mozilladatacollective.com/",
+    "What it contains": "Read speech recordings with text transcripts in many languages and locales; useful for speech recognition, pronunciation, voice command comprehension and language accessibility.",
+    "Licence": "Mozilla documentation states language datasets are CC0-1.0. Releases are now distributed through Mozilla Data Collective. Example 2026 Adja release: https://mozilladatacollective.com/datasets/cmu621h7g00nhnq07sd8d8xat",
+    "Restrictions": "Do not attempt to determine speaker identities. Do not re-host or re-share the dataset where the dataset datasheet says this is forbidden. Check each language/release card because specialised datasets can have different terms.",
+    "Priority": "VERY HIGH for local speech input; especially relevant to African language coverage."
+   },
+   "scope": "only the items the source marks CC0 or public domain; check every file"
+  },
+  {
+   "number": 8,
+   "section": "A",
+   "section_title": "BEST FIRST SOURCES — TRAINING RIGHTS ARE CLEARER",
+   "name": "AFRICAN VOICES",
+   "slug": "africanvoices",
+   "raw_tag": "AMBER / CC BY 4.0",
+   "status": "amber",
+   "urls": [
+    "https://www.africanvoices.io/download"
+   ],
+   "fields": {
+    "URL": "https://www.africanvoices.io/download",
+    "What it contains": "Speech with aligned transcripts for Nigerian Pidgin, Yoruba, Hausa and Igbo, including everyday conversation and agriculture, health and finance topics. Published dataset sizes on the official download page: - Nigerian Pidgin: 370,349 samples; 954 hours; 461.6 GB; CC BY 4.0. - Yoruba: 164,285 samples; 484 hours; 228.6 GB; CC BY 4.0. - Hausa: 43,995 samples; 484 hours; 188.0 GB; CC BY 4.0. - Igbo: 139,707 samples; 477 hours; 179.8 GB; CC BY 4.0.",
+    "Training note": "Commercial reuse is possible under CC BY subject to attribution and licence conditions. Keep the exact dataset version, author/project citation and attribution. Confirm consent/voice-use restrictions in each dataset datasheet before using a voice model that generates a recognisable contributor voice. Strongly relevant to Nigerian/African voice interfaces.",
+    "Priority": "VERY HIGH for language support, speech-to-text and spoken scene prompts."
+   }
+  },
+  {
+   "number": 9,
+   "section": "B",
+   "section_title": "1D — MATHEMATICS, SIGNALS, AUDIO, TIME SERIES, MAP COORDINATES",
+   "name": "OEIS — ON-LINE ENCYCLOPEDIA OF INTEGER SEQUENCES",
+   "slug": "oeisonlineencyclopediaofintegersequences",
+   "raw_tag": "AMBER / CC BY-SA 4.0",
+   "status": "amber",
+   "urls": [
+    "https://oeis.org/",
+    "https://oeis.org/wiki/Welcome_to"
+   ],
+   "fields": {
+    "URL": "https://oeis.org/",
+    "Download information": "https://oeis.org/wiki/Welcome_to the_On-Line_Encyclopedia_of_Integer_Sequences",
+    "What it contains": "Integer sequences, formulas, recurrence relations, references and mathematical descriptions. Useful for teaching a dimensional AI about sequences, patterns, number lines, discrete structures and mathematical concepts.",
+    "Licence": "OEIS data is CC BY-SA 4.0. Commercial use is allowed with attribution and share-alike conditions. Check the current OEIS licence and bulk-download rules before mirroring."
+   }
+  },
+  {
+   "number": 10,
+   "section": "B",
+   "section_title": "1D — MATHEMATICS, SIGNALS, AUDIO, TIME SERIES, MAP COORDINATES",
+   "name": "WIKIDATA STRUCTURED DATA",
+   "slug": "wikidatastructureddata",
+   "raw_tag": "GREEN / CC0",
+   "status": "green",
+   "urls": [
+    "https://www.wikidata.org/",
+    "https://www.wikidata.org/wiki/Wikidata:Database_download"
+   ],
+   "fields": {
+    "URL": "https://www.wikidata.org/",
+    "Bulk data": "https://www.wikidata.org/wiki/Wikidata:Database_download",
+    "What it contains": "Machine-readable facts, entity relationships, multilingual labels, physical object concepts, taxonomies, places, mathematical entities and semantic metadata. Not a visual asset library, but very useful for grounding labels and relationships.",
+    "Licence": "Main structured data is CC0. Text outside the structured-data namespaces and media attached to Wikidata can have separate licences; check each item."
+   }
+  },
+  {
+   "number": 11,
+   "section": "B",
+   "section_title": "1D — MATHEMATICS, SIGNALS, AUDIO, TIME SERIES, MAP COORDINATES",
+   "name": "NATURAL EARTH",
+   "slug": "naturalearth",
+   "raw_tag": "GREEN / PUBLIC DOMAIN",
+   "status": "green",
+   "urls": [
+    "https://www.naturalearthdata.com/",
+    "https://www.naturalearthdata.com/downloads/"
+   ],
+   "fields": {
+    "URL": "https://www.naturalearthdata.com/",
+    "Downloads": "https://www.naturalearthdata.com/downloads/",
+    "What it contains": "Worldwide vector and raster map data: country boundaries, coastlines, rivers, lakes, populated places, roads, urban areas, relief and physical geography. Formats include Shapefile, SQLite and GeoPackage.",
+    "Licence": "Public domain; official terms permit commercial use and modification. Useful for 1D path/route examples, 2D maps and 3D globe/terrain scenes."
+   }
+  },
+  {
+   "number": 12,
+   "section": "B",
+   "section_title": "1D — MATHEMATICS, SIGNALS, AUDIO, TIME SERIES, MAP COORDINATES",
+   "name": "USGS 3D ELEVATION PROGRAM (3DEP)",
+   "slug": "usgs3delevationprogram3dep",
+   "raw_tag": "GREEN / PUBLIC DOMAIN",
+   "status": "green",
+   "urls": [
+    "https://www.usgs.gov/3d-elevation-program/",
+    "https://www.usgs.gov/the-national-map-data-delivery"
+   ],
+   "fields": {
+    "URL": "https://www.usgs.gov/3d-elevation-program/",
+    "Data portal": "https://www.usgs.gov/the-national-map-data-delivery",
+    "What it contains": "LiDAR point clouds, digital elevation models, 3D terrain, hydrography and spatial metadata. Point cloud files are often LAZ/LAS; raster DEMs and metadata are also available.",
+    "Licence": "USGS says 3DEP products are free and without use restrictions; public-domain status is stated for the dataset products. Strong source for 3D terrain learning, height fields and point-cloud geometry. Coverage is primarily the United States."
+   }
+  },
+  {
+   "number": 13,
+   "section": "B",
+   "section_title": "1D — MATHEMATICS, SIGNALS, AUDIO, TIME SERIES, MAP COORDINATES",
+   "name": "COPERNICUS SENTINEL",
+   "slug": "copernicussentinel",
+   "raw_tag": "GREEN / OPEN SENTINEL DATA",
+   "status": "green",
+   "urls": [
+    "https://dataspace.copernicus.eu/",
+    "https://cds.climate.copernicus.eu/licences/ec-sentinel"
+   ],
+   "fields": {
+    "URL": "https://dataspace.copernicus.eu/",
+    "Sentinel legal notice": "https://cds.climate.copernicus.eu/licences/ec-sentinel",
+    "What it contains": "Satellite imagery and Earth-observation data useful for land cover, coastlines, terrain, vegetation, water, atmosphere and geospatial scene understanding.",
+    "Licence": "Sentinel data is available on a free, full and open basis for reproduction, distribution, communication, adaptation, modification and combination, subject to the legal notice and exceptions for third-party rights/security/service limits. Do not assume every other item on the Copernicus portal has the same commercial rights; portal material other than Sentinel data may be non-commercial only."
+   }
+  },
+  {
+   "number": 14,
+   "section": "B",
+   "section_title": "1D — MATHEMATICS, SIGNALS, AUDIO, TIME SERIES, MAP COORDINATES",
+   "name": "OPENSTREETMAP",
+   "slug": "openstreetmap",
+   "raw_tag": "AMBER / ODbL",
+   "status": "amber",
+   "urls": [
+    "https://www.openstreetmap.org/",
+    "https://download.geofabrik.de/",
+    "https://wiki.openstreetmap.org/wiki/Downloading_data"
+   ],
+   "fields": {
+    "URL": "https://www.openstreetmap.org/",
+    "Download extracts": "https://download.geofabrik.de/",
+    "API/download guidance": "https://wiki.openstreetmap.org/wiki/Downloading_data",
+    "What it contains": "Road networks, building footprints, points of interest, waterways, land use, paths and geographic relationships. Extremely useful for 2D maps and 3D city/block scene generation.",
+    "Licence": "Open Database Licence (ODbL). Commercial use is permitted, but attribution and share-alike obligations may apply to adapted/derived databases. Tiles and hosted services have separate usage policies. Review the OpenStreetMap Foundation guidance on machine learning and legal use before training on derived databases."
+   }
+  },
+  {
+   "number": 15,
+   "section": "B",
+   "section_title": "1D — MATHEMATICS, SIGNALS, AUDIO, TIME SERIES, MAP COORDINATES",
+   "name": "USGS / DATA.GOV / THE NATIONAL MAP",
+   "slug": "usgsdatagovthenationalmap",
+   "raw_tag": "GREEN/AMBER PER DATASET",
+   "status": "amber",
+   "urls": [
+    "https://www.data.gov/",
+    "https://data.usgs.gov/datacatalog/"
+   ],
+   "fields": {
+    "URL": "https://www.data.gov/",
+    "USGS data catalogue": "https://data.usgs.gov/datacatalog/",
+    "What it contains": "Scientific data, geology, terrain, hydrography, imagery, elevation and environmental records. US federal government-produced datasets are often public domain, but check the data.gov record, third-party components and source institution."
+   }
+  },
+  {
+   "number": 16,
+   "section": "B",
+   "section_title": "1D — MATHEMATICS, SIGNALS, AUDIO, TIME SERIES, MAP COORDINATES",
+   "name": "NOAA DATA AND DIGITAL COLLECTIONS",
+   "slug": "noaadataanddigitalcollections",
+   "raw_tag": "AMBER / CHECK SOURCE",
+   "status": "amber",
+   "urls": [
+    "https://www.noaa.gov/information-technology/open-data-dissemination",
+    "https://data.noaa.gov/"
+   ],
+   "fields": {
+    "URL": "https://www.noaa.gov/information-technology/open-data-dissemination",
+    "Data catalogue": "https://data.noaa.gov/",
+    "What it contains": "Weather, ocean, climate, soundscape, marine species, elevation, satellite and environmental data.",
+    "Rights note": "Many US government-produced NOAA data are public domain, but some portal images/audio/video contain third-party copyrighted material or identifiable people. Verify the exact record, rights/usage fields and any third-party credit."
+   }
+  },
+  {
+   "number": 17,
+   "section": "B",
+   "section_title": "1D — MATHEMATICS, SIGNALS, AUDIO, TIME SERIES, MAP COORDINATES",
+   "name": "INTERNET ARCHIVE",
+   "slug": "internetarchive",
+   "raw_tag": "AMBER / ITEM-LEVEL ONLY",
+   "status": "amber",
+   "urls": [
+    "https://archive.org/"
+   ],
+   "fields": {
+    "URL": "https://archive.org/",
+    "What it contains": "Digitised books, audio, film, video, images, software, maps and historical material.",
+    "Rights note": "Internet Archive is a host, not a blanket commercial/AI licence. Use only clearly public-domain, CC0 or suitably licensed items and inspect the item's metadata and rights statement. Do not infer permission from the ability to download."
+   }
+  },
+  {
+   "number": 18,
+   "section": "B",
+   "section_title": "1D — MATHEMATICS, SIGNALS, AUDIO, TIME SERIES, MAP COORDINATES",
+   "name": "COMMON CRAWL",
+   "slug": "commoncrawl",
+   "raw_tag": "DISCOVERY / NOT CLEARED",
+   "status": "discovery",
+   "urls": [
+    "https://commoncrawl.org/"
+   ],
+   "fields": {
+    "URL": "https://commoncrawl.org/",
+    "What it contains": "Large-scale web crawl archives and extracted text/metadata. It can help locate public information, but pages include copyrighted content under countless licences.",
+    "Training note": "A crawl is not a blanket licence. Do not treat Common Crawl material as commercially rights-cleared training data. Use only separately cleared source items or datasets with explicit rights."
+   }
+  },
+  {
+   "number": 19,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "SMITHSONIAN OPEN ACCESS",
+   "slug": "smithsonianopenaccess",
+   "raw_tag": "GREEN / CC0 ITEMS ONLY",
+   "status": "green",
+   "urls": [
+    "https://www.si.edu/openaccess",
+    "https://www.si.edu/search/collection-images",
+    "https://3d.si.edu/collections/openaccesshighlights"
+   ],
+   "fields": {
+    "URL": "https://www.si.edu/openaccess",
+    "Search": "https://www.si.edu/search/collection-images 3D highlights: https://3d.si.edu/collections/openaccesshighlights",
+    "What it contains": "More than 5.2 million digital collection items across museums, research centres, libraries, archives and the National Zoo: photographs, artworks, objects, documents, specimens and 3D scans.",
+    "Formats": "JPG, TIFF, glTF, GLB, OBJ, JSON/API data, IIIF manifests and research data.",
+    "Licence": "Use items marked CC0 only. Smithsonian explicitly says non-CC0 items have use conditions. For CC0 open-access content, copying, modifying and commercial use are allowed; attribution is helpful. This is one of the strongest 2D/3D collections for object understanding, natural history, artefacts and scientific visual learning."
+   },
+   "scope": "only the items the source marks CC0 or public domain; check every file"
+  },
+  {
+   "number": 20,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "THE METROPOLITAN MUSEUM OF ART OPEN ACCESS",
+   "slug": "themetropolitanmuseumofartopenaccess",
+   "raw_tag": "GREEN / CC0 ITEMS",
+   "status": "green",
+   "urls": [
+    "https://www.metmuseum.org/hubs/open-access",
+    "https://metmuseum.github.io/"
+   ],
+   "fields": {
+    "URL": "https://www.metmuseum.org/hubs/open-access",
+    "Collection API": "https://metmuseum.github.io/",
+    "What it contains": "More than 492,000 public-domain artwork images and collection data, plus more than 100 featured 3D object models.",
+    "Licence": "Images and basic data designated Open Access are CC0. Do not assume every image in The Met collection is included; select the Open Access/public-domain records. Excellent for art styles, objects, clothing, historical materials, decorative art and visual semantics."
+   }
+  },
+  {
+   "number": 21,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "CLEVELAND MUSEUM OF ART OPEN ACCESS",
+   "slug": "clevelandmuseumofartopenaccess",
+   "raw_tag": "GREEN / CC0",
+   "status": "green",
+   "urls": [
+    "https://www.clevelandart.org/open-access",
+    "https://openaccess-api.clevelandart.org/"
+   ],
+   "fields": {
+    "URL": "https://www.clevelandart.org/open-access",
+    "API": "https://openaccess-api.clevelandart.org/",
+    "What it contains": "More than 64,000 artwork records and over 37,000 images. Downloadable JSON/CSV data and image URLs.",
+    "Licence": "Official open-access collection images and datasets are CC0, for unrestricted commercial and non-commercial use. Check per-record rights notes for exceptional material. Useful for object, style, composition and art-category learning."
+   }
+  },
+  {
+   "number": 22,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "NATIONAL GALLERY OF ART (USA)",
+   "slug": "nationalgalleryofartusa",
+   "raw_tag": "GREEN / OPEN ACCESS IMAGES; CC0 METADATA",
+   "status": "green",
+   "urls": [
+    "https://www.nga.gov/artworks/free-images-and-open-access"
+   ],
+   "fields": {
+    "URL": "https://www.nga.gov/artworks/free-images-and-open-access",
+    "Open data": "linked GitHub CSV at the page.",
+    "What it contains": "More than 60,000 downloadable open-access images and factual data for 130,000+ artworks/artists.",
+    "Licence": "NGA states that Open Access images may be used free for any commercial or non-commercial purpose; factual data is CC0. Check individual Open Access status and the institution's disclaimer about third-party rights, logos and endorsement."
+   }
+  },
+  {
+   "number": 23,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "RIJKSMUSEUM OPEN DATA",
+   "slug": "rijksmuseumopendata",
+   "raw_tag": "GREEN/AMBER PER ITEM",
+   "status": "amber",
+   "urls": [
+    "https://data.rijksmuseum.nl/",
+    "https://data.rijksmuseum.nl/policy"
+   ],
+   "fields": {
+    "URL": "https://data.rijksmuseum.nl/",
+    "Policy": "https://data.rijksmuseum.nl/policy",
+    "What it contains": "High-resolution paintings, objects, photographs, collection metadata, image data, and digitised cultural material.",
+    "Licence": "Many items are Public Domain or CC0; some are CC BY 4.0; some remain copyrighted/restricted. Select only PD/CC0 or CC BY records and preserve attribution. The museum explicitly indicates restrictions on individual records."
+   }
+  },
+  {
+   "number": 24,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "NATIONAL MUSEUM OF ANTIQUITIES (RIJKSMUSEUM VAN OUDHEDEN, LEIDEN)",
+   "slug": "nationalmuseumofantiquitiesrijksmuseumvanoudhedenleiden",
+   "raw_tag": "GREEN / CC0",
+   "status": "green",
+   "urls": [
+    "https://www.rmo.nl/en/research/photo-service/open-data/"
+   ],
+   "fields": {
+    "URL": "https://www.rmo.nl/en/research/photo-service/open-data/",
+    "What it contains": "Museum object photographs and collection metadata, accessible through API and OAI-PMH.",
+    "Licence": "The museum says its object descriptions and images it makes available are CC0, while cautioning that third-party copyrights in depicted works may remain. A strong source for archaeology, ancient objects and cultural artefacts."
+   }
+  },
+  {
+   "number": 25,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "LIBRARY OF CONGRESS FREE TO USE AND REUSE",
+   "slug": "libraryofcongressfreetouseandreuse",
+   "raw_tag": "GREEN/AMBER / CURATED RIGHTS-FREE SETS",
+   "status": "amber",
+   "urls": [
+    "https://www.loc.gov/free-to-use/",
+    "https://ask.loc.gov/faq/305466"
+   ],
+   "fields": {
+    "URL": "https://www.loc.gov/free-to-use/",
+    "General rights info": "https://ask.loc.gov/faq/305466",
+    "What it contains": "More than 100 curated sets of rights-free photographs, posters, maps, illustrations and films, covering people, clothing, transport, animals, buildings, food, historical documents and more.",
+    "Licence": "Use the curated Free to Use and Reuse sets and verify each item. The Library does not own every item in its collections and warns users to check copyright, privacy, publicity, donor and trademark restrictions. Do not treat the entire LOC catalogue as public domain."
+   }
+  },
+  {
+   "number": 26,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "ART INSTITUTE OF CHICAGO",
+   "slug": "artinstituteofchicago",
+   "raw_tag": "GREEN / PUBLIC-DOMAIN ITEMS ONLY",
+   "status": "green",
+   "urls": [
+    "https://www.artic.edu/open-access",
+    "https://api.artic.edu/docs/"
+   ],
+   "fields": {
+    "URL": "https://www.artic.edu/open-access",
+    "API/docs": "https://api.artic.edu/docs/",
+    "What it contains": "Collection images, art records, metadata and IIIF image access.",
+    "Licence": "Filter for artworks with is_public_domain=true and Open Access status. The API specifically warns that non-public-domain images may also be accessible. Respect the institution's one-image-at-a-time / one-second scraping guidance. It does not provide a complete bulk image dump."
+   },
+   "scope": "only the items the source marks CC0 or public domain; check every file"
+  },
+  {
+   "number": 27,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "WALTERS ART MUSEUM",
+   "slug": "waltersartmuseum",
+   "raw_tag": "GREEN/AMBER / OPEN-ACCESS ITEMS",
+   "status": "amber",
+   "urls": [
+    "https://art.thewalters.org/",
+    "https://thewalters.org/about/open-access/"
+   ],
+   "fields": {
+    "URL": "https://art.thewalters.org/",
+    "Open access information": "https://thewalters.org/about/open-access/",
+    "What it contains": "Art, manuscripts, historical objects, decorative arts and collection metadata.",
+    "Licence": "Use works the museum explicitly marks CC0/Public Domain/open access; loans and third-party works may be restricted. Preserve object metadata and source provenance."
+   }
+  },
+  {
+   "number": 28,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "YALE CENTER FOR BRITISH ART",
+   "slug": "yalecenterforbritishart",
+   "raw_tag": "GREEN/AMBER / PUBLIC-DOMAIN ITEMS",
+   "status": "amber",
+   "urls": [
+    "https://collections.britishart.yale.edu/",
+    "https://britishart.yale.edu/collections"
+   ],
+   "fields": {
+    "URL": "https://collections.britishart.yale.edu/",
+    "Open access": "https://britishart.yale.edu/collections",
+    "What it contains": "Paintings, drawings, prints, sculpture, photographs and collection metadata.",
+    "Licence": "Select items explicitly designated public domain/open access. Verify the rights on each item record; do not assume all digitised works are free for commercial AI training."
+   }
+  },
+  {
+   "number": 29,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "WIKIMEDIA COMMONS",
+   "slug": "wikimediacommons",
+   "raw_tag": "AMBER / FILE-BY-FILE",
+   "status": "amber",
+   "urls": [
+    "https://commons.wikimedia.org/",
+    "https://www.mediawiki.org/wiki/API:Main_page",
+    "https://commons.wikimedia.org/wiki/Commons:Database_download"
+   ],
+   "fields": {
+    "URL": "https://commons.wikimedia.org/",
+    "API": "https://www.mediawiki.org/wiki/API:Main_page",
+    "Bulk files": "https://commons.wikimedia.org/wiki/Commons:Database_download",
+    "What it contains": "Photographs, diagrams, maps, paintings, diagrams, SVGs, audio and video.",
+    "Licence": "Each file has its own licence. Prefer CC0, Public Domain Mark and CC BY files. CC BY requires attribution; CC BY-SA has share-alike conditions. Avoid NC, ND, all-rights-reserved and unclear files for commercial model training. Preserve author, source, licence URL and file revision metadata."
+   }
+  },
+  {
+   "number": 30,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "OPENVERSE",
+   "slug": "openverse",
+   "raw_tag": "AMBER / SEARCH WITH COMMERCIAL-LICENCE FILTERS",
+   "status": "amber",
+   "urls": [
+    "https://openverse.org/",
+    "https://api.openverse.org/v1/"
+   ],
+   "fields": {
+    "URL": "https://openverse.org/",
+    "API": "https://api.openverse.org/v1/",
+    "What it contains": "Search/index of openly licensed images, audio, video, photographs, paintings and other media from multiple sources.",
+    "Licence": "Openverse is a discovery engine, not a licence guarantee. Use filters for commercial-use eligible licence types (CC0, PDM, CC BY, CC BY-SA where obligations are accepted), then open the original provider page and verify the exact licence and any person/property restrictions. Respect API rate limits and terms; do not bulk scrape beyond API permissions."
+   }
+  },
+  {
+   "number": 31,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "DIGITAL PUBLIC LIBRARY OF AMERICA (DPLA)",
+   "slug": "digitalpubliclibraryofamericadpla",
+   "raw_tag": "AMBER / RIGHTS-STATEMENT FILTER",
+   "status": "amber",
+   "urls": [
+    "https://dp.la/",
+    "https://dp.la/about/rights-categories"
+   ],
+   "fields": {
+    "URL": "https://dp.la/",
+    "Rights categories": "https://dp.la/about/rights-categories",
+    "What it contains": "Aggregated photographs, historical records, maps, artworks, books, posters and cultural-heritage media from US libraries, archives and museums.",
+    "Licence": "Filter to Unlimited Re-Use, CC0 or Public Domain Mark, and inspect the contributing institution's item record. DPLA is a discovery layer; each holding institution's rights statement controls."
+   }
+  },
+  {
+   "number": 32,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "EUROPEANA",
+   "slug": "europeana",
+   "raw_tag": "AMBER / ITEM-LEVEL RIGHTS",
+   "status": "amber",
+   "urls": [
+    "https://www.europeana.eu/",
+    "https://pro.europeana.eu/page/apis",
+    "https://www.europeana.eu/en/rights"
+   ],
+   "fields": {
+    "URL": "https://www.europeana.eu/",
+    "API": "https://pro.europeana.eu/page/apis",
+    "Rights framework": "https://www.europeana.eu/en/rights",
+    "What it contains": "European cultural heritage images, paintings, photographs, 3D objects, audio, video, books and metadata.",
+    "Licence": "Prefer Public Domain Mark, CC0, CC BY and CC BY-SA records. Do not use NoC-NC, NoC-OKLR, NoC-CR or unclear records for commercial training. Open each provider's rights statement."
+   }
+  },
+  {
+   "number": 33,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "NYPL DIGITAL COLLECTIONS",
+   "slug": "nypldigitalcollections",
+   "raw_tag": "AMBER / PUBLIC-DOMAIN ITEMS",
+   "status": "amber",
+   "urls": [
+    "https://digitalcollections.nypl.org/",
+    "https://api.repo.nypl.org/"
+   ],
+   "fields": {
+    "URL": "https://digitalcollections.nypl.org/",
+    "API": "https://api.repo.nypl.org/",
+    "What it contains": "Photographs, prints, maps, menus, manuscripts, illustrations, books and historical visual collections.",
+    "Licence": "Use items explicitly marked Public Domain / no known copyright restrictions or separately licensed; the collection includes material with differing rights. Keep item record and source details."
+   }
+  },
+  {
+   "number": 34,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "OPENCLIPART",
+   "slug": "openclipart",
+   "raw_tag": "GREEN / PUBLIC DOMAIN CLAIM; VERIFY FILE RECORD",
+   "status": "green",
+   "urls": [
+    "https://openclipart.org/"
+   ],
+   "fields": {
+    "URL": "https://openclipart.org/",
+    "What it contains": "SVG clipart, symbols, illustrations, line drawings and vector objects.",
+    "Licence": "The platform describes its clipart as public domain. Preserve file-level metadata and creator information where available; verify the current terms and any third-party trademarks/logos in a file before training."
+   },
+   "scope": "only the items the source marks CC0 or public domain; check every file"
+  },
+  {
+   "number": 35,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "KENNEY ASSETS",
+   "slug": "kenneyassets",
+   "raw_tag": "GREEN / CC0",
+   "status": "green",
+   "urls": [
+    "https://kenney.nl/assets",
+    "https://kenney.nl/support",
+    "https://kenney.itch.io/kenney-game-assets"
+   ],
+   "fields": {
+    "URL": "https://kenney.nl/assets",
+    "Support/licence": "https://kenney.nl/support All-in-1 collection: https://kenney.itch.io/kenney-game-assets",
+    "What it contains": "2D sprites, UI, icons, characters, environment packs, tiles, 3D objects, textures, audio and game-ready assets.",
+    "Licence": "Kenney says assets on its asset pages are public domain CC0 and may be used in commercial projects without attribution. The All-in-1 paid bundle is a downloadable archive (the licence for the included files is still CC0). This is one of the strongest broad 2D/3D scene asset sources. CC0 supports use of the files as training examples, subject to the CC0 legal caveats described above."
+   }
+  },
+  {
+   "number": 36,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "ASSETPOLISH ORIGINAL VECTOR COLLECTION",
+   "slug": "assetpolishoriginalvectorcollection",
+   "raw_tag": "GREEN / CC0 PER SITE'S RELEASE",
+   "status": "green",
+   "urls": [
+    "https://www.assetpolish.com/licenses/"
+   ],
+   "fields": {
+    "URL": "https://www.assetpolish.com/licenses/",
+    "What it contains": "Downloadable SVG/vector assets, icon packs, animated vector icons and stickers. The published release describes 3,869 downloadable vector assets, including original artwork and imported collections.",
+    "Licence": "The site's original works are described as CC0; imported works retain their original source licence. Train only on the entries explicitly included in the CC0 original set or individually cleared imported items. Verify current catalogue and included licence manifest before downloading."
+   }
+  },
+  {
+   "number": 37,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "TABLER ICONS",
+   "slug": "tablericons",
+   "raw_tag": "AMBER / MIT",
+   "status": "amber",
+   "urls": [
+    "https://tabler.io/icons",
+    "https://github.com/tabler/tabler-icons"
+   ],
+   "fields": {
+    "URL": "https://tabler.io/icons",
+    "GitHub/licence": "https://github.com/tabler/tabler-icons",
+    "What it contains": "Thousands of SVG UI icons and vector symbols.",
+    "Licence": "MIT; commercial use and redistribution allowed with required copyright/licence notice. Useful for UI/tool-symbol generation and vector semantics. MIT is not a specific AI-training agreement; retain the licence/notice and review its application to trained model use."
+   }
+  },
+  {
+   "number": 38,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "LUCIDE ICONS",
+   "slug": "lucideicons",
+   "raw_tag": "AMBER / ISC",
+   "status": "amber",
+   "urls": [
+    "https://lucide.dev/",
+    "https://github.com/lucide-icons/lucide"
+   ],
+   "fields": {
+    "URL": "https://lucide.dev/",
+    "GitHub": "https://github.com/lucide-icons/lucide",
+    "What it contains": "Consistent SVG icon family and icon metadata.",
+    "Licence": "ISC for Lucide's own work, with upstream attribution/licence notices for included assets as applicable. Commercial software use is allowed; preserve notices. Training rights are not advertised as a separate dataset licence, so treat training as requiring review rather than assuming a dedicated AI licence."
+   }
+  },
+  {
+   "number": 39,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "OPENMOJI",
+   "slug": "openmoji",
+   "raw_tag": "AMBER / CC BY-SA 4.0",
+   "status": "amber",
+   "urls": [
+    "https://openmoji.org/",
+    "https://github.com/hfg-gmuend/openmoji"
+   ],
+   "fields": {
+    "URL": "https://openmoji.org/",
+    "Download/GitHub": "https://github.com/hfg-gmuend/openmoji",
+    "What it contains": "Large emoji and symbol collection, PNG/SVG assets and metadata.",
+    "Licence": "CC BY-SA 4.0. Commercial use is allowed subject to attribution and share-alike obligations. Check how the obligations apply to any adapted asset or trained model with legal counsel."
+   }
+  },
+  {
+   "number": 40,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "GOOGLE FONTS",
+   "slug": "googlefonts",
+   "raw_tag": "AMBER / PER-FONT LICENCE",
+   "status": "amber",
+   "urls": [
+    "https://fonts.google.com/",
+    "https://github.com/google/fonts"
+   ],
+   "fields": {
+    "URL": "https://fonts.google.com/",
+    "GitHub": "https://github.com/google/fonts",
+    "What it contains": "Typeface files, families, variable fonts, scripts and metadata; useful to render captions, labels and typography in 2D/3D scenes.",
+    "Licence": "Most are SIL Open Font Licence 1.1, some Apache 2.0 or other licences. Check the exact font directory's OFL/Apache licence and Reserved Font Name. Fonts can be used in commercial software under their licences. Do not treat font licences as automatically granting permission to use glyphs as AI training data; get explicit review/permission for model training."
+   }
+  },
+  {
+   "number": 41,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "SVG REPO",
+   "slug": "svgrepo",
+   "raw_tag": "AMBER / MIXED",
+   "status": "amber",
+   "urls": [
+    "https://www.svgrepo.com/"
+   ],
+   "fields": {
+    "URL": "https://www.svgrepo.com/",
+    "What it contains": "SVG icons, illustrations, symbols and vectors.",
+    "Licence": "Mixed file-level licences and site terms. Review each item for its licence; some are free for commercial use but standalone redistribution, competing library creation or AI-training use may be restricted. Do not use an automated bulk scrape as a training pipeline without written approval. Prefer CC0/MIT items with source licence records."
+   }
+  },
+  {
+   "number": 42,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "OPEN GAME ART",
+   "slug": "opengameart",
+   "raw_tag": "AMBER / MIXED",
+   "status": "amber",
+   "urls": [
+    "https://opengameart.org/"
+   ],
+   "fields": {
+    "URL": "https://opengameart.org/",
+    "What it contains": "2D sprites, game characters, tiles, textures, UI, music, sound effects, 3D models and animations.",
+    "Licence": "Each contributor uploads under their own licence. Filter and individually approve CC0, CC BY and suitable CC BY-SA files. Avoid NC, ND, custom non-commercial and unclear licences for commercial training. Keep attribution and source files."
+   }
+  },
+  {
+   "number": 43,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "ITCH.IO ASSET MARKETPLACE",
+   "slug": "itchioassetmarketplace",
+   "raw_tag": "DISCOVERY / ITEM-LICENCE ONLY",
+   "status": "discovery",
+   "urls": [
+    "https://itch.io/game-assets"
+   ],
+   "fields": {
+    "URL": "https://itch.io/game-assets",
+    "What it contains": "Commercial and free sprite sheets, 2D illustrations, character art, tilesets, UI, sound effects, music, 3D models, animations and game packs.",
+    "Licence": "There is no platform-wide licence that grants AI training. Each creator's licence controls. A licence that permits a commercial game does not necessarily permit training a model, repackaging the raw files or distributing an asset library. Ask the author for written AI-training permission unless the exact files are clearly CC0/public domain or otherwise cleared."
+   }
+  },
+  {
+   "number": 44,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "GOOGLE MATERIAL SYMBOLS",
+   "slug": "googlematerialsymbols",
+   "raw_tag": "AMBER / APACHE 2.0",
+   "status": "amber",
+   "urls": [
+    "https://fonts.google.com/icons",
+    "https://github.com/google/material-design-icons"
+   ],
+   "fields": {
+    "URL": "https://fonts.google.com/icons",
+    "GitHub": "https://github.com/google/material-design-icons",
+    "What it contains": "SVG icon fonts and symbols for interface and diagram design.",
+    "Licence": "Apache 2.0 for the icon assets; retain notices. Commercial product use is allowed. AI training is not separately advertised; retain the licence and obtain review for training use."
+   }
+  },
+  {
+   "number": 45,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "FIGMA COMMUNITY",
+   "slug": "figmacommunity",
+   "raw_tag": "DISCOVERY / NOT BLANKET-LICENSED",
+   "status": "discovery",
+   "urls": [
+    "https://www.figma.com/community"
+   ],
+   "fields": {
+    "URL": "https://www.figma.com/community",
+    "What it contains": "UI kits, diagrams, illustrations, icons, wireframes, design systems, mockups and component libraries.",
+    "Licence": "Each community file and asset may have a different licence. Do not presume a free download means permission for commercial AI training, bulk extraction or redistribution. Obtain creator permission or use explicitly CC0/public-domain assets only."
+   }
+  },
+  {
+   "number": 46,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "ADOBE STOCK / ADOBE FIREFLY",
+   "slug": "adobestockadobefirefly",
+   "raw_tag": "CONTRACT / NOT A GENERAL THIRD-PARTY TRAINING SOURCE",
+   "status": "contract",
+   "urls": [
+    "https://stock.adobe.com/",
+    "https://www.adobe.com/products/firefly/enterprise.html"
+   ],
+   "fields": {
+    "URL": "https://stock.adobe.com/",
+    "Firefly information": "https://www.adobe.com/products/firefly/enterprise.html",
+    "What it contains": "Photographs, illustrations, vectors, video, templates, fonts and generative content.",
+    "Rights note": "Adobe describes Firefly's own training inputs and contributor programmes, but a normal Adobe Stock buyer licence does not grant an outside developer the right to train a separate commercial model on stock downloads. Seek a separate direct licence for dataset training. Adobe's own model-training practices are not a licence for enV or another buyer."
+   }
+  },
+  {
+   "number": 47,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "UNSPLASH STANDARD STOCK",
+   "slug": "unsplashstandardstock",
+   "raw_tag": "RED / NOT SAME AS DATASET",
+   "status": "red",
+   "urls": [
+    "https://unsplash.com/"
+   ],
+   "fields": {
+    "URL": "https://unsplash.com/",
+    "Rights note": "Do not build an AI dataset by scraping/downloading ordinary Unsplash pages under the standard image-use licence. Use the official Unsplash Dataset or obtain a separate written AI-data licence."
+   }
+  },
+  {
+   "number": 48,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "PEXELS",
+   "slug": "pexels",
+   "raw_tag": "RED / AI DATA MINING RESTRICTED",
+   "status": "red",
+   "urls": [
+    "https://www.pexels.com/",
+    "https://www.pexels.com/terms-of-service/"
+   ],
+   "fields": {
+    "URL": "https://www.pexels.com/",
+    "Terms": "https://www.pexels.com/terms-of-service/",
+    "What it contains": "Stock photographs and videos.",
+    "Rights note": "Pexels' current terms prohibit unauthorised data mining, scraping and automated collection for machine-learning purposes, including using the API to build datasets/train ML models, unless explicit permission is granted. Ordinary commercial photo/video use is not AI-training permission."
+   }
+  },
+  {
+   "number": 49,
+   "section": "C",
+   "section_title": "2D — PHOTOGRAPHS, ART, ILLUSTRATIONS, VECTORS, ICONS, FONTS",
+   "name": "PIXABAY",
+   "slug": "pixabay",
+   "raw_tag": "RED / AI DATA MINING RESTRICTED",
+   "status": "red",
+   "urls": [
+    "https://pixabay.com/",
+    "https://pixabay.com/service/terms/"
+   ],
+   "fields": {
+    "URL": "https://pixabay.com/",
+    "Terms": "https://pixabay.com/service/terms/",
+    "What it contains": "Stock images, vectors, illustrations, video, music and sound effects.",
+    "Rights note": "Current terms prohibit unauthorised data mining, scraping and bulk systematic copying for machine-learning purposes. Do not use the ordinary Pixabay download licence as permission for a commercial training corpus."
+   }
+  },
+  {
+   "number": 50,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "POLY HAVEN",
+   "slug": "polyhaven",
+   "raw_tag": "GREEN / CC0",
+   "status": "green",
+   "urls": [
+    "https://polyhaven.com/",
+    "https://polyhaven.com/license"
+   ],
+   "fields": {
+    "URL": "https://polyhaven.com/",
+    "Licence": "https://polyhaven.com/license",
+    "What it contains": "3D models, HDRIs, PBR materials and textures. The publisher states all its assets are CC0, usable for any purpose including commercial use without attribution, and raw files may be used freely. Keep a provenance record and respect site anti-scraping/API terms; downloading the public assets is distinct from abusive automated scraping.",
+    "Priority": "VERY HIGH."
+   }
+  },
+  {
+   "number": 51,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "AMBIENTCG",
+   "slug": "ambientcg",
+   "raw_tag": "GREEN / CC0",
+   "status": "green",
+   "urls": [
+    "https://ambientcg.com/",
+    "https://docs.ambientcg.com/license/"
+   ],
+   "fields": {
+    "URL": "https://ambientcg.com/",
+    "Licence": "https://docs.ambientcg.com/license/",
+    "What it contains": "PBR materials, texture sets, 3D models, decals and HDRIs. Downloads are CC0; commercial use and inclusion of raw files in projects are expressly permitted.",
+    "Priority": "VERY HIGH."
+   }
+  },
+  {
+   "number": 52,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "CGBOOKCASE",
+   "slug": "cgbookcase",
+   "raw_tag": "GREEN / CC0 TEXTURES",
+   "status": "green",
+   "urls": [
+    "https://cgbookcase.com/"
+   ],
+   "fields": {
+    "URL": "https://cgbookcase.com/",
+    "What it contains": "PBR texture sets and surface materials for 3D renderers.",
+    "Licence": "Site identifies its texture downloads as CC0. Verify current item records and file terms. Useful for material recognition and text-to-material training examples."
+   }
+  },
+  {
+   "number": 53,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "QUATERNIUS",
+   "slug": "quaternius",
+   "raw_tag": "AMBER / PACK-SPECIFIC",
+   "status": "amber",
+   "urls": [
+    "https://quaternius.com/"
+   ],
+   "fields": {
+    "URL": "https://quaternius.com/",
+    "What it contains": "3D low-poly and stylised characters, animals, animated humanoids, buildings, vehicles, props and environments; some 2D packs.",
+    "Licence": "Some packs use CC0, while some use Quaternius Asset Licence (QAL). QAL allows use in commercial projects but restricts standalone sale/repackaging/redistribution of the source assets. The licence does not itself clearly grant AI training rights. Use only packs explicitly under CC0 for training unless written permission is obtained for the QAL packs.",
+    "Priority": "HIGH for finished-scene asset library; CC0 subset may be suitable for training after checks."
+   }
+  },
+  {
+   "number": 54,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "KHRONOS GLTF SAMPLE ASSETS",
+   "slug": "khronosgltfsampleassets",
+   "raw_tag": "AMBER / PER-ASSET LICENCE",
+   "status": "amber",
+   "urls": [
+    "https://github.com/KhronosGroup/glTF-Sample-Assets"
+   ],
+   "fields": {
+    "URL": "https://github.com/KhronosGroup/glTF-Sample-Assets",
+    "What it contains": "Reference glTF/GLB sample models, animations, materials, cameras and feature test assets.",
+    "Licence": "Individual sample assets carry their own licence/author file. Do not assume the repository code licence applies to every model. Use sample files with a clear commercial/training-compatible licence; excellent for format and renderer evaluation."
+   }
+  },
+  {
+   "number": 55,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "SMITHSONIAN OPEN ACCESS 3D",
+   "slug": "smithsonianopenaccess3d",
+   "raw_tag": "GREEN / CC0 ITEMS",
+   "status": "green",
+   "urls": [
+    "https://3d.si.edu/collections/openaccesshighlights",
+    "https://www.si.edu/openaccess"
+   ],
+   "fields": {
+    "URL": "https://3d.si.edu/collections/openaccesshighlights",
+    "Full portal": "https://www.si.edu/openaccess",
+    "What it contains": "Thousands of 3D scans of fossils, shells, animals, plants, insects, historical objects, cultural objects, aircraft, scientific instruments and artefacts. Formats include GLB/glTF/OBJ and associated metadata. Only use assets marked CC0. The Smithsonian FAQ specifically warns that non-CC0 items have usage conditions."
+   }
+  },
+  {
+   "number": 56,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "SMITHSONIAN OPEN ACCESS 3D — HUGGING FACE MIRROR",
+   "slug": "smithsonianopenaccess3dhuggingfacemirror",
+   "raw_tag": "GREEN / CC0 SUBSET",
+   "status": "green",
+   "urls": [
+    "https://huggingface.co/datasets/hugging-3d/smithsonian-open-access-3d"
+   ],
+   "fields": {
+    "URL": "https://huggingface.co/datasets/hugging-3d/smithsonian-open-access-3d",
+    "What it contains": "A packaged subset of 3,451 Smithsonian 3D packages and approximately 22.3 GB of GLB mesh files.",
+    "Licence": "Dataset card states every included row is CC0 according to Smithsonian media_usage_access. The default dataset subset may be metadata only; the card explains how to request the full mesh subset. Confirm current card and exact subset before downloading."
+   },
+   "scope": "only the items the source marks CC0 or public domain; check every file"
+  },
+  {
+   "number": 57,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "AMAZON BERKELEY OBJECTS (ABO)",
+   "slug": "amazonberkeleyobjectsabo",
+   "raw_tag": "AMBER / CC BY 4.0",
+   "status": "amber",
+   "urls": [
+    "https://amazon-berkeley-objects.s3.us-east-1.amazonaws.com/index.html",
+    "https://registry.opendata.aws/amazon-berkeley-objects/",
+    "https://huggingface.co/datasets/huggingface/amazon-berkeley-objects"
+   ],
+   "fields": {
+    "Official dataset": "https://amazon-berkeley-objects.s3.us-east-1.amazonaws.com/index.html",
+    "AWS Registry": "https://registry.opendata.aws/amazon-berkeley-objects/",
+    "Hugging Face mirror": "https://huggingface.co/datasets/huggingface/amazon-berkeley-objects",
+    "What it contains": "147,702 product listings, multilingual metadata, approximately 398,212 product images, 360-degree product views and 7,953 product 3D models (glTF 2.0/GLB). The source page lists a 154 GB 3D model archive and much larger image/rendered benchmark archives.",
+    "Licence": "Official archive page states CC BY 4.0 (updated in 2023 from an older CC BY-NC licence). Requires attribution and indication of changes. Attribute Amazon and the dataset authors as specified in the README. Product brands, logos and vendor content may have separate rights; review those before commercial output/training.",
+    "Priority": "VERY HIGH for object/product recognition and image-to-3D correspondence."
+   }
+  },
+  {
+   "number": 58,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "OBJAVERSE 1.0",
+   "slug": "objaverse10",
+   "raw_tag": "AMBER / PER-ASSET LICENCE FILTER",
+   "status": "amber",
+   "urls": [
+    "https://huggingface.co/datasets/allenai/objaverse"
+   ],
+   "fields": {
+    "Dataset": "https://huggingface.co/datasets/allenai/objaverse",
+    "What it contains": "800,000+ annotated 3D objects, models and metadata.",
+    "Licence": "Dataset card says dataset as a whole is ODC-BY 1.0 and individual assets have differing licences: about 721k CC BY 4.0, 25k CC BY-NC 4.0, 52k CC BY-NC-SA 4.0 and 16k CC BY-SA 4.0 (reported counts in the card). Do not use the whole dataset indiscriminately. For commercial training, exclude NC objects; apply attribution and share-alike review to BY/BY-SA; preserve asset-level licences. An ODC-BY database licence can also require attribution for the database.",
+    "Priority": "HIGH after automated licence filtering."
+   }
+  },
+  {
+   "number": 59,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "OBJAVERSE-XL",
+   "slug": "objaversexl",
+   "raw_tag": "AMBER / PER-ASSET LICENCE",
+   "status": "amber",
+   "urls": [
+    "https://objaverse.allenai.org/"
+   ],
+   "fields": {
+    "URL": "https://objaverse.allenai.org/",
+    "What it contains": "More than 10 million 3D objects aggregated from many sources.",
+    "Licence": "Per-asset licensing differs. The dataset being hosted openly does not clear every underlying mesh. Use only models whose individual source terms permit commercial AI training; exclude NoAI, NC and unclear objects. Keep the original asset ID and licence record."
+   }
+  },
+  {
+   "number": 60,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "GOOGLE SCANNED OBJECTS",
+   "slug": "googlescannedobjects",
+   "raw_tag": "AMBER / VERIFY SOURCE AND ITEM TERMS",
+   "status": "amber",
+   "urls": [
+    "https://goo.gle/scanned-objects",
+    "https://huggingface.co/datasets?search=google%20scanned%20objects"
+   ],
+   "fields": {
+    "Original project": "https://goo.gle/scanned-objects",
+    "Dataset discovery": "https://huggingface.co/datasets?search=google%20scanned%20objects",
+    "What it contains": "Scanned 3D object models intended for object recognition and shape understanding.",
+    "Training note": "Check the source project's exact licence and any re-hosted dataset card before use. Do not rely on a third-party mirror's licence summary without verifying the original Google download and attribution requirements."
+   }
+  },
+  {
+   "number": 61,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "THINGIVERSE",
+   "slug": "thingiverse",
+   "raw_tag": "AMBER / PER-MODEL LICENCE",
+   "status": "amber",
+   "urls": [
+    "https://www.thingiverse.com/"
+   ],
+   "fields": {
+    "URL": "https://www.thingiverse.com/",
+    "What it contains": "Millions of printable 3D models, mechanical parts, toys, household objects, art, terrain and hobby designs.",
+    "Licence": "Model creators choose licences. Filter to CC0/public domain and suitable CC BY files for commercial use; some are BY-NC, BY-ND or custom. The creator's model licence governs. Do not bulk scrape or use files with unclear licensing. Training rights need per-file licence review and legal interpretation."
+   }
+  },
+  {
+   "number": 62,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "THINGI10K",
+   "slug": "thingi10k",
+   "raw_tag": "AMBER / MIXED PER-MODEL",
+   "status": "amber",
+   "urls": [
+    "https://ten-thousand-models.appspot.com/"
+   ],
+   "fields": {
+    "Dataset": "https://ten-thousand-models.appspot.com/",
+    "What it contains": "10,000 3D-printable meshes and metadata for geometric analysis, segmentation and shape reasoning.",
+    "Licence": "Mixed file-level Creative Commons licences. Published counts include CC BY, CC BY-SA, CC0/public domain and non-commercial/no-derivatives categories. Filter out all NC/ND and uncertain entries; retain per-model licence. Commercial-use training can use only the eligible subset after source review."
+   }
+  },
+  {
+   "number": 63,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "NIST CAD MODELS AND PMI TEST CASES",
+   "slug": "nistcadmodelsandpmitestcases",
+   "raw_tag": "GREEN / UNRESTRICTED USE",
+   "status": "green",
+   "urls": [
+    "https://www.nist.gov/ctl/smart-connected-systems-division/smart-connected-manufacturing-systems-group/mbe-pmi-0"
+   ],
+   "fields": {
+    "URL": "https://www.nist.gov/ctl/smart-connected-systems-division/smart-connected-manufacturing-systems-group/mbe-pmi-0",
+    "What it contains": "STEP AP203/AP242 CAD models, model-based definition, product manufacturing information (PMI), geometric tolerances and CAD test cases.",
+    "Licence": "NIST states the test cases, CAD models and STEP files can be used without restrictions. Acknowledge NIST where practical; do not use its logo to imply endorsement. Useful for technical 3D geometry, dimensions, coordinate systems and assembly understanding."
+   }
+  },
+  {
+   "number": 64,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "MFCAD",
+   "slug": "mfcad",
+   "raw_tag": "GREEN / MIT",
+   "status": "green",
+   "urls": [
+    "https://github.com/hducg/MFCAD"
+   ],
+   "fields": {
+    "URL": "https://github.com/hducg/MFCAD",
+    "What it contains": "3D CAD STEP models with machining feature labels, such as pockets, holes and other manufacturing features.",
+    "Licence": "Repository declares MIT. Keep MIT notices and cite the dataset/paper. Useful for CAD geometry and semantic feature recognition. Verify that every data file is covered by the repository licence."
+   }
+  },
+  {
+   "number": 65,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "MFCAD++",
+   "slug": "mfcad",
+   "raw_tag": "AMBER / CC BY; VERIFY DATASET CARD",
+   "status": "amber",
+   "urls": [
+    "https://huggingface.co/datasets?search=MFCAD%2B%2B"
+   ],
+   "fields": {
+    "Dataset discovery": "https://huggingface.co/datasets?search=MFCAD%2B%2B",
+    "What it contains": "CAD machining feature data and annotations; published dataset information describes 59,665 samples split into train/validation/test subsets.",
+    "Licence": "The cited release is described as CC BY. Confirm the exact version's original release licence, source record and attribution before commercial training."
+   }
+  },
+  {
+   "number": 66,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "USGS 3DEP POINT CLOUDS",
+   "slug": "usgs3deppointclouds",
+   "raw_tag": "GREEN / PUBLIC DOMAIN",
+   "status": "green",
+   "urls": [
+    "https://www.usgs.gov/3d-elevation-program/",
+    "https://www.usgs.gov/the-national-map-data-delivery"
+   ],
+   "fields": {
+    "URL": "https://www.usgs.gov/3d-elevation-program/",
+    "Download": "https://www.usgs.gov/the-national-map-data-delivery",
+    "Formats": "LAZ/LAS point clouds, DEMs, geospatial metadata and related formats.",
+    "What it teaches": "Terrain surfaces, point clouds, elevation, natural geography and large-scale 3D scenes. All 3DEP products are stated to be free with no use restrictions."
+   }
+  },
+  {
+   "number": 67,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "NASA 3D RESOURCES",
+   "slug": "nasa3dresources",
+   "raw_tag": "AMBER / ITEM-LEVEL RIGHTS",
+   "status": "amber",
+   "urls": [
+    "https://nasa3d.arc.nasa.gov/"
+   ],
+   "fields": {
+    "URL": "https://nasa3d.arc.nasa.gov/",
+    "What it contains": "Spacecraft, satellites, planets, rovers, astronauts' equipment, scientific instruments, terrain, textures and models.",
+    "Rights note": "Much US government-produced NASA media is public domain, but third-party content, identifiable people, mission partner marks, NASA insignia and endorsement rights can be restricted. Verify each asset's source/usage information. Do not assume all NASA-branded pages are all-rights-free."
+   }
+  },
+  {
+   "number": 68,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "OPENFOAM / SCIENTIFIC GEOMETRY DATA SOURCES",
+   "slug": "openfoamscientificgeometrydatasources",
+   "raw_tag": "DISCOVERY / PER-DATASET",
+   "status": "discovery",
+   "urls": [
+    "https://www.openfoam.com/"
+   ],
+   "fields": {
+    "URL": "https://www.openfoam.com/",
+    "What it contains": "Computational fluid dynamics examples, meshes, geometry, test cases and simulation data. Useful for learning shapes, flows and physical scenes. Open-source code licences do not automatically govern third-party sample geometry; verify each tutorial/example's file rights."
+   }
+  },
+  {
+   "number": 69,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "GRABCAD COMMUNITY",
+   "slug": "grabcadcommunity",
+   "raw_tag": "RED/AMBER / USER RIGHTS UNCLEAR",
+   "status": "red",
+   "urls": [
+    "https://grabcad.com/library"
+   ],
+   "fields": {
+    "URL": "https://grabcad.com/library",
+    "What it contains": "Mechanical CAD files, assemblies, parts, STEP/IGES/SolidWorks files, vehicles and engineering objects.",
+    "Licence": "Community availability is not a commercial AI-training licence. User creators may retain rights and terms can be restrictive. Use only with direct author permission or a clearly permissive file licence. Do not bulk collect for a commercial model."
+   }
+  },
+  {
+   "number": 70,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "TRACEPARTS",
+   "slug": "traceparts",
+   "raw_tag": "CONTRACT / CATALOGUE TERMS",
+   "status": "contract",
+   "urls": [
+    "https://www.traceparts.com/"
+   ],
+   "fields": {
+    "URL": "https://www.traceparts.com/",
+    "What it contains": "Manufacturer CAD parts, BIM/CAD models, components and engineering drawings.",
+    "Licence": "Downloads are intended for product design/engineering workflows under platform/manufacturer terms; not a blanket licence for external AI training or rehosting. Seek written dataset/training rights from TraceParts and the content owners."
+   }
+  },
+  {
+   "number": 71,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "PARTCOMMUNITY",
+   "slug": "partcommunity",
+   "raw_tag": "CONTRACT / USER & MANUFACTURER TERMS",
+   "status": "contract",
+   "urls": [
+    "https://b2b.partcommunity.com/"
+   ],
+   "fields": {
+    "URL": "https://b2b.partcommunity.com/",
+    "What it contains": "Manufacturer CAD models, engineering components and product geometry.",
+    "Licence": "Commercial engineering use in a design workflow does not imply rights for AI dataset creation. Obtain a separate licence from the platform/manufacturer."
+   }
+  },
+  {
+   "number": 72,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "GRAB / CAD RESEARCH DATASETS",
+   "slug": "grabcadresearchdatasets",
+   "raw_tag": "RED/AMBER / RESEARCH OR SOURCE-SPECIFIC",
+   "status": "red",
+   "urls": [
+    "https://deepcad.xyz/",
+    "https://arxiv.org/abs/2105.09492"
+   ],
+   "fields": {
+    "Examples": "https://deepcad.xyz/ ; https://arxiv.org/abs/2105.09492",
+    "What it contains": "Parametric CAD construction histories, sketches, extrusions and CAD model sequences.",
+    "Licence": "Many popular research datasets (ShapeNet, Fusion 360 Gallery, Text2CAD, CAD-Recode, DeepCAD and others) have non-commercial research-only restrictions or underlying content with unclear rights. Do not use them for commercial AI training without checking original data source contracts and securing a commercial licence."
+   }
+  },
+  {
+   "number": 73,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "FAB (FORMERLY SKETCHFAB STORE)",
+   "slug": "fabformerlysketchfabstore",
+   "raw_tag": "RED/AMBER / STANDARD PROJECT LICENCE IS NOT TRAINING PERMISSION",
+   "status": "red",
+   "urls": [
+    "https://www.fab.com/",
+    "https://www.fab.com/eula"
+   ],
+   "fields": {
+    "URL": "https://www.fab.com/",
+    "EULA": "https://www.fab.com/eula",
+    "What it contains": "3D models, materials, environments, animation, VFX, scanned assets and game-development packs.",
+    "Licence": "Fab Standard License permits commercial finished projects and modifications, but prohibits standalone resale/redistribution of raw assets. It does not grant a general right to train external AI models. Treat as scene-use only unless an asset publisher grants explicit separate AI-training rights."
+   }
+  },
+  {
+   "number": 74,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "SKETCHFAB",
+   "slug": "sketchfab",
+   "raw_tag": "RED FOR NOAI; OTHERWISE DO NOT ASSUME TRAINING RIGHTS",
+   "status": "red",
+   "urls": [
+    "https://sketchfab.com/",
+    "https://sketchfab.com/terms"
+   ],
+   "fields": {
+    "URL": "https://sketchfab.com/",
+    "Terms": "https://sketchfab.com/terms",
+    "What it contains": "Large 3D model catalogue, scans, objects, buildings, characters and environments.",
+    "Rights note": "Sketchfab's current terms prohibit collecting/using NoAI-tagged content in generative AI datasets or development. Sketchfab also states it will not use user content or licence it to third parties for generative AI training. For buyer-side model training, ordinary CC/download licences are not a blanket AI permission; obtain explicit creator permission and confirm platform terms. Respect NoAI markers."
+   }
+  },
+  {
+   "number": 75,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "CGTRADER",
+   "slug": "cgtrader",
+   "raw_tag": "CONTRACT ONLY FOR AI TRAINING",
+   "status": "contract",
+   "urls": [
+    "https://www.cgtrader.com/",
+    "https://help.cgtrader.com/hc/en-us/articles/46191349842705-Can-my-models-still-be-licensed-for-AI-training"
+   ],
+   "fields": {
+    "URL": "https://www.cgtrader.com/",
+    "AI training FAQ": "https://help.cgtrader.com/hc/en-us/articles/46191349842705-Can-my-models-still-be-licensed-for-AI-training",
+    "What it contains": "3D models, CAD, characters, architecture, products and digital assets.",
+    "Rights note": "From 15 May 2026, standard marketplace listings are no longer eligible for AI training. AI-training licensing is through enterprise agreements negotiated with CGTrader. Standard Royalty Free NoAI licence explicitly prohibits model training. Do not use ordinary paid marketplace models for training."
+   }
+  },
+  {
+   "number": 76,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "QUATERNIUS QAL PACKS",
+   "slug": "quaterniusqalpacks",
+   "raw_tag": "AMBER / DO NOT ASSUME TRAINING",
+   "status": "amber",
+   "urls": [
+    "https://quaternius.com/"
+   ],
+   "fields": {
+    "URL": "https://quaternius.com/",
+    "What it contains": "Commercial scene-use-ready 3D game assets and packs.",
+    "Rights note": "QAL permits use in commercial projects but does not authorise selling/repackaging source files as standalone asset libraries. It is not an explicit AI-training licence. For training, use only clearly CC0 packs or get direct written permission."
+   }
+  },
+  {
+   "number": 77,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "BLENDERKIT",
+   "slug": "blenderkit",
+   "raw_tag": "CONTRACT/AMBER / ITEM TERMS",
+   "status": "contract",
+   "urls": [
+    "https://www.blenderkit.com/"
+   ],
+   "fields": {
+    "URL": "https://www.blenderkit.com/",
+    "What it contains": "Models, materials, brushes, scenes, HDRIs, textures and production assets.",
+    "Licence": "Asset-specific licences and paid subscription terms. Do not assume an asset may be included in a competing library or used for external AI training. Obtain permission from authors and BlenderKit for dataset creation."
+   }
+  },
+  {
+   "number": 78,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "BLEND SWAP",
+   "slug": "blendswap",
+   "raw_tag": "DISCOVERY / PER-ASSET",
+   "status": "discovery",
+   "urls": [
+    "https://www.blendswap.com/"
+   ],
+   "fields": {
+    "URL": "https://www.blendswap.com/",
+    "What it contains": "Blender models, scenes, materials, rigs and animations.",
+    "Licence": "Mixed Creative Commons and creator terms. Filter per file; avoid noncommercial/no-derivatives and unclear licences for commercial training. Verify the licence still applies to embedded third-party textures/models."
+   }
+  },
+  {
+   "number": 79,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "TURBOSQUID",
+   "slug": "turbosquid",
+   "raw_tag": "CONTRACT / STANDARD LICENCE NOT TRAINING",
+   "status": "contract",
+   "urls": [
+    "https://www.turbosquid.com/"
+   ],
+   "fields": {
+    "URL": "https://www.turbosquid.com/",
+    "What it contains": "Commercial 3D stock models, scans, characters, environments, CAD, textures and VFX assets.",
+    "Licence": "Standard Royalty Free / editorial licences cover specific end uses, not general external AI training. Seek a data licensing agreement from the seller/platform and verify redistribution and derivative-output rights."
+   }
+  },
+  {
+   "number": 80,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "HUM3D",
+   "slug": "hum3d",
+   "raw_tag": "CONTRACT / STANDARD ASSET LICENCE",
+   "status": "contract",
+   "urls": [
+    "https://hum3d.com/"
+   ],
+   "fields": {
+    "URL": "https://hum3d.com/",
+    "What it contains": "Cars, vehicles, people, products, architectural models and 3D assets.",
+    "Licence": "Ordinary stock/model licence should not be treated as AI-training permission. Ask for explicit written AI dataset rights."
+   }
+  },
+  {
+   "number": 81,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "3D WAREHOUSE",
+   "slug": "3dwarehouse",
+   "raw_tag": "RED/AMBER / DOWNLOADER DOES NOT GET CONTRIBUTOR'S TRAINING GRANT",
+   "status": "red",
+   "urls": [
+    "https://3dwarehouse.sketchup.com/",
+    "https://3dwarehouse.sketchup.com/terms"
+   ],
+   "fields": {
+    "URL": "https://3dwarehouse.sketchup.com/",
+    "Terms": "https://3dwarehouse.sketchup.com/terms",
+    "What it contains": "User-created SketchUp models, buildings, furniture, architecture and object models.",
+    "Rights note": "Contributor terms may grant Trimble rights to use uploads for Trimble's own AI/ML training; that contributor grant is not a grant to downloaders to train their own commercial models. General model licences and site restrictions do not provide a blanket external training permission. Do not scrape, aggregate or redistribute the files as a training library without written rights."
+   }
+  },
+  {
+   "number": 82,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "SCANNET",
+   "slug": "scannet",
+   "raw_tag": "CONTRACT / RESEARCH AGREEMENT",
+   "status": "contract",
+   "urls": [
+    "http://www.scan-net.org/"
+   ],
+   "fields": {
+    "URL": "http://www.scan-net.org/",
+    "What it contains": "Indoor RGB-D scans, meshes, camera poses, semantic and instance annotations.",
+    "Licence": "Access requires agreement/registration and its terms are not a blanket commercial AI-training licence. Seek permission from dataset owners/consortium for commercial use."
+   }
+  },
+  {
+   "number": 83,
+   "section": "D",
+   "section_title": "3D — MODELS, MATERIALS, TEXTURES, HDRI, SCANS, CAD, POINT CLOUDS",
+   "name": "3D-FRONT / 3D-FUTURE",
+   "slug": "3dfront3dfuture",
+   "raw_tag": "RED / RESEARCH OR NON-COMMERCIAL",
+   "status": "red",
+   "urls": [
+    "https://tianchi.aliyun.com/specials/promotion/alibaba-3d-scene-dataset"
+   ],
+   "fields": {
+    "URL": "https://tianchi.aliyun.com/specials/promotion/alibaba-3d-scene-dataset",
+    "What it contains": "Indoor scenes, rooms, furniture, object arrangements and 3D models.",
+    "Licence": "Source terms are non-commercial research oriented. Not suitable for a commercial AI training pipeline without a separate commercial licence."
+   }
+  },
+  {
+   "number": 84,
+   "section": "E",
+   "section_title": "MOTION, POSE, VIDEO, HUMAN/ANIMAL MOVEMENT",
+   "name": "CMU GRAPHICS LAB MOTION CAPTURE DATABASE",
+   "slug": "cmugraphicslabmotioncapturedatabase",
+   "raw_tag": "AMBER / WRITTEN CLARIFICATION RECOMMENDED",
+   "status": "amber",
+   "urls": [
+    "https://mocap.cs.cmu.edu/"
+   ],
+   "fields": {
+    "URL": "https://mocap.cs.cmu.edu/",
+    "What it contains": "Motion-capture sequences for walking, running, sports, gestures, daily actions and character movement.",
+    "Rights note": "CMU indicates many uses in software/products are allowed and direct resale of the data is not allowed. The public page does not provide a sufficiently specific commercial generative-AI training grant. Obtain written clarification before model training, especially if distributing trained weights."
+   }
+  },
+  {
+   "number": 85,
+   "section": "E",
+   "section_title": "MOTION, POSE, VIDEO, HUMAN/ANIMAL MOVEMENT",
+   "name": "AMASS",
+   "slug": "amass",
+   "raw_tag": "RED / NON-COMMERCIAL RESEARCH",
+   "status": "red",
+   "urls": [
+    "https://amass.is.tue.mpg.de/"
+   ],
+   "fields": {
+    "URL": "https://amass.is.tue.mpg.de/",
+    "What it contains": "Large unified human motion-capture data in SMPL/SMPL-H formats, useful for skeletal animation and motion understanding.",
+    "Rights note": "The dataset is for academic/research or non-commercial use and explicitly restricts commercial training. Do not use it for a commercial model without new rights from the respective source datasets and rights holders."
+   }
+  },
+  {
+   "number": 86,
+   "section": "E",
+   "section_title": "MOTION, POSE, VIDEO, HUMAN/ANIMAL MOVEMENT",
+   "name": "MOTION-X",
+   "slug": "motionx",
+   "raw_tag": "RED / CC BY-NC-SA",
+   "status": "red",
+   "urls": [
+    "https://motion-x-dataset.github.io/"
+   ],
+   "fields": {
+    "URL": "https://motion-x-dataset.github.io/",
+    "What it contains": "Whole-body human motion, hands, faces, expressive gestures, scene interaction and text annotations.",
+    "Licence": "The overall dataset is CC BY-NC-SA 4.0; underlying sub-datasets have their own licences, some academic/noncommercial. Not appropriate for commercial training as released."
+   }
+  },
+  {
+   "number": 87,
+   "section": "E",
+   "section_title": "MOTION, POSE, VIDEO, HUMAN/ANIMAL MOVEMENT",
+   "name": "LAFAN1",
+   "slug": "lafan1",
+   "raw_tag": "RED / CC BY-NC-ND",
+   "status": "red",
+   "urls": [
+    "https://github.com/ubisoft/ubisoft-laforge-animation-dataset"
+   ],
+   "fields": {
+    "URL": "https://github.com/ubisoft/ubisoft-laforge-animation-dataset",
+    "What it contains": "Locomotion, human skeletal motion and animation sequences.",
+    "Licence": "CC BY-NC-ND 4.0 as released; non-commercial and no derivatives restrictions make it unsuitable for commercial model training."
+   }
+  },
+  {
+   "number": 88,
+   "section": "E",
+   "section_title": "MOTION, POSE, VIDEO, HUMAN/ANIMAL MOVEMENT",
+   "name": "KIT MOTION-LANGUAGE DATASET",
+   "slug": "kitmotionlanguagedataset",
+   "raw_tag": "CONTRACT/AMBER / CLARIFY",
+   "status": "contract",
+   "urls": [
+    "https://motion-annotation.humanoids.kit.edu/"
+   ],
+   "fields": {
+    "URL": "https://motion-annotation.humanoids.kit.edu/",
+    "What it contains": "Natural-language descriptions aligned with human motion sequences.",
+    "Rights note": "Excellent research resource, but do not assume its dataset or underlying capture rights allow commercial AI training. Obtain explicit rights from the authors and underlying data sources."
+   }
+  },
+  {
+   "number": 89,
+   "section": "E",
+   "section_title": "MOTION, POSE, VIDEO, HUMAN/ANIMAL MOVEMENT",
+   "name": "ROKOKO MOTION LIBRARY",
+   "slug": "rokokomotionlibrary",
+   "raw_tag": "AMBER/CONTRACT",
+   "status": "contract",
+   "urls": [
+    "https://www.rokoko.com/library"
+   ],
+   "fields": {
+    "URL": "https://www.rokoko.com/library",
+    "What it contains": "Motion capture animations, human actions, mocap files and retargetable movement.",
+    "Rights note": "Commercial use of purchased motion assets in an output project is not the same as permission to train a model. Obtain written AI-training/data licensing and participant/performer release terms."
+   }
+  },
+  {
+   "number": 90,
+   "section": "E",
+   "section_title": "MOTION, POSE, VIDEO, HUMAN/ANIMAL MOVEMENT",
+   "name": "MIXAMO",
+   "slug": "mixamo",
+   "raw_tag": "RED/AMBER / ADOBE SERVICE TERMS",
+   "status": "red",
+   "urls": [
+    "https://www.mixamo.com/"
+   ],
+   "fields": {
+    "URL": "https://www.mixamo.com/",
+    "What it contains": "Character rigs, skeletal animations, walking/running/jumping/dancing and motion clips.",
+    "Rights note": "Intended for use in character projects; do not infer bulk download, dataset redistribution or AI training rights from normal use terms. Check Adobe's current terms and obtain separate permission for training."
+   }
+  },
+  {
+   "number": 91,
+   "section": "E",
+   "section_title": "MOTION, POSE, VIDEO, HUMAN/ANIMAL MOVEMENT",
+   "name": "ACTORCORE",
+   "slug": "actorcore",
+   "raw_tag": "CONTRACT / STANDARD CONTENT LICENCE",
+   "status": "contract",
+   "urls": [
+    "https://actorcore.reallusion.com/"
+   ],
+   "fields": {
+    "URL": "https://actorcore.reallusion.com/",
+    "What it contains": "3D actors, motions, characters and animation packs.",
+    "Rights note": "Ordinary end-product licences do not automatically grant AI-training rights. Obtain a dataset agreement and confirm performer releases, commercial model use and redistribution."
+   }
+  },
+  {
+   "number": 92,
+   "section": "E",
+   "section_title": "MOTION, POSE, VIDEO, HUMAN/ANIMAL MOVEMENT",
+   "name": "HUMAN MOTION DATA FROM SHAIP / APPEN / DATAFORCE",
+   "slug": "humanmotiondatafromshaipappendataforce",
+   "raw_tag": "CONTRACT / EXPLICIT COLLECTION OPTION",
+   "status": "contract",
+   "urls": [
+    "https://www.shaip.com/",
+    "https://www.appen.com/",
+    "https://www.transperfect.com/dataforce"
+   ],
+   "fields": {
+    "URLs": "https://www.shaip.com/ | https://www.appen.com/ | https://www.transperfect.com/dataforce",
+    "What it contains": "Custom action recordings, pose estimation, human gestures, object interaction, video annotations and 3D tracking.",
+    "Recommendation": "For a commercial human-animation model, commissioned capture with explicit signed model/performer releases and AI training rights is safer than scraping research datasets."
+   }
+  },
+  {
+   "number": 93,
+   "section": "E",
+   "section_title": "MOTION, POSE, VIDEO, HUMAN/ANIMAL MOVEMENT",
+   "name": "OPENPOSE / COCO KEYPOINTS / POSE LABELS",
+   "slug": "openposecocokeypointsposelabels",
+   "raw_tag": "AMBER / ANNOTATION AND IMAGE RIGHTS SEPARATE",
+   "status": "amber",
+   "urls": [
+    "https://cocodataset.org/",
+    "https://github.com/CMU-Perceptual-Computing-Lab/openpose"
+   ],
+   "fields": {
+    "COCO": "https://cocodataset.org/",
+    "OpenPose": "https://github.com/CMU-Perceptual-Computing-Lab/openpose",
+    "What it contains": "Body/face/hand keypoint annotations and pose-estimation tools. These can teach skeletal structure and scene-to-pose mapping.",
+    "Rights note": "OpenPose code licence does not grant image rights. COCO annotations are CC BY 4.0, but COCO image copyrights remain with original Flickr owners and subject to Flickr terms. Use annotations for geometry/label research only unless every source image is separately cleared for training."
+   }
+  },
+  {
+   "number": 94,
+   "section": "F",
+   "section_title": "AUDIO, MUSIC, SOUND EFFECTS, SPEECH AND VOICE",
+   "name": "FREESOUND",
+   "slug": "freesound",
+   "raw_tag": "AMBER / PER-FILE; COMMERCIAL API PERMISSION REQUIRED",
+   "status": "amber",
+   "urls": [
+    "https://freesound.org/",
+    "https://freesound.org/docs/api/"
+   ],
+   "fields": {
+    "URL": "https://freesound.org/",
+    "API": "https://freesound.org/docs/api/",
+    "What it contains": "Sound effects, ambiences, instruments, field recordings, environmental and human sounds.",
+    "Licence": "Individual sounds carry different licences. Filter to CC0 and CC BY only for commercial data; exclude CC BY-NC and CC Sampling+ unless a separate permission is secured. Freesound API terms state API use is non-commercial by default; contact Freesound for a commercial API agreement. Avoid mass scraping outside its API/terms."
+   }
+  },
+  {
+   "number": 95,
+   "section": "F",
+   "section_title": "AUDIO, MUSIC, SOUND EFFECTS, SPEECH AND VOICE",
+   "name": "FSD50K",
+   "slug": "fsd50k",
+   "raw_tag": "AMBER / FILTER INDIVIDUAL CLIPS",
+   "status": "amber",
+   "urls": [
+    "https://zenodo.org/records/4060432",
+    "https://fsannotator.upf.edu/fsd/release/FSD50K/"
+   ],
+   "fields": {
+    "URL": "https://zenodo.org/records/4060432",
+    "Companion site": "https://fsannotator.upf.edu/fsd/release/FSD50K/",
+    "What it contains": "51,197 manually labelled sound-event clips (over 100 hours) with 200 sound classes and metadata.",
+    "Licence": "Dataset compilation is CC BY, but each audio clip retains its Freesound uploader licence. The metadata lists CC0, CC BY, CC BY-NC and CC Sampling+. For commercial training, use only exact CC0/CC BY clips after checking their individual record; exclude NC/Sampling+ without written permission. Maintain clip-level attribution."
+   }
+  },
+  {
+   "number": 96,
+   "section": "F",
+   "section_title": "AUDIO, MUSIC, SOUND EFFECTS, SPEECH AND VOICE",
+   "name": "AUDIOSET",
+   "slug": "audioset",
+   "raw_tag": "AMBER / LABELS AND FEATURES, NOT RAW YOUTUBE AUDIO",
+   "status": "amber",
+   "urls": [
+    "https://research.google.com/audioset/",
+    "https://research.google.com/audioset/download.html"
+   ],
+   "fields": {
+    "URL": "https://research.google.com/audioset/",
+    "Download": "https://research.google.com/audioset/download.html",
+    "What it contains": "More than 2 million YouTube video segments labelled with audio-event categories; ontology labels and 128-dimensional audio features.",
+    "Licence": "Google provides CSV metadata and extracted audio features under CC BY 4.0; ontology is CC BY-SA 4.0. Underlying YouTube media are not supplied as rights-cleared audio files; the original videos remain subject to creator/YouTube rights. Use the labels/features according to their licences; do not download/reuse the underlying sound clips for commercial training without permission."
+   }
+  },
+  {
+   "number": 97,
+   "section": "F",
+   "section_title": "AUDIO, MUSIC, SOUND EFFECTS, SPEECH AND VOICE",
+   "name": "VOXPOPULI",
+   "slug": "voxpopuli",
+   "raw_tag": "AMBER / RAW DATA RIGHTS AND SOURCE NOTICE",
+   "status": "amber",
+   "urls": [
+    "https://github.com/facebookresearch/voxpopuli"
+   ],
+   "fields": {
+    "URL": "https://github.com/facebookresearch/voxpopuli",
+    "What it contains": "Multilingual speech from European Parliament proceedings, transcripts and language data.",
+    "Rights note": "Dataset pages describe CC0 for raw dataset material, but source parliamentary recordings have legal notices and linked model/code releases may be non-commercial. Check the current data card and parliamentary notices for every language/version. Exclude any non-commercial model weights/code from the commercial product."
+   }
+  },
+  {
+   "number": 98,
+   "section": "F",
+   "section_title": "AUDIO, MUSIC, SOUND EFFECTS, SPEECH AND VOICE",
+   "name": "LIBRISPEECH",
+   "slug": "librispeech",
+   "raw_tag": "AMBER / VERIFY UNDERLYING AUDIO RIGHTS",
+   "status": "amber",
+   "urls": [
+    "https://www.openslr.org/12"
+   ],
+   "fields": {
+    "URL": "https://www.openslr.org/12",
+    "What it contains": "English audiobook speech recordings and transcripts, widely used for ASR evaluation.",
+    "Rights note": "The dataset is based on LibriVox public-domain audiobooks; verify the audiobook and recording rights, dataset terms and any contributor restrictions for the exact release. Do not assume that every LibriVox recording or derivative copy is public domain in every country."
+   }
+  },
+  {
+   "number": 99,
+   "section": "F",
+   "section_title": "AUDIO, MUSIC, SOUND EFFECTS, SPEECH AND VOICE",
+   "name": "FLEURS",
+   "slug": "fleurs",
+   "raw_tag": "AMBER / VERIFY DATA CARD PER VERSION",
+   "status": "amber",
+   "urls": [
+    "https://huggingface.co/datasets/google/fleurs"
+   ],
+   "fields": {
+    "URL": "https://huggingface.co/datasets/google/fleurs",
+    "What it contains": "Multilingual speech recordings and transcripts for speech recognition and language tasks.",
+    "Rights note": "Check the dataset card and the licence/release terms for the exact language/version. Dataset cards are versioned; do not assume all locales share identical rights. Preserve speaker privacy and consent restrictions."
+   }
+  },
+  {
+   "number": 100,
+   "section": "F",
+   "section_title": "AUDIO, MUSIC, SOUND EFFECTS, SPEECH AND VOICE",
+   "name": "GIGASPEECH",
+   "slug": "gigaspeech",
+   "raw_tag": "AMBER / VERIFY SOURCE TERMS",
+   "status": "amber",
+   "urls": [
+    "https://github.com/SpeechColab/GigaSpeech"
+   ],
+   "fields": {
+    "URL": "https://github.com/SpeechColab/GigaSpeech",
+    "What it contains": "Large English speech dataset with transcripts and segments.",
+    "Rights note": "Do not assume a permissive code licence also covers audio/video scraped from source media. Review current dataset terms, source media permission and any commercial use restrictions before model training."
+   }
+  },
+  {
+   "number": 101,
+   "section": "F",
+   "section_title": "AUDIO, MUSIC, SOUND EFFECTS, SPEECH AND VOICE",
+   "name": "BBC SOUND EFFECTS",
+   "slug": "bbcsoundeffects",
+   "raw_tag": "CONTRACT / PERMISSION REQUIRED",
+   "status": "contract",
+   "urls": [
+    "https://sound-effects.bbcrewind.co.uk/"
+   ],
+   "fields": {
+    "URL": "https://sound-effects.bbcrewind.co.uk/",
+    "What it contains": "Broadcast sound effects and field recordings.",
+    "Rights note": "The historical sound-effect library has specific licensing for production; commercial uses and AI/TDM training require separate permission. Do not use the ordinary library licence for commercial model training."
+   }
+  },
+  {
+   "number": 102,
+   "section": "F",
+   "section_title": "AUDIO, MUSIC, SOUND EFFECTS, SPEECH AND VOICE",
+   "name": "SONNISS GDC GAME AUDIO BUNDLES",
+   "slug": "sonnissgdcgameaudiobundles",
+   "raw_tag": "RED / EXPRESS AI BAN",
+   "status": "red",
+   "urls": [
+    "https://gdc.sonniss.com/",
+    "https://sonniss.com/license/"
+   ],
+   "fields": {
+    "URL": "https://gdc.sonniss.com/",
+    "Licence": "https://sonniss.com/license/",
+    "What it contains": "Large downloadable sound effect collections for game, film and media production.",
+    "Rights note": "The current licence expressly prohibits using the sound effects to train AI technologies. It is not a training-data source, even though the sounds can be commercially used in finished media projects."
+   }
+  },
+  {
+   "number": 103,
+   "section": "F",
+   "section_title": "AUDIO, MUSIC, SOUND EFFECTS, SPEECH AND VOICE",
+   "name": "LIBRARY OF CONGRESS AUDIO AND FILM",
+   "slug": "libraryofcongressaudioandfilm",
+   "raw_tag": "AMBER / RIGHTS CHECK",
+   "status": "amber",
+   "urls": [
+    "https://www.loc.gov/audio/",
+    "https://www.loc.gov/free-to-use/"
+   ],
+   "fields": {
+    "URL": "https://www.loc.gov/audio/",
+    "Rights-free sets": "https://www.loc.gov/free-to-use/",
+    "What it contains": "Historic recordings, music, oral histories, sound collections and public-domain films.",
+    "Rights note": "The Library of Congress does not own every item. Filter records for public-domain/rights-free notices; check performer, recording and underlying composition rights. Public-domain film/audio subsets can be useful, but not all recordings are unrestricted."
+   }
+  },
+  {
+   "number": 104,
+   "section": "F",
+   "section_title": "AUDIO, MUSIC, SOUND EFFECTS, SPEECH AND VOICE",
+   "name": "NASA AUDIO / SOUNDS",
+   "slug": "nasaaudiosounds",
+   "raw_tag": "AMBER / ITEM RIGHTS",
+   "status": "amber",
+   "urls": [
+    "https://www.nasa.gov/audio-and-ringtones/"
+   ],
+   "fields": {
+    "URL": "https://www.nasa.gov/audio-and-ringtones/",
+    "What it contains": "Spacecraft, mission, space environment and public-affairs sound recordings.",
+    "Rights note": "Many NASA-created sounds are public domain, but third-party sounds, music, identifiable people and logos/endorsement still have restrictions. Check exact item provenance."
+   }
+  },
+  {
+   "number": 105,
+   "section": "G",
+   "section_title": "DATASET HOSTS AND DISCOVERY PLATFORMS — THEY DO NOT GRANT A BLANKET LICENCE",
+   "name": "HUGGING FACE DATASETS",
+   "slug": "huggingfacedatasets",
+   "raw_tag": "DISCOVERY ONLY / DATASET CARD CONTROLS",
+   "status": "discovery",
+   "urls": [
+    "https://huggingface.co/datasets"
+   ],
+   "fields": {
+    "URL": "https://huggingface.co/datasets",
+    "What it contains": "Images, video, audio, speech, text, 3D, CAD, point clouds, documents, annotations and benchmark datasets.",
+    "Rule": "The Hugging Face platform is a host. Read the exact dataset card, licence field, original source, attribution, consent, restrictions and version. A repository's software licence or platform terms do not automatically grant rights to every media file."
+   }
+  },
+  {
+   "number": 106,
+   "section": "G",
+   "section_title": "DATASET HOSTS AND DISCOVERY PLATFORMS — THEY DO NOT GRANT A BLANKET LICENCE",
+   "name": "KAGGLE DATASETS",
+   "slug": "kaggledatasets",
+   "raw_tag": "DISCOVERY ONLY / UPLOADER LICENCE",
+   "status": "discovery",
+   "urls": [
+    "https://www.kaggle.com/datasets"
+   ],
+   "fields": {
+    "URL": "https://www.kaggle.com/datasets",
+    "What it contains": "Images, 3D, medical, scientific, audio, video, maps, text and tabular datasets.",
+    "Rule": "Every dataset is separately licensed by its uploader. Filter to CC0/PD/CC BY or explicit commercial AI training rights. Check that uploader actually owns/has authority over all embedded media. Do not assume a dataset's competition/research status allows commercial model training."
+   }
+  },
+  {
+   "number": 107,
+   "section": "G",
+   "section_title": "DATASET HOSTS AND DISCOVERY PLATFORMS — THEY DO NOT GRANT A BLANKET LICENCE",
+   "name": "ZENODO",
+   "slug": "zenodo",
+   "raw_tag": "DISCOVERY ONLY / RECORD LICENCE",
+   "status": "discovery",
+   "urls": [
+    "https://zenodo.org/"
+   ],
+   "fields": {
+    "URL": "https://zenodo.org/",
+    "What it contains": "Academic datasets, 3D scans, scientific images, audio, video, documents, CAD, code and research outputs.",
+    "Rule": "Each record has its own licence and version. Download the record's metadata, licence file, DOI and terms. Zenodo metadata itself may be CC0 while file content is a different licence. Confirm commercial AI training rights at the record/file level."
+   }
+  },
+  {
+   "number": 108,
+   "section": "G",
+   "section_title": "DATASET HOSTS AND DISCOVERY PLATFORMS — THEY DO NOT GRANT A BLANKET LICENCE",
+   "name": "FIGSHARE",
+   "slug": "figshare",
+   "raw_tag": "DISCOVERY ONLY / ITEM LICENCE",
+   "status": "discovery",
+   "urls": [
+    "https://figshare.com/"
+   ],
+   "fields": {
+    "URL": "https://figshare.com/",
+    "What it contains": "Research datasets, images, 3D models, microscope scans, motion, videos, visualisations, CAD and supplement files.",
+    "Rule": "Rights vary by uploader and record. Verify the licence per file, the research consent, and commercial model-training rights. A repository account or download button is not a permission statement."
+   }
+  },
+  {
+   "number": 109,
+   "section": "G",
+   "section_title": "DATASET HOSTS AND DISCOVERY PLATFORMS — THEY DO NOT GRANT A BLANKET LICENCE",
+   "name": "AWS OPEN DATA REGISTRY",
+   "slug": "awsopendataregistry",
+   "raw_tag": "DISCOVERY ONLY / DATASET-SPECIFIC",
+   "status": "discovery",
+   "urls": [
+    "https://registry.opendata.aws/"
+   ],
+   "fields": {
+    "URL": "https://registry.opendata.aws/",
+    "What it contains": "Large public datasets, satellite imagery, geospatial data, scientific research, video, genomics, 3D and computer vision resources.",
+    "Rule": "Each dataset has its own licence and provider terms. Free AWS hosting is not a commercial licence. Check the source institution's licence and cost/service terms."
+   }
+  },
+  {
+   "number": 110,
+   "section": "G",
+   "section_title": "DATASET HOSTS AND DISCOVERY PLATFORMS — THEY DO NOT GRANT A BLANKET LICENCE",
+   "name": "AWS DATA EXCHANGE",
+   "slug": "awsdataexchange",
+   "raw_tag": "CONTRACT / MARKETPLACE",
+   "status": "contract",
+   "urls": [
+    "https://aws.amazon.com/data-exchange/"
+   ],
+   "fields": {
+    "URL": "https://aws.amazon.com/data-exchange/",
+    "What it contains": "Commercial/free data products and provider datasets across imagery, maps, business, weather, signals and more.",
+    "Rule": "Each provider product comes with separate terms. Negotiate rights for training, redistribution, derived models, retention and commercial deployment."
+   }
+  },
+  {
+   "number": 111,
+   "section": "G",
+   "section_title": "DATASET HOSTS AND DISCOVERY PLATFORMS — THEY DO NOT GRANT A BLANKET LICENCE",
+   "name": "GOOGLE DATASET SEARCH",
+   "slug": "googledatasetsearch",
+   "raw_tag": "DISCOVERY ONLY",
+   "status": "discovery",
+   "urls": [
+    "https://datasetsearch.research.google.com/"
+   ],
+   "fields": {
+    "URL": "https://datasetsearch.research.google.com/",
+    "What it contains": "Search over datasets hosted by universities, public agencies, research institutions and data platforms.",
+    "Rule": "It is a search engine, not a rights clearance service. Follow the original source and inspect each dataset's licence."
+   }
+  },
+  {
+   "number": 112,
+   "section": "G",
+   "section_title": "DATASET HOSTS AND DISCOVERY PLATFORMS — THEY DO NOT GRANT A BLANKET LICENCE",
+   "name": "OPENML",
+   "slug": "openml",
+   "raw_tag": "DISCOVERY ONLY / DATASET LICENCE",
+   "status": "discovery",
+   "urls": [
+    "https://www.openml.org/"
+   ],
+   "fields": {
+    "URL": "https://www.openml.org/",
+    "What it contains": "Machine-learning datasets, benchmark tasks, metadata and experiment results.",
+    "Rule": "Verify dataset-specific licences and original source rights; many datasets are small/academic and may include non-commercial restrictions."
+   }
+  },
+  {
+   "number": 113,
+   "section": "G",
+   "section_title": "DATASET HOSTS AND DISCOVERY PLATFORMS — THEY DO NOT GRANT A BLANKET LICENCE",
+   "name": "DATA.GOV",
+   "slug": "datagov",
+   "raw_tag": "DISCOVERY ONLY / US GOVERNMENT RECORDS",
+   "status": "discovery",
+   "urls": [
+    "https://www.data.gov/"
+   ],
+   "fields": {
+    "URL": "https://www.data.gov/",
+    "What it contains": "US government datasets covering geography, weather, science, transport, environment, health and infrastructure.",
+    "Rule": "Many federal government-produced data are public domain, but data.gov also lists non-federal and third-party datasets with separate rights. Read every record's distribution and licence metadata."
+   }
+  },
+  {
+   "number": 114,
+   "section": "G",
+   "section_title": "DATASET HOSTS AND DISCOVERY PLATFORMS — THEY DO NOT GRANT A BLANKET LICENCE",
+   "name": "HARVARD DATAVERSE",
+   "slug": "harvarddataverse",
+   "raw_tag": "DISCOVERY ONLY / RECORD LICENCE",
+   "status": "discovery",
+   "urls": [
+    "https://dataverse.harvard.edu/"
+   ],
+   "fields": {
+    "URL": "https://dataverse.harvard.edu/",
+    "What it contains": "Scientific, social-science, image, survey, audio and research datasets.",
+    "Rule": "Check every dataset's terms, consent, privacy and licence. Personal data and human-subject restrictions can survive otherwise open licensing."
+   }
+  },
+  {
+   "number": 115,
+   "section": "G",
+   "section_title": "DATASET HOSTS AND DISCOVERY PLATFORMS — THEY DO NOT GRANT A BLANKET LICENCE",
+   "name": "DRYAD",
+   "slug": "dryad",
+   "raw_tag": "DISCOVERY ONLY / RECORD LICENCE",
+   "status": "discovery",
+   "urls": [
+    "https://datadryad.org/"
+   ],
+   "fields": {
+    "URL": "https://datadryad.org/",
+    "What it contains": "Research data and supporting files across scientific fields.",
+    "Rule": "Open data often have CC0 but exact records and sensitive ecological/human data need review. Check any privacy, endangered-species location, or institutional restriction."
+   }
+  },
+  {
+   "number": 116,
+   "section": "G",
+   "section_title": "DATASET HOSTS AND DISCOVERY PLATFORMS — THEY DO NOT GRANT A BLANKET LICENCE",
+   "name": "OPENAIRE",
+   "slug": "openaire",
+   "raw_tag": "DISCOVERY ONLY",
+   "status": "discovery",
+   "urls": [
+    "https://explore.openaire.eu/"
+   ],
+   "fields": {
+    "URL": "https://explore.openaire.eu/",
+    "What it contains": "Research datasets, papers, software, data repositories and linked outputs.",
+    "Rule": "Discovery portal only; follow the record to the original repository and verify licence and use rights."
+   }
+  },
+  {
+   "number": 117,
+   "section": "G",
+   "section_title": "DATASET HOSTS AND DISCOVERY PLATFORMS — THEY DO NOT GRANT A BLANKET LICENCE",
+   "name": "EUROPEAN DATA PORTAL / DATA.EUROPA.EU",
+   "slug": "europeandataportaldataeuropaeu",
+   "raw_tag": "DISCOVERY ONLY",
+   "status": "discovery",
+   "urls": [
+    "https://data.europa.eu/"
+   ],
+   "fields": {
+    "URL": "https://data.europa.eu/",
+    "What it contains": "European public-sector open data, transport, geographic, statistics, environment, public records and cultural data.",
+    "Rule": "Filter by licence and publisher; public-sector open-data licences often permit commercial use but not every record is open or reusable for ML."
+   }
+  },
+  {
+   "number": 118,
+   "section": "G",
+   "section_title": "DATASET HOSTS AND DISCOVERY PLATFORMS — THEY DO NOT GRANT A BLANKET LICENCE",
+   "name": "OPENALEX",
+   "slug": "openalex",
+   "raw_tag": "GREEN / CC0 METADATA",
+   "status": "green",
+   "urls": [
+    "https://openalex.org/",
+    "https://docs.openalex.org/"
+   ],
+   "fields": {
+    "URL": "https://openalex.org/",
+    "API": "https://docs.openalex.org/",
+    "What it contains": "Scholarly works, authors, institutions, citations, topics and metadata. Useful for sourcing research literature and semantic knowledge about geometry, art, animation and scientific modelling.",
+    "Licence": "OpenAlex data is CC0; the full texts or images linked from works are separately copyrighted and not covered by the metadata licence."
+   }
+  },
+  {
+   "number": 119,
+   "section": "G",
+   "section_title": "DATASET HOSTS AND DISCOVERY PLATFORMS — THEY DO NOT GRANT A BLANKET LICENCE",
+   "name": "CROSSREF",
+   "slug": "crossref",
+   "raw_tag": "GREEN / OPEN METADATA; NOT ARTICLE CONTENT",
+   "status": "green",
+   "urls": [
+    "https://www.crossref.org/",
+    "https://api.crossref.org/"
+   ],
+   "fields": {
+    "URL": "https://www.crossref.org/",
+    "API": "https://api.crossref.org/",
+    "What it contains": "Scholarly metadata, titles, abstracts where supplied, authors, citations, DOIs and subject taxonomies.",
+    "Licence": "Metadata reuse is broadly open; full text and images remain subject to publishers' licences. Use metadata for discovery and semantic relationships, not as permission to train on paywalled articles."
+   }
+  },
+  {
+   "number": 120,
+   "section": "G",
+   "section_title": "DATASET HOSTS AND DISCOVERY PLATFORMS — THEY DO NOT GRANT A BLANKET LICENCE",
+   "name": "INTERNET ARCHIVE / BOOKS / OPEN LIBRARY",
+   "slug": "internetarchivebooksopenlibrary",
+   "raw_tag": "AMBER / RIGHTS CHECK",
+   "status": "amber",
+   "urls": [
+    "https://archive.org/",
+    "https://openlibrary.org/"
+   ],
+   "fields": {
+    "URL": "https://archive.org/ | https://openlibrary.org/",
+    "What it contains": "Books, illustrations, page scans, film, historical audio, educational texts and multimedia.",
+    "Rule": "Select public-domain/CC0 or explicitly licensed files only. Borrowed/controlled digital lending files and copyrighted scans are not commercial training assets. Check individual metadata and source rights."
+   }
+  },
+  {
+   "number": 121,
+   "section": "H",
+   "section_title": "IMPORTANT DATASETS THAT LOOK USEFUL BUT NEED SPECIAL HANDLING",
+   "name": "COCO (COMMON OBJECTS IN CONTEXT)",
+   "slug": "cococommonobjectsincontext",
+   "raw_tag": "AMBER/RED FOR RAW IMAGES; ANNOTATIONS SEPARATELY",
+   "status": "red",
+   "urls": [
+    "https://cocodataset.org/"
+   ],
+   "fields": {
+    "URL": "https://cocodataset.org/",
+    "What it contains": "Object detection, segmentation, keypoints, captions and scene-context annotations.",
+    "Licence": "COCO annotations and website are CC BY 4.0. COCO does not own the images; image use must abide by original Flickr terms and source image rights. Do not treat the images as blanket commercial AI-training assets. Labels/annotation use and image pixel use are separate."
+   }
+  },
+  {
+   "number": 122,
+   "section": "H",
+   "section_title": "IMPORTANT DATASETS THAT LOOK USEFUL BUT NEED SPECIAL HANDLING",
+   "name": "OPEN IMAGES V7",
+   "slug": "openimagesv7",
+   "raw_tag": "AMBER / IMAGE-BY-IMAGE RIGHTS",
+   "status": "amber",
+   "urls": [
+    "https://storage.googleapis.com/openimages/web/index.html"
+   ],
+   "fields": {
+    "URL": "https://storage.googleapis.com/openimages/web/index.html",
+    "What it contains": "Millions of labelled images, bounding boxes, segmentation, relationships and visual entity annotations.",
+    "Licence": "Dataset documentation identifies image-level Creative Commons licensing, but source images can have different terms and rights. Filter each image and retain creator/licence metadata. Do not assume all image pixels are covered by the annotation licence."
+   }
+  },
+  {
+   "number": 123,
+   "section": "H",
+   "section_title": "IMPORTANT DATASETS THAT LOOK USEFUL BUT NEED SPECIAL HANDLING",
+   "name": "CONCEPTUAL CAPTIONS",
+   "slug": "conceptualcaptions",
+   "raw_tag": "AMBER / URLS + CAPTIONS, NOT RIGHTS-CLEARED PIXELS",
+   "status": "amber",
+   "urls": [
+    "https://github.com/google-research-datasets/conceptual-captions"
+   ],
+   "fields": {
+    "URL": "https://github.com/google-research-datasets/conceptual-captions",
+    "What it contains": "Image URL/caption pairs for image captioning and semantic matching; some subsets include labels.",
+    "Licence": "Dataset text/metadata is marked usable for any purpose with acknowledgement, but it supplies image URLs, not a blanket copyright licence for the image files located at those URLs. Use the text/label data according to its licence; independently clear images before downloading/training."
+   }
+  },
+  {
+   "number": 124,
+   "section": "H",
+   "section_title": "IMPORTANT DATASETS THAT LOOK USEFUL BUT NEED SPECIAL HANDLING",
+   "name": "AUDIOSET",
+   "slug": "audioset",
+   "raw_tag": "AMBER / METADATA ONLY FOR RAW MEDIA",
+   "status": "amber",
+   "urls": [
+    "https://research.google.com/audioset/"
+   ],
+   "fields": {
+    "URL": "https://research.google.com/audioset/",
+    "What it contains": "2,084,320 YouTube video IDs/time intervals with 527 sound event labels, plus downloaded feature vectors.",
+    "Licence": "The CSV metadata and extracted feature data have CC BY 4.0; ontology is CC BY-SA 4.0. The original YouTube videos/audio remain third-party content. Do not fetch clips for commercial model training without source permission."
+   }
+  },
+  {
+   "number": 125,
+   "section": "H",
+   "section_title": "IMPORTANT DATASETS THAT LOOK USEFUL BUT NEED SPECIAL HANDLING",
+   "name": "MULTIMEDIA COMMONS / YFCC100M FEATURE CORPUS",
+   "slug": "multimediacommonsyfcc100mfeaturecorpus",
+   "raw_tag": "GREEN FOR FEATURES; ORIGINAL MEDIA SEPARATE",
+   "status": "amber",
+   "urls": [
+    "https://registry.opendata.aws/multimedia-commons/"
+   ],
+   "fields": {
+    "URL": "https://registry.opendata.aws/multimedia-commons/",
+    "What it contains": "Feature vectors and annotations derived from nearly 100 million Flickr images and videos; the feature corpus/annotations are CC0 according to the AWS Open Data Registry.",
+    "Rights note": "CC0 applies to the derived feature corpus/annotations, not automatically to every original image/video. Original YFCC media have individual Creative Commons licences; filter each source item for any use of source pixels or video."
+   },
+   "scope": "green for features only; the original media is separate"
+  },
+  {
+   "number": 126,
+   "section": "H",
+   "section_title": "IMPORTANT DATASETS THAT LOOK USEFUL BUT NEED SPECIAL HANDLING",
+   "name": "YFCC100M ORIGINAL MEDIA",
+   "slug": "yfcc100moriginalmedia",
+   "raw_tag": "AMBER / PER-ITEM CREATIVE COMMONS",
+   "status": "amber",
+   "urls": [
+    "https://multimediacommons.wordpress.com/yfcc100m-core-dataset/"
+   ],
+   "fields": {
+    "URL": "https://multimediacommons.wordpress.com/yfcc100m-core-dataset/",
+    "What it contains": "Flickr Creative Commons images/videos and metadata at very large scale.",
+    "Rights note": "Licences vary per item. Select CC0/PD and suitable CC BY items; exclude NC and unknown licences. Preserve attribution. Confirm current access availability and Yahoo Webscope/ICSI source terms; do not treat the CC0 feature corpus as a licence to original media."
+   }
+  },
+  {
+   "number": 127,
+   "section": "H",
+   "section_title": "IMPORTANT DATASETS THAT LOOK USEFUL BUT NEED SPECIAL HANDLING",
+   "name": "GBIF",
+   "slug": "gbif",
+   "raw_tag": "AMBER / OCCURRENCE DATA AND MEDIA LICENCES DIFFER",
+   "status": "amber",
+   "urls": [
+    "https://www.gbif.org/",
+    "https://techdocs.gbif.org/en/data-publishing/multimedia-publishing"
+   ],
+   "fields": {
+    "URL": "https://www.gbif.org/",
+    "Media publishing": "https://techdocs.gbif.org/en/data-publishing/multimedia-publishing",
+    "What it contains": "Species observations, images, sound and video links, taxonomy, location and date metadata.",
+    "Licence": "Occurrence records are CC0, CC BY or CC BY-NC. Multimedia licences may differ from the occurrence record. For commercial training, filter each media item to CC0 or CC BY and retain attribution; do not rely solely on the occurrence record's licence."
+   }
+  },
+  {
+   "number": 128,
+   "section": "H",
+   "section_title": "IMPORTANT DATASETS THAT LOOK USEFUL BUT NEED SPECIAL HANDLING",
+   "name": "INATURALIST",
+   "slug": "inaturalist",
+   "raw_tag": "RED BY DEFAULT; AMBER FOR CC0/CC BY SUBSET",
+   "status": "red",
+   "urls": [
+    "https://www.inaturalist.org/",
+    "https://help.inaturalist.org/en/support/solutions/articles/151000169918"
+   ],
+   "fields": {
+    "URL": "https://www.inaturalist.org/",
+    "Rights FAQ": "https://help.inaturalist.org/en/support/solutions/articles/151000169918",
+    "What it contains": "Naturalist photos, audio observations, taxonomy, location and species descriptions.",
+    "Licence": "Default image/audio/observation licence is CC BY-NC. Some contributors select CC0 or CC BY, and some retain all rights. Use only exact CC0/CC BY media with verified permissions; exclude NC/unlicensed files. Avoid using precise locations of sensitive species in a way that could facilitate harm."
+   }
+  },
+  {
+   "number": 129,
+   "section": "H",
+   "section_title": "IMPORTANT DATASETS THAT LOOK USEFUL BUT NEED SPECIAL HANDLING",
+   "name": "SHAPENET",
+   "slug": "shapenet",
+   "raw_tag": "RED / RESEARCH TERMS; DO NOT ASSUME COMMERCIAL",
+   "status": "red",
+   "urls": [
+    "https://shapenet.org/"
+   ],
+   "fields": {
+    "URL": "https://shapenet.org/",
+    "What it contains": "Large 3D shape corpus across household objects and other categories.",
+    "Rights note": "The academic/research dataset terms and underlying source model licences must be checked; the public release is not a general blanket licence for commercial generative-AI training. Obtain new licences for the subset and intended use."
+   }
+  },
+  {
+   "number": 130,
+   "section": "H",
+   "section_title": "IMPORTANT DATASETS THAT LOOK USEFUL BUT NEED SPECIAL HANDLING",
+   "name": "FUSION 360 GALLERY",
+   "slug": "fusion360gallery",
+   "raw_tag": "RED / RESEARCH-ONLY OR TERMS-DEPENDENT",
+   "status": "red",
+   "urls": [
+    "https://github.com/AutodeskAILab/Fusion360GalleryDataset"
+   ],
+   "fields": {
+    "URL": "https://github.com/AutodeskAILab/Fusion360GalleryDataset",
+    "What it contains": "CAD models and parametric modelling examples.",
+    "Rights note": "Research dataset terms do not establish commercial model-training permission. Obtain written rights from the dataset maintainers and source designers before commercial use."
+   }
+  },
+  {
+   "number": 131,
+   "section": "H",
+   "section_title": "IMPORTANT DATASETS THAT LOOK USEFUL BUT NEED SPECIAL HANDLING",
+   "name": "DEEPCAD / TEXT2CAD / CAD-RECODE",
+   "slug": "deepcadtext2cadcadrecode",
+   "raw_tag": "RED/AMBER / RESEARCH DATASET TERMS",
+   "status": "red",
+   "urls": [
+    "https://github.com/ChrisWu1997/DeepCAD"
+   ],
+   "fields": {
+    "Example": "https://github.com/ChrisWu1997/DeepCAD",
+    "What it contains": "CAD design sequences, sketches, extrusion histories and natural-language-to-CAD examples.",
+    "Rights note": "Public availability or research papers are not proof of commercial training rights. Check each dataset licence and source CAD rights; use only with express commercial permission."
+   }
+  },
+  {
+   "number": 132,
+   "section": "H",
+   "section_title": "IMPORTANT DATASETS THAT LOOK USEFUL BUT NEED SPECIAL HANDLING",
+   "name": "AMASS / GRAB / EGOBODY",
+   "slug": "amassgrabegobody",
+   "raw_tag": "RED / NON-COMMERCIAL OR MIXED UNDERLYING TERMS",
+   "status": "red",
+   "urls": [
+    "https://amass.is.tue.mpg.de/"
+   ],
+   "fields": {
+    "URL": "https://amass.is.tue.mpg.de/",
+    "What it contains": "Human body motion, body shape, object interaction and motion sequences.",
+    "Rights note": "Some components are restricted to academic/non-commercial research. Do not use the aggregate collection commercially without checking and licensing every underlying source dataset and performer consent."
+   }
+  },
+  {
+   "number": 133,
+   "section": "I",
+   "section_title": "PLATFORMS THAT MAY BE USEFUL AS FINISHED-SCENE ASSET STORES, BUT NOT APPROVED TRAINING SOURCES",
+   "name": "ENVATO ELEMENTS",
+   "slug": "envatoelements",
+   "raw_tag": "RED / EXPRESS AI TOOL RESTRICTION",
+   "status": "red",
+   "urls": [
+    "https://elements.envato.com/",
+    "https://help.elements.envato.com/hc/en-us/articles/360000629346-Envato-Elements-License-FAQ"
+   ],
+   "fields": {
+    "URL": "https://elements.envato.com/",
+    "Licence FAQ": "https://help.elements.envato.com/hc/en-us/articles/360000629346-Envato-Elements-License-FAQ Assets include images, fonts, video, audio, 3D assets, templates and graphics. Current FAQ says its items may not be uploaded, loaded, installed or made available to an AI assistant or other AI tool for content generation. Do not include in this AI training library absent an express written exception."
+   }
+  },
+  {
+   "number": 134,
+   "section": "I",
+   "section_title": "PLATFORMS THAT MAY BE USEFUL AS FINISHED-SCENE ASSET STORES, BUT NOT APPROVED TRAINING SOURCES",
+   "name": "SONNISS GAME AUDIO BUNDLES",
+   "slug": "sonnissgameaudiobundles",
+   "raw_tag": "RED / EXPRESS AI TRAINING BAN",
+   "status": "red",
+   "urls": [
+    "https://sonniss.com/gameaudiogdc/"
+   ],
+   "fields": {
+    "URL": "https://sonniss.com/gameaudiogdc/ Commercial finished-media use is allowed under the sound-effects licence, but the licence expressly prohibits AI/ML training. Exclude from training."
+   }
+  },
+  {
+   "number": 135,
+   "section": "I",
+   "section_title": "PLATFORMS THAT MAY BE USEFUL AS FINISHED-SCENE ASSET STORES, BUT NOT APPROVED TRAINING SOURCES",
+   "name": "BBC SOUND EFFECTS",
+   "slug": "bbcsoundeffects",
+   "raw_tag": "CONTRACT",
+   "status": "contract",
+   "urls": [
+    "https://sound-effects.bbcrewind.co.uk/"
+   ],
+   "fields": {
+    "URL": "https://sound-effects.bbcrewind.co.uk/ Commercial use and TDM/AI training require specific permission. Do not use normal library access as AI training permission."
+   }
+  },
+  {
+   "number": 136,
+   "section": "I",
+   "section_title": "PLATFORMS THAT MAY BE USEFUL AS FINISHED-SCENE ASSET STORES, BUT NOT APPROVED TRAINING SOURCES",
+   "name": "PEXELS",
+   "slug": "pexels",
+   "raw_tag": "RED / EXPRESS AUTOMATED DATA COLLECTION LIMITS",
+   "status": "red",
+   "urls": [
+    "https://www.pexels.com/"
+   ],
+   "fields": {
+    "URL": "https://www.pexels.com/ Ordinary commercial stock use is not a right to scrape or build ML datasets. Current terms prohibit unauthorised automated data collection and machine-learning use."
+   }
+  },
+  {
+   "number": 137,
+   "section": "I",
+   "section_title": "PLATFORMS THAT MAY BE USEFUL AS FINISHED-SCENE ASSET STORES, BUT NOT APPROVED TRAINING SOURCES",
+   "name": "PIXABAY",
+   "slug": "pixabay",
+   "raw_tag": "RED / EXPRESS AUTOMATED DATA COLLECTION LIMITS",
+   "status": "red",
+   "urls": [
+    "https://pixabay.com/"
+   ],
+   "fields": {
+    "URL": "https://pixabay.com/ Ordinary content licence is not a blanket AI-training licence. Current terms prohibit unauthorised scraping, bulk copying and machine-learning data collection."
+   }
+  },
+  {
+   "number": 138,
+   "section": "I",
+   "section_title": "PLATFORMS THAT MAY BE USEFUL AS FINISHED-SCENE ASSET STORES, BUT NOT APPROVED TRAINING SOURCES",
+   "name": "CGTRADER",
+   "slug": "cgtrader",
+   "raw_tag": "CONTRACT",
+   "status": "contract",
+   "urls": [
+    "https://www.cgtrader.com/"
+   ],
+   "fields": {
+    "URL": "https://www.cgtrader.com/ Current AI FAQ says standard marketplace listings are no longer eligible for AI training as of 15 May 2026; training licences are handled via enterprise agreements."
+   }
+  },
+  {
+   "number": 139,
+   "section": "I",
+   "section_title": "PLATFORMS THAT MAY BE USEFUL AS FINISHED-SCENE ASSET STORES, BUT NOT APPROVED TRAINING SOURCES",
+   "name": "SKETCHFAB NOAI CONTENT",
+   "slug": "sketchfabnoaicontent",
+   "raw_tag": "RED",
+   "status": "red",
+   "urls": [
+    "https://sketchfab.com/terms"
+   ],
+   "fields": {
+    "URL": "https://sketchfab.com/terms NoAI-tagged content may not be collected or used in generative-AI datasets or development. Other content is not automatically a commercial training dataset; obtain creator permission and check terms."
+   }
+  },
+  {
+   "number": 140,
+   "section": "I",
+   "section_title": "PLATFORMS THAT MAY BE USEFUL AS FINISHED-SCENE ASSET STORES, BUT NOT APPROVED TRAINING SOURCES",
+   "name": "FAB STANDARD-LICENCE ASSETS",
+   "slug": "fabstandardlicenceassets",
+   "raw_tag": "RED/AMBER FOR TRAINING",
+   "status": "red",
+   "urls": [
+    "https://www.fab.com/eula"
+   ],
+   "fields": {
+    "URL": "https://www.fab.com/eula Standard licence supports commercial projects but prohibits standalone resale/redistribution; it does not supply a general external AI-training licence. Seek publisher-specific written rights."
+   }
+  },
+  {
+   "number": 141,
+   "section": "I",
+   "section_title": "PLATFORMS THAT MAY BE USEFUL AS FINISHED-SCENE ASSET STORES, BUT NOT APPROVED TRAINING SOURCES",
+   "name": "QUATERNIUS QAL",
+   "slug": "quaterniusqal",
+   "raw_tag": "AMBER FOR SCENE USE; NOT TRAINING CLEARANCE",
+   "status": "amber",
+   "urls": [
+    "https://quaternius.com/"
+   ],
+   "fields": {
+    "URL": "https://quaternius.com/ Commercial finished projects are allowed, but raw standalone asset redistribution is restricted and AI training is not clearly granted. Use the separately CC0-marked packs or request permission."
+   }
+  }
+ ]
+}

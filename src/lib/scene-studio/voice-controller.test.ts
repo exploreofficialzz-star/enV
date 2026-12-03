@@ -1,0 +1,162 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  DEFAULT_VOICE_PREFERENCE,
+  VoiceController,
+  detectVoiceEnvironment,
+  parseVoicePreference,
+  serializeVoicePreference,
+  voiceSupport,
+  withDefaultVoice,
+} from "./voice-controller.ts";
+import type { VoicePreference, VoiceState } from "./voice-controller.ts";
+import type { BackendSynthesis, BackendSynthesisRequest, SpeechBackend } from "./voice-kokoro.ts";
+import type { VoiceEngine } from "./voice.ts";
+
+const okSupport = { ok: true as const, path: "wasm" as const };
+
+function backend(opts: { failLoad?: string } = {}): SpeechBackend & { calls: BackendSynthesisRequest[] } {
+  const calls: BackendSynthesisRequest[] = [];
+  return {
+    calls,
+    async load(onProgress) {
+      onProgress(0.25);
+      onProgress(0.75);
+      if (opts.failLoad) throw new Error(opts.failLoad);
+    },
+    async synthesize(req): Promise<BackendSynthesis> {
+      calls.push(req);
+      return { samples: new Float32Array(240).fill(0.1), sampleRate: 24000 };
+    },
+    dispose() {},
+  };
+}
+
+test("voice support explains what is missing, in order, and prefers the graphics chip", () => {
+  assert.match((voiceSupport({}) as { reason: string }).reason, /secure page/);
+  assert.match((voiceSupport({ secureContext: true }) as { reason: string }).reason, /background workers/);
+  assert.match((voiceSupport({ secureContext: true, hasWorker: true }) as { reason: string }).reason, /WebAssembly/);
+  assert.deepEqual(voiceSupport({ secureContext: true, hasWorker: true, hasWebAssembly: true }), { ok: true, path: "wasm" });
+  assert.deepEqual(voiceSupport({ secureContext: true, hasWorker: true, hasWebAssembly: true, hasWebGpu: true }), { ok: true, path: "webgpu" });
+});
+
+test("the browser check reads real globals safely", () => {
+  assert.deepEqual(detectVoiceEnvironment({ isSecureContext: true, Worker: function () {}, WebAssembly: {}, navigator: { gpu: {} } }), { secureContext: true, hasWorker: true, hasWebAssembly: true, hasWebGpu: true });
+  assert.deepEqual(detectVoiceEnvironment({}), { secureContext: false, hasWorker: false, hasWebAssembly: false, hasWebGpu: false });
+  assert.equal(detectVoiceEnvironment({ navigator: { gpu: null } }).hasWebGpu, false);
+});
+
+test("a saved preference is read strictly and never throws", () => {
+  assert.deepEqual(parseVoicePreference(null), DEFAULT_VOICE_PREFERENCE);
+  assert.deepEqual(parseVoicePreference("not json"), DEFAULT_VOICE_PREFERENCE);
+  assert.deepEqual(parseVoicePreference("[1]"), DEFAULT_VOICE_PREFERENCE);
+  assert.deepEqual(parseVoicePreference('{"enabled":true,"voice":"am_adam","installed":true}'), { enabled: true, voice: "am_adam", installed: true });
+  assert.deepEqual(parseVoicePreference('{"enabled":"yes","voice":"nope","installed":1}'), { enabled: false, voice: "auto", installed: false });
+  const p: VoicePreference = { enabled: true, voice: "bf_emma", installed: false };
+  assert.deepEqual(parseVoicePreference(serializeVoicePreference(p)), p);
+});
+
+test("the voice starts off, and an unsupported browser says why", () => {
+  assert.equal(new VoiceController({ backendFactory: async () => backend(), support: okSupport }).state.status, "off");
+  const bad = new VoiceController({ backendFactory: async () => backend(), support: { ok: false, reason: "No workers." }, preference: { enabled: true, voice: "auto", installed: false } });
+  assert.deepEqual(bad.state, { status: "unsupported", fraction: 0, message: "No workers." });
+  assert.equal(bad.engine(), undefined);
+});
+
+test("turning the voice on downloads it once, reports progress, and saves that it is installed", async () => {
+  const saved: VoicePreference[] = [];
+  const c = new VoiceController({ backendFactory: async () => backend(), support: okSupport, onPreferenceChange: (p) => saved.push(p) });
+  const seen: VoiceState[] = [];
+  c.subscribe((s) => seen.push(s));
+  c.setEnabled(true);
+  assert.equal(c.state.status, "installing");
+  await c.install();
+  assert.equal(c.state.status, "ready");
+  assert.ok(seen.some((s) => s.status === "installing" && s.fraction === 0.75));
+  assert.deepEqual(saved.at(-1), { enabled: true, voice: "auto", installed: true });
+  assert.ok(c.engine());
+  assert.match(c.state.message, /nothing is sent anywhere/);
+});
+
+test("many callers share one install and a second install does nothing", async () => {
+  let made = 0;
+  const c = new VoiceController({ backendFactory: async () => (made++, backend()), support: okSupport, preference: { enabled: true, voice: "auto", installed: false } });
+  await Promise.all([c.install(), c.install(), c.ensureReady()]);
+  await c.install();
+  assert.equal(made, 1);
+});
+
+test("a failed install shows plain words, leaves the voice unusable, and can be retried", async () => {
+  let attempt = 0;
+  const c = new VoiceController({
+    backendFactory: async () => backend({ failLoad: attempt++ === 0 ? "download blocked" : undefined }),
+    support: okSupport,
+    preference: { enabled: true, voice: "auto", installed: false },
+  });
+  await assert.rejects(c.install(), /could not start: download blocked/);
+  assert.equal(c.state.status, "failed");
+  assert.match(c.state.message, /download blocked/);
+  assert.equal(c.engine(), undefined);
+  await c.install();
+  assert.equal(c.state.status, "ready");
+});
+
+test("a factory that throws at once cannot leave the controller stuck installing", async () => {
+  const c = new VoiceController({
+    backendFactory: () => {
+      throw new Error("module missing");
+    },
+    support: okSupport,
+    preference: { enabled: true, voice: "auto", installed: false },
+  });
+  await assert.rejects(c.install(), /module missing/);
+  assert.equal(c.state.status, "failed");
+  await c.ensureReady(); // never throws
+});
+
+test("ensureReady does nothing when the voice is off, and never throws when it fails", async () => {
+  let made = 0;
+  const off = new VoiceController({ backendFactory: async () => (made++, backend()), support: okSupport });
+  await off.ensureReady();
+  assert.equal(made, 0);
+  const failing = new VoiceController({ backendFactory: async () => backend({ failLoad: "x" }), support: okSupport, preference: { enabled: true, voice: "auto", installed: true } });
+  await failing.ensureReady();
+  assert.equal(failing.state.status, "failed");
+  assert.equal(failing.engine(), undefined);
+});
+
+test("an already installed voice waits until a video is made instead of loading at once", () => {
+  let made = 0;
+  const c = new VoiceController({ backendFactory: async () => (made++, backend()), support: okSupport, preference: { enabled: false, voice: "auto", installed: true } });
+  c.setEnabled(true);
+  assert.equal(made, 0);
+  assert.equal(c.state.status, "not-installed");
+  assert.match(c.state.message, /installed on this device/);
+});
+
+test("the chosen voice replaces only lines that use the default voice", async () => {
+  const c = new VoiceController({ backendFactory: async () => backend(), support: okSupport, preference: { enabled: true, voice: "am_adam", installed: false } });
+  await c.install();
+  const calls = (c as unknown as { kokoro: { backend: ReturnType<typeof backend> } }).kokoro.backend.calls;
+  const engine = c.engine()!;
+  await engine.speak({ text: "plain", voice: "default", speed: 1, sampleRate: 1000, speaker: "ana" });
+  await engine.speak({ text: "own", voice: "bf_emma", speed: 1, sampleRate: 1000, speaker: "ana" });
+  assert.equal(calls.find((x) => x.text === "plain")!.voice, "am_adam");
+  assert.equal(calls.find((x) => x.text === "own")!.voice, "bf_emma");
+  c.setVoice("not-a-voice");
+  assert.equal(c.currentPreference.voice, "auto");
+});
+
+test("withDefaultVoice leaves the engine alone for the automatic choice", () => {
+  const engine: VoiceEngine = { id: "e", async speak() { return null; } };
+  assert.equal(withDefaultVoice(engine, "auto"), engine);
+});
+
+test("turning the voice off stops handing out an engine", async () => {
+  const c = new VoiceController({ backendFactory: async () => backend(), support: okSupport, preference: { enabled: true, voice: "auto", installed: false } });
+  await c.install();
+  assert.ok(c.engine());
+  c.setEnabled(false);
+  assert.equal(c.state.status, "off");
+  assert.equal(c.engine(), undefined);
+});

@@ -1,0 +1,585 @@
+/**
+ * Plain words → a Brief (director-brief.ts). A rule-based reader: it looks for the things the lexicon knows (looks, skies,
+ * weather, places, nouns with counts and colours, verbs, numbers, quoted speech, a few drawing phrases) and says in plain
+ * words what it assumed or could not read. It never throws, never runs anything the person typed, and gives the same Brief
+ * for the same words.
+ */
+import { MAX_GENERATORS, MAX_ITEM_CHARS, MAX_SPEECH, MAX_SPEECH_CHARS, MAX_SUBJECTS, emptyBrief, nameToId } from "./director-brief.ts";
+import type { Brief, BriefGenerator, BriefSubject } from "./director-brief.ts";
+import {
+  CAMERA_WORDS, CHART_WORDS, COLOURS, FORMAT_WORDS, IGNORED_WORDS, LOOK_WORDS, MAX_COUNT, NOUNS, NUMBER_WORDS, PLACES, SIZE_WORDS, SKY_WORDS, WEATHER_WORDS, nounIndex, verbIndex,
+} from "./director-lexicon.ts";
+import type { Behaviour, CameraName, FormatName, NounEntry, WeatherName } from "./director-lexicon.ts";
+import { parseFormula } from "./generator-expr.ts";
+import type { LookDimensionName, LookPresetName } from "./constants.ts";
+import type { EnvironmentPresetName } from "./constants.ts";
+
+export const MAX_PROMPT_CHARS = 2000;
+
+const NOUN_INDEX = nounIndex();
+const VERB_INDEX = verbIndex();
+const NOUN_BY_ID = new Map<string, NounEntry>(NOUNS.map((n) => [n.id, n]));
+const PHRASE_TOKENS = new Map<string, string[][]>();
+for (const phrase of NOUN_INDEX.phrases) {
+  const tokens = phrase.split(" ");
+  const list = PHRASE_TOKENS.get(tokens[0]) ?? [];
+  list.push(tokens);
+  PHRASE_TOKENS.set(tokens[0], list);
+}
+
+const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const phraseRegex = (phrase: string): RegExp => new RegExp(`(?<![a-z0-9])${escape(phrase)}(?![a-z0-9])`, "g");
+
+/** Replaces `from..to` with spaces so the same words are not read twice (the string keeps its length). */
+const blank = (text: string, from: number, to: number): string => text.slice(0, from) + " ".repeat(to - from) + text.slice(to);
+
+interface PhraseHit {
+  key: string;
+  phrase: string;
+  index: number;
+}
+
+/** Every place one of the phrases of each group appears. Longer phrases first, so "pencil sketch" wins over "sketch". */
+function findPhrases<K extends string>(low: string, groups: Readonly<Record<K, readonly string[]>>): PhraseHit[] {
+  const hits: PhraseHit[] = [];
+  for (const key of Object.keys(groups) as K[]) {
+    for (const phrase of groups[key]) {
+      for (const m of low.matchAll(phraseRegex(phrase))) hits.push({ key, phrase, index: m.index ?? 0 });
+    }
+  }
+  return hits.sort((a, b) => b.phrase.length - a.phrase.length || a.index - b.index);
+}
+
+/** The best group: the one with the longest phrase, earliest on a tie. Returns the hits that belong to it, for blanking. */
+function pick<K extends string>(low: string, groups: Readonly<Record<K, readonly string[]>>): { key: K | null; low: string } {
+  const hits = findPhrases(low, groups);
+  if (hits.length === 0) return { key: null, low };
+  let out = low;
+  for (const h of hits) out = blank(out, h.index, h.index + h.phrase.length);
+  return { key: hits[0].key as K, low: out };
+}
+
+/** Look words that only hint at a look ("a lesson", "a movie"): an explicit one ("pencil", "cartoon") wins over them wherever it is written. */
+const WEAK_LOOK_WORDS: ReadonlySet<string> = new Set(["lesson", "tutorial", "slide", "slides", "whiteboard lesson", "explainer", "infographic", "illustration", "film", "movie", "funny", "silly", "comedy", "documentary", "real life"]);
+
+function pickLook(low: string): { key: LookPresetName | null; low: string } {
+  const hits = findPhrases(low, LOOK_WORDS);
+  if (hits.length === 0) return { key: null, low };
+  let out = low;
+  for (const h of hits) out = blank(out, h.index, h.index + h.phrase.length);
+  const best = hits.find((h) => !WEAK_LOOK_WORDS.has(h.phrase)) ?? hits[0];
+  return { key: best.key as LookPresetName, low: out };
+}
+
+const num = (s: string): number => Number(s.replace(/,/g, ""));
+
+interface Mention {
+  kind: "noun" | "name" | "verb" | "quote" | "pronoun" | "boundary";
+  /** Token position. */
+  at: number;
+  /** Noun mentions: the token just after the noun phrase. */
+  end?: number;
+  /** Subject key (noun mentions). */
+  subject?: string;
+  entry?: NounEntry;
+  behaviour?: Behaviour;
+  relational?: boolean;
+  quote?: number;
+}
+
+interface Token {
+  text: string;
+  orig: string;
+  index: number;
+}
+
+const BOUNDARY_WORDS: ReadonlySet<string> = new Set(["then", "while", "but", "after", "before", "meanwhile", "until", "once", "when", "so"]);
+const PRONOUNS: ReadonlySet<string> = new Set(["she", "he", "they", "it", "them", "him", "her"]);
+const FILLER_ADJECTIVES: ReadonlySet<string> = new Set(["old", "young", "happy", "sad", "angry", "cute", "funny", "friendly", "wooden", "tall", "short", "lonely", "brave", "clever", "fast", "slow", "lazy", "tiny", "fluffy", "shiny", "pretty", "beautiful", "ugly", "scary", "strange", "magic", "magical", "lost", "new", "two-legged"]);
+const DETERMINERS: ReadonlySet<string> = new Set(["a", "an", "the", "some", "this", "that", "these", "those", "his", "her", "their", "its", "my", "our", "another", "each", "every", "all", "of"]);
+/** Capitalised words that start an instruction, not a name. */
+const NOT_NAMES: ReadonlySet<string> = new Set([
+  "make", "create", "draw", "show", "animate", "generate", "build", "write", "give", "produce", "render", "film", "record", "please", "can", "could", "would", "let", "lets", "i", "we", "my", "our", "the", "a", "an", "this", "that", "and", "then", "but",
+  "video", "scene", "animation", "clip", "title", "caption", "captions", "pencil", "ink", "cartoon", "flat", "line", "realistic", "day", "night", "sunset", "when", "while", "after", "before", "it", "she", "he", "they", "one", "two", "three",
+]);
+
+function isKnownWord(word: string): boolean {
+  return (
+    NOUN_INDEX.map.has(word) || VERB_INDEX.has(word) || Object.prototype.hasOwnProperty.call(COLOURS, word) || Object.prototype.hasOwnProperty.call(SIZE_WORDS, word) ||
+    Object.prototype.hasOwnProperty.call(NUMBER_WORDS, word) || IGNORED_WORDS.has(word) || BOUNDARY_WORDS.has(word) || PRONOUNS.has(word) || FILLER_ADJECTIVES.has(word) || NOT_NAMES.has(word)
+  );
+}
+
+function tokenize(work: string): Token[] {
+  const out: Token[] = [];
+  for (const m of work.matchAll(/§\d+|[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*|[,.;!?:]/g)) out.push({ text: m[0].toLowerCase(), orig: m[0], index: m.index ?? 0 });
+  return out;
+}
+
+// ---- drawings -----------------------------------------------------------------------------------------------------------------------------------
+
+const NUMBER = "-?\\d+(?:\\.\\d+)?";
+
+function takeNumberLine(low: string, work: string, out: BriefGenerator[], notes: string[]): [string, string] {
+  const m = new RegExp(`number\\s*line(?:\\s+(?:from|between|going from|that goes from|running from)\\s+(${NUMBER})\\s*(?:to|and|through|until|-|–)\\s*(${NUMBER}))?`).exec(low);
+  if (!m) return [low, work];
+  let end = m.index + m[0].length;
+  const g: BriefGenerator = { kind: "numberLine", from: m[1] !== undefined ? num(m[1]) : -5, to: m[2] !== undefined ? num(m[2]) : 5 };
+  if (m[1] === undefined) notes.push("You did not say where the number line starts and stops, so I drew it from -5 to 5.");
+  if (g.from === g.to) g.to = g.from + 10;
+  const rest = low.slice(end);
+  const step = new RegExp(`^[^.;!?]*?(?:counting by|steps? of|every|in steps of|jumps? of|by)\\s+(${NUMBER})`).exec(rest);
+  if (step && num(step[1]) > 0) {
+    g.step = num(step[1]);
+    end += step[0].length;
+  }
+  const marks = new RegExp(`^[^.;!?]*?(?:marks?|marking|mark at|points?|dots?|highlighting|showing|plot(?:ting)?)\\s+(?:at\\s+)?((?:${NUMBER}(?:\\s*(?:,|and|&)\\s*)?)+)`).exec(low.slice(end));
+  if (marks) {
+    const list = [...marks[1].matchAll(new RegExp(NUMBER, "g"))].map((x) => num(x[0])).slice(0, 20);
+    if (list.length > 0) g.marks = list;
+    end += marks[0].length;
+  }
+  out.push(g);
+  return [blank(low, m.index, end), blank(work, m.index, end)];
+}
+
+const FORMULA_CHARS = "[a-z0-9+\\-*/^(). ]+?";
+
+function takeGraph(low: string, work: string, out: BriefGenerator[], notes: string[]): [string, string] {
+  const patterns: { re: RegExp; fixed?: string }[] = [
+    { re: new RegExp(`(?:graph|plot|curve|chart|draw|show|sketch)(?:\\s+(?:of|for))?\\s+(?:the\\s+)?(?:function\\s+)?(?:y|f\\s*\\(\\s*x\\s*\\))\\s*=\\s*(${FORMULA_CHARS})(?=\\s*(?:[,;!?]|\\.(?:\\s|$)|$|\\band\\b|\\bthen\\b|\\bwith\\b|\\bfrom\\b|\\bbetween\\b|\\bon\\b|\\bin\\b))`) },
+    { re: new RegExp(`(?:graph|plot|curve)\\s+of\\s+(?!the\\b|a\\b|an\\b)(${FORMULA_CHARS})(?=\\s*(?:[,;!?]|\\.(?:\\s|$)|$|\\band\\b|\\bthen\\b|\\bwith\\b|\\bfrom\\b|\\bbetween\\b|\\bon\\b|\\bin\\b))`) },
+    { re: /\bparabola\b/, fixed: "x^2" },
+    { re: /\bsine wave\b|\bsine curve\b/, fixed: "sin(x)" },
+    { re: /\bcosine wave\b|\bcosine curve\b/, fixed: "cos(x)" },
+  ];
+  for (const { re, fixed } of patterns) {
+    const m = re.exec(low);
+    if (!m) continue;
+    const expression = (fixed ?? m[1]).replace(/\s+/g, " ").trim();
+    let end = m.index + m[0].length;
+    const parsed = parseFormula(expression);
+    if (!parsed.ok) {
+      notes.push(`I could not read the formula "${expression}" (${parsed.reason}), so I left that graph out.`);
+      return [blank(low, m.index, end), blank(work, m.index, end)];
+    }
+    const g: BriefGenerator = { kind: "graph", expression };
+    const range = new RegExp(`^\\s*(?:for\\s+)?(?:x\\s*)?(?:from|between|in)\\s+(?:x\\s*=\\s*)?(${NUMBER})\\s*(?:to|and|through|-|–)\\s*(?:x\\s*=\\s*)?(${NUMBER})`).exec(low.slice(end));
+    if (range && num(range[1]) < num(range[2])) {
+      g.xMin = num(range[1]);
+      g.xMax = num(range[2]);
+      end += range[0].length;
+    }
+    out.push(g);
+    return [blank(low, m.index, end), blank(work, m.index, end)];
+  }
+  return [low, work];
+}
+
+function title(word: string): string {
+  const w = word.trim();
+  return w === "" ? w : w[0].toUpperCase() + w.slice(1);
+}
+
+function takeChart(low: string, work: string, out: BriefGenerator[], notes: string[]): [string, string] {
+  const hits = findPhrases(low, CHART_WORDS);
+  if (hits.length === 0) return [low, work];
+  const hit = hits[0];
+  const start = hit.index;
+  const afterPhrase = start + hit.phrase.length;
+  const sentenceEnd = /[.;!?](?:\s|$)/.exec(low.slice(afterPhrase));
+  const end = sentenceEnd ? afterPhrase + sentenceEnd.index : low.length;
+  const stripped = low.slice(afterPhrase, end);
+  const clause = stripped.replace(/^\s*(?:of|showing|for|comparing|with|about|:)\s*/, "");
+  const offset = stripped.length - clause.length;
+  const labels: string[] = [];
+  const values: number[] = [];
+  // the data is a run of "label number" pairs; whatever follows it ("pencil style", "6 seconds") is not part of the chart
+  const pair = new RegExp(`([a-z][a-z' ]{0,38}?)\\s*(?:=|:|is|are|at|-|–|of)?\\s*(${NUMBER})\\s*%?`, "y");
+  const gap = /\s*(?:,|;|\band\b|&)?\s*/y;
+  let dataEnd = 0;
+  let at = new RegExp(pair.source, "g").exec(clause)?.index ?? -1;
+  while (at >= 0 && values.length < 12) {
+    pair.lastIndex = at;
+    const m = pair.exec(clause);
+    if (!m) break;
+    const label = m[1].replace(/\b(?:and|with|then|the|a|an)\b/g, " ").replace(/\s+/g, " ").trim();
+    labels.push(label === "" ? `Item ${values.length + 1}` : title(label.slice(0, MAX_ITEM_CHARS)));
+    values.push(num(m[2]));
+    dataEnd = pair.lastIndex;
+    gap.lastIndex = dataEnd;
+    gap.exec(clause);
+    at = gap.lastIndex;
+  }
+  const chart = hit.key as "bar" | "line" | "pie" | "scatter";
+  if (values.length === 0) {
+    notes.push(`You did not give numbers for the ${chart} chart, so I used example numbers you can change.`);
+    labels.push("A", "B", "C", "D");
+    values.push(4, 7, 3, 5);
+  }
+  out.push({ kind: "chart", chart, labels, values });
+  const stop = values.length > 0 ? afterPhrase + offset + dataEnd : end;
+  return [blank(low, start, stop), blank(work, start, stop)];
+}
+
+function takeDiagram(low: string, work: string, out: BriefGenerator[]): [string, string] {
+  const m = /(flow\s*chart|flowchart|timeline|time line|process|steps|stages|workflow)\s*(?:of|for|showing|with|:|-)?\s*([^.;!?]*)/.exec(low);
+  if (!m) return [low, work];
+  const items = m[2]
+    .split(/\s*(?:,|->|→|=>|;|\bthen\b|\band then\b|\band\b|\bnext\b)\s*/)
+    .map((s) => s.replace(/^(?:a|an|the|first|finally|lastly)\s+/, "").trim())
+    .filter((s) => s !== "" && !/^§\d+$/.test(s))
+    .slice(0, 8)
+    .map((s) => title(s.slice(0, MAX_ITEM_CHARS)));
+  if (items.length < 2) return [low, work];
+  out.push({ kind: "diagram", diagram: /time\s*line/.test(m[1]) ? "timeline" : "flowchart", items });
+  return [blank(low, m.index, m.index + m[0].length), blank(work, m.index, m.index + m[0].length)];
+}
+
+// ---- the parser ---------------------------------------------------------------------------------------------------------------------------------
+
+export function parseBrief(prompt: string): Brief {
+  const brief = emptyBrief();
+  // "§" marks a set-aside quote below, so a "§" typed by the person must not be mistaken for one
+  const text = prompt.replace(/§/g, " ").replace(/[“”„«»]/g, '"').replace(/[‘’]/g, "'").slice(0, MAX_PROMPT_CHARS);
+  if (prompt.length > MAX_PROMPT_CHARS) brief.notes.push(`Only the first ${MAX_PROMPT_CHARS} letters of your description were read.`);
+
+  // 1. quoted text is set aside: it is spoken words, a title or a name tag
+  const quotes: string[] = [];
+  let work = text.replace(/"([^"]{1,300})"/g, (_m, inner: string) => {
+    quotes.push(inner.replace(/\s+/g, " ").trim());
+    return ` §${quotes.length - 1} `;
+  });
+  let low = work.toLowerCase();
+  if (low.length !== work.length) low = work.replace(/[^\u0000-\u007f]/g, " ").toLowerCase();
+
+  const used = new Set<number>();
+  const titleQuote = /(?:\btitled?\b|\bentitled\b|\bheading\b|\bheadline\b)\s*(?:card|is|says|reads|:|called)?\s*§(\d+)/.exec(low);
+  if (titleQuote) {
+    const q = Number(titleQuote[1]);
+    used.add(q);
+    brief.generators.push({ kind: "title", text: quotes[q].slice(0, 80) });
+    low = blank(low, titleQuote.index, titleQuote.index + titleQuote[0].length);
+    work = blank(work, titleQuote.index, titleQuote.index + titleQuote[0].length);
+  }
+  const tag = /(?:name\s*tag|lower[\s-]?third)\s*(?:saying|says|reads|for|:|with)?\s*§(\d+)/.exec(low);
+  if (tag) {
+    const q = Number(tag[1]);
+    used.add(q);
+    brief.generators.push({ kind: "lowerThird", name: quotes[q].slice(0, 40) });
+    low = blank(low, tag.index, tag.index + tag[0].length);
+    work = blank(work, tag.index, tag.index + tag[0].length);
+  }
+
+  // 2. drawings
+  [low, work] = takeNumberLine(low, work, brief.generators, brief.notes);
+  [low, work] = takeChart(low, work, brief.generators, brief.notes);
+  [low, work] = takeGraph(low, work, brief.generators, brief.notes);
+  [low, work] = takeDiagram(low, work, brief.generators);
+  if (brief.generators.length > MAX_GENERATORS) {
+    brief.generators.length = MAX_GENERATORS;
+    brief.notes.push(`Only the first ${MAX_GENERATORS} drawings were made.`);
+  }
+
+  // 3. look, format, camera, sky, weather, place, length
+  const look = pickLook(low);
+  low = look.low;
+  if (look.key) brief.look = look.key;
+  const dim = /(?<![a-z0-9])([123])\s*-?\s*d(?![a-z0-9])|\b(one|two|three)[\s-]dimensional\b/.exec(low);
+  if (dim) {
+    const n = dim[1] ?? String({ one: 1, two: 2, three: 3 }[dim[2] as "one" | "two" | "three"]);
+    brief.dimension = `${n}d` as LookDimensionName;
+    low = blank(low, dim.index, dim.index + dim[0].length);
+  }
+  const format = pick<FormatName>(low, FORMAT_WORDS);
+  low = format.low;
+  if (format.key) brief.format = format.key;
+  const camera = pick<Exclude<CameraName, "auto">>(low, CAMERA_WORDS);
+  low = camera.low;
+  if (camera.key) brief.camera = camera.key;
+  const sky = pick<Exclude<EnvironmentPresetName, "none" | "studio">>(low, SKY_WORDS);
+  low = sky.low;
+  if (sky.key) brief.sky = sky.key;
+  for (const hit of findPhrases(low, WEATHER_WORDS)) {
+    if (!brief.weather.includes(hit.key as WeatherName)) brief.weather.push(hit.key as WeatherName);
+    low = blank(low, hit.index, hit.index + hit.phrase.length);
+  }
+  let placeAt = Infinity;
+  for (const place of PLACES) {
+    for (const w of place.words) {
+      const m = phraseRegex(w).exec(low);
+      if (m && (m.index ?? 0) < placeAt) {
+        placeAt = m.index ?? 0;
+        brief.place = w;
+        brief.ground = place.ground;
+      }
+    }
+  }
+  if (brief.place) low = low.replace(phraseRegex(brief.place), (m) => " ".repeat(m.length));
+  const seconds = new RegExp(`(${NUMBER})\\s*-?\\s*(seconds?|secs?|s|minutes?|mins?)(?![a-z])`).exec(low);
+  if (seconds) {
+    const value = num(seconds[1]) * (/^m/.test(seconds[2]) ? 60 : 1);
+    brief.duration = Math.min(120, Math.max(2, value));
+    low = blank(low, seconds.index, seconds.index + seconds[0].length);
+  } else {
+    const minute = /\b(half a minute|a minute|one minute)\b/.exec(low);
+    if (minute) {
+      brief.duration = minute[1].startsWith("half") ? 30 : 60;
+      low = blank(low, minute.index, minute.index + minute[0].length);
+    }
+  }
+  if (/\b(?:captions?|subtitles?)\b/.test(low)) brief.captions = true;
+
+  // 4. nouns, verbs, names and quotes, in the order they were written
+  const tokens = tokenize(work.length === low.length ? mergeBlank(work, low) : work);
+  const mentions: Mention[] = [];
+  const subjects = new Map<string, BriefSubject>();
+  const order: string[] = [];
+
+  const accepted = new Set<number>();
+  const nameCandidate = (i: number): boolean => tokens[i] !== undefined && /^[A-Z][a-z]{1,11}$/.test(tokens[i].orig) && !isKnownWord(tokens[i].text);
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 0; i < tokens.length; i++) {
+      if (accepted.has(i) || !nameCandidate(i)) continue;
+      const prev = tokens[i - 1]?.text;
+      const next = tokens[i + 1]?.text;
+      const viaVerb = next !== undefined && VERB_INDEX.has(next);
+      const named = prev === "named" || prev === "called";
+      const joined = (prev === "and" || prev === ",") && accepted.has(i - 2);
+      const joining = (next === "and" || next === ",") && nameCandidate(i + 2) && (VERB_INDEX.has(tokens[i + 3]?.text ?? "") || accepted.has(i + 2));
+      if (viaVerb || named || joined || joining) accepted.add(i);
+    }
+  }
+
+  const subjectKey = (entry: NounEntry, colour: string | undefined, name: string | undefined): string => (name ? `name:${name.toLowerCase()}` : `${entry.id}|${colour ?? ""}`);
+  const addSubject = (entry: NounEntry, count: number, colour: string | undefined, scale: number | undefined, name: string | undefined): string => {
+    let key = subjectKey(entry, colour, name);
+    if (!name && colour === undefined) {
+      // "the dog" after "a dog": the same one
+      const same = order.find((k) => subjects.get(k)!.noun === entry.id && subjects.get(k)!.name === undefined);
+      if (same) key = same;
+    }
+    const existing = subjects.get(key);
+    if (existing) {
+      if (count > existing.count) existing.count = count;
+      if (colour !== undefined && existing.colour === undefined) existing.colour = colour;
+      if (scale !== undefined && existing.scale === undefined) existing.scale = scale;
+      return key;
+    }
+    const subject: BriefSubject = { noun: entry.id, count };
+    if (colour !== undefined) subject.colour = colour;
+    if (scale !== undefined) subject.scale = scale;
+    if (name !== undefined) subject.name = name;
+    subjects.set(key, subject);
+    order.push(key);
+    return key;
+  };
+
+  let i = 0;
+  while (i < tokens.length) {
+    const t = tokens[i];
+    if (/^§\d+$/.test(t.text)) {
+      const q = Number(t.text.slice(1));
+      if (!used.has(q)) mentions.push({ kind: "quote", at: i, quote: q });
+      i++;
+      continue;
+    }
+    if (/^[,.;!?:]$/.test(t.text) || BOUNDARY_WORDS.has(t.text)) {
+      mentions.push({ kind: "boundary", at: i });
+      i++;
+      continue;
+    }
+    if (PRONOUNS.has(t.text)) {
+      mentions.push({ kind: "pronoun", at: i });
+      i++;
+      continue;
+    }
+    if (accepted.has(i)) {
+      const prevNoun = mentions[mentions.length - 1];
+      // "a girl named Mia" or "my dog Max": the noun and the name are one subject
+      const canBeNamed = prevNoun?.kind === "noun" && (prevNoun.entry!.role === "actor" || prevNoun.entry!.role === "standin");
+      const prevIsNamed = canBeNamed && (tokens[i - 1]?.text === "named" || tokens[i - 1]?.text === "called" || prevNoun.end === i);
+      if (prevIsNamed && prevNoun.subject !== undefined) {
+        // "a girl named Mia": the girl is Mia
+        const old = subjects.get(prevNoun.subject)!;
+        subjects.delete(prevNoun.subject);
+        order.splice(order.indexOf(prevNoun.subject), 1);
+        const key = `name:${t.orig.toLowerCase()}`;
+        subjects.set(key, { ...old, count: 1, name: t.orig });
+        order.push(key);
+        prevNoun.subject = key;
+      } else {
+        const key = addSubject(NOUN_BY_ID.get("person")!, 1, undefined, undefined, t.orig);
+        mentions.push({ kind: "name", at: i, subject: key, entry: NOUN_BY_ID.get("person") });
+      }
+      i++;
+      continue;
+    }
+    if (t.text === "named" || t.text === "called") {
+      i++;
+      continue;
+    }
+    // a noun phrase, longest first
+    let matched: { entry: NounEntry; plural: boolean; len: number } | null = null;
+    for (const phrase of PHRASE_TOKENS.get(t.text) ?? []) {
+      if (phrase.every((w, k) => tokens[i + k]?.text === w)) {
+        const hit = NOUN_INDEX.map.get(phrase.join(" "))!;
+        matched = { ...hit, len: phrase.length };
+        break;
+      }
+    }
+    if (matched) {
+      // words just before the noun say how many, what colour and how big
+      let count: number | undefined;
+      let colour: string | undefined;
+      let scale: number | undefined;
+      let hasA = false;
+      for (let b = i - 1; b >= 0 && b >= i - 6; b--) {
+        const w = tokens[b].text;
+        if (Object.prototype.hasOwnProperty.call(COLOURS, w)) colour ??= COLOURS[w];
+        else if (Object.prototype.hasOwnProperty.call(SIZE_WORDS, w)) scale ??= SIZE_WORDS[w];
+        else if (/^\d+$/.test(w)) count ??= Math.min(MAX_COUNT, Math.max(1, Number(w)));
+        else if (w === "a" || w === "an") hasA = true;
+        else if (Object.prototype.hasOwnProperty.call(NUMBER_WORDS, w)) count ??= NUMBER_WORDS[w];
+        else if (!DETERMINERS.has(w) && !FILLER_ADJECTIVES.has(w) && w !== "of") break;
+      }
+      const resolved = count ?? (matched.plural ? 3 : hasA ? 1 : 1);
+      const key = addSubject(matched.entry, Math.min(MAX_COUNT, Math.max(1, resolved)), colour, scale, undefined);
+      mentions.push({ kind: "noun", at: i, end: i + matched.len, subject: key, entry: matched.entry });
+      i += matched.len;
+      continue;
+    }
+    const verb = VERB_INDEX.get(t.text);
+    if (verb) mentions.push({ kind: "verb", at: i, behaviour: verb.behaviour, relational: verb.relational });
+    i++;
+  }
+
+  // 5. who does what
+  const fits = (entry: NounEntry, b: Behaviour): Behaviour | null => {
+    if (b === "throw") return entry.role === "actor" || entry.role === "standin" ? "throw" : null;
+    if (entry.role === "actor") {
+      if (b === "bounce") return "jump";
+      if (b === "roll") return "slide";
+      if (b === "float") return "swim";
+      if (b === "stack" || b === "grow") return null;
+      return b;
+    }
+    if (entry.role === "water") return null;
+    if (entry.role === "standin") return ["walk", "run", "chase", "follow", "jump", "stand", "spin", "fall", "appear", "float", "slide", "sit"].includes(b) ? b : b === "bounce" ? "jump" : null;
+    // props and shapes
+    if (b === "walk" || b === "run" || b === "chase" || b === "follow") return entry.role === "shape" ? "roll" : entry.type === "car" ? "slide" : null;
+    if (b === "jump") return entry.role === "shape" ? "bounce" : null;
+    if (["fall", "bounce", "roll", "float", "slide", "spin", "stack", "grow", "appear"].includes(b)) return b;
+    return null;
+  };
+
+  const subjectOf = (m: Mention): BriefSubject | undefined => (m.subject ? subjects.get(m.subject) : undefined);
+  let lastSubjects: Mention[] = [];
+  const speakers = new Map<number, string>();
+  let clauseStart = 0;
+  const clauseEnds: number[] = [];
+  mentions.forEach((m, k) => {
+    if (m.kind === "boundary") clauseEnds.push(k);
+  });
+  clauseEnds.push(mentions.length);
+  for (const end of clauseEnds) {
+    const clause = mentions.slice(clauseStart, end);
+    clauseStart = end + 1;
+    if (clause.length === 0) continue;
+    const verbs = clause.filter((m) => m.kind === "verb");
+    const nouns = clause.filter((m) => m.kind === "noun" || m.kind === "name");
+    const quotesHere = clause.filter((m) => m.kind === "quote");
+    let carry: Mention[] = [];
+    let previousVerbAt = -1;
+    const actorsInClause = nouns.filter((m) => m.entry!.role === "actor" || m.entry!.role === "standin");
+    for (let v = 0; v < verbs.length; v++) {
+      const verb = verbs[v];
+      let subs = clause.filter((m) => (m.kind === "noun" || m.kind === "name") && m.at < verb.at && m.at > previousVerbAt);
+      if (subs.length === 0 && carry.length > 0) subs = carry;
+      if (subs.length === 0) {
+        const pronoun = clause.find((m) => m.kind === "pronoun" && m.at < verb.at);
+        if (pronoun || (v === 0 && lastSubjects.length > 0 && nouns.every((n) => n.at > verb.at))) subs = lastSubjects;
+      }
+      if (subs.length === 0 && v === 0 && nouns.length > 0 && !verb.relational) subs = [nouns[0]];
+      const nextVerbAt = verbs[v + 1]?.at ?? Infinity;
+      const after = nouns.filter((m) => m.at > verb.at && m.at < nextVerbAt);
+      if (verb.behaviour === "talk") {
+        const who = subs[0] ?? actorsInClause[0];
+        const q = quotesHere.find((m) => m.at > verb.at) ?? quotesHere.find((m) => m.at < verb.at && !speakers.has(m.quote!));
+        if (q && !speakers.has(q.quote!)) speakers.set(q.quote!, who?.subject ?? "narrator");
+        if (who) {
+          const s = subjectOf(who);
+          if (s && who.entry!.role === "actor" && s.behaviour === undefined) s.behaviour = "talk";
+        }
+      } else {
+        for (const sm of subs) {
+          const s = subjectOf(sm);
+          if (!s || sm.entry === undefined) continue;
+          const b = fits(sm.entry, verb.behaviour as Behaviour);
+          if (b !== null && (s.behaviour === undefined || s.behaviour === "talk" || s.behaviour === "stand")) s.behaviour = b;
+        }
+        if (verb.relational && after.length > 0 && subs.length > 0) {
+          const target = subjectOf(after[0]);
+          if (target) {
+            for (const sm of subs) {
+              const s = subjectOf(sm);
+              if (s && s !== target) s.target = target.noun;
+            }
+            // the one being chased runs away; the one being followed walks on; the one being kicked or thrown rolls away
+            if (target.behaviour === undefined || target.behaviour === "stand") {
+              const tentry = NOUN_BY_ID.get(target.noun)!;
+              target.behaviour = verb.behaviour === "chase" ? "run" : verb.behaviour === "throw" ? (tentry.role === "actor" || tentry.role === "standin" ? "fall" : "roll") : "walk";
+            }
+          }
+        }
+      }
+      carry = subs;
+      previousVerbAt = verb.at;
+      if (subs.length > 0) lastSubjects = subs;
+    }
+    if (nouns.length > 0 && verbs.length === 0) lastSubjects = nouns;
+    // quotes with no "said": the nearest person before it speaks
+    for (const q of quotesHere) {
+      if (speakers.has(q.quote!)) continue;
+      const before = [...actorsInClause].reverse().find((m) => m.at < q.at) ?? actorsInClause[0] ?? lastSubjects.find((m) => m.entry?.role === "actor");
+      speakers.set(q.quote!, before?.subject ?? "narrator");
+      if (before) {
+        const s = subjectOf(before);
+        if (s && s.behaviour === undefined) s.behaviour = "talk";
+      }
+    }
+  }
+  // quotes inside a clause that has no mentions at all
+  for (const m of mentions) if (m.kind === "quote" && !speakers.has(m.quote!)) speakers.set(m.quote!, lastSubjects[0]?.subject ?? "narrator");
+
+  for (const key of order.slice(0, MAX_SUBJECTS)) brief.subjects.push(subjects.get(key)!);
+  const nameOfKey = (key: string): string => {
+    const s = subjects.get(key);
+    return key === "narrator" || !s ? "narrator" : (s.name ?? s.noun);
+  };
+  for (const [q, key] of [...speakers.entries()].sort((a, b) => a[0] - b[0])) {
+    if (brief.speech.length >= MAX_SPEECH) break;
+    const line = quotes[q].slice(0, MAX_SPEECH_CHARS);
+    if (line !== "") brief.speech.push({ speaker: nameOfKey(key), text: line });
+  }
+  if (brief.speech.length > 0) brief.captions = true;
+
+  // 6. what the words imply
+  const hasThings = brief.subjects.length > 0;
+  if (brief.generators.length > 0 && !hasThings && look.key === null) {
+    brief.look = "flat";
+    brief.notes.push("This looks like a lesson, so I used the flat look. Say pencil, cartoon or ink to change it.");
+  }
+  if (!hasThings && brief.generators.length === 0 && brief.speech.length === 0) {
+    brief.subjects.push({ noun: "person", count: 1, behaviour: "wave" });
+    brief.notes.push("I did not recognise any people or things in your description, so I started with a person waving. Name what you want to see, for example \"a girl and a dog in the park\".");
+  }
+  return brief;
+}
+
+/** The words with everything the earlier steps blanked out of `low` blanked out here too, keeping the original capitals. */
+function mergeBlank(work: string, low: string): string {
+  let out = "";
+  for (let k = 0; k < work.length; k++) out += low[k] === " " && work[k] !== " " ? " " : work[k];
+  return out;
+}

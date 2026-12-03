@@ -1,0 +1,221 @@
+/**
+ * The voice on/off switch, its download progress and the person's voice choice, without any screen code.
+ * The Scene Studio screen is a thin view over this class, so every rule here is tested in Node.
+ *
+ * The speech model is large and downloads on first use, so the person turns the voice on, watches the progress, and
+ * after that it loads from the browser's own cache. Nothing is sent anywhere: the files come from this site.
+ */
+import { KOKORO_VOICES, KokoroVoiceEngine } from "./voice-kokoro.ts";
+import type { SpeechBackend } from "./voice-kokoro.ts";
+import type { SpeakRequest, SpokenAudio, VoiceEngine } from "./voice.ts";
+
+export type VoiceStatus = "off" | "unsupported" | "not-installed" | "installing" | "ready" | "failed";
+
+export interface VoiceState {
+  status: VoiceStatus;
+  /** 0 to 1 while installing, 1 when ready, else 0. */
+  fraction: number;
+  /** Plain words for the person. */
+  message: string;
+}
+
+export interface VoicePreference {
+  enabled: boolean;
+  /** "auto" gives each speaker a different voice; otherwise a Kokoro voice id used for every speaker without one of their own. */
+  voice: string;
+  /** True once the model has loaded on this device at least once (so it comes from the browser cache next time). */
+  installed: boolean;
+}
+
+export const VOICE_PREFERENCE_KEY = "enV.sceneStudio.voice.v1";
+export const DEFAULT_VOICE_PREFERENCE: VoicePreference = { enabled: false, voice: "auto", installed: false };
+
+/** Reads a saved preference, refusing anything that is not exactly the expected shape. Never throws. */
+export function parseVoicePreference(raw: string | null | undefined): VoicePreference {
+  if (!raw) return DEFAULT_VOICE_PREFERENCE;
+  try {
+    const v: unknown = JSON.parse(raw);
+    if (typeof v !== "object" || v === null || Array.isArray(v)) return DEFAULT_VOICE_PREFERENCE;
+    const o = v as Record<string, unknown>;
+    const voice = typeof o.voice === "string" && (o.voice === "auto" || KOKORO_VOICES.some((k) => k.id === o.voice)) ? o.voice : "auto";
+    return { enabled: o.enabled === true, voice, installed: o.installed === true };
+  } catch {
+    return DEFAULT_VOICE_PREFERENCE;
+  }
+}
+
+export const serializeVoicePreference = (p: VoicePreference): string => JSON.stringify({ enabled: p.enabled, voice: p.voice, installed: p.installed });
+
+export interface VoiceEnvironment {
+  secureContext?: boolean;
+  hasWorker?: boolean;
+  hasWebAssembly?: boolean;
+  hasWebGpu?: boolean;
+}
+
+export type VoiceSupport = { ok: true; path: "webgpu" | "wasm" } | { ok: false; reason: string };
+
+/** Can this browser run the speech model at all, and on which path (graphics chip when available, otherwise the processor)? */
+export function voiceSupport(env: VoiceEnvironment): VoiceSupport {
+  if (!env.secureContext) return { ok: false, reason: "The voice needs a secure page (https, or localhost while testing)." };
+  if (!env.hasWorker) return { ok: false, reason: "This browser cannot run background workers, which the voice needs." };
+  if (!env.hasWebAssembly) return { ok: false, reason: "This browser cannot run WebAssembly, which the voice needs." };
+  return { ok: true, path: env.hasWebGpu ? "webgpu" : "wasm" };
+}
+
+/** The answer to "what is this browser?" taken from the real globals. Browser-only; Node tests pass their own. */
+export function detectVoiceEnvironment(g: Record<string, unknown> = globalThis as unknown as Record<string, unknown>): VoiceEnvironment {
+  const nav = g.navigator as { gpu?: unknown } | undefined;
+  return {
+    secureContext: g.isSecureContext === true,
+    hasWorker: typeof g.Worker === "function",
+    hasWebAssembly: typeof g.WebAssembly === "object" && g.WebAssembly !== null,
+    hasWebGpu: !!nav && typeof nav === "object" && "gpu" in nav && nav.gpu != null,
+  };
+}
+
+/** Uses the person's chosen voice for every line whose scene voice is "default"; lines with their own voice keep it. */
+export function withDefaultVoice(engine: VoiceEngine, voice: string): VoiceEngine {
+  if (voice === "auto") return engine;
+  return {
+    id: engine.id,
+    note: engine.note,
+    speak: (req: SpeakRequest): Promise<SpokenAudio | null> => engine.speak(req.voice === "default" ? { ...req, voice } : req),
+    report: engine.report ? () => engine.report!() : undefined,
+  };
+}
+
+export interface VoiceControllerOptions {
+  /** Makes the model runner. Called once, on first install; may load code on demand. */
+  backendFactory: () => Promise<SpeechBackend>;
+  support: VoiceSupport;
+  preference?: VoicePreference;
+  /** Called whenever the saved preference should change, so the screen can store it. */
+  onPreferenceChange?: (preference: VoicePreference) => void;
+}
+
+const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const percent = (f: number) => `${Math.round(Math.min(1, Math.max(0, f)) * 100)}%`;
+
+export class VoiceController {
+  private readonly options: VoiceControllerOptions;
+  private preference: VoicePreference;
+  private kokoro: KokoroVoiceEngine | null = null;
+  private installing: Promise<void> | null = null;
+  private ready = false;
+  private fraction = 0;
+  private failure: string | null = null;
+  private readonly listeners = new Set<(state: VoiceState) => void>();
+  private disposed = false;
+
+  constructor(options: VoiceControllerOptions) {
+    this.options = options;
+    this.preference = options.preference ?? DEFAULT_VOICE_PREFERENCE;
+  }
+
+  get state(): VoiceState {
+    const { support } = this.options;
+    if (!support.ok) return { status: "unsupported", fraction: 0, message: support.reason };
+    if (!this.preference.enabled) return { status: "off", fraction: 0, message: "The voice is off. Videos are made without a spoken voice." };
+    if (this.installing) return { status: "installing", fraction: this.fraction, message: `Getting the voice ready: ${percent(this.fraction)}. This happens once; it is saved on this device afterwards.` };
+    if (this.ready) return { status: "ready", fraction: 1, message: "The voice is ready. It runs on this device and nothing is sent anywhere." };
+    if (this.failure) return { status: "failed", fraction: 0, message: this.failure };
+    return {
+      status: "not-installed",
+      fraction: 0,
+      message: this.preference.installed ? "The voice is installed on this device and loads when you make a video." : "The voice is not on this device yet. Turn it on to download it once.",
+    };
+  }
+
+  get currentPreference(): VoicePreference {
+    return this.preference;
+  }
+
+  subscribe(listener: (state: VoiceState) => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private emit(): void {
+    if (this.disposed) return;
+    const state = this.state;
+    for (const l of [...this.listeners]) l(state);
+  }
+
+  private save(next: VoicePreference): void {
+    this.preference = next;
+    this.options.onPreferenceChange?.(next);
+  }
+
+  /** Turn the voice on or off. Turning it on starts the download when the model is not on this device yet. */
+  setEnabled(enabled: boolean): void {
+    this.save({ ...this.preference, enabled });
+    this.emit();
+    if (enabled && this.options.support.ok && !this.ready && !this.installing && !this.preference.installed) void this.install().catch(() => undefined);
+  }
+
+  setVoice(voice: string): void {
+    const valid = voice === "auto" || KOKORO_VOICES.some((k) => k.id === voice);
+    this.save({ ...this.preference, voice: valid ? voice : "auto" });
+    this.emit();
+  }
+
+  /** Download and start the model. Many callers share one run. Rejects with plain words when it cannot. */
+  install(): Promise<void> {
+    if (!this.options.support.ok) return Promise.reject(new Error(this.options.support.reason));
+    if (this.ready) return Promise.resolve();
+    if (this.installing) return this.installing;
+    this.failure = null;
+    this.fraction = 0;
+    const run = (async () => {
+      await Promise.resolve(); // so `installing` below is always set before this body can finish, even if the factory throws at once
+      try {
+        if (!this.kokoro) this.kokoro = new KokoroVoiceEngine(await this.options.backendFactory());
+        await this.kokoro.prepare((f) => {
+          this.fraction = f;
+          this.emit();
+        });
+        this.ready = true;
+        this.fraction = 1;
+        if (!this.preference.installed) this.save({ ...this.preference, installed: true });
+      } catch (e) {
+        this.failure = errorText(e);
+        this.kokoro?.dispose();
+        this.kokoro = null; // a retry builds a fresh engine instead of reusing a failed one
+        throw e;
+      } finally {
+        this.installing = null;
+        this.emit();
+      }
+    })();
+    this.installing = run;
+    this.emit();
+    return run;
+  }
+
+  /** Before a video: get the voice ready if it is on. Never throws; a failure shows in `state` and the video is made without a voice. */
+  async ensureReady(): Promise<void> {
+    if (!this.options.support.ok || !this.preference.enabled || this.ready) return;
+    try {
+      await this.install();
+    } catch {
+      // the state already says why
+    }
+  }
+
+  /** The engine to give the video maker, or undefined when the voice is off or cannot run here. */
+  engine(): VoiceEngine | undefined {
+    if (!this.options.support.ok || !this.preference.enabled || !this.kokoro || !this.ready) return undefined;
+    return withDefaultVoice(this.kokoro, this.preference.voice);
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.listeners.clear();
+    this.kokoro?.dispose();
+    this.kokoro = null;
+    this.ready = false;
+  }
+}

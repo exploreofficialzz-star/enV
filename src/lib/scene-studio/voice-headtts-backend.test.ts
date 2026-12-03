@@ -1,0 +1,137 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { HEADTTS_MODEL_ID, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, progressFraction } from "./voice-headtts-backend.ts";
+import type { HeadTtsPart } from "./voice-headtts-backend.ts";
+import { KokoroVoiceEngine } from "./voice-kokoro.ts";
+
+const manifest = JSON.parse(readFileSync(new URL("../../../apps/shared/scene-studio/voice-models.json", import.meta.url), "utf8"));
+
+const audioBuffer = (channels: number[][], sampleRate = 24000) => ({
+  sampleRate,
+  numberOfChannels: channels.length,
+  length: channels[0].length,
+  getChannelData: (c: number) => Float32Array.from(channels[c]),
+});
+
+test("constants match the manifest", () => {
+  assert.equal(HEADTTS_MODEL_ID, manifest.model.id);
+  assert.equal(VOICE_PUBLIC_BASE, manifest.publicBase);
+});
+
+test("audio is copied to mono from an AudioBuffer or a Float32Array, and refused otherwise", () => {
+  const stereo = audioToSamples(audioBuffer([[1, 0, 0.5], [0, 1, 0.5]]))!;
+  assert.deepEqual([...stereo.samples], [0.5, 0.5, 0.5]);
+  assert.equal(stereo.sampleRate, 24000);
+  const f = Float32Array.of(0.1, 0.2);
+  const copy = audioToSamples(f)!;
+  assert.notEqual(copy.samples, f);
+  assert.equal(copy.sampleRate, 24000);
+  assert.equal(audioToSamples("nope"), null);
+  assert.equal(audioToSamples(null), null);
+});
+
+test("sentences are joined and their word and mouth times move by the length of those before", () => {
+  const first: HeadTtsPart = { type: "audio", data: { audio: audioBuffer([new Array(2400).fill(0.1)]), words: ["hi"], wtimes: [0], wdurations: [80], visemes: ["aa"], vtimes: [0], vdurations: [90] } };
+  const second: HeadTtsPart = { type: "audio", data: { audio: audioBuffer([new Array(4800).fill(0.2)]), words: ["there", "you"], wtimes: [0, 100], wdurations: [90, 90], visemes: ["E", "O"], vtimes: [0, 100], vdurations: [90, 90] } };
+  const joined = combineParts([first, second]);
+  assert.equal(joined.samples.length, 7200);
+  assert.equal(joined.samples[0], Float32Array.of(0.1)[0]);
+  assert.equal(joined.samples[2400], Float32Array.of(0.2)[0]);
+  assert.deepEqual(joined.words, ["hi", "there", "you"]);
+  assert.deepEqual(joined.wtimes, [0, 100, 200]); // the first part is 100 ms long
+  assert.deepEqual(joined.wdurations, [80, 90, 90]);
+  assert.deepEqual(joined.vtimes, [0, 100, 200]);
+  assert.deepEqual(joined.visemes, ["aa", "E", "O"]);
+});
+
+test("timing is dropped entirely when any sentence lacks it, so it is never half right", () => {
+  const timed: HeadTtsPart = { data: { audio: audioBuffer([new Array(240).fill(0.1)]), words: ["a"], wtimes: [0] } };
+  const untimed: HeadTtsPart = { data: { audio: audioBuffer([new Array(240).fill(0.1)]) } };
+  const joined = combineParts([timed, untimed]);
+  assert.equal(joined.words, undefined);
+  assert.equal(joined.wtimes, undefined);
+  assert.equal(joined.samples.length, 480);
+});
+
+test("parts that are not audio or have none are skipped, and no audio at all is a clear error", () => {
+  const ok: HeadTtsPart = { type: "audio", data: { audio: audioBuffer([[0.3, 0.3]]) } };
+  assert.equal(combineParts([{ type: "progress" }, ok, { type: "audio", data: {} }]).samples.length, 2);
+  assert.throws(() => combineParts([{ type: "audio", data: {} }]), /no audio/);
+  assert.throws(() => combineParts([]), /no audio/);
+});
+
+test("parts at different sample rates are brought to the first one's rate", () => {
+  const a: HeadTtsPart = { data: { audio: audioBuffer([new Array(240).fill(0.1)], 24000) } };
+  const b: HeadTtsPart = { data: { audio: audioBuffer([new Array(120).fill(0.1)], 12000) } };
+  assert.equal(combineParts([a, b]).samples.length, 480);
+});
+
+test("download progress is read only when a real size is given", () => {
+  assert.equal(progressFraction({ loaded: 50, total: 200 }), 0.25);
+  assert.equal(progressFraction({ loaded: 5, total: 0 }), null);
+  assert.equal(progressFraction({}), null);
+  assert.equal(progressFraction({ loaded: 300, total: 200 }), 1);
+});
+
+class FakeHeadTTS {
+  static last: FakeHeadTTS | null = null;
+  settings: Record<string, unknown>;
+  setups: Record<string, unknown>[] = [];
+  disconnected = false;
+  constructor(settings: Record<string, unknown>) {
+    this.settings = settings;
+    FakeHeadTTS.last = this;
+  }
+  async connect(_s: unknown, onprogress?: (e: { loaded: number; total: number }) => void) {
+    onprogress?.({ loaded: 10, total: 100 });
+    onprogress?.({ loaded: 5, total: 100 }); // a smaller one (a second file starting) must not move progress backwards
+    onprogress?.({ loaded: 100, total: 100 });
+  }
+  async setup(s: Record<string, unknown>) {
+    this.setups.push(s);
+  }
+  async synthesize(req: { input: string }): Promise<HeadTtsPart[]> {
+    return [{ type: "audio", data: { audio: audioBuffer([new Array(2400).fill(0.1)]), words: req.input.split(" "), wtimes: req.input.split(" ").map((_, i) => i * 50), wdurations: req.input.split(" ").map(() => 45) } }];
+  }
+  disconnect() {
+    this.disconnected = true;
+  }
+}
+
+test("the backend loads the runner from this site's own address, reports steady progress and speaks", async () => {
+  const urls: string[] = [];
+  const backend = createHeadTtsBackend({ base: "/models/voice", importModule: async (u) => (urls.push(u), { HeadTTS: FakeHeadTTS }) });
+  const progress: number[] = [];
+  await backend.load((f) => progress.push(f));
+  assert.deepEqual(urls, ["http://localhost/models/voice/headtts/headtts.mjs"]);
+  assert.deepEqual(progress, [0.1, 0.99, 1]);
+  const s = FakeHeadTTS.last!.settings;
+  assert.equal(s.model, HEADTTS_MODEL_ID);
+  assert.equal(s.voiceURL, "http://localhost/models/voice/voices");
+  assert.equal(s.workerModule, "http://localhost/models/voice/worker-shim.mjs");
+  assert.equal(s.transformersModule, "http://localhost/models/voice/transformers/transformers.min.js");
+  assert.deepEqual(s.endpoints, ["wasm"]);
+  for (const key of ["voiceURL", "workerModule", "transformersModule", "dictionaryURL"]) assert.ok(String(s[key]).startsWith("http://localhost/models/voice/"), `${key} must stay on this site`);
+  const out = await backend.synthesize({ text: "hello big world", voice: "af_bella", speed: 1.25 });
+  assert.deepEqual(FakeHeadTTS.last!.setups.at(-1), { voice: "af_bella", language: "en-us", speed: 1.25, audioEncoding: "wav" });
+  assert.deepEqual(out.words, ["hello", "big", "world"]);
+  backend.dispose();
+  assert.equal(FakeHeadTTS.last!.disconnected, true);
+});
+
+test("a voice whose file is not installed is refused with a message the engine recognises", async () => {
+  const backend = createHeadTtsBackend({ installedVoices: ["af_bella"], importModule: async () => ({ HeadTTS: FakeHeadTTS }) });
+  await backend.load(() => undefined);
+  await assert.rejects(backend.synthesize({ text: "x", voice: "bm_lewis", speed: 1 }), /voice bm_lewis is not installed/i);
+  const engine = new KokoroVoiceEngine(backend);
+  const audio = await engine.speak({ text: "hello there", voice: "bm_lewis", speed: 1, sampleRate: 24000 });
+  assert.ok(audio && audio.words!.length === 2);
+  assert.match(engine.report()[0], /bm_lewis.*not installed/);
+});
+
+test("a missing or wrong runner file gives plain words that name the fix", async () => {
+  await assert.rejects(createHeadTtsBackend({ importModule: async () => { throw new Error("404"); } }).load(() => undefined), /npm run fetch:voice-models/);
+  await assert.rejects(createHeadTtsBackend({ importModule: async () => ({}) }).load(() => undefined), /not what was expected/);
+  await assert.rejects(createHeadTtsBackend().synthesize({ text: "x", voice: "af_bella", speed: 1 }), /not been started/);
+});

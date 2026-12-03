@@ -1,0 +1,12 @@
+Answer with ONE JSON object (a Brief), nothing else. Every field is optional.
+look: one of realistic, cartoon, pencil, ink, flat, line
+dimension: 1d, 2d or 3d (only when asked)
+format: one of vertical, landscape, square
+duration: seconds, 2 to 120
+sky: one of studio, day, sunset, night, overcast, none
+weather: any of rain, snow, fog, smoke, fire, sparks, dust
+place: one of park, forest, street, beach, desert, mountain, arctic, space
+subjects: [{ "noun": one of girl, boy, child, woman, man, teacher, person, tree, pine, palm, bush, house, road, lamp, car, truck, suv, crate, rock, pipe, ball, cube, cylinder, cone, ring, capsule, water, dog, cat, horse, bird, rabbit, bear, fish, cow, monster, boat, bike, plane, "count": number, "name"?: string, "colour"?: "#rrggbb", "behaviour"?: walk|run|chase|follow|fall|bounce|stack|roll|slide|throw|float|swim|wave|talk|sit|jump|spin|grow|appear|stand, "target"?: noun }]
+speech: [{ "speaker": name or noun, "text": what is said }]
+camera: one of auto, closeUp, wide, pushIn, aerial, track
+generators: [{ "kind": "numberLine"|"graph"|"chart"|"diagram"|"title"|"lowerThird", ... }] (see the examples)

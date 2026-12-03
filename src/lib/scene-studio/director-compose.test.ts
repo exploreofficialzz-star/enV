@@ -1,0 +1,172 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { composeScene, graphLimits, briefSeed, MAX_OBJECTS } from "./director-compose.ts";
+import { emptyBrief } from "./director-brief.ts";
+import type { Brief } from "./director-brief.ts";
+import { parseBrief } from "./director-parse.ts";
+import { analyseScene } from "./studio-session.ts";
+import { FORMAT_SIZES } from "./director-lexicon.ts";
+import { bakePhysics } from "./physics-bake.ts";
+
+const none = { uploads: new Set<string>() };
+const make = (prompt: string) => {
+  const brief = parseBrief(prompt);
+  const { scene, notes } = composeScene(brief);
+  const analysis = analyseScene(JSON.stringify(scene), none);
+  return { brief, scene: scene as any, notes, analysis };
+};
+const idsOf = (scene: any): string[] => scene.objects.map((o: any) => o.id);
+
+const SAMPLES = [
+  "a girl chasing a dog through a rainy park, pencil style",
+  'Mia and Leo run through the snow at night. Mia says "Wait for me!"',
+  "three red balls bounce on the ground, cartoon, 10 seconds",
+  "a maths lesson: graph of y = x^2 - 3 from -4 to 4, then a number line from -5 to 5 marking 0 and 3",
+  "bar chart of cats 4, dogs 7, birds 2",
+  "a tower of five wooden crates collapses, slow zoom in, black and white comic, vertical",
+  "a boat floats on the sea",
+  "a boy kicks a ball in a park",
+  "a house on fire at night, cartoon",
+  "a car drives down a road past trees, sunset",
+  "a teacher says \"Today we learn fractions\" next to a flowchart: add, divide, simplify",
+  "stick figure waves, line drawing",
+  "twelve cubes fall onto a beach, square",
+  "a campfire in a forest at night, aerial view",
+];
+
+test("every sample description becomes a scene with no errors and no warnings", () => {
+  for (const text of SAMPLES) {
+    const { analysis } = make(text);
+    assert.ok(analysis.ok, `${text}: ${JSON.stringify(analysis.issues)}`);
+    assert.equal(analysis.warnings, 0, `${text}: ${JSON.stringify(analysis.issues)}`);
+  }
+});
+
+test("the same Brief always makes the same scene, and a different seed moves the scenery", () => {
+  const brief = parseBrief("a girl walks in a park");
+  assert.deepEqual(composeScene(brief).scene, composeScene(brief).scene);
+  assert.equal(briefSeed(brief), briefSeed(JSON.parse(JSON.stringify(brief))));
+  assert.notDeepEqual(composeScene(brief, { seed: 1 }).scene, composeScene(brief, { seed: 2 }).scene);
+});
+
+test("the format sets the size, and the Brief's look and length reach the scene", () => {
+  const v = make("a girl walks, vertical, pencil, 12 seconds");
+  assert.equal(v.scene.settings.width, FORMAT_SIZES.vertical.width);
+  assert.equal(v.scene.settings.height, FORMAT_SIZES.vertical.height);
+  assert.equal(v.scene.settings.duration, 12);
+  assert.equal(v.scene.look.preset, "pencil");
+  assert.equal(v.scene.camera.type, "orthographic");
+  const r = make("a girl walks");
+  assert.equal(r.scene.look, undefined);
+  assert.equal(r.scene.camera.type, undefined);
+});
+
+test("people move along the stage, chasers start behind and the thing chased is ahead", () => {
+  const { scene } = make("a girl chasing a dog through a park");
+  const track = (id: string) => scene.animations.find((a: any) => a.target === id && a.property === "position").keyframes;
+  const girl = track("girl");
+  const dog = track("dog");
+  assert.ok(girl[girl.length - 1].value[0] > girl[0].value[0]);
+  assert.ok(girl[0].value[0] < dog[0].value[0], "the girl starts behind the dog");
+  const girlObj = scene.objects.find((o: any) => o.id === "girl");
+  assert.equal(girlObj.clip, "Run");
+  assert.equal(girlObj.rotation[1], 90);
+});
+
+test("things that fall get physics and something solid to land on; towers are stacked, not overlapping", () => {
+  const balls = make("three red balls bounce on the ground, cartoon");
+  assert.equal(balls.scene.objects.filter((o: any) => o.type === "sphere" && o.physics?.body === "dynamic").length, 3);
+  assert.ok(balls.scene.objects.some((o: any) => o.physics?.body === "static"));
+  const { scene } = make("a tower of five wooden crates collapses");
+  const crates = scene.objects.filter((o: any) => o.type === "crate");
+  assert.equal(crates.length, 5);
+  const ys = crates.map((c: any) => c.position[1]).sort((a: number, b: number) => a - b);
+  for (let i = 1; i < ys.length; i++) assert.ok(ys[i] - ys[i - 1] >= 1, "each crate sits above the last");
+  const baked = bakePhysics(analyseScene(JSON.stringify(scene), none).scene!);
+  assert.ok(baked.ok);
+});
+
+test("water gets a hidden floor under it and floating things start above the surface", () => {
+  const { scene, analysis } = make("a boat floats on the sea");
+  const floor = scene.objects.find((o: any) => o.id === "floor");
+  assert.equal(floor.visible, false);
+  assert.ok(floor.position[1] < -1);
+  assert.ok(analysis.ok && analysis.warnings === 0);
+});
+
+test("a place dresses the scene, but never replaces what the person asked for", () => {
+  const park = make("a girl walks in a park");
+  assert.ok(idsOf(park.scene).filter((id) => /^tree\d$/.test(id)).length >= 3);
+  assert.ok(park.notes.some((n) => n.includes("park")));
+  const mine = make("two trees and a girl in a park");
+  assert.equal(idsOf(mine.scene).filter((id) => /^tree\d*$/.test(id)).length, 2, "the two asked-for trees are not topped up");
+});
+
+test("speech: lines are timed one after another, voices are set, captions are on, and the video is long enough", () => {
+  const { scene, analysis } = make('Anna says "Hello there, how are you today?" Ben says "Fine, thank you very much."');
+  assert.equal(scene.dialogue.length, 2);
+  assert.ok(scene.dialogue[1].start > scene.dialogue[0].start);
+  assert.deepEqual(Object.keys(scene.voices).sort(), ["anna", "ben"]);
+  assert.equal(scene.captions.enabled, true);
+  const end = Math.max(...analysis.spokenLines.map((l) => l.end));
+  assert.ok(scene.settings.duration >= end, `${scene.settings.duration} < ${end}`);
+  const short = composeScene({ ...parseBrief('Anna says "one two three four five six seven eight nine ten eleven twelve thirteen fourteen"'), duration: 3 });
+  assert.ok(short.notes.some((n) => n.includes("longer than")));
+});
+
+test("drawings: each gets a place on the page, a start time, and the page is not crowded", () => {
+  const { scene, analysis } = make("a maths lesson: graph of y = x^2 - 3 from -4 to 4, then a number line from -5 to 5 marking 0 and 3, then a bar chart of cats 4, dogs 7");
+  const gens = scene.objects.filter((o: any) => o.type === "generator");
+  assert.equal(gens.length, 3);
+  assert.equal(new Set(gens.map((g: any) => g.params.start)).size, 3, "each drawing starts at its own time");
+  for (const g of gens) {
+    assert.ok(Math.abs(g.position[0]) + g.size[0] / 2 <= 17, "inside the page width");
+    assert.ok(g.size[0] > 1 && g.size[1] > 1);
+  }
+  assert.ok(analysis.ok);
+  assert.ok(scene.settings.duration >= Math.max(...gens.map((g: any) => g.params.start)) + 2);
+});
+
+test("graph limits fit the curve and ignore wild values", () => {
+  const sq = graphLimits("x^2 - 3", -4, 4);
+  assert.ok(sq.yMin <= -3 && sq.yMax >= 13 && sq.yMax <= 20);
+  assert.equal(sq.xMin, -4);
+  const wave = graphLimits("sin(x)");
+  assert.ok(wave.xMin < -6 && wave.xMax > 6 && wave.yMin <= -1 && wave.yMax >= 1 && wave.yMax <= 3);
+  const wild = graphLimits("1/x", -5, 5);
+  assert.ok(Number.isFinite(wild.yMin) && Number.isFinite(wild.yMax) && wild.yMax - wild.yMin <= 130);
+  const flat = graphLimits("0", -1, 1);
+  assert.ok(flat.yMax - flat.yMin >= 2);
+});
+
+test("stand-ins and assumptions are explained in plain words", () => {
+  const { notes } = make("a dog and a boat");
+  assert.ok(notes.some((n) => n.includes('"dog"') && n.includes("stand-in")));
+  assert.ok(notes.some((n) => n.includes('"boat"') && n.includes("stand-in")));
+});
+
+test("too many things are cut to the limit with a note, and ids stay unique", () => {
+  const brief: Brief = { ...emptyBrief(), subjects: Array.from({ length: 24 }, (_v, i) => ({ noun: i % 2 === 0 ? "ball" : "cube", count: 12, colour: i < 12 ? "#d64545" : undefined, name: undefined })) };
+  const { scene, notes } = composeScene(brief);
+  assert.ok(scene.objects && (scene.objects as unknown[]).length <= MAX_OBJECTS);
+  const ids = idsOf(scene);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(notes.some((n) => n.includes("instead of")));
+  assert.ok(analyseScene(JSON.stringify(scene), none).ok);
+});
+
+test("an unknown noun in a Brief is skipped, not a crash", () => {
+  const brief: Brief = { ...emptyBrief(), subjects: [{ noun: "spaceship", count: 2 }, { noun: "girl", count: 1 }] };
+  const { scene } = composeScene(brief);
+  assert.deepEqual(idsOf(scene).filter((id) => id !== "ground"), ["girl"]);
+});
+
+test("every look and format makes a valid scene", () => {
+  for (const look of ["realistic", "cartoon", "pencil", "ink", "flat", "line"] as const) {
+    for (const format of ["vertical", "landscape", "square"] as const) {
+      const brief: Brief = { ...parseBrief("a girl walks past a tree and a ball falls"), look, format };
+      const a = analyseScene(JSON.stringify(composeScene(brief).scene), none);
+      assert.ok(a.ok, `${look}/${format}: ${JSON.stringify(a.issues)}`);
+    }
+  }
+});
