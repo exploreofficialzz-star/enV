@@ -152,19 +152,21 @@ test("device view is detected before first paint and manual choices survive refr
   assert.match(storage, /viewModePreference/);
   assert.match(storage, /detectDefaultViewMode\(\)/);
   const viewOptionsStart = settingsPage.indexOf("const viewOptions:");
-  const viewOptionsEnd = settingsPage.indexOf("\n];", viewOptionsStart);
+  const viewOptionsEnd = settingsPage.indexOf("\\n];", viewOptionsStart);
   const viewOptionsBlock = viewOptionsStart >= 0 && viewOptionsEnd > viewOptionsStart ? settingsPage.slice(viewOptionsStart, viewOptionsEnd) : "";
-  const viewChoicePositions = ["auto", "mobile", "tablet", "desktop"].map((mode) => viewOptionsBlock.indexOf('value: "' + mode + '"'));
+  const viewChoicePositions = ["mobile", "tablet", "desktop"].map((mode) => viewOptionsBlock.indexOf('value: "' + mode + '"'));
   assert.ok(viewChoicePositions.every((position) => position >= 0));
   assert.ok(
     viewChoicePositions[0] < viewChoicePositions[1] &&
-    viewChoicePositions[1] < viewChoicePositions[2] &&
-    viewChoicePositions[2] < viewChoicePositions[3],
-    "Settings must offer Automatic first, followed by the three manual layout overrides.",
+    viewChoicePositions[1] < viewChoicePositions[2],
+    "Settings must offer only Mobile, Tablet and Desktop view choices, in that order.",
   );
-  assert.match(viewOptionsBlock, /title: "Automatic", description: "Match the layout to this device\."/);
+  assert.doesNotMatch(viewOptionsBlock, /value: "auto"|title: "Automatic"/);
+  assert.ok(settingsPage.includes("const viewMode = usePrefs((state) => state.viewMode)"));
   assert.ok(settingsPage.includes("const viewModePreference = usePrefs((state) => state.viewModePreference)"));
-  assert.ok(settingsPage.includes("const selected = viewModePreference === option.value"));
+  assert.ok(settingsPage.includes("const selected = viewMode === option.value"));
+  assert.ok(settingsPage.includes('viewModePreference === "auto" ? "Detected for this device" : "Manually selected and saved on this device"'));
+  assert.ok(settingsPage.includes('onClick={resetPreferences}') && settingsPage.includes('setViewMode("auto")'));
   const viewModeStart = header.indexOf('aria-label="View mode"');
   const viewModeEnd = header.indexOf("</section>", viewModeStart);
   const viewModeMenu = viewModeStart >= 0 && viewModeEnd > viewModeStart ? header.slice(viewModeStart, viewModeEnd) : "";
