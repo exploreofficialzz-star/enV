@@ -14,7 +14,7 @@ import com.chastech.env.engine.NativeWorldLabProject
 import com.chastech.env.engine.NativeWorldLabOptics
 import com.chastech.env.engine.NativeLabOpticsResult
 
-/** Native offline invented-material optics, no WebView or cloud transport. */
+/** Native offline invented-material optics without embedded browser or network transport. */
 @Composable
 fun NativeWorldLabOpticsPanel(project:NativeWorldLabProject,onMessage:(String)->Unit){
     val materials=project.materials
