@@ -186,6 +186,8 @@ test("likes and dislikes update optimistically before the server responds on eve
   const iosPanel = ios.split("struct ToolCommunityPanel: View")[1]?.split("struct ToolDestinationView: View")[0] ?? "";
   assert.match(iosPanel, /feed = NativeCommunityFeedData\(toolId: previous\.toolId, counts: optimisticCounts, myReaction: nextReaction, comments: previous\.comments\)/);
   assert.match(iosPanel, /@State private var isReacting = false/);
+  assert.match(iosPanel, /guard !isReacting, let previous = feed else \\{ return \\}/);
+  assert.equal((iosPanel.match(/\\.disabled\\(loading \\|\\| isReacting\\)/g) ?? []).length, 2, "iOS disables both reaction controls while a request is in flight");
   assert.match(web, /setFeed\(previous\)/);
   assert.match(android, /feed = previous\s*\n\s*error = failure\.message/);
   assert.match(iosPanel, /feed = previous\s*\n\s*errorMessage = error\.localizedDescription/);
@@ -206,7 +208,7 @@ test("comment text and counters appear immediately, with rollback on failure", (
   const iosPanel = ios.split("struct ToolCommunityPanel: View")[1]?.split("struct ToolDestinationView: View")[0] ?? "";
   assert.match(iosPanel, /comments: previous\.counts\.comments \+ 1/);
   assert.match(iosPanel, /comments: previous\.comments \+ \[optimisticComment\]/);
-  assert.match(iosPanel, /feed = previous\s*\n\s*commentText = text/);
+  assert.match(iosPanel, /if let previous \\{\\s*feed = previous\\s*\\}\\s*commentText = text/);
 });
 
 test("engagement counters remain wired to likes, dislikes, comments and views", () => {
