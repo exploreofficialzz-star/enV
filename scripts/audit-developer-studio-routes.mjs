@@ -20,8 +20,8 @@ const sourceDeveloper = catalog.filter((tool) => tool.category === 'developer');
 const developerCategoryTools = getToolsByCategory('developer');
 const studioTools = developerCategoryTools.filter((tool) => tool.tags.includes('developer-studio'));
 const allDeveloper = developerCategoryTools.filter((tool) => !tool.tags.includes('developer-studio'));
-const sourceCatalogIds = new Set(catalog.map((tool) => tool.id));
-const runtimeOnlyDeveloperTools = allDeveloper.filter((tool) => !sourceCatalogIds.has(tool.id));
+const sourceCatalogById = new Map(catalog.map((tool) => [tool.id, tool]));
+const reclassifiedDeveloperTools = allDeveloper.filter((tool) => sourceCatalogById.get(tool.id)?.category !== 'developer');
 const tools = allDeveloper.filter((tool) => tool.engine?.type === 'developer');
 const fixedNow = new Date('2026-01-01T00:00:00.000Z');
 const failures = [];
@@ -34,7 +34,7 @@ if (sourceDeveloper.length !== 474) mappingFailures.push({ expected: 474, actual
 if (developerCategoryTools.length !== 489) mappingFailures.push({ expected: 489, actual: developerCategoryTools.length, error: 'Runtime Developer category must contain fourteen Studios and 475 legacy utilities.' });
 if (studioTools.length !== 14) mappingFailures.push({ expected: 14, actual: studioTools.length, error: 'Runtime Developer category must keep all fourteen Studio entry points.' });
 if (allDeveloper.length !== 475) mappingFailures.push({ expected: 475, actual: allDeveloper.length, error: 'Runtime Developer category must expose all 475 legacy utilities.' });
-if (runtimeOnlyDeveloperTools.length !== 1 || runtimeOnlyDeveloperTools[0]?.id !== 'css-minifier-advanced') mappingFailures.push({ expected: ['css-minifier-advanced'], actual: runtimeOnlyDeveloperTools.map((tool) => tool.id), error: 'Runtime-only Developer extensions must be explicitly reconciled.' });
+if (reclassifiedDeveloperTools.length !== 1 || reclassifiedDeveloperTools[0]?.id !== 'css-minifier-advanced' || !sourceCatalogById.has('css-minifier-advanced')) mappingFailures.push({ expected: ['css-minifier-advanced'], actual: reclassifiedDeveloperTools.map((tool) => ({ id: tool.id, sourceCategory: sourceCatalogById.get(tool.id)?.category ?? null })), error: 'Developer category reclassifications must be explicitly reconciled against the source catalogue.' });
 if (new Set(allDeveloper.map((tool) => tool.id)).size !== allDeveloper.length) mappingFailures.push({ error: 'Runtime Developer category contains duplicate stable IDs.' });
 if (new Set(allDeveloper.map((tool) => tool.slug)).size !== allDeveloper.length) mappingFailures.push({ error: 'Runtime Developer category contains duplicate canonical slugs.' });
 for (const studio of DEVELOPER_STUDIOS) {
@@ -94,7 +94,7 @@ const report = {
   developerCategoryEntries: developerCategoryTools.length,
   developerCategoryStudioEntries: studioTools.length,
   developerLegacyUtilityEntries: allDeveloper.length,
-  runtimeOnlyDeveloperExtensionIds: runtimeOnlyDeveloperTools.map((tool) => tool.id),
+  reclassifiedDeveloperSourceRecords: reclassifiedDeveloperTools.map((tool) => ({ id: tool.id, sourceCategory: sourceCatalogById.get(tool.id)?.category ?? null })),
   executableDeveloperEngineEntries: tools.length,
   studioModes: DEVELOPER_STUDIOS.reduce((sum, studio) => sum + studio.modes.length, 0),
   routeMapFile: 'audit/developer-studio-route-map.json',
