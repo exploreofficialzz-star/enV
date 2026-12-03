@@ -113,7 +113,8 @@ test("bounded multipart parser rejects oversized declared uploads", async () => 
       "content-type": "multipart/form-data; boundary=enV-test",
       "content-length": "999",
     },
-    body: "--enV-test--\r\n",
+    body: "--enV-test--\r
+",
   });
   await assert.rejects(
     readFormDataBounded(req, 64),
@@ -160,7 +161,8 @@ test("standalone processors apply bounded multipart parsing and safe failures", 
   const media = await readFile(new URL("./media-processor.mjs", import.meta.url), "utf8");
   const transcription = await readFile(new URL("./transcription-processor.mjs", import.meta.url), "utf8");
   const docker = await readFile(new URL("../processor/Dockerfile", import.meta.url), "utf8");
-  assert.match(media, /const MAX_REQUEST_BYTES = MAX_BYTES \+ 2 \* 1024 \* 1024/);\n  assert.match(media, /readFormDataBounded\(request, MAX_REQUEST_BYTES\)/);
+  assert.match(media, /const MAX_REQUEST_BYTES = MAX_BYTES \+ 2 \* 1024 \* 1024/);
+  assert.match(media, /readFormDataBounded\(request, MAX_REQUEST_BYTES\)/);
   assert.match(media, /error instanceof RequestBodyError/);
   assert.match(transcription, /readFormDataBounded\(request, MAX_BYTES\)/);
   assert.match(transcription, /TRANSCRIPTION_FAILED/);
@@ -183,7 +185,8 @@ test("production API CORS defaults to the canonical app origin", async () => {
 
 test("production app error boundary hides raw exception messages", async () => {
   const source = await readFile(new URL("../src/lib/error-component.tsx", import.meta.url), "utf8");
-  const messageFunction = source.match(/function publicErrorMessage\(error: unknown\): string \{([\s\S]*?)\n\}/)?.[1] ?? "";
+  const messageFunction = source.match(/function publicErrorMessage\(error: unknown\): string \{([\s\S]*?)
+\}/)?.[1] ?? "";
   assert.ok(messageFunction, "public error message formatter must be present");
   assert.match(messageFunction, /if \(import\.meta\.env\.DEV\) \{\s*if \(error instanceof Error && error\.message\) return error\.message;\s*if \(typeof error === "string" && error\) return error;\s*\}/);
   assert.match(messageFunction, /return FALLBACK_MESSAGE;/);
