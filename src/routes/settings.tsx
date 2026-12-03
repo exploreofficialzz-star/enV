@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Coins, Monitor, Moon, Settings as SettingsIcon, Smartphone, Sun, Tablet, RotateCcw } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { usePrefs, type ThemePreference } from "@/lib/storage";
-import type { ViewModePreference } from "@/lib/view-mode";
+import type { ViewMode } from "@/lib/view-mode";
 import {
   ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT,
   getAdsterraTokenFallback,
@@ -18,7 +18,7 @@ const themeOptions: { value: ThemePreference; title: string; description: string
   { value: "dark", title: "Dark", description: "Use the dark enV theme.", icon: Moon },
 ];
 
-const viewOptions: { value: ViewModePreference; title: string; description: string; icon: typeof Monitor }[] = [
+const viewOptions: { value: ViewMode; title: string; description: string; icon: typeof Monitor }[] = [
   { value: "mobile", title: "Mobile view", description: "Use the compact phone layout on this device.", icon: Smartphone },
   { value: "tablet", title: "Tablet view", description: "Use the tablet layout on this device.", icon: Tablet },
   { value: "desktop", title: "Desktop view", description: "Use the desktop layout, even on a smaller screen.", icon: Monitor },
@@ -27,6 +27,7 @@ const viewOptions: { value: ViewModePreference; title: string; description: stri
 function Settings() {
   const hydrated = usePrefs((state) => state.hydrated);
   const themePreference = usePrefs((state) => state.themePreference);
+  const viewMode = usePrefs((state) => state.viewMode);
   const viewModePreference = usePrefs((state) => state.viewModePreference);
   const storageAvailable = usePrefs((state) => state.storageAvailable);
   const setThemePreference = usePrefs((state) => state.setThemePreference);
@@ -126,7 +127,7 @@ function Settings() {
               <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {viewOptions.map((option) => {
                   const Icon = option.icon;
-                  const selected = viewModePreference === option.value;
+                  const selected = viewMode === option.value;
                   return (
                     <button
                       key={option.value}
@@ -145,8 +146,12 @@ function Settings() {
                   );
                 })}
               </div>
-              <p className="mt-4 text-xs leading-5 text-muted">
-                Automatic follows this device. Manual layout choices are saved on this device.
+              <p className="mt-4 text-sm leading-6 text-muted" aria-live="polite">
+                Current layout: <strong className="text-fg">{viewMode === "mobile" ? "Mobile" : viewMode === "tablet" ? "Tablet" : "Desktop"}</strong>
+                {" · "}{viewModePreference === "auto" ? "Detected for this device" : "Manually selected and saved on this device"}.
+              </p>
+              <p className="mt-2 text-xs leading-5 text-muted">
+                enV detects the device layout by default. Manual choices are saved locally and restored before the page is displayed.
               </p>
             </section>
 
