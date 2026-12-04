@@ -34,7 +34,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Apply archive with context-aware patching
+      - name: Reconstruct archive and install physical-book Web engine
         shell: bash
         run: |
           set -euo pipefail
@@ -42,23 +42,48 @@ jobs:
           base64 --decode "$RUNNER_TEMP/a-book-update.patch.xz.b64" > "$RUNNER_TEMP/a-book-update.patch.xz"
           xz --test "$RUNNER_TEMP/a-book-update.patch.xz"
           xz --decompress --stdout "$RUNNER_TEMP/a-book-update.patch.xz" > "$RUNNER_TEMP/a-book-update.patch"
+
+          # Install the archive's final Web engine as one coherent file. Its profile
+          # isolation and PDF-worker safeguards were verified against current main.
+          base64 --decode .a-book-staging/a-book-engine.tsx.xz.b64 > "$RUNNER_TEMP/a-book-engine.tsx.xz"
+          xz --test "$RUNNER_TEMP/a-book-engine.tsx.xz"
+          xz --decompress --stdout "$RUNNER_TEMP/a-book-engine.tsx.xz" > src/components/engines/a-book-engine.tsx
+
+          # Do not replay the archive's older hunks over the just-installed final engine.
+          python3 - "$RUNNER_TEMP/a-book-update.patch" "$RUNNER_TEMP/a-book-update.filtered.patch" <<'PY'
+          import pathlib
+          import re
+          import sys
+          source = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+          blocks = re.split(r"(?=^diff -ruN )", source, flags=re.MULTILINE)
+          kept = []
+          skipped = 0
+          for block in blocks:
+              if block.startswith("diff -ruN a/src/components/engines/a-book-engine.tsx "):
+                  skipped += 1
+                  continue
+              kept.append(block)
+          if skipped != 1:
+              raise SystemExit(f"Expected exactly one A Book engine patch block, found {skipped}")
+          pathlib.Path(sys.argv[2]).write_text("".join(kept), encoding="utf-8")
+          PY
+
           set +e
-          patch --batch --fuzz=4 -p1 < "$RUNNER_TEMP/a-book-update.patch"
+          patch --batch --fuzz=4 -p1 < "$RUNNER_TEMP/a-book-update.filtered.patch"
           patch_status=$?
           set -e
           find . -type f -name '*.rej' -print | sort > "$RUNNER_TEMP/a-book-rejects.txt"
-          echo "PATCH_STATUS=$patch_status"
+          echo "Archive patch exit code: $patch_status"
           if [ -s "$RUNNER_TEMP/a-book-rejects.txt" ]; then
-            echo "::warning::Some archive hunks still require targeted reconciliation:"
+            echo "::warning::Some native/shared hunks require targeted reconciliation:"
             cat "$RUNNER_TEMP/a-book-rejects.txt"
             while IFS= read -r reject; do
               echo "----- $reject -----"
-              sed -n '1,120p' "$reject"
+              sed -n '1,140p' "$reject"
             done < "$RUNNER_TEMP/a-book-rejects.txt"
           fi
           git diff --check
           git diff --stat
-          cp "$RUNNER_TEMP/a-book-rejects.txt" "$RUNNER_TEMP/a-book-rejects-manifest.txt"
 
       - name: Install locked dependencies
         run: npm ci
@@ -90,7 +115,7 @@ jobs:
           set -euo pipefail
           rejects="$(find . -type f -name '*.rej' -print | sort)"
           if [ -n "$rejects" ]; then
-            echo "::error::Checks passed for the applied portion, but source reconciliation is not complete:"
+            echo "::error::Validation passed for the applied portion, but source reconciliation is not complete:"
             printf '%s\n' "$rejects"
             exit 1
           fi
