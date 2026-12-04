@@ -4,7 +4,7 @@ import { SEO_CANONICAL_ORIGIN, SEO_REDIRECT_HOSTS } from "./seo-domain-policy.mj
 import { DEPLOYMENT_WAIT_TIMEOUT_MS, waitForHomepageDeployment as waitForMatchingHomepageDeployment } from "./live-seo-deployment-wait.mjs";
 
 const ORIGIN = SEO_CANONICAL_ORIGIN;
-const EXPECTED_HOMEPAGE_TITLE = "enV | Tools for everyday tasks";
+const EXPECTED_HOMEPAGE_TITLE = "enV | Online Tools, Productivity & Community";
 const EXPECTED_BUILD_SHA = process.env.GITHUB_SHA?.trim() ?? "";
 const USER_AGENT = "enV-production-seo-smoke/1.0";
 const failures = [];
@@ -85,7 +85,7 @@ async function checkStaticAssets() {
   for (const section of [
     "# enV", "## Primary pages", "## Public tool categories",
     "## Canonical public tool pages", "## All public tool guides",
-    "## Product articles", "## Accuracy",
+    "## Product articles", "## Brand identity and search names", "## Accuracy",
   ]) assert(llms.includes(section), "llms.txt is missing required section: " + section);
   assert(llms.includes(ORIGIN + "/sitemap.xml"), "llms.txt does not reference the canonical sitemap");
   checked.push({ path: "/llms.txt", status: llmsResponse.status, bytes: Buffer.byteLength(llms) });
