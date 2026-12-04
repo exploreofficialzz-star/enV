@@ -118,8 +118,8 @@ export function organizationSchema() {
     brand: {
       "@type": "Brand",
       name: "enV",
- 
-      description: "enV provides practical tools for calculations, conversions, creative work, development, media and everyday tasks.",
+      alternateName: ["enV tools", "enV platform", "envtools"],
+      description: "enV provides practical online tools for productivity, creative work, social media content and community features.",
       url: SITE_ORIGIN,
       sameAs: [
         "https://x.com/envtoolz",
@@ -139,8 +139,8 @@ export function websiteSchema() {
       {
         "@type": "WebSite",
         name: "enV",
- 
-        description: "Find practical tools for calculations, conversions, creative work, development, media and everyday tasks across Web, Android and iOS.",
+        alternateName: ["enV tools", "enV platform", "envtools"],
+        description: "enV is an online tools platform for productivity, creative work, social media content tools and community features across Web, Android and iOS.",
         url: SITE_ORIGIN,
         inLanguage: "en",
         publisher: organizationSchema(),
