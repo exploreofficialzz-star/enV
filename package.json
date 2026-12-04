@@ -9,7 +9,7 @@
     "fast-uri": "3.1.9",
     "undici": "6.29.1",
     "minimatch": "11.0.10",
-    "cross-spawn": "7.1.0"
+    "cross-spawn": "7.1.2"
   },
   "scripts": {
     "audit:accessibility:live": "node scripts/audit-accessibility-live.mjs",
