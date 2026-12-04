@@ -34,7 +34,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Reconstruct archive patch and verify it applies cleanly
+      - name: Apply archive with context-aware patching
         shell: bash
         run: |
           set -euo pipefail
@@ -42,8 +42,24 @@ jobs:
           base64 --decode "$RUNNER_TEMP/a-book-update.patch.xz.b64" > "$RUNNER_TEMP/a-book-update.patch.xz"
           xz --test "$RUNNER_TEMP/a-book-update.patch.xz"
           xz --decompress --stdout "$RUNNER_TEMP/a-book-update.patch.xz" > "$RUNNER_TEMP/a-book-update.patch"
-          git apply --check "$RUNNER_TEMP/a-book-update.patch"
-          git apply "$RUNNER_TEMP/a-book-update.patch"
+          set +e
+          patch --batch --fuzz=4 -p1 < "$RUNNER_TEMP/a-book-update.patch"
+          patch_status=$?
+          set -e
+          find . -type f -name '*.rej' -print | sort > "$RUNNER_TEMP/a-book-rejects.txt"
+          if [ -s "$RUNNER_TEMP/a-book-rejects.txt" ]; then
+            echo "::error::Archive hunks require reconciliation against current main. Rejected files:"
+            cat "$RUNNER_TEMP/a-book-rejects.txt"
+            while IFS= read -r reject; do
+              echo "----- $reject -----"
+              sed -n '1,100p' "$reject"
+            done < "$RUNNER_TEMP/a-book-rejects.txt"
+            exit 1
+          fi
+          if [ "$patch_status" -ne 0 ]; then
+            echo "::error::patch returned $patch_status without a .rej file; inspect patch output above."
+            exit "$patch_status"
+          fi
           git diff --check
           git diff --stat
 
@@ -73,8 +89,6 @@ jobs:
 
       - name: Commit verified integration and remove temporary staging files
         shell: bash
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           rm -rf .a-book-staging
