@@ -182,9 +182,9 @@ for (const route of renderedRoutes) {
   const twitterImage = metaContent(head, "name", "twitter:image");
   const ogImageAlt = metaContent(head, "property", "og:image:alt");
   if (route.homepageDiscovery) {
-    const homepageH1 = decodeHtmlEntities(html.match(/<h1\\b[^>]*>([\\s\\S]*?)<\\/h1>/i)?.[1]?.replace(/<[^>]+>/g, "").replace(/\\s+/g, " ").trim() ?? "");
+    const homepageH1 = decodeHtmlEntities(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]?.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim() ?? "");
     if (homepageH1 !== "enV — online tools for everyday work") failures.push(route.path + ": expected the visible enV discovery heading.");
-    const discoveryNav = html.match(/<nav\\b[^>]*aria-label=["']Explore enV["'][^>]*>([\\s\\S]*?)<\\/nav>/i)?.[1] ?? "";
+    const discoveryNav = html.match(/<nav\b[^>]*aria-label=["']Explore enV["'][^>]*>([\s\S]*?)<\/nav>/i)?.[1] ?? "";
     for (const [href, label] of [["/tools", "Browse enV tools"], ["/tools/social", "Social media tools"], ["/community", "enV community"]]) {
       if (!discoveryNav.includes('href="' + href + '"') || !discoveryNav.includes(label)) failures.push(route.path + ": missing crawlable discovery link " + label + " (" + href + ").");
     }
