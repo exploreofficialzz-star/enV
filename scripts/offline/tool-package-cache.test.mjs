@@ -37,7 +37,7 @@ test("public app assets use stale-while-revalidate and never cache private API r
   assert.match(serviceWorker, /cacheControl\.includes\("private"\)/);
   assert.match(serviceWorker, /CORE_CACHE_LIMIT = 800/);
   assert.match(serviceWorker, /precacheFirstVisitShell/);
-  assert.match(serviceWorker, /env-web-shell-v5/);
+  assert.ok(serviceWorker.includes('const CORE_CACHE = `env-web-shell-${CACHE_VERSION}`;'));
   assert.ok(serviceWorker.includes("isCacheableNavigation(request, url)"));
   assert.ok(serviceWorker.includes("PRIVATE_NAVIGATION_PATHS"));
   assert.ok(serviceWorker.includes("NAVIGATION_CACHE_LIMIT = 120"));
@@ -137,17 +137,17 @@ test("A book's deferred PDF worker is warmed and included before offline readine
 });
 
 
-test("public page refreshes are stale-first and revalidate in the background", () => {
-  const start = serviceWorker.indexOf("async function handleNavigation(event, keepAlive)");
+test("public page refreshes are network-first and retain an offline fallback", () => {
+  const start = serviceWorker.indexOf("async function handleNavigation(event) {");
   const end = serviceWorker.indexOf("async function precacheFirstVisitShell()", start);
   assert.ok(start >= 0 && end > start, "shared navigation handler must exist");
   const navigation = serviceWorker.slice(start, end);
-  assert.ok(navigation.indexOf("pages.match(request)") < navigation.indexOf("fetch(request)"),
-    "cached navigation must be checked before a network request");
-  assert.ok(navigation.includes("keepAlive(refreshCachedNavigation(request))"));
-  assert.ok(navigation.includes("return cached;"));
-  assert.ok(serviceWorker.includes('fetch(request, { cache: "no-store" })'));
-  assert.ok(serviceWorker.includes("event.waitUntil(response.then(() => backgroundRefresh))"));
+  assert.ok(navigation.indexOf('fetch(request, { cache: "no-store" })') < navigation.indexOf("storeNavigationResponse(request, response.clone())"),
+    "the current page must be fetched before replacing the saved document");
+  assert.ok(navigation.includes("if (cacheable && cached) return cached;"),
+    "the saved page remains available when the network is offline");
+  assert.ok(navigation.includes("return offlineUnavailableResponse();"));
+  assert.ok(navigation.includes("return await shellResponse();"));
 });
 
 test("service-worker activation removes legacy private or query-bearing navigation cache entries", () => {
