@@ -34,7 +34,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      - name: Reconstruct archive and install physical-book Web engine
+      - name: Reconstruct archive and install physical-book Web and Android surfaces
         shell: bash
         run: |
           set -euo pipefail
@@ -43,13 +43,39 @@ jobs:
           xz --test "$RUNNER_TEMP/a-book-update.patch.xz"
           xz --decompress --stdout "$RUNNER_TEMP/a-book-update.patch.xz" > "$RUNNER_TEMP/a-book-update.patch"
 
-          # Install the archive's final Web engine as one coherent file. Its profile
-          # isolation and PDF-worker safeguards were verified against current main.
+          # Install the archive's final Web engine as one coherent file. This keeps
+          # the newer mainline local-profile isolation and PDF-worker safeguards.
           base64 --decode .a-book-staging/a-book-engine.tsx.xz.b64 > "$RUNNER_TEMP/a-book-engine.tsx.xz"
           xz --test "$RUNNER_TEMP/a-book-engine.tsx.xz"
           xz --decompress --stdout "$RUNNER_TEMP/a-book-engine.tsx.xz" > src/components/engines/a-book-engine.tsx
 
-          # Do not replay the archive's older hunks over the just-installed final engine.
+          # The Android UI is a self-contained suffix after the existing storage and
+          # note-management logic. Splice it onto main's prefix to preserve newer code.
+          cat .a-book-staging/android-book-ui-*.b64 > "$RUNNER_TEMP/android-book-ui-suffix.xz.b64"
+          base64 --decode "$RUNNER_TEMP/android-book-ui-suffix.xz.b64" > "$RUNNER_TEMP/android-book-ui-suffix.xz"
+          xz --test "$RUNNER_TEMP/android-book-ui-suffix.xz"
+          xz --decompress --stdout "$RUNNER_TEMP/android-book-ui-suffix.xz" > "$RUNNER_TEMP/android-book-ui-suffix.kt"
+          python3 - "$RUNNER_TEMP/android-book-ui-suffix.kt" <<'PY'
+          from pathlib import Path
+          import sys
+          target = Path("apps/android/app/src/main/java/com/chastech/env/NativeABook.kt")
+          current = target.read_text(encoding="utf-8")
+          marker = "    val filtered=notes.filter{n->"
+          if current.count(marker) != 1:
+              raise SystemExit(f"Expected one Android book UI splice point, found {current.count(marker)}")
+          suffix = Path(sys.argv[1]).read_text(encoding="utf-8")
+          if "ABookClosedCover(" not in suffix or not suffix.rstrip().endswith("}"):
+              raise SystemExit("Android archive suffix does not contain the closed book view and complete file ending")
+          if "reload(readingStore.lastNoteId(),false)" not in current:
+              raise SystemExit("Refusing to replace Android UI: current latest-reading restore hook is missing")
+          target.write_text(current[:current.index(marker)] + suffix, encoding="utf-8")
+          updated = target.read_text(encoding="utf-8")
+          if "ABookClosedCover(" not in updated:
+              raise SystemExit("Android physical-book UI splice was not installed")
+          PY
+
+          # Skip only the full-file engine patch for Web: the dedicated source above
+          # is the final archive engine and must not be partially overwritten.
           python3 - "$RUNNER_TEMP/a-book-update.patch" "$RUNNER_TEMP/a-book-update.filtered.patch" <<'PY'
           import pathlib
           import re
@@ -72,6 +98,16 @@ jobs:
           patch --batch --fuzz=4 -p1 < "$RUNNER_TEMP/a-book-update.filtered.patch"
           patch_status=$?
           set -e
+
+          # The NativeABook.kt patch's remaining rejects describe the superseded
+          # UI suffix and the latest-note restore line already present on main.
+          android_reject="apps/android/app/src/main/java/com/chastech/env/NativeABook.kt.rej"
+          if [ -f "$android_reject" ]; then
+            grep -Fq 'reload(readingStore.lastNoteId(),false)' apps/android/app/src/main/java/com/chastech/env/NativeABook.kt
+            grep -Fq 'ABookClosedCover(' apps/android/app/src/main/java/com/chastech/env/NativeABook.kt
+            rm "$android_reject"
+          fi
+
           find . -type f -name '*.rej' -print | sort > "$RUNNER_TEMP/a-book-rejects.txt"
           echo "Archive patch exit code: $patch_status"
           if [ -s "$RUNNER_TEMP/a-book-rejects.txt" ]; then
