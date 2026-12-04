@@ -443,6 +443,9 @@ for (const country of ["NG", "GH", "KE", "ZA", "MW", "UG", "RW", "TZ", "BJ", "BF
 assert.ok(countryRouting.includes('"BG"'), "Bulgaria must resolve through the Euro-area membership set");
 assert.match(flutterwaveService, /FLW_CLIENT_ID/);
 assert.match(flutterwaveService, /FLW_CLIENT_SECRET/);
+assert.match(flutterwaveService, /process\.env\.FLW_SECRET_KEY\?\.trim\(\)/, "the supplied Flutterwave secret key must feed the V4 OAuth client_secret fallback");
+assert.match(envExample, /FLW_SECRET_KEY=/, "the four-value Flutterwave credential template must include the supplied secret key");
+assert.doesNotMatch(envExample, /FLW_CLIENT_SECRET=/, "a fifth Flutterwave credential variable must not be required by the documented setup");
 assert.match(flutterwaveService, /FLW_SECRET_HASH/);
 assert.match(flutterwaveService, /FLUTTERWAVE_ENABLED_CURRENCIES/);
 assert.match(flutterwaveService, /orchestration\/direct-charges/);
