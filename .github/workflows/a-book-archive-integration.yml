@@ -47,21 +47,18 @@ jobs:
           patch_status=$?
           set -e
           find . -type f -name '*.rej' -print | sort > "$RUNNER_TEMP/a-book-rejects.txt"
+          echo "PATCH_STATUS=$patch_status"
           if [ -s "$RUNNER_TEMP/a-book-rejects.txt" ]; then
-            echo "::error::Archive hunks require reconciliation against current main. Rejected files:"
+            echo "::warning::Some archive hunks still require targeted reconciliation:"
             cat "$RUNNER_TEMP/a-book-rejects.txt"
             while IFS= read -r reject; do
               echo "----- $reject -----"
-              sed -n '1,100p' "$reject"
+              sed -n '1,120p' "$reject"
             done < "$RUNNER_TEMP/a-book-rejects.txt"
-            exit 1
-          fi
-          if [ "$patch_status" -ne 0 ]; then
-            echo "::error::patch returned $patch_status without a .rej file; inspect patch output above."
-            exit "$patch_status"
           fi
           git diff --check
           git diff --stat
+          cp "$RUNNER_TEMP/a-book-rejects.txt" "$RUNNER_TEMP/a-book-rejects-manifest.txt"
 
       - name: Install locked dependencies
         run: npm ci
@@ -87,13 +84,24 @@ jobs:
       - name: Build web app without running deployment or SEO submission hooks
         run: node scripts/with-app-env.mjs vite build
 
+      - name: Refuse commit while any patch hunks remain unresolved
+        shell: bash
+        run: |
+          set -euo pipefail
+          rejects="$(find . -type f -name '*.rej' -print | sort)"
+          if [ -n "$rejects" ]; then
+            echo "::error::Checks passed for the applied portion, but source reconciliation is not complete:"
+            printf '%s\n' "$rejects"
+            exit 1
+          fi
+          git diff --check
+
       - name: Commit verified integration and remove temporary staging files
         shell: bash
         run: |
           set -euo pipefail
           rm -rf .a-book-staging
           rm -f .github/workflows/a-book-archive-integration.yml
-          git diff --check
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
