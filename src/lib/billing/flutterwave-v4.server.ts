@@ -78,7 +78,9 @@ function launchChecksPassed(): boolean {
 function flutterwaveCredentials() {
   return {
     clientId: process.env.FLW_CLIENT_ID?.trim() ?? "",
-    clientSecret: process.env.FLW_CLIENT_SECRET?.trim() ?? "",
+    // The four-value enV setup stores the V4 OAuth client secret as FLW_SECRET_KEY.
+    // Keep FLW_CLIENT_SECRET as a backwards-compatible override for older deployments.
+    clientSecret: process.env.FLW_CLIENT_SECRET?.trim() || process.env.FLW_SECRET_KEY?.trim() || "",
     secretHash: process.env.FLW_SECRET_HASH?.trim() ?? "",
     encryptionKey: process.env.FLW_ENCRYPTION_KEY?.trim() ?? "",
   };
