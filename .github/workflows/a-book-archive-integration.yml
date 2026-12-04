@@ -1,0 +1,87 @@
+name: A Book archive integration
+
+on:
+  push:
+    branches:
+      - chore/a-book-physical-ui-merge-20261204
+    paths:
+      - ".a-book-staging/**"
+      - ".github/workflows/a-book-archive-integration.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: a-book-archive-integration
+  cancel-in-progress: false
+
+jobs:
+  integrate-and-verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - name: Check out integration branch
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: chore/a-book-physical-ui-merge-20261204
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Reconstruct archive patch and verify it applies cleanly
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat .a-book-staging/chunk-*.b64 > "$RUNNER_TEMP/a-book-update.patch.xz.b64"
+          base64 --decode "$RUNNER_TEMP/a-book-update.patch.xz.b64" > "$RUNNER_TEMP/a-book-update.patch.xz"
+          xz --test "$RUNNER_TEMP/a-book-update.patch.xz"
+          xz --decompress --stdout "$RUNNER_TEMP/a-book-update.patch.xz" > "$RUNNER_TEMP/a-book-update.patch"
+          git apply --check "$RUNNER_TEMP/a-book-update.patch"
+          git apply "$RUNNER_TEMP/a-book-update.patch"
+          git diff --check
+          git diff --stat
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Check A Book entry and platform wiring
+        run: npm run check:a-book-entry
+
+      - name: Run A Book reading, PDF, archive, and storage tests
+        run: >-
+          node --experimental-strip-types --import ./scripts/register-ts-alias.mjs
+          --test
+          src/lib/a-book/reading.test.ts
+          src/lib/a-book/pdf.test.ts
+          src/lib/a-book/archive.test.ts
+          src/lib/a-book/storage-status.test.ts
+
+      - name: Typecheck web and shared TypeScript
+        run: npm run typecheck
+
+      - name: Lint web and shared source
+        run: npm run lint
+
+      - name: Build web app without running deployment or SEO submission hooks
+        run: node scripts/with-app-env.mjs vite build
+
+      - name: Commit verified integration and remove temporary staging files
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rm -rf .a-book-staging
+          rm -f .github/workflows/a-book-archive-integration.yml
+          git diff --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "feat(a-book): integrate physical-book reading interface"
+          git push origin HEAD:chore/a-book-physical-ui-merge-20261204
