@@ -37,7 +37,9 @@ export type SeoPageOptions = {
 
 export function webmasterVerificationMeta() {
   const google = import.meta.env.VITE_GOOGLE_SITE_VERIFICATION?.trim() ?? "";
-  const bing = import.meta.env.VITE_BING_SITE_VERIFICATION?.trim() ?? "";
+  // Bing's owner-supplied verification marker is public and kept as a safe default.
+  // A Vercel build-time override remains available for future token rotation.
+  const bing = (import.meta.env?.VITE_BING_SITE_VERIFICATION ?? "").trim() || "F9CC14A44C78E51949714A761FF2CEC0";
   return [
     ...(google ? [{ name: "google-site-verification", content: google }] : []),
     ...(bing ? [{ name: "msvalidate.01", content: bing }] : []),

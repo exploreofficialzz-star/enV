@@ -38,27 +38,26 @@ The build does not generate sitemap `lastmod` values from build time. Google say
 
 ## 4. Optional HTML verification meta tags
 
-For URL-prefix verification, the root route and all SEO-managed page heads can emit provider verification tags at build time.
+For URL-prefix verification, the root route emits provider verification tags at build time. Child routes inherit the root document's single verification tag; do not add route-level duplicates.
 
-Set these Vercel project environment variables for the appropriate deployment environments:
+- **Bing Webmaster Tools:** the owner-supplied `msvalidate.01` marker is included as the public fallback in `src/lib/seo-metadata.ts`. The root route emits it as `<meta name="msvalidate.01" content="…">`. The matching XML ownership file is published at `/BingSiteAuth.xml`.
+- **Google Search Console:** set `VITE_GOOGLE_SITE_VERIFICATION` in the Vercel project's required deployment environments, using only the exact content value from Google.
+- `VITE_BING_SITE_VERIFICATION` remains supported as an optional Vercel build-time override for future Bing token rotation; it is not required for the current owner-supplied value.
 
-- VITE_GOOGLE_SITE_VERIFICATION — the exact Google Search Console HTML meta verification value.
-- VITE_BING_SITE_VERIFICATION — the exact Bing Webmaster Tools msvalidate.01 value.
+Environment-variable changes are applied at build time and require a new deployment. These verification markers are public page metadata, not credentials.
 
-Use only the token value supplied by the relevant provider, not a complete HTML tag. Save the variables in Vercel, then trigger a new deployment. The values are public verification markers and are intentionally not committed to Git.
-
-### Vercel configuration audit snapshot — 22 November 2026
+### Vercel configuration audit snapshot — 4 December 2026
 
 The connected `env` production project was checked without decrypting or displaying secret values:
 
 - `INDEXNOW_KEY`: present as a sensitive Production-only variable.
 - `INDEXNOW_SUBMIT_ALL`: absent. This is the correct routine setting; do not enable full-site submission on every deployment.
 - `VITE_GOOGLE_SITE_VERIFICATION`: not configured.
-- `VITE_BING_SITE_VERIFICATION`: not configured.
+- `VITE_BING_SITE_VERIFICATION`: no production override is configured; the owner-supplied source fallback emits the current Bing tag without an environment variable.
 
 The production build generated the canonical robots, sitemap and LLM discovery files. Its IndexNow notifier previously returned early when there were no changed indexable URLs, before checking whether the configured key file was publicly available. The implementation now verifies the key file on every production build before deciding whether a URL notification is needed. A successful build/test of that code is not yet a public verification receipt; record the next production build's key-file verification result and any actual IndexNow HTTP response separately.
 
-The Google and Bing verification meta tags will not be emitted until the owner supplies the exact provider-issued values after completing the corresponding ownership setup. Their absence does not invalidate the existing canonical metadata or sitemap, but it means HTML-token verification is not configured. A variable record alone does not prove provider ownership, sitemap processing, or indexing.
+A Bing verification marker in rendered HTML, or the XML file being served, does not itself prove provider ownership. Close the external verification step only after Bing Webmaster Tools reports successful ownership verification and sitemap processing.
 
 DNS verification is often preferable because it is independent of application deployments.
 
