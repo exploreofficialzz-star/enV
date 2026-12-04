@@ -27,9 +27,25 @@ export async function registerEnVServiceWorker(): Promise<ServiceWorkerRegistrat
   if (!registrationPromise) {
     registrationPromise = (async () => {
       try {
+        const release = buildVersion();
+        const scriptUrl = `/env-sw.js?v=${encodeURIComponent(release)}`;
         const existing = await navigator.serviceWorker.getRegistration("/");
-        const registration = existing ?? await navigator.serviceWorker.register("/env-sw.js", { scope: "/", updateViaCache: "none" });
-        if (navigator.onLine && existing) await registration.update().catch(() => undefined);
+        const activeScript = existing?.active?.scriptURL;
+        const activeRelease = activeScript ? new URL(activeScript).searchParams.get("v") : null;
+        const needsReleaseReload = Boolean(existing?.active && activeRelease !== release);
+        let controllerChange: Promise<void> | null = null;
+        if (needsReleaseReload) {
+          controllerChange = new Promise<void>((resolve) => {
+            navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), { once: true });
+          });
+        }
+        const registration = await navigator.serviceWorker.register(scriptUrl, { scope: "/", updateViaCache: "none" });
+        if (navigator.onLine) await registration.update().catch(() => undefined);
+        if (controllerChange) {
+          void controllerChange.then(() => {
+            if (document.visibilityState === "visible") window.location.reload();
+          });
+        }
         await navigator.serviceWorker.ready;
         return registration;
       } catch {

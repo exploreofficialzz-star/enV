@@ -1,7 +1,10 @@
 /* enV visit-triggered offline tool packages. Only assets requested during an eligible
    tool visit enter that tool's cache. The app shell and navigation are cached separately. */
-const CORE_CACHE = "env-web-shell-v5";
-const NAVIGATION_CACHE = "env-web-navigation-v5";
+// Version shared caches by deployed commit so old HTML cannot outlive its assets.
+const RELEASE_ID = new URL(self.location.href).searchParams.get("v") || "dev";
+const CACHE_VERSION = RELEASE_ID.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80) || "dev";
+const CORE_CACHE = `env-web-shell-${CACHE_VERSION}`;
+const NAVIGATION_CACHE = `env-web-navigation-${CACHE_VERSION}`;
 const NAVIGATION_CACHE_LIMIT = 120;
 // Never put identity-specific pages into the shared navigation cache.
 const PRIVATE_NAVIGATION_PATHS = [
@@ -115,6 +118,21 @@ function isPublicAssetResponse(response) {
   return true;
 }
 
+// A 200 HTML fallback is not a valid stylesheet, script, font or image.
+function isUsableAssetResponse(response, request) {
+  if (!isPublicAssetResponse(response)) return false;
+  const path = new URL(request.url).pathname.toLowerCase();
+  const contentType = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (path.endsWith(".css")) return contentType === "text/css";
+  if (/\.(?:m?js)$/.test(path)) return /(?:javascript|ecmascript)/.test(contentType);
+  if (/\.(?:svg|png|jpe?g|webp|avif)$/.test(path)) return contentType.startsWith("image/");
+  if (/\.(?:woff2?|ttf|otf)$/.test(path)) {
+    return contentType.startsWith("font/") || /^application\/(?:font-|x-font-|octet-stream$)/.test(contentType);
+  }
+  if (path.endsWith(".wasm")) return contentType === "application/wasm" || contentType === "application/octet-stream";
+  return true;
+}
+
 function stampedCacheResponse(response) {
   const copy = response.clone();
   const headers = new Headers(copy.headers);
@@ -162,7 +180,7 @@ async function recordToolAsset(session, request) {
 
 async function fetchAndStoreAsset(request, session, toolCache, coreCache) {
   const response = await fetch(request);
-  if (!isPublicAssetResponse(response)) return response;
+  if (!isUsableAssetResponse(response, request)) return response;
 
   try {
     await coreCache.put(request, stampedCacheResponse(response));
@@ -282,62 +300,39 @@ async function storeNavigationResponse(request, response) {
   }
 }
 
-async function refreshCachedNavigation(request) {
-  try {
-    // Bypass the browser HTTP cache so this request actually revalidates the page.
-    const response = await fetch(request, { cache: "no-store" });
-    await storeNavigationResponse(request, response);
-  } catch {
-    // Keep serving the last successful navigation when the network is unavailable.
-  }
-}
-
-async function handleNavigation(event, keepAlive) {
+async function handleNavigation(event) {
   const request = event.request;
   const url = new URL(request.url);
   const cacheable = isCacheableNavigation(request, url);
-  let pages = null;
+  let cached = null;
 
   if (cacheable) {
     try {
-      pages = await caches.open(NAVIGATION_CACHE);
-      const cached = await pages.match(request);
-      if (cached) {
-        // Serve the previously rendered public page immediately; refresh the
-        // cache in the background for the next navigation or reload.
-        keepAlive(refreshCachedNavigation(request));
-        return cached;
-      }
+      const pages = await caches.open(NAVIGATION_CACHE);
+      cached = await pages.match(request);
     } catch {
-      pages = null;
+      cached = null;
     }
   }
 
-  let response;
+  // Online navigations must get the current deployment document first. A stale
+  // cached document may reference fingerprinted assets removed by a new release.
   try {
-    response = await fetch(request);
+    const response = await fetch(request, { cache: "no-store" });
+    if (cacheable) await storeNavigationResponse(request, response.clone());
+    return response;
   } catch {
-    if (cacheable) {
-      // A racing request may have populated the exact page while this request ran.
-      try {
-        const exact = pages ? await pages.match(request) : await (await caches.open(NAVIGATION_CACHE)).match(request);
-        if (exact) return exact;
-      } catch {
-        // Fall through to the app-shell fallback.
-      }
-      if (url.pathname === "/" || url.pathname.startsWith("/tools/")) return await shellResponse();
+    if (cacheable && cached) return cached;
+    if (cacheable && (url.pathname === "/" || url.pathname.startsWith("/tools/"))) {
+      return await shellResponse();
     }
     return offlineUnavailableResponse();
   }
-
-  if (cacheable) await storeNavigationResponse(request, response.clone());
-  return response;
 }
-
 
 async function precacheFirstVisitShell() {
   const homeUrl = new URL("/", self.location.origin);
-  const response = await fetch(homeUrl);
+  const response = await fetch(homeUrl, { cache: "no-store" });
   if (!isPublicNavigationResponse(response)) return;
   const cache = await caches.open(CORE_CACHE);
   await cache.put(homeUrl.href, response.clone());
@@ -362,7 +357,7 @@ async function precacheFirstVisitShell() {
     await Promise.allSettled(assets.slice(index, index + 8).map(async value => {
       const request = new Request(value, { credentials: "same-origin" });
       const asset = await fetch(request);
-      if (isPublicAssetResponse(asset)) await cache.put(request, stampedCacheResponse(asset));
+      if (isUsableAssetResponse(asset, request)) await cache.put(request, stampedCacheResponse(asset));
     }));
   }
   await trimCache(cache);
@@ -446,7 +441,7 @@ self.addEventListener("message", (event) => {
               const existing = await cache.match(request);
               if (existing && !needsBackgroundRefresh(existing)) return true;
               const response = await fetch(request);
-              if (!isPublicAssetResponse(response)) return false;
+              if (!isUsableAssetResponse(response, request)) return false;
               await cache.put(request, stampedCacheResponse(response));
               return true;
             } catch {
@@ -592,11 +587,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (request.mode === "navigate") {
-    let backgroundRefresh = Promise.resolve();
-    const response = handleNavigation(event, promise => { backgroundRefresh = promise; });
+    const response = handleNavigation(event);
     event.respondWith(response);
-    // Register the background refresh while the fetch event is still active.
-    event.waitUntil(response.then(() => backgroundRefresh));
     return;
   }
   if (isCacheableAsset(request, url)) {
