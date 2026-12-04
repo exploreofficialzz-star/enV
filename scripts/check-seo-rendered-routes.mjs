@@ -9,7 +9,7 @@ import { isToolUnderProduction } from "../src/lib/production-notice.ts";
 
 const baseUrl = new URL(process.env.SEO_AUDIT_BASE_URL ?? "http://127.0.0.1:8080");
 const routes = [
-  { path: "/", kind: "indexable", schema: "WebSite", homepageDiscovery: true, expectedTitle: "enV | Tools for everyday tasks" },
+  { path: "/", kind: "indexable", schema: "WebSite", homepageDiscovery: true, expectedTitle: "enV | Online Tools, Productivity & Community" },
   { path: "/tools", kind: "indexable", schema: "CollectionPage", categoryDirectory: true },
   { path: "/community", kind: "indexable", schema: "CollectionPage" },
   { path: "/tools/developer/json-studio", kind: "indexable", schema: "SoftwareApplication" },
@@ -182,6 +182,12 @@ for (const route of renderedRoutes) {
   const twitterImage = metaContent(head, "name", "twitter:image");
   const ogImageAlt = metaContent(head, "property", "og:image:alt");
   if (route.homepageDiscovery) {
+    const homepageH1 = decodeHtmlEntities(html.match(/<h1\\b[^>]*>([\\s\\S]*?)<\\/h1>/i)?.[1]?.replace(/<[^>]+>/g, "").replace(/\\s+/g, " ").trim() ?? "");
+    if (homepageH1 !== "enV — online tools for everyday work") failures.push(route.path + ": expected the visible enV discovery heading.");
+    const discoveryNav = html.match(/<nav\\b[^>]*aria-label=["']Explore enV["'][^>]*>([\\s\\S]*?)<\\/nav>/i)?.[1] ?? "";
+    for (const [href, label] of [["/tools", "Browse enV tools"], ["/tools/social", "Social media tools"], ["/community", "enV community"]]) {
+      if (!discoveryNav.includes('href="' + href + '"') || !discoveryNav.includes(label)) failures.push(route.path + ": missing crawlable discovery link " + label + " (" + href + ").");
+    }
     const removedIntro = "Browse practical online calculators, unit converters, developer utilities, image and audio tools, and productivity workspaces across Web, Android, and iOS.";
     if (html.includes(removedIntro)) failures.push(route.path + ": removed homepage introductory copy is still rendered.");
     const footerHtml = html.match(/<footer\b[\s\S]*?<\/footer>/i)?.[0] ?? "";
