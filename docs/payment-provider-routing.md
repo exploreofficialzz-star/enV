@@ -36,7 +36,8 @@ The server creates an enV purchase intent before any provider request. Card and 
 
 V4 configuration is server-only:
 
-- `FLW_CLIENT_ID` and `FLW_CLIENT_SECRET`: OAuth client credentials for the selected environment.
+- `FLW_CLIENT_ID`: V4 OAuth client ID for the selected environment.
+- `FLW_SECRET_KEY`: supplied V4 OAuth client secret; enV sends this value as OAuth `client_secret`. It must be the V4 Client Secret, not a legacy V3 bearer Secret Key. An existing `FLW_CLIENT_SECRET` value, when present, remains a backwards-compatible override.
 - `FLW_ENVIRONMENT`: `production` or `sandbox`; use credentials from the same environment.
 - `FLW_ENCRYPTION_KEY`: V4 card-field encryption key; never expose it in a browser bundle.
 - `FLW_SECRET_HASH`: V4 webhook HMAC-SHA256 verification key.
