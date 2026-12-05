@@ -299,7 +299,7 @@ function ToolDetailView({ detail, onBack, loading }: { detail: ToolDetail | null
   if (!detail) return <div className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted">Tool activity is unavailable.</div>;
   const tool = getToolById(detail.toolId);
   const totals = detail.totals;
-  const daily = detail.daily.map(row => ({ day: row.day, events: row.views + row.starts + row.completed + row.failures + row.cancelled + row.abandoned }));
+  const daily = detail.daily.map(row => ({ day: row.day, events: row.events }));
   return (
     <section className="mt-2">
       <button type="button" onClick={onBack} className="mb-4 inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm text-muted hover:bg-surface-2 hover:text-fg"><ArrowLeft className="size-4" />All developer tools</button>

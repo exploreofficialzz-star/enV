@@ -68,6 +68,8 @@ test("User Behavior login is minimal and the dashboard header matches enV naviga
   assert.doesNotMatch(dashboardRoute, /Private access|Sign in to continue|short-lived HttpOnly|session secret are never embedded/);
   assert.match(dashboardRoute, /showTools=\{showDashboard\}/);
   assert.match(dashboardRoute, /<Grid2X2/);
+  assert.match(dashboardRoute, /events: row\.events/);
+  assert.doesNotMatch(dashboardRoute, /events: row\.views \+ row\.starts/);
   assert.match(dashboardRoute, /Developer tools/);
   assert.doesNotMatch(dashboardRoute, /Account|Wallet/);
   assert.doesNotMatch(dashboardRoute, /<Link\s+to=/);
