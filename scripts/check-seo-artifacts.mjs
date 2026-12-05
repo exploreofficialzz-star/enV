@@ -583,6 +583,12 @@ assert.equal(result.sitemap.includes("https://envtools.store/sitemap.xml"), fals
 assert.match(result.robots, /User-agent: OAI-SearchBot\nAllow: \/\nDisallow: \/api\//);
 assert.match(result.robots, /User-agent: Claude-SearchBot\nAllow: \/\nDisallow: \/api\//);
 assert.match(result.robots, /User-agent: PerplexityBot\nAllow: \/\nDisallow: \/api\//);
+assert.ok(result.robots.includes("User-agent: DuckDuckBot\nAllow: /\nDisallow: /api/"), "DuckDuckBot must have an explicit public discovery rule.");
+assert.ok(result.robots.includes("User-agent: ChatGPT-User\nAllow: /\nDisallow: /api/"), "ChatGPT-User must have an explicit public discovery rule.");
+assert.ok(result.robots.includes("User-agent: Amzn-SearchBot\nAllow: /\nDisallow: /api/"), "Amzn-SearchBot must have an explicit public discovery rule.");
+assert.ok(result.robots.includes("User-agent: MistralAI-Index\nAllow: /\nDisallow: /api/"), "MistralAI-Index must have an explicit public discovery rule.");
+assert.ok(result.robots.includes("User-agent: Amazonbot\nDisallow: /"), "Amazonbot must remain explicitly disallowed.");
+assert.ok(result.robots.includes("User-agent: MistralAI-Training\nDisallow: /"), "MistralAI-Training must remain explicitly disallowed.");
 assert.match(result.robots, /Google-Extended remains disallowed/);
 assert.match(result.robots, /User-agent: Googlebot\nAllow: \/\nDisallow: \/api\//);
 assert.match(result.robots, /User-agent: Google-Extended\nDisallow: \/\n/);
