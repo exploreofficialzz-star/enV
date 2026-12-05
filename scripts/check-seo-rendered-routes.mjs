@@ -5,11 +5,12 @@ import { CATEGORIES } from "../src/data/categories.ts";
 import { BLOG_ARTICLES } from "../src/data/blog-articles.ts";
 import { getSearchableTools, getToolsByCategory, toolPath } from "../src/lib/registry.ts";
 import { isIndexableTool, canonicalSeoTools, canonicalToolPath, toolSeoTitle, toolGuideSeoTitle } from "../src/lib/seo-metadata.ts";
+import { toolDocumentationPath } from "../src/lib/tool-documentation.ts";
 import { isToolUnderProduction } from "../src/lib/production-notice.ts";
 
 const baseUrl = new URL(process.env.SEO_AUDIT_BASE_URL ?? "http://127.0.0.1:8080");
 const routes = [
-  { path: "/", kind: "indexable", schema: "WebSite", homepageDiscovery: true, expectedTitle: "enV | Tools for everyday tasks" },
+  { path: "/", kind: "indexable", schema: "WebSite", homepageDiscovery: true, expectedTitle: "enV | Online Tools, Productivity & Community" },
   { path: "/tools", kind: "indexable", schema: "CollectionPage", categoryDirectory: true },
   { path: "/community", kind: "indexable", schema: "CollectionPage" },
   { path: "/tools/developer/json-studio", kind: "indexable", schema: "SoftwareApplication" },
@@ -98,6 +99,7 @@ for (const category of CATEGORIES) {
     path: categoryPath,
     kind: publicTools.length > 0 ? "indexable" : "noindex",
     ...(publicTools.length > 0 ? { schema: "CollectionPage" } : {}),
+    ...(category.id === "developer" ? { developerDirectory: true } : {}),
   });
   const sampleTool = publicTools[0];
   if (sampleTool) {
@@ -182,6 +184,12 @@ for (const route of renderedRoutes) {
   const twitterImage = metaContent(head, "name", "twitter:image");
   const ogImageAlt = metaContent(head, "property", "og:image:alt");
   if (route.homepageDiscovery) {
+    const homepageH1 = decodeHtmlEntities(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]?.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim() ?? "");
+    if (homepageH1 !== "enV — online tools for everyday work") failures.push(route.path + ": expected the visible enV discovery heading.");
+    const discoveryNav = html.match(/<nav\b[^>]*aria-label=["']Explore enV["'][^>]*>([\s\S]*?)<\/nav>/i)?.[1] ?? "";
+    for (const [href, label] of [["/tools", "Browse enV tools"], ["/tools/social", "enV social media tools"], ["/community", "enV community"]]) {
+      if (!discoveryNav.includes('href="' + href + '"') || !discoveryNav.includes(label)) failures.push(route.path + ": missing crawlable discovery link " + label + " (" + href + ").");
+    }
     const removedIntro = "Browse practical online calculators, unit converters, developer utilities, image and audio tools, and productivity workspaces across Web, Android, and iOS.";
     if (html.includes(removedIntro)) failures.push(route.path + ": removed homepage introductory copy is still rendered.");
     const footerHtml = html.match(/<footer\b[\s\S]*?<\/footer>/i)?.[0] ?? "";
@@ -194,6 +202,19 @@ for (const route of renderedRoutes) {
     }
     if (/<nav\b[^>]*aria-label=["']Explore["'][^>]*>/i.test(footerHtml)) {
       failures.push(route.path + ": removed Explore footer navigation is still rendered.");
+    }
+  }
+
+  if (route.developerDirectory) {
+    const indexHtml = html.match(/<details\b[^>]*id=["']developer-legacy-route-index["'][^>]*>([\s\S]*?)<\/details>/i)?.[1] ?? "";
+    const hrefs = new Set([...indexHtml.matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>/gi)].map((match) => match[1]));
+    const legacyTools = getToolsByCategory("developer").filter((tool) => !tool.tags.includes("developer-studio"));
+    if (legacyTools.length !== 475) failures.push(route.path + ": expected 475 legacy Developer utilities, found " + legacyTools.length);
+    for (const tool of legacyTools) {
+      const toolUrl = toolPath(tool);
+      const guideUrl = toolDocumentationPath(tool);
+      if (!hrefs.has(toolUrl)) failures.push(route.path + ": Developer utility route is not server-rendered as a crawlable link: " + toolUrl);
+      if (!hrefs.has(guideUrl)) failures.push(route.path + ": Developer utility guide is not server-rendered as a crawlable link: " + guideUrl);
     }
   }
 
@@ -212,6 +233,22 @@ for (const route of renderedRoutes) {
   const canonical = canonicals[0] ? attribute(canonicals[0], "href") : "";
   const jsonLd = [...head.matchAll(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)]
     .map((match) => match[1]);
+  if (route.homepageDiscovery) {
+    const structuredDocuments = jsonLd.flatMap((source) => {
+      try { return [JSON.parse(source)]; } catch { return []; }
+    });
+    const websiteDocument = structuredDocuments.find((document) => Array.isArray(document["@graph"]));
+    const graph = websiteDocument?.["@graph"] ?? [];
+    const websiteNode = graph.find((node) => node["@type"] === "WebSite");
+    const organizationNode = graph.find((node) => node["@type"] === "Organization");
+    const brandNode = graph.find((node) => node["@type"] === "Brand");
+    const expectedSiteAliases = ["enV tools", "enV platform", "enV online tools", "envtools", "envtools.store"];
+    if (websiteNode?.name !== "enV") failures.push(route.path + ": WebSite structured data must identify the canonical site as enV.");
+    if (JSON.stringify(websiteNode?.alternateName) !== JSON.stringify(expectedSiteAliases)) failures.push(route.path + ": WebSite structured data is missing the approved enV search-name alternatives.");
+    if (!organizationNode?.["@id"] || websiteNode?.publisher?.["@id"] !== organizationNode["@id"]) failures.push(route.path + ": WebSite publisher must reference the stable Organization entity.");
+    if (!brandNode?.["@id"] || brandNode.name !== "enV" || websiteNode?.about?.["@id"] !== brandNode["@id"]) failures.push(route.path + ": WebSite must reference the separate canonical enV Brand entity.");
+    if (organizationNode?.brand?.["@id"] !== brandNode?.["@id"]) failures.push(route.path + ": Organization must link to the same canonical Brand entity.");
+  }
   const hasSchema = jsonLd.some((source) =>
     source.includes('"@type":"' + (route.schema ?? "UNKNOWN") + '"')
     || source.includes('"@type": "' + (route.schema ?? "UNKNOWN") + '"')
@@ -228,6 +265,11 @@ for (const route of renderedRoutes) {
   if (route.kind === "indexable" && (!title || title.length < 8)) failures.push(route.path + ": missing or unhelpful title");
   if (route.expectedTitle && title !== route.expectedTitle) {
     failures.push(route.path + ": rendered title does not match the canonical peer-aware title (expected " + JSON.stringify(route.expectedTitle) + ", received " + JSON.stringify(title) + ")");
+  }
+  if (route.path === "/tools/social") {
+    if (title !== "Social media tools | enV") failures.push(route.path + ": expected a clear enV Social Media search title.");
+    if (!description.includes("enV social media tools")) failures.push(route.path + ": meta description must associate enV with its social media tools.");
+    if (!html.includes("Prepare social media images and draft captions, bios, hashtags and profile or post content")) failures.push(route.path + ": visible category introduction must explain the real social-media workflows.");
   }
   if (route.kind === "indexable" && title.length > 65) failures.push(route.path + ": SEO title exceeds 65 characters (" + title.length + ")");
   if (route.kind === "indexable") {

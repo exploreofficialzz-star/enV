@@ -4,7 +4,8 @@ import { SEO_CANONICAL_ORIGIN, SEO_REDIRECT_HOSTS } from "./seo-domain-policy.mj
 import { DEPLOYMENT_WAIT_TIMEOUT_MS, waitForHomepageDeployment as waitForMatchingHomepageDeployment } from "./live-seo-deployment-wait.mjs";
 
 const ORIGIN = SEO_CANONICAL_ORIGIN;
-const EXPECTED_HOMEPAGE_TITLE = "enV | Tools for everyday tasks";
+const EXPECTED_HOMEPAGE_TITLE = "enV | Online Tools, Productivity & Community";
+const EXPECTED_HOMEPAGE_DESCRIPTION = "Explore enV, an online tools platform for productivity, creative work and social media content. Browse enV tools and join the community.";
 const EXPECTED_BUILD_SHA = process.env.GITHUB_SHA?.trim() ?? "";
 const USER_AGENT = "enV-production-seo-smoke/1.0";
 const failures = [];
@@ -85,8 +86,13 @@ async function checkStaticAssets() {
   for (const section of [
     "# enV", "## Primary pages", "## Public tool categories",
     "## Canonical public tool pages", "## All public tool guides",
-    "## Product articles", "## Accuracy",
+    "## Product articles", "## Brand identity and search names", "## Accuracy",
   ]) assert(llms.includes(section), "llms.txt is missing required section: " + section);
+  for (const phrase of [
+    "- Official product name: enV; canonical website: " + ORIGIN + ".",
+    "- Search names such as enV tools, enV platform, enV online tools, envtools, and envtools.store refer to enV and this canonical website.",
+    "- Searches for enV social relate to enV's social media content tools and public community features;",
+  ]) assert(llms.includes(phrase), "llms.txt is missing verified enV brand-discovery context: " + phrase);
   assert(llms.includes(ORIGIN + "/sitemap.xml"), "llms.txt does not reference the canonical sitemap");
   checked.push({ path: "/llms.txt", status: llmsResponse.status, bytes: Buffer.byteLength(llms) });
 
@@ -280,7 +286,7 @@ async function checkRenderedRoute(path, schema) {
   assert(title.length >= 8 && title.length <= 65, path + " title is missing or exceeds 65 characters (" + title.length + ")");
   if (path === "/") {
     assert(title === EXPECTED_HOMEPAGE_TITLE, "Homepage title must use the canonical enV product identity: " + title);
-    assert(description.includes("Find a tool for the task you are working on."), "Homepage description must explain the product in plain language.");
+    assert(description === EXPECTED_HOMEPAGE_DESCRIPTION, "Homepage description must accurately identify enV and the platform's supported product areas.");
   }
   assert(description.length >= 40 && description.length <= 170, path + " has an invalid description length (" + description.length + ")");
   assert(robots && !robots.includes("noindex"), path + " should be indexable but has robots=" + robots);

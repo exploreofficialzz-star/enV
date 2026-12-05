@@ -99,9 +99,33 @@ export function seoPageHead(options: SeoPageOptions) {
   };
 }
 
+const EN_V_ENTITY_IDS = {
+  organization: SITE_ORIGIN + "/#organization",
+  brand: SITE_ORIGIN + "/#brand",
+  website: SITE_ORIGIN + "/#website",
+};
+
+export function brandSchema() {
+  return {
+    "@type": "Brand",
+    "@id": EN_V_ENTITY_IDS.brand,
+    name: "enV",
+    description: "enV provides practical online tools for productivity, creative work, social media content and community features.",
+    disambiguatingDescription: "The official enV product brand associated with the website envtools.store.",
+    url: SITE_ORIGIN,
+    sameAs: [
+      "https://x.com/envtoolz",
+      "https://www.instagram.com/envtools.store/",
+      "https://www.tiktok.com/@envtools.store",
+      "https://www.youtube.com/@envtoolz",
+    ],
+  };
+}
+
 export function organizationSchema() {
   return {
     "@type": "Organization",
+    "@id": EN_V_ENTITY_IDS.organization,
     name: "chAs Technologies LLC",
     legalName: "chAs Technologies LLC",
     description: "chAs Technologies LLC develops and operates enV.",
@@ -115,19 +139,7 @@ export function organizationSchema() {
       "https://www.youtube.com/@chAsTechnologiesLLC",
       "https://whatsapp.com/channel/0029Vb8F1WH0QeacnxL5sN2L",
     ],
-    brand: {
-      "@type": "Brand",
-      name: "enV",
- 
-      description: "enV provides practical tools for calculations, conversions, creative work, development, media and everyday tasks.",
-      url: SITE_ORIGIN,
-      sameAs: [
-        "https://x.com/envtoolz",
-        "https://www.instagram.com/envtools.store/",
-        "https://www.tiktok.com/@envtools.store",
-        "https://www.youtube.com/@envtoolz",
-      ],
-    },
+    brand: { "@id": EN_V_ENTITY_IDS.brand },
   };
 }
 
@@ -136,14 +148,17 @@ export function websiteSchema() {
     "@context": "https://schema.org",
     "@graph": [
       organizationSchema(),
+      brandSchema(),
       {
         "@type": "WebSite",
+        "@id": EN_V_ENTITY_IDS.website,
         name: "enV",
- 
-        description: "Find practical tools for calculations, conversions, creative work, development, media and everyday tasks across Web, Android and iOS.",
+        alternateName: ["enV tools", "enV platform", "enV online tools", "envtools", "envtools.store"],
+        description: "enV is an online tools platform for productivity, creative work, social media content tools and community features across Web, Android and iOS.",
         url: SITE_ORIGIN,
         inLanguage: "en",
-        publisher: organizationSchema(),
+        publisher: { "@id": EN_V_ENTITY_IDS.organization },
+        about: { "@id": EN_V_ENTITY_IDS.brand },
         potentialAction: {
           "@type": "SearchAction",
           target: SITE_ORIGIN + "/search?q={search_term_string}",
@@ -173,13 +188,16 @@ function withBreadcrumbs(entity: Record<string, unknown>, crumbs: Array<{ name: 
 }
 
 export function pageSchema(name: string, description: string, path: string, type = "WebPage") {
+  const url = absoluteSiteUrl(path);
   return withBreadcrumbs({
     "@type": type,
+    "@id": url + "#webpage",
     name,
     description: cleanMetaDescription(description, 300),
-    url: absoluteSiteUrl(path),
-    isPartOf: { "@type": "WebSite", name: "enV", url: SITE_ORIGIN },
-    publisher: organizationSchema(),
+    url,
+    isPartOf: { "@id": EN_V_ENTITY_IDS.website },
+    about: { "@id": EN_V_ENTITY_IDS.brand },
+    publisher: { "@id": EN_V_ENTITY_IDS.organization },
     inLanguage: "en",
   }, path === "/"
     ? [{ name, path }]

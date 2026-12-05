@@ -130,9 +130,26 @@ const seoHeadSource = seoMetadataSource.slice(seoMetadataSource.indexOf("export 
 assert.ok(rootRouteSource.includes("...webmasterVerificationMeta()"), "Search Console verification must be emitted once from the root document.");
 assert.ok(rootRouteSource.includes('name: "env-build-sha", content: __ENV_BUILD_SHA__'), "Every route must expose the source revision used to build it.");
 assert.doesNotMatch(seoHeadSource, /env-build-sha/, "The build revision marker must be emitted once by the root document.");
-assert.ok(homepageRouteSource.includes('title: "enV | Tools for everyday tasks"'), "Homepage title must use the enV product name without an appended product label.");
-assert.ok(homepageRouteSource.includes("Find a tool for the task you are working on."), "Homepage description must explain the user purpose in plain language.");
-assert.ok(homepageRouteSource.includes('<h1 className="sr-only">Tools for everyday tasks</h1>'), "Homepage must expose one primary H1 matching its purpose.");
+assert.ok(homepageRouteSource.includes('title: "enV | Online Tools, Productivity & Community"'), "Homepage title must associate enV with online tools, productivity and community.");
+assert.ok(homepageRouteSource.includes("Explore enV, an online tools platform for productivity, creative work and social media content."), "Homepage description must identify enV and its real product areas in plain language.");
+assert.ok(homepageRouteSource.includes("enV — online tools for everyday work"), "Homepage must expose a visible, branded primary heading.");
+for (const anchor of ['<Link to="/tools" className="text-accent underline underline-offset-4">Browse enV tools</Link>', '<Link to="/tools/$category" params={{ category: "social" }} className="text-accent underline underline-offset-4">enV social media tools</Link>', '<Link to="/community" className="text-accent underline underline-offset-4">enV community</Link>']) {
+  assert.ok(homepageRouteSource.includes(anchor), "Homepage must expose a crawlable enV discovery link: " + anchor);
+}
+const websiteGraph = websiteSchema()["@graph"];
+const websiteNode = websiteGraph.find((node) => node["@type"] === "WebSite");
+const organizationNode = websiteGraph.find((node) => node["@type"] === "Organization");
+const brandNode = websiteGraph.find((node) => node["@type"] === "Brand");
+const brandAliases = ["enV tools", "enV platform", "enV online tools", "envtools", "envtools.store"];
+assert.equal(websiteNode?.name, "enV", "The canonical site name must remain enV.");
+assert.deepEqual(websiteNode?.alternateName, brandAliases, "WebSite schema must map common enV search names to the canonical site.");
+assert.ok(websiteNode?.["@id"] && websiteNode.publisher?.["@id"] === organizationNode?.["@id"], "WebSite must reference the stable publisher Organization entity.");
+assert.ok(websiteNode?.about?.["@id"] === brandNode?.["@id"] && brandNode?.name === "enV", "WebSite must reference the separate canonical enV Brand entity.");
+assert.equal(organizationNode?.brand?.["@id"], brandNode?.["@id"], "Parent Organization must link to the enV Brand entity rather than duplicate it.");
+assert.ok(categoryRouteSource.includes('title: meta.id === "social" ? "Social media tools | enV" : categorySeoTitle(meta.name)'), "The Social Media category must use a clear enV-branded search title.");
+assert.ok(categoryRouteSource.includes("Use enV social media tools to prepare images, captions, bios, hashtags and profile or post content for supported platforms."), "The Social Media category must describe its actual content-preparation workflows.");
+assert.ok(categoryRouteSource.includes('id="developer-legacy-route-index"') && categoryRouteSource.includes("legacyTools.map((tool) => (") && categoryRouteSource.includes("toolDocumentationPath(tool)"), "The Developer category must expose crawlable links to all individual utility routes and guides.");
+assert.ok(rootRouteSource.includes('name: "application-name", content: APP_NAME'), "The root document must expose the canonical enV application name.");
 const searchableLegacyDeveloperTools = getSearchableTools().filter((tool) =>
   tool.category === "developer" && !tool.tags.includes("developer-studio")
 );
@@ -260,13 +277,18 @@ const expansionFingerprints = result.guideTools
 assert.equal(new Set(expansionFingerprints).size, expansionFingerprints.length, "Generated equation search pages must be unique by equation and description.");
 const organization = organizationSchema();
 const website = websiteSchema();
+const linkedEntityGraph = website["@graph"];
+const brandEntity = linkedEntityGraph.find((entity) => entity["@type"] === "Brand");
+const websiteEntity = linkedEntityGraph.find((entity) => entity["@type"] === "WebSite");
 assert.equal(organization.name, "chAs Technologies LLC");
 assert.equal(organization.legalName, "chAs Technologies LLC");
 assert.ok(organization.description.includes("enV"));
-assert.equal(organization.brand.name, "enV");
-assert.equal(organization.brand.alternateName, undefined);
+assert.equal(brandEntity?.name, "enV");
+assert.equal(organization.brand?.["@id"], brandEntity?.["@id"], "Organization must reference the canonical Brand entity by @id.");
+assert.equal(brandEntity?.alternateName, undefined, "Search aliases belong on the WebSite entity, not the Brand entity.");
 assert.ok(organization.sameAs.includes("https://x.com/chAstechllc"));
-assert.ok(organization.brand.sameAs.includes("https://x.com/envtoolz"));
+assert.ok(brandEntity?.sameAs.includes("https://x.com/envtoolz"));
+assert.deepEqual(websiteEntity?.alternateName, ["enV tools", "enV platform", "enV online tools", "envtools", "envtools.store"]);
 const serializedWebsite = JSON.stringify(website);
 assert.ok(serializedWebsite.includes('"name":"enV"'));
 assert.doesNotMatch(serializedWebsite, /enV Digital Toolkit|enV Browser Toolkit|enV by chAs Technologies LLC/);
@@ -570,6 +592,9 @@ assert.doesNotMatch(result.robots, /User-agent: __usage_ai-training/, "Unapprove
 assert.match(result.robots, /Sitemap: https:\/\/envtools\.store\/sitemap\.xml/);
 
 assert.match(result.llms, /^# enV/m);
+assert.match(result.llms, /## Brand identity and search names/);
+assert.ok(result.llms.includes("- Search names such as enV tools, enV platform, enV online tools, envtools, and envtools.store refer to enV and this canonical website."), "llms.txt must map the requested enV brand search names to its canonical site.");
+assert.match(result.llms, /Searches for enV social relate to enV's social media content tools and public community features/);
 assert.match(result.llms, /## Public tool categories/);
 assert.match(result.llms, /## Canonical public tool pages/);
 assert.match(result.llms, /## All public tool guides/);

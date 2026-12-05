@@ -5,7 +5,7 @@ import {
   waitForHomepageDeployment,
 } from "./live-seo-deployment-wait.mjs";
 
-function homepage({ title = "enV | Tools for everyday tasks", sha = "current-sha" } = {}) {
+function homepage({ title = "enV | Online Tools, Productivity & Community", sha = "current-sha" } = {}) {
   return "<!doctype html><html><head><title>" + title
     + "</title><meta name=\"env-build-sha\" content=\"" + sha
     + "\"></head><body></body></html>";
@@ -16,7 +16,7 @@ test("waits for the exact production commit instead of accepting a previous depl
   const builds = ["previous-sha", "current-sha"];
   const result = await waitForHomepageDeployment({
     origin: "https://envtools.store",
-    expectedTitle: "enV | Tools for everyday tasks",
+    expectedTitle: "enV | Online Tools, Productivity & Community",
     expectedSha: "current-sha",
     now: () => clock,
     sleepImpl: async (ms) => { clock += ms; },
@@ -38,7 +38,7 @@ test("uses a bounded deadline and never sleeps beyond it", async () => {
   let attempts = 0;
   const result = await waitForHomepageDeployment({
     origin: "https://envtools.store",
-    expectedTitle: "enV | Tools for everyday tasks",
+    expectedTitle: "enV | Online Tools, Productivity & Community",
     expectedSha: "current-sha",
     timeoutMs: 12_000,
     now: () => clock,
@@ -62,7 +62,7 @@ test("retries transient fetch failures and requires the expected homepage title"
   let attempts = 0;
   const result = await waitForHomepageDeployment({
     origin: "https://envtools.store",
-    expectedTitle: "enV | Tools for everyday tasks",
+    expectedTitle: "enV | Online Tools, Productivity & Community",
     expectedSha: "",
     now: () => clock,
     sleepImpl: async (ms) => { clock += ms; },
@@ -72,7 +72,7 @@ test("retries transient fetch failures and requires the expected homepage title"
       return {
         status: 200,
         url,
-        text: async () => homepage({ title: "enV | Tools for everyday tasks" }),
+        text: async () => homepage({ title: "enV | Online Tools, Productivity & Community" }),
       };
     },
   });

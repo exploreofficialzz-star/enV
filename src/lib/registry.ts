@@ -453,7 +453,10 @@ export function getToolsByCategory(category: CategoryId): ToolMeta[] {
   const items = category === "accessibility"
     ? accessibilityStudios
     : category === "developer"
-      ? developerStudios
+      ? [
+          ...developerStudios,
+          ...allTools.filter((t) => t.category === category && isDiscoverable(t)),
+        ]
       : [
           ...allTools.filter((t) => t.category === category && isDiscoverable(t)),
           ...legacyAccessibilityCategoryTools.filter((t) => t.category === category && isDiscoverable(t)),

@@ -3,7 +3,8 @@ import { ArrowRight, Folder } from "lucide-react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/app-shell";
 import { ToolCard } from "@/components/tools/tool-card";
-import { getToolsByCategory } from "@/lib/registry";
+import { getToolsByCategory, toolPath } from "@/lib/registry";
+import { toolDocumentationPath } from "@/lib/tool-documentation";
 import { groupToolsBySubcategory } from "@/lib/category-tool-groups";
 import { CATEGORY_MAP } from "@/data/categories";
 import { toolIcon } from "@/lib/icons";
@@ -25,9 +26,11 @@ export const Route = createFileRoute("/tools/$category/")({
     if (publicTools.length === 0) {
       return { meta: [{ title: meta.name + " tools | enV" }, { name: "description", content: meta.description }, { name: "robots", content: "noindex,follow" }] };
     }
-    const description = meta.description + " Browse available " + meta.name.toLowerCase() + " tools on enV, with individual tool pages and practical usage guides.";
+    const description = meta.id === "social"
+      ? "Use enV social media tools to prepare images, captions, bios, hashtags and profile or post content for supported platforms. Browse individual tools and guides."
+      : meta.description + " Browse available " + meta.name.toLowerCase() + " tools on enV, with individual tool pages and practical usage guides.";
     return seoPageHead({
-      title: categorySeoTitle(meta.name),
+      title: meta.id === "social" ? "Social media tools | enV" : categorySeoTitle(meta.name),
       description,
       path: "/tools/" + params.category,
       ...categorySocialCard(meta.id, meta.name),
@@ -72,6 +75,21 @@ function Category() {
               <div className="rounded-xl border bg-surface p-4 transition hover:bg-surface-2"><a href="/tools/business/ops-studio?mode=meeting-agenda" className="block"><h3 className="font-semibold">Ops Studio</h3><p className="mt-1 text-sm text-muted">Agendas, minutes, signatures and clearly marked payslip demos.</p></a><div className="mt-3 flex flex-wrap gap-x-3 gap-y-2 text-xs">{[["Agenda", "meeting-agenda"], ["Minutes", "meeting-minutes"], ["Signature", "email-signature"], ["Payslip demo", "payslip"]].map(([label, mode]) => <a key={mode} className="min-h-10 inline-flex items-center underline underline-offset-2" href={`/tools/business/ops-studio?mode=${mode}`}>{label}</a>)}</div></div>
             </div><div className="mb-3 mt-8"><h2 className="text-xl font-semibold">All business tools</h2><p className="mt-1 text-sm text-muted">Legacy slugs are preserved for direct links and bookmarks.</p></div></div> : null}
             {category === "developer" ? <div className="mt-7"><div className="mb-3"><h2 className="text-xl font-semibold">Developer Studios</h2><p className="mt-1 text-sm text-muted">Focused studios for related developer tasks. Search still finds individual tools and opens the matching mode here.</p></div><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{developerStudios.map((tool) => <ToolCard key={tool.id} tool={tool} />)}</div></div> : null}
+            {category === "developer" && legacyTools.length > 0 ? (
+              <details id="developer-legacy-route-index" className="mt-8 rounded-2xl border border-border bg-surface">
+                <summary className="cursor-pointer px-4 py-4 text-sm font-semibold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                  Individual Developer utilities ({legacyTools.length.toLocaleString()})
+                </summary>
+                <ul className="grid gap-x-6 divide-y divide-border px-4 pb-2 sm:grid-cols-2">
+                  {legacyTools.map((tool) => (
+                    <li key={tool.id} className="flex min-w-0 items-center justify-between gap-3 py-3">
+                      <a href={toolPath(tool)} className="min-w-0 flex-1 text-sm font-medium text-fg underline-offset-4 hover:text-accent hover:underline">{tool.name}</a>
+                      <a href={toolDocumentationPath(tool)} className="shrink-0 text-xs font-semibold text-accent underline underline-offset-4">Guide</a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
             {category === "design" ? (
               <DesignCategoryExplorer tools={tools} />
             ) : (

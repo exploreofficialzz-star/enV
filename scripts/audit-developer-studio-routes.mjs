@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { developerStudioExample } from '../src/lib/engines/developer-studio-examples.ts';
 import { runDeveloperStudio } from '../src/lib/engines/developer-studios.ts';
 import { DEVELOPER_STUDIOS, developerActionForLegacySlug, developerModeForLegacySlug, developerStudioForLegacySlug, makeDeveloperStudioTools } from '../src/lib/developer-studios-catalog.ts';
+import { getToolsByCategory } from '../src/lib/registry.ts';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 function readCatalog(file) {
@@ -15,7 +16,12 @@ function readCatalog(file) {
   return JSON.parse(chunks.join(''));
 }
 const catalog = readCatalog(resolve(root, 'src/data/catalog.ts'));
-const allDeveloper = catalog.filter((tool) => tool.category === 'developer');
+const sourceDeveloper = catalog.filter((tool) => tool.category === 'developer');
+const developerCategoryTools = getToolsByCategory('developer');
+const studioTools = developerCategoryTools.filter((tool) => tool.tags.includes('developer-studio'));
+const allDeveloper = developerCategoryTools.filter((tool) => !tool.tags.includes('developer-studio'));
+const sourceCatalogById = new Map(catalog.map((tool) => [tool.id, tool]));
+const reclassifiedDeveloperTools = allDeveloper.filter((tool) => sourceCatalogById.get(tool.id)?.category !== 'developer');
 const tools = allDeveloper.filter((tool) => tool.engine?.type === 'developer');
 const fixedNow = new Date('2026-01-01T00:00:00.000Z');
 const failures = [];
@@ -24,6 +30,13 @@ const expectedErrors = [];
 const environmentBlocked = [];
 const mappingFailures = [];
 const originalSlugs = new Set(allDeveloper.map((tool) => tool.slug));
+if (sourceDeveloper.length !== 474) mappingFailures.push({ expected: 474, actual: sourceDeveloper.length, error: 'Source catalogue Developer record count changed; reconcile before updating the baseline.' });
+if (developerCategoryTools.length !== 489) mappingFailures.push({ expected: 489, actual: developerCategoryTools.length, error: 'Runtime Developer category must contain fourteen Studios and 475 legacy utilities.' });
+if (studioTools.length !== 14) mappingFailures.push({ expected: 14, actual: studioTools.length, error: 'Runtime Developer category must keep all fourteen Studio entry points.' });
+if (allDeveloper.length !== 475) mappingFailures.push({ expected: 475, actual: allDeveloper.length, error: 'Runtime Developer category must expose all 475 legacy utilities.' });
+if (reclassifiedDeveloperTools.length !== 1 || reclassifiedDeveloperTools[0]?.id !== 'css-minifier-advanced' || !sourceCatalogById.has('css-minifier-advanced')) mappingFailures.push({ expected: ['css-minifier-advanced'], actual: reclassifiedDeveloperTools.map((tool) => ({ id: tool.id, sourceCategory: sourceCatalogById.get(tool.id)?.category ?? null })), error: 'Developer category reclassifications must be explicitly reconciled against the source catalogue.' });
+if (new Set(allDeveloper.map((tool) => tool.id)).size !== allDeveloper.length) mappingFailures.push({ error: 'Runtime Developer category contains duplicate stable IDs.' });
+if (new Set(allDeveloper.map((tool) => tool.slug)).size !== allDeveloper.length) mappingFailures.push({ error: 'Runtime Developer category contains duplicate canonical slugs.' });
 for (const studio of DEVELOPER_STUDIOS) {
   if (!studio.modes.length || !studio.sourceId || !allDeveloper.some((tool) => tool.id === studio.sourceId)) mappingFailures.push({ studio: studio.slug, error: 'Missing mode or source catalog record.' });
   for (const mode of studio.modes) if (!mode.key || !mode.op) mappingFailures.push({ studio: studio.slug, mode: mode.key, error: 'Mode key or operation is empty.' });
@@ -53,7 +66,7 @@ const legacyRouteMap = allDeveloper.map((tool) => {
     action: developerActionForLegacySlug(studio, tool.slug),
   };
 });
-if (legacyRouteMap.length !== 474) mappingFailures.push({ expected: 474, actual: legacyRouteMap.length, error: 'Legacy route map must include every original Developer slug.' });
+if (legacyRouteMap.length !== 475) mappingFailures.push({ expected: 475, actual: legacyRouteMap.length, error: 'Legacy route map must include every runtime Developer utility, including runtime-only extensions.' });
 writeFileSync(resolve(root, 'audit/developer-studio-route-map.json'), `${JSON.stringify({ date: new Date().toISOString().slice(0, 10), studioRoutes: DEVELOPER_STUDIOS.map((studio) => ({ id: studio.id, name: studio.name, route: `/tools/developer/${studio.slug}`, modes: studio.modes.map(({ key, label, op }) => ({ key, label, operation: op })) })), legacyRouteCount: legacyRouteMap.length, routes: legacyRouteMap }, null, 2)}\n`);
 for (const tool of tools) {
   const op = tool.engine.op;
@@ -76,8 +89,12 @@ for (const tool of tools) {
 }
 const report = {
   date: new Date().toISOString().slice(0, 10),
-  scope: 'All Developer catalog entries route-mapped, plus executable smoke for every category=developer and engine.type=developer entry using that tool’s Load example fixture.',
-  developerCatalogEntries: allDeveloper.length,
+  scope: 'All runtime Developer category utilities route-mapped, plus executable smoke for every category=developer and engine.type=developer entry using that tool’s Load example fixture.',
+  sourceCatalogDeveloperEntries: sourceDeveloper.length,
+  developerCategoryEntries: developerCategoryTools.length,
+  developerCategoryStudioEntries: studioTools.length,
+  developerLegacyUtilityEntries: allDeveloper.length,
+  reclassifiedDeveloperSourceRecords: reclassifiedDeveloperTools.map((tool) => ({ id: tool.id, sourceCategory: sourceCatalogById.get(tool.id)?.category ?? null })),
   executableDeveloperEngineEntries: tools.length,
   studioModes: DEVELOPER_STUDIOS.reduce((sum, studio) => sum + studio.modes.length, 0),
   routeMapFile: 'audit/developer-studio-route-map.json',
@@ -94,7 +111,7 @@ const report = {
   intentionalDomainErrorDetails: expectedErrors,
 };
 writeFileSync(resolve(root, 'audit/developer-route-smoke-results.json'), `${JSON.stringify(report, null, 2)}\n`);
-console.log(`Developer Studio audit: legacy routes=${allDeveloper.length}; Studios=${DEVELOPER_STUDIOS.length}; executable smoke=${tools.length}; failures=${failures.length}; environment-blocked=${environmentBlocked.length}; mapping failures=${mappingFailures.length}; generic placeholders=${suspicious.length}; expected domain errors=${expectedErrors.length}.`);
+console.log(`Developer Studio audit: source legacy=${sourceDeveloper.length}; runtime legacy routes=${allDeveloper.length}; Studios=${studioTools.length}; executable smoke=${tools.length}; failures=${failures.length}; environment-blocked=${environmentBlocked.length}; mapping failures=${mappingFailures.length}; generic placeholders=${suspicious.length}; expected domain errors=${expectedErrors.length}.`);
 if (failures.length || suspicious.length || mappingFailures.length) {
   console.log(JSON.stringify({ failures, suspicious, mappingFailures, environmentBlocked }, null, 2));
   process.exitCode = 1;
