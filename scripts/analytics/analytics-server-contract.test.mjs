@@ -65,6 +65,9 @@ test("User Behavior login is minimal and the dashboard header matches enV naviga
   assert.match(dashboardRoute, /<MoreVertical/);
   assert.match(dashboardRoute, /aria-label="More options"/);
   assert.match(dashboardRoute, /View mode/);
+  for (const href of ["/about", "/tools?q=", "/pricing", "/token-guide", "/help", "/blog", "/contact", "/report-bugs", "/suggest-tool", "/settings", "/help-feedback"]) {
+    assert.ok(dashboardRoute.includes("https://envtools.store" + href), href);
+  }
   assert.doesNotMatch(dashboardRoute, /Private access|Sign in to continue|short-lived HttpOnly|session secret are never embedded/);
   assert.match(dashboardRoute, /showTools=\{showDashboard\}/);
   assert.match(dashboardRoute, /<Grid2X2/);

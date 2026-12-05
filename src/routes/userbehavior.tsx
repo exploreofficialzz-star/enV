@@ -1,10 +1,33 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Activity, AlertTriangle, ArrowLeft, BarChart3, Check, ChevronRight, Download, ExternalLink, Grid2X2, Home, LogOut, Monitor, MoreVertical, RefreshCw, Smartphone, Tablet, Users } from "lucide-react";
+import { Activity, AlertTriangle, ArrowLeft, BarChart3, BookOpen, Bug, Check, ChevronRight, Coins, CreditCard, Download, ExternalLink, Grid2X2, Home, Lightbulb, LifeBuoy, LogOut, Mail, MessageCircle, Monitor, MoreVertical, RefreshCw, Settings as SettingsIcon, Smartphone, Tablet, Users, Wrench, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getToolById, toolPath, categoryLabel } from "@/lib/registry";
 import { usePrefs, type ViewMode } from "@/lib/storage";
+
+const DASHBOARD_MENU_GROUPS = [
+  { title: "Product", links: [
+    { href: "https://envtools.store/about", label: "About", icon: Info },
+    { href: "https://envtools.store/tools?q=", label: "Tools", icon: Wrench },
+    { href: "https://envtools.store/pricing", label: "Pricing", icon: CreditCard },
+    { href: "https://envtools.store/token-guide", label: "Token guide", icon: Coins },
+  ] },
+  { title: "Resources", links: [
+    { href: "https://envtools.store/help", label: "Help center", icon: LifeBuoy },
+    { href: "https://envtools.store/blog", label: "Blog & guides", icon: BookOpen },
+    { href: "https://envtools.store/contact", label: "Contact", icon: Mail },
+    { href: "https://envtools.store/report-bugs", label: "Report bugs", icon: Bug },
+    { href: "https://envtools.store/suggest-tool", label: "Suggest a tool", icon: Lightbulb },
+  ] },
+  { title: "Preferences & support", links: [
+    { href: "https://envtools.store/settings", label: "Settings", icon: SettingsIcon },
+    { href: "https://envtools.store/help-feedback", label: "Help & feedback", icon: MessageCircle },
+  ] },
+] as const;
+
+const MENU_ITEM_CLASS = "flex min-h-9 w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm leading-5 text-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+const MENU_HEADING_CLASS = "px-3 pb-1 pt-2 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-accent";
 
 export const Route = createFileRoute("/userbehavior")({
   head: () => ({
@@ -45,24 +68,30 @@ function DashboardHeader({ showTools, toolsCount, onShowTools }: DashboardHeader
             <summary aria-label="More options" title="More options" className={iconClass + " list-none cursor-pointer [&::-webkit-details-marker]:hidden"}>
               <MoreVertical className="size-6" strokeWidth={2.4} aria-hidden="true" />
             </summary>
-            <div className="absolute right-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-surface p-2 shadow-xl">
-              <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-accent">View mode</p>
-              {([
-                ["mobile", "Mobile view", Smartphone],
-                ["tablet", "Tablet view", Tablet],
-                ["desktop", "Desktop view", Monitor],
-              ] as const).map(([mode, label, Icon]) => (
-                <button key={mode} type="button" aria-pressed={viewMode === mode} onClick={() => chooseViewMode(mode)} className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm text-muted hover:bg-surface-2 hover:text-fg">
-                  <Icon className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="flex-1 text-left">{label}</span>
-                  {viewMode === mode ? <Check className="size-4 text-accent" aria-hidden="true" /> : null}
-                </button>
+            <div className="absolute right-0 top-full z-50 mt-2 max-h-[min(78svh,42rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-border bg-surface p-2 shadow-xl">
+              <section className="border-b border-border px-1 pb-2" aria-label="View mode">
+                <h2 className={MENU_HEADING_CLASS}>View mode</h2>
+                {([
+                  ["mobile", "Mobile view", Smartphone],
+                  ["tablet", "Tablet view", Tablet],
+                  ["desktop", "Desktop view", Monitor],
+                ] as const).map(([mode, label, Icon]) => (
+                  <button key={mode} type="button" aria-pressed={viewMode === mode} onClick={() => chooseViewMode(mode)} className={MENU_ITEM_CLASS}>
+                    <Icon className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="flex-1 text-left">{label}</span>
+                    {viewMode === mode ? <Check className="size-4 text-accent" aria-hidden="true" /> : null}
+                  </button>
+                ))}
+              </section>
+              {DASHBOARD_MENU_GROUPS.map(group => (
+                <section key={group.title} className="border-b border-border px-1 py-2 last:border-b-0" aria-label={group.title}>
+                  <h2 className={MENU_HEADING_CLASS}>{group.title}</h2>
+                  {group.links.map(link => {
+                    const Icon = link.icon;
+                    return <a key={link.href} href={link.href} className={MENU_ITEM_CLASS}><Icon className="size-4 shrink-0" aria-hidden="true" /><span>{link.label}</span></a>;
+                  })}
+                </section>
               ))}
-              <div className="my-2 border-t border-border" />
-              <a href="https://envtools.store/" className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted hover:bg-surface-2 hover:text-fg"><Home className="size-4" aria-hidden="true" />enV home</a>
-              <a href="https://envtools.store/tools?q=" className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted hover:bg-surface-2 hover:text-fg"><Grid2X2 className="size-4" aria-hidden="true" />All tools</a>
-              <a href="https://envtools.store/help" className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted hover:bg-surface-2 hover:text-fg"><Users className="size-4" aria-hidden="true" />Help center</a>
-              <a href="https://envtools.store/privacy" className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted hover:bg-surface-2 hover:text-fg"><Activity className="size-4" aria-hidden="true" />Privacy</a>
             </div>
           </details>
         </nav>
