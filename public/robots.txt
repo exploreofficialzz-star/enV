@@ -21,6 +21,10 @@ User-agent: DuckDuckBot
 Allow: /
 Disallow: /api/
 
+User-agent: DuckAssistBot
+Allow: /
+Disallow: /api/
+
 User-agent: OAI-SearchBot
 Allow: /
 Disallow: /api/
@@ -79,5 +83,9 @@ Disallow: /api/
 
 User-agent: MistralAI-Training
 Disallow: /
+
+User-agent: CCBot
+Allow: /
+Disallow: /api/
 
 Sitemap: https://envtools.store/sitemap.xml
