@@ -245,6 +245,11 @@ for (const route of renderedRoutes) {
   if (route.expectedTitle && title !== route.expectedTitle) {
     failures.push(route.path + ": rendered title does not match the canonical peer-aware title (expected " + JSON.stringify(route.expectedTitle) + ", received " + JSON.stringify(title) + ")");
   }
+  if (route.path === "/tools/social") {
+    if (title !== "Social media tools | enV") failures.push(route.path + ": expected a clear enV Social Media search title.");
+    if (!description.includes("enV social media tools")) failures.push(route.path + ": meta description must associate enV with its social media tools.");
+    if (!html.includes("Prepare social media images and draft captions, bios, hashtags and profile or post content")) failures.push(route.path + ": visible category introduction must explain the real social-media workflows.");
+  }
   if (route.kind === "indexable" && title.length > 65) failures.push(route.path + ": SEO title exceeds 65 characters (" + title.length + ")");
   if (route.kind === "indexable") {
     if (!description || description.length < 40 || description.length > 170) {
