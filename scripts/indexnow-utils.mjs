@@ -92,7 +92,7 @@ export function selectChangedUrls(files, groups, currentUrls) {
     path === "scripts/generate-seo-artifacts.mjs" ||
     path === "src/routes/__root.tsx" ||
     path === "src/routes/index.tsx" ||
-    path.startsWith("src/routes/") ||
+    (path.startsWith("src/routes/") && path !== "src/routes/userbehavior.tsx") ||
     path.startsWith("scripts/site-meta-") ||
     path === "src/data/catalog.ts" ||
     path === "src/lib/tool-documentation.ts" ||

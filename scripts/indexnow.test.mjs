@@ -95,6 +95,21 @@ test("catalogue or shared SEO changes submit the full canonical public inventory
   );
 });
 
+test("private User Behavior dashboard changes do not notify the public URL inventory", () => {
+  const groups = {
+    all: ["https://envtools.store/", "https://envtools.store/tools", "https://envtools.store/tools/audio/audio-trimmer"],
+    tools: ["https://envtools.store/tools/audio/audio-trimmer"],
+    guides: [],
+    categories: ["https://envtools.store/tools"],
+    articles: [],
+  };
+  const current = new Set(groups.all);
+  assert.deepEqual(
+    selectChangedUrls(["src/routes/userbehavior.tsx"], groups, current),
+    [],
+  );
+});
+
 test("blog-only content changes submit the blog index and article pages", () => {
   const groups = {
     all: ["https://envtools.store/", "https://envtools.store/blog", "https://envtools.store/blog/a"],
