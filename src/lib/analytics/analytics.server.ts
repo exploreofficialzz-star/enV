@@ -235,44 +235,62 @@ export async function getAnalyticsSummary(request: Request) {
   const cookieAuthorized = bearerAuthorized ? false : await validDashboardCookie(request);
   if (!bearerAuthorized && !cookieAuthorized) throw new AnalyticsError("ANALYTICS_ADMIN_UNAUTHORIZED", "Developer analytics access is required.", 401);
   const sql = await getSql();
-  const [overview,daily,tools,platforms,devices,browsers,networks,referrers,failures,dailyReports] = await Promise.all([
-    sql.query(`select count(*) total_events,count(distinct anonymous_subject_digest) installations,count(distinct user_id) signed_in_users,
-      count(distinct session_digest) sessions,count(distinct tool_id) tools_used,count(*) filter(where outcome='failure') failures
-      from product_analytics_events where received_at>=now()-interval '30 days'`),
-    sql.query(`select activity_day,sum(events)::bigint events,sum(failures)::bigint failures
-      from (
-        select to_char(date_trunc('day',received_at),'YYYY-MM-DD') activity_day,count(*) events,count(*) filter(where outcome='failure') failures
-        from product_analytics_events where received_at>=now()-interval '30 days' group by 1
-        union all
-        select to_char(snapshot_day,'YYYY-MM-DD') activity_day,sum(event_count) events,sum(failure_count) failures
-        from product_analytics_daily_snapshots
-        where snapshot_day>=current_date-364 and snapshot_day<current_date-29
-        group by snapshot_day
-      ) historical group by activity_day order by activity_day`),
-    sql.query(`select tool_id,
-      count(*) filter(where event_name='tool_started') starts,
-      count(*) filter(where event_name='tool_viewed') views,
-      count(*) filter(where event_name='tool_completed') completed,
-      count(*) filter(where outcome='failure') failures
-      from product_analytics_events
-      where received_at>=now()-interval '30 days' and tool_id is not null
-      group by tool_id order by starts desc, completed desc, views desc, tool_id asc limit 25`),
+  const [overview,daily,toolTotalsRows,platforms,devices,browsers,networks,referrers,failures,dailyReports] = await Promise.all([
+    sql.query("select count(*) total_events,count(distinct anonymous_subject_digest) installations,count(distinct user_id) signed_in_users,\n" +
+      "count(distinct session_digest) sessions,count(distinct tool_id) tools_used,count(*) filter(where outcome='failure') failures\n" +
+      "from product_analytics_events where received_at>=now()-interval '30 days'"),
+    sql.query("select activity_day,sum(events)::bigint events,sum(failures)::bigint failures\n" +
+      "from (\n" +
+      "  select to_char(date_trunc('day',received_at),'YYYY-MM-DD') activity_day,count(*) events,count(*) filter(where outcome='failure') failures\n" +
+      "  from product_analytics_events where received_at>=now()-interval '30 days' group by 1\n" +
+      "  union all\n" +
+      "  select to_char(snapshot_day,'YYYY-MM-DD') activity_day,sum(event_count) events,sum(failure_count) failures\n" +
+      "  from product_analytics_daily_snapshots where snapshot_day>=current_date-364 and snapshot_day<current_date-29 group by snapshot_day\n" +
+      ") historical group by activity_day order by activity_day"),
+    sql.query("select tool_id,sum(events)::bigint events,sum(views)::bigint views,sum(starts)::bigint starts,\n" +
+      "sum(completed)::bigint completed,sum(failures)::bigint failures,sum(cancelled)::bigint cancelled,\n" +
+      "sum(abandoned)::bigint abandoned,sum(duration_total_ms)::bigint duration_total_ms,sum(duration_samples)::bigint duration_samples\n" +
+      "from (\n" +
+      "  select tool_id,count(*)::bigint events,count(*) filter(where event_name='tool_viewed')::bigint views,\n" +
+      "    count(*) filter(where event_name='tool_started')::bigint starts,count(*) filter(where event_name='tool_completed')::bigint completed,\n" +
+      "    count(*) filter(where outcome='failure')::bigint failures,count(*) filter(where event_name='tool_cancelled')::bigint cancelled,\n" +
+      "    count(*) filter(where event_name='tool_abandoned')::bigint abandoned,\n" +
+      "    coalesce(sum(duration_ms) filter(where event_name in ('tool_completed','tool_failed')),0)::bigint duration_total_ms,\n" +
+      "    count(duration_ms) filter(where event_name in ('tool_completed','tool_failed'))::bigint duration_samples\n" +
+      "  from product_analytics_events where received_at>=now()-interval '30 days' and tool_id is not null group by tool_id\n" +
+      "  union all\n" +
+      "  select tool_id,sum(event_count)::bigint events,\n" +
+      "    coalesce(sum(event_count) filter(where event_name='tool_viewed'),0)::bigint views,\n" +
+      "    coalesce(sum(event_count) filter(where event_name='tool_started'),0)::bigint starts,\n" +
+      "    coalesce(sum(event_count) filter(where event_name='tool_completed'),0)::bigint completed,\n" +
+      "    coalesce(sum(failure_count),0)::bigint failures,\n" +
+      "    coalesce(sum(event_count) filter(where event_name='tool_cancelled'),0)::bigint cancelled,\n" +
+      "    coalesce(sum(event_count) filter(where event_name='tool_abandoned'),0)::bigint abandoned,\n" +
+      "    coalesce(sum(duration_total_ms) filter(where event_name in ('tool_completed','tool_failed')),0)::bigint duration_total_ms,\n" +
+      "    coalesce(sum(duration_sample_count) filter(where event_name in ('tool_completed','tool_failed')),0)::bigint duration_samples\n" +
+      "  from product_analytics_daily_snapshots where snapshot_day>=current_date-364 and snapshot_day<current_date-29 and tool_id<>'' group by tool_id\n" +
+      ") activity group by tool_id order by views desc,starts desc,completed desc,tool_id asc"),
     ...["platform","device_class","browser_family","network_type","referrer_source"].map(column =>
-      sql.query(`select ${column} name,count(*) events from product_analytics_events where received_at>=now()-interval '30 days' group by ${column} order by events desc`)),
-    sql.query(`select tool_id,coalesce(error_code,'UNSPECIFIED') code,count(*) count from product_analytics_events
-      where received_at>=now()-interval '30 days' and outcome='failure' group by tool_id,error_code order by count desc limit 30`),
-    sql.query(`select report_day,report_data,generated_at from product_analytics_daily_reports
-      where report_day>=current_date-29 order by report_day desc limit 30`),
+      sql.query("select " + column + " name,count(*) events from product_analytics_events where received_at>=now()-interval '30 days' group by " + column + " order by events desc")),
+    sql.query("select tool_id,coalesce(error_code,'UNSPECIFIED') code,count(*) count from product_analytics_events\n" +
+      "where received_at>=now()-interval '30 days' and outcome='failure' group by tool_id,error_code order by count desc limit 30"),
+    sql.query("select report_day,report_data,generated_at from product_analytics_daily_reports where report_day>=current_date-29 order by report_day desc limit 30"),
   ]);
   const num=(v:unknown)=>{const n=Number(v??0);return Number.isSafeInteger(n)&&n>=0?n:0;};
   const breakdown=(rows:Array<Record<string,unknown>>)=>rows.map(r=>({name:String(r.name??"unknown"),events:num(r.events)}));
   const o=overview[0]??{};
+  const tools=toolTotalsRows.map(r=>({
+    toolId:String(r.tool_id),events:num(r.events),views:num(r.views),starts:num(r.starts),
+    completed:num(r.completed),failures:num(r.failures),cancelled:num(r.cancelled),abandoned:num(r.abandoned),
+    averageDurationMs:num(r.duration_samples)>0?Math.round(num(r.duration_total_ms)/num(r.duration_samples)):0,
+    durationSamples:num(r.duration_samples),
+  }));
   return {
     generatedAt:new Date().toISOString(),windowDays:30,historyDays:365,
     overview:{totalEvents:num(o.total_events),optedInInstallations:num(o.installations),signedInUsers:num(o.signed_in_users),
-      sessions:num(o.sessions),toolsUsed:num(o.tools_used),failures:num(o.failures)},
+      sessions:num(o.sessions),toolsUsed:tools.length,failures:num(o.failures)},
     daily:daily.map(r=>({day:String(r.activity_day),events:num(r.events),failures:num(r.failures)})),
-    tools:tools.map(r=>({toolId:String(r.tool_id),starts:num(r.starts),views:num(r.views),failures:num(r.failures),completed:num(r.completed)})),
+    tools,
     platforms:breakdown(platforms),devices:breakdown(devices),browsers:breakdown(browsers),networks:breakdown(networks),
     searchSources:breakdown(referrers),
     failureCodes:failures.map(r=>({toolId:String(r.tool_id??""),code:String(r.code),count:num(r.count)})),
@@ -283,6 +301,62 @@ export async function getAnalyticsSummary(request: Request) {
     })),
   };
 }
+
+export async function getAnalyticsToolSummary(request: Request, toolId: string) {
+  configSecret();
+  const bearerAuthorized = authorized(request, process.env.ANALYTICS_ADMIN_TOKEN);
+  const cookieAuthorized = bearerAuthorized ? false : await validDashboardCookie(request);
+  if (!bearerAuthorized && !cookieAuthorized) throw new AnalyticsError("ANALYTICS_ADMIN_UNAUTHORIZED", "Developer analytics access is required.", 401);
+  if (!/^[a-z0-9][a-z0-9._:-]{0,127}$/i.test(toolId)) throw new AnalyticsError("INVALID_TOOL_ID", "The selected tool is invalid.", 400);
+  const sql = await getSql();
+  const [dailyRows,platformRows,failureRows] = await Promise.all([
+    sql.query("select activity_day,sum(events)::bigint events,sum(views)::bigint views,sum(starts)::bigint starts,\n" +
+      "sum(completed)::bigint completed,sum(failures)::bigint failures,sum(cancelled)::bigint cancelled,sum(abandoned)::bigint abandoned\n" +
+      "from (\n" +
+      "  select to_char(date_trunc('day',received_at),'YYYY-MM-DD') activity_day,count(*)::bigint events,\n" +
+      "    count(*) filter(where event_name='tool_viewed')::bigint views,count(*) filter(where event_name='tool_started')::bigint starts,\n" +
+      "    count(*) filter(where event_name='tool_completed')::bigint completed,count(*) filter(where outcome='failure')::bigint failures,\n" +
+      "    count(*) filter(where event_name='tool_cancelled')::bigint cancelled,count(*) filter(where event_name='tool_abandoned')::bigint abandoned\n" +
+      "  from product_analytics_events where received_at>=now()-interval '30 days' and tool_id=$1 group by 1\n" +
+      "  union all\n" +
+      "  select to_char(snapshot_day,'YYYY-MM-DD') activity_day,sum(event_count)::bigint events,\n" +
+      "    coalesce(sum(event_count) filter(where event_name='tool_viewed'),0)::bigint views,\n" +
+      "    coalesce(sum(event_count) filter(where event_name='tool_started'),0)::bigint starts,\n" +
+      "    coalesce(sum(event_count) filter(where event_name='tool_completed'),0)::bigint completed,\n" +
+      "    coalesce(sum(failure_count),0)::bigint failures,\n" +
+      "    coalesce(sum(event_count) filter(where event_name='tool_cancelled'),0)::bigint cancelled,\n" +
+      "    coalesce(sum(event_count) filter(where event_name='tool_abandoned'),0)::bigint abandoned\n" +
+      "  from product_analytics_daily_snapshots where snapshot_day>=current_date-364 and snapshot_day<current_date-29 and tool_id=$1 group by snapshot_day\n" +
+      ") activity group by activity_day order by activity_day"),
+    sql.query("select platform name,count(*) events from product_analytics_events where received_at>=now()-interval '30 days' and tool_id=$1 group by platform\n" +
+      "union all\n" +
+      "select platform name,sum(event_count)::bigint events from product_analytics_daily_snapshots where snapshot_day>=current_date-364 and snapshot_day<current_date-29 and tool_id=$1 group by platform order by events desc", [toolId]),
+    sql.query("select coalesce(error_code,'UNSPECIFIED') code,count(*) count from product_analytics_events\n" +
+      "where received_at>=now()-interval '30 days' and tool_id=$1 and outcome='failure' group by error_code order by count desc limit 20", [toolId]),
+  ]);
+  const num=(v:unknown)=>{const n=Number(v??0);return Number.isSafeInteger(n)&&n>=0?n:0;};
+  const daily=dailyRows.map(r=>({day:String(r.activity_day),events:num(r.events),views:num(r.views),starts:num(r.starts),
+    completed:num(r.completed),failures:num(r.failures),cancelled:num(r.cancelled),abandoned:num(r.abandoned)}));
+  const totals=daily.reduce((a,r)=>({
+    events:a.events+r.events,views:a.views+r.views,starts:a.starts+r.starts,completed:a.completed+r.completed,
+    failures:a.failures+r.failures,cancelled:a.cancelled+r.cancelled,abandoned:a.abandoned+r.abandoned,
+  }),{events:0,views:0,starts:0,completed:0,failures:0,cancelled:0,abandoned:0});
+  const durationRows=await sql.query("select coalesce(sum(duration_ms),0)::bigint duration_total_ms,count(duration_ms)::bigint duration_samples\n" +
+    "from product_analytics_events where received_at>=now()-interval '30 days' and tool_id=$1 and event_name in ('tool_completed','tool_failed')", [toolId]);
+  const durationTotals=await sql.query("select coalesce(sum(duration_total_ms),0)::bigint duration_total_ms,\n" +
+    "coalesce(sum(duration_sample_count),0)::bigint duration_samples from product_analytics_daily_snapshots\n" +
+    "where snapshot_day>=current_date-364 and snapshot_day<current_date-29 and tool_id=$1 and event_name in ('tool_completed','tool_failed')", [toolId]);
+  const durationMs=num(durationRows[0]?.duration_total_ms)+num(durationTotals[0]?.duration_total_ms);
+  const durationSamples=num(durationRows[0]?.duration_samples)+num(durationTotals[0]?.duration_samples);
+  const breakdown=platformRows.reduce((acc,row)=>{const name=String(row.name??"unknown");const found=acc.find(item=>item.name===name);if(found)found.events+=num(row.events);else acc.push({name,events:num(row.events)});return acc;},[] as Array<{name:string;events:number}>);
+  return {
+    toolId,generatedAt:new Date().toISOString(),windowDays:30,historyDays:365,
+    totals:{...totals,averageDurationMs:durationSamples?Math.round(durationMs/durationSamples):0,durationSamples},
+    daily,platforms:breakdown.sort((a,b)=>b.events-a.events),
+    failureCodes:failureRows.map(r=>({code:String(r.code),count:num(r.count)})),
+  };
+}
+
 const PUBLIC_TRENDING_TOOL_LIMIT = 500;
 
 /**

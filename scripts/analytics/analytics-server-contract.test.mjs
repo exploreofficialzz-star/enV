@@ -53,18 +53,44 @@ test("dashboard daily analytics uses a safe date-bucket alias and preserves the 
   assert.doesNotMatch(summary, /select day,/);
 });
 
-test("User Behavior stays direct-link only and uses the enV home header treatment", () => {
+test("User Behavior login is minimal and the dashboard header matches enV navigation", () => {
   assert.match(dashboardRoute, /noindex,nofollow,noarchive,nosnippet/);
-  assert.match(dashboardRoute, /href="https:\/\/envtools\.store\/"[\s\S]*?logo-home-transparent\.png/);
+  assert.match(dashboardRoute, /<BrandLockup/);
+  assert.match(dashboardRoute, /logo-home-transparent\.png/);
   assert.match(dashboardRoute, /h-\[56px\] w-\[142px\].*sm:h-\[64px\] sm:w-\[163px\]/);
-  assert.match(dashboardRoute, /href="https:\/\/envtools\.store\/tools\?q="/);
+  assert.match(dashboardRoute, /aria-label="enV home"/);
   assert.match(dashboardRoute, /<Home/);
-  assert.match(dashboardRoute, /<LayoutGrid/);
-  assert.doesNotMatch(dashboardRoute, /<Link\s+to=/);
   assert.match(dashboardRoute, /<MoreVertical/);
   assert.match(dashboardRoute, /aria-label="More options"/);
+  assert.match(dashboardRoute, /View mode/);
+  assert.doesNotMatch(dashboardRoute, /Private access|Sign in to continue|short-lived HttpOnly|session secret are never embedded/);
+  assert.match(dashboardRoute, /showTools=\{showDashboard\}/);
+  assert.match(dashboardRoute, /<Grid2X2/);
+  assert.match(dashboardRoute, /Developer tools/);
+  assert.doesNotMatch(dashboardRoute, /Account|Wallet/);
+  assert.doesNotMatch(dashboardRoute, /<Link\s+to=/);
   assert.doesNotMatch(dashboardRoute, /ShieldCheck/);
 });
+
+test("dashboard returns every opened tool and merges recent events with retained snapshots", () => {
+  const start = server.indexOf("export async function getAnalyticsSummary");
+  const end = server.indexOf("export async function getAnalyticsToolSummary", start);
+  const summary = server.slice(start, end);
+  assert.match(summary, /from product_analytics_daily_snapshots/);
+  assert.match(summary, /from product_analytics_events/);
+  assert.match(summary, /group by tool_id order by views desc/);
+  assert.doesNotMatch(summary, /limit 25/);
+  assert.match(summary, /averageDurationMs/);
+  assert.match(summary, /historyDays:365/);
+});
+
+test("per-tool analytics endpoint enforces same-origin and server-side dashboard authorization", () => {
+  assert.match(server, /export async function getAnalyticsToolSummary\(request: Request, toolId: string\)/);
+  assert.match(server, /validDashboardCookie\(request\)/);
+  assert.match(server, /tool_abandoned/);
+  assert.match(server, /product_analytics_daily_snapshots/);
+});
+
 
 test("browser dashboard sessions require an active server-side HMAC digest row", () => {
   assert.match(server, /readDashboardSession\(cookieToken\(request\), secret/);
