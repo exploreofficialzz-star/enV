@@ -1,10 +1,70 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { Activity, AlertTriangle, BarChart3, Download, Monitor, LogOut, RefreshCw, ShieldCheck, Smartphone } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Activity, AlertTriangle, BarChart3, Download, Home, LayoutGrid, LogOut, MoreVertical, Monitor, RefreshCw, Smartphone, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Logo } from "@/components/brand/logo";
 
-export const Route = createFileRoute("/userbehavior")({ component: UserBehaviorDashboard });
+export const Route = createFileRoute("/userbehavior")({
+  head: () => ({
+    meta: [
+      { title: "Developer analytics | enV" },
+      { name: "robots", content: "noindex,nofollow,noarchive,nosnippet" },
+      { name: "googlebot", content: "noindex,nofollow,noarchive,nosnippet" },
+    ],
+  }),
+  component: UserBehaviorDashboard,
+});
+
+function DashboardHeader() {
+  return (
+    <header className="sticky top-0 z-30 border-b border-border bg-bg/95 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3 sm:h-16 sm:px-6">
+        <Logo
+          size="hero"
+          className="[&_img]:!h-9 [&_img]:!w-[96px] sm:[&_img]:!h-12 sm:[&_img]:!w-[122px]"
+        />
+        <h1 className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-tight text-fg sm:text-base">
+          Developer analytics
+        </h1>
+        <nav className="flex shrink-0 items-center gap-0.5 sm:gap-1" aria-label="Dashboard navigation">
+          <Link
+            to="/"
+            aria-label="enV home"
+            title="Home"
+            className="inline-flex size-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:size-10"
+          >
+            <Home className="size-5" strokeWidth={2.3} aria-hidden="true" />
+          </Link>
+          <Link
+            to="/tools"
+            search={{ q: "" }}
+            aria-label="Tools"
+            title="Tools"
+            className="inline-flex size-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:size-10"
+          >
+            <LayoutGrid className="size-5" strokeWidth={2.3} aria-hidden="true" />
+          </Link>
+          <details className="relative">
+            <summary
+              aria-label="More options"
+              title="More options"
+              className="flex size-9 list-none cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden sm:size-10"
+            >
+              <MoreVertical className="size-5" strokeWidth={2.3} aria-hidden="true" />
+            </summary>
+            <div className="absolute right-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl border border-border bg-surface p-4 shadow-xl">
+              <p className="text-sm font-semibold text-fg">Private dashboard</p>
+              <p className="mt-1 text-xs leading-5 text-muted">
+                This page is not listed in enV’s public navigation and is excluded from search indexing. Dashboard data still requires a valid password and server-side session.
+              </p>
+            </div>
+          </details>
+        </nav>
+      </div>
+    </header>
+  );
+}
 
 type Breakdown = { name: string; events: number };
 type Summary = {
@@ -211,27 +271,51 @@ function UserBehaviorDashboard() {
 
   if (!enabled) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
-        <h1 className="text-2xl font-semibold text-fg">Private product analytics</h1>
-        <p className="mt-2 text-sm text-muted">The analytics dashboard is not enabled on this deployment.</p>
-      </main>
+      <>
+        <DashboardHeader />
+        <main className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
+          <h2 className="text-2xl font-semibold text-fg">Private product analytics</h2>
+          <p className="mt-2 text-sm text-muted">The analytics dashboard is not enabled on this deployment.</p>
+        </main>
+      </>
     );
   }
 
   if (!authenticated || !summary) {
     return (
-      <main className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-4 py-12">
-        <span className="inline-flex size-12 items-center justify-center rounded-xl border border-border bg-surface text-accent"><ShieldCheck className="size-6" /></span>
-        <h1 className="mt-5 text-2xl font-semibold tracking-tight text-fg">Developer analytics</h1>
-        <p className="mt-2 text-sm leading-6 text-muted">Private enV product usage data. Sign in with the dashboard credential to view aggregate, consented activity.</p>
-        <form onSubmit={signIn} className="mt-6 space-y-4 rounded-xl border border-border bg-surface p-4">
-          <label htmlFor="analytics-dashboard-password" className="block text-sm font-medium text-fg">Developer password</label>
-          <input id="analytics-dashboard-password" type="password" autoComplete="current-password" required minLength={1} value={password} onChange={event => setPassword(event.target.value)} className="min-h-11 w-full rounded-lg border border-border bg-surface-2 px-3 text-sm text-fg" />
-          {problem ? <p role="alert" className="text-sm text-danger">{problem}</p> : null}
-          <Button type="submit" disabled={signingIn || !password} className="w-full">{signingIn ? "Signing in…" : "Sign in securely"}</Button>
-        </form>
-        <p className="mt-3 text-[11px] leading-5 text-muted">The server sets a short-lived HttpOnly, Secure, SameSite cookie. The password and session secret are never embedded in the Web bundle.</p>
-      </main>
+      <>
+        <DashboardHeader />
+        <main className="mx-auto flex min-h-[calc(100svh-3.5rem)] max-w-md flex-col justify-center px-4 py-10">
+          <div className="mb-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Private access</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-fg">Sign in to continue</h2>
+            <p className="mt-2 text-sm leading-6 text-muted">
+              Private enV product usage data. Enter the developer credential to view aggregate, consented activity.
+            </p>
+          </div>
+          <form onSubmit={signIn} className="space-y-4 rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-border)]">
+            <label htmlFor="analytics-dashboard-password" className="block text-sm font-medium text-fg">Developer password</label>
+            <input
+              id="analytics-dashboard-password"
+              type="password"
+              autoComplete="current-password"
+              required
+              minLength={1}
+              value={password}
+              onChange={event => setPassword(event.target.value)}
+              placeholder="Enter developer password"
+              className="min-h-12 w-full rounded-xl border border-border bg-surface-2 px-4 text-sm text-fg outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/10"
+            />
+            {problem ? <p role="alert" className="text-sm leading-5 text-danger">{problem}</p> : null}
+            <Button type="submit" disabled={signingIn || !password} className="min-h-12 w-full rounded-xl">
+              {signingIn ? "Signing in…" : "Sign in securely"}
+            </Button>
+          </form>
+          <p className="mt-3 text-[11px] leading-5 text-muted">
+            A short-lived HttpOnly, Secure, SameSite session cookie is set by the server. The password and session secret are never embedded in the Web bundle.
+          </p>
+        </main>
+      </>
     );
   }
 
@@ -240,7 +324,9 @@ function UserBehaviorDashboard() {
   const maxDaily = Math.max(1, ...dailyChart.map(row => row.events));
   const maxToolStarts = Math.max(1, ...summary.tools.map(row => row.starts));
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
+    <>
+      <DashboardHeader />
+      <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-accent">Private developer view</p>
@@ -262,7 +348,7 @@ function UserBehaviorDashboard() {
         <Metric label="Sessions" value={o.sessions} detail="Analytics sessions" icon={<BarChart3 className="size-4" />} />
         <Metric label="Tools used" value={o.toolsUsed} detail="Distinct tools with activity" icon={<Monitor className="size-4" />} />
         <Metric label="Failures" value={o.failures} detail="Recorded failure outcomes" icon={<AlertTriangle className="size-4" />} />
-        <Metric label="Signed-in users" value={o.signedInUsers} detail="Verified account association where available" icon={<ShieldCheck className="size-4" />} />
+        <Metric label="Signed-in users" value={o.signedInUsers} detail="Verified account association where available" icon={<Users className="size-4" />} />
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
@@ -361,6 +447,7 @@ function UserBehaviorDashboard() {
       </section>
 
       <p className="mt-6 text-[11px] text-muted">Generated {new Date(summary.generatedAt).toLocaleString()}. Metrics include only users who opted in. The current window is limited to 30 days of raw event data.</p>
-    </main>
+      </main>
+    </>
   );
 }

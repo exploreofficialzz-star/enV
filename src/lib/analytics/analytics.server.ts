@@ -239,16 +239,16 @@ export async function getAnalyticsSummary(request: Request) {
     sql.query(`select count(*) total_events,count(distinct anonymous_subject_digest) installations,count(distinct user_id) signed_in_users,
       count(distinct session_digest) sessions,count(distinct tool_id) tools_used,count(*) filter(where outcome='failure') failures
       from product_analytics_events where received_at>=now()-interval '30 days'`),
-    sql.query(`select day,sum(events)::bigint events,sum(failures)::bigint failures
+    sql.query(`select activity_day,sum(events)::bigint events,sum(failures)::bigint failures
       from (
-        select to_char(date_trunc('day',received_at),'YYYY-MM-DD') day,count(*) events,count(*) filter(where outcome='failure') failures
+        select to_char(date_trunc('day',received_at),'YYYY-MM-DD') activity_day,count(*) events,count(*) filter(where outcome='failure') failures
         from product_analytics_events where received_at>=now()-interval '30 days' group by 1
         union all
-        select to_char(snapshot_day,'YYYY-MM-DD') day,sum(event_count) events,sum(failure_count) failures
+        select to_char(snapshot_day,'YYYY-MM-DD') activity_day,sum(event_count) events,sum(failure_count) failures
         from product_analytics_daily_snapshots
         where snapshot_day>=current_date-364 and snapshot_day<current_date-29
         group by snapshot_day
-      ) historical group by day order by day`),
+      ) historical group by activity_day order by activity_day`),
     sql.query(`select tool_id,
       count(*) filter(where event_name='tool_started') starts,
       count(*) filter(where event_name='tool_viewed') views,
@@ -271,7 +271,7 @@ export async function getAnalyticsSummary(request: Request) {
     generatedAt:new Date().toISOString(),windowDays:30,historyDays:365,
     overview:{totalEvents:num(o.total_events),optedInInstallations:num(o.installations),signedInUsers:num(o.signed_in_users),
       sessions:num(o.sessions),toolsUsed:num(o.tools_used),failures:num(o.failures)},
-    daily:daily.map(r=>({day:String(r.day),events:num(r.events),failures:num(r.failures)})),
+    daily:daily.map(r=>({day:String(r.activity_day),events:num(r.events),failures:num(r.failures)})),
     tools:tools.map(r=>({toolId:String(r.tool_id),starts:num(r.starts),views:num(r.views),failures:num(r.failures),completed:num(r.completed)})),
     platforms:breakdown(platforms),devices:breakdown(devices),browsers:breakdown(browsers),networks:breakdown(networks),
     searchSources:breakdown(referrers),

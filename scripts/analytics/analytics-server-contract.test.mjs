@@ -16,6 +16,7 @@ const iosProject = readFileSync(new URL("../../apps/ios/enV.xcodeproj/project.pb
 const androidGradle = readFileSync(new URL("../../apps/android/app/build.gradle.kts", import.meta.url), "utf8");
 const androidActivity = readFileSync(new URL("../../apps/android/app/src/main/java/com/chastech/env/MainActivity.kt", import.meta.url), "utf8");
 const envExample = readFileSync(new URL("../../.env.example", import.meta.url), "utf8");
+const dashboardRoute = readFileSync(new URL("../../src/routes/userbehavior.tsx", import.meta.url), "utf8");
 
 test("consent withdrawal locks the consent row before deleting events and consent", () => {
   const withdrawalStart = server.indexOf("export async function saveAnalyticsConsent");
@@ -37,6 +38,29 @@ test("event ingestion locks current consent before inserting a batch", () => {
   const lock = ingestion.indexOf("where subject_digest=$1 and policy_version=$2 for update");
   const insert = ingestion.indexOf("insert into product_analytics_events");
   assert.ok(advisoryLock >= 0 && lock > advisoryLock && insert > lock);
+});
+
+test("dashboard daily analytics uses a safe date-bucket alias and preserves the response shape", () => {
+  const summaryStart = server.indexOf("export async function getAnalyticsSummary");
+  const summaryEnd = server.indexOf("const PUBLIC_TRENDING_TOOL_LIMIT", summaryStart);
+  assert.ok(summaryStart >= 0 && summaryEnd > summaryStart);
+  const summary = server.slice(summaryStart, summaryEnd);
+  assert.match(summary, /select activity_day,sum\(events\)::bigint events,sum\(failures\)::bigint failures/);
+  assert.match(summary, /to_char\(date_trunc\('day',received_at\),'YYYY-MM-DD'\) activity_day/);
+  assert.match(summary, /to_char\(snapshot_day,'YYYY-MM-DD'\) activity_day/);
+  assert.match(summary, /group by activity_day order by activity_day/);
+  assert.match(summary, /daily:daily\.map\(r=>\(\{day:String\(r\.activity_day\)/);
+  assert.doesNotMatch(summary, /select day,/);
+});
+
+test("User Behavior stays direct-link only and uses the enV home header treatment", () => {
+  assert.match(dashboardRoute, /noindex,nofollow,noarchive,nosnippet/);
+  assert.match(dashboardRoute, /<Logo[\s\S]*?size="hero"/);
+  assert.match(dashboardRoute, /<Link\s+to="\/"[\s\S]*?<Home/);
+  assert.match(dashboardRoute, /<Link\s+to="\/tools"\s+search=\{\{ q: "" \}\}[\s\S]*?<LayoutGrid/);
+  assert.match(dashboardRoute, /<MoreVertical/);
+  assert.match(dashboardRoute, /aria-label="More options"/);
+  assert.doesNotMatch(dashboardRoute, /ShieldCheck/);
 });
 
 test("browser dashboard sessions require an active server-side HMAC digest row", () => {
