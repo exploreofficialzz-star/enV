@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Activity, AlertTriangle, ArrowLeft, BarChart3, BookOpen, Bug, Check, ChevronRight, Coins, CreditCard, Download, ExternalLink, Grid2X2, Home, Lightbulb, LifeBuoy, LogOut, Mail, MessageCircle, Monitor, MoreVertical, RefreshCw, Settings as SettingsIcon, Smartphone, Tablet, Users, Wrench, Info } from "lucide-react";
@@ -44,56 +44,108 @@ type DashboardHeaderProps = {
   showTools: boolean;
   toolsCount: number;
   onShowTools: () => void;
+  onSignOut: () => void;
 };
-function DashboardHeader({ showTools, toolsCount, onShowTools }: DashboardHeaderProps) {
+function DashboardHeader({ showTools, toolsCount, onShowTools, onSignOut }: DashboardHeaderProps) {
   const viewMode = usePrefs((state) => state.viewMode);
   const setViewMode = usePrefs((state) => state.setViewMode);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const iconClass = "inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
-  const chooseViewMode = (mode: ViewMode) => setViewMode(mode);
+  const chooseViewMode = (mode: ViewMode) => {
+    setViewMode(mode);
+    setMenuOpen(false);
+  };
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [menuOpen]);
+
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-bg/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-0 bg-bg/95 shadow-none backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
         <span className="sr-only">Developer analytics</span>
-        <a href="https://envtools.store/" aria-label="enV home" title="Home" className={iconClass}>
+        <a href="/" aria-label="User Behavior dashboard" title="Dashboard" className={iconClass}>
           <Home className="size-6" strokeWidth={2.4} aria-hidden="true" />
         </a>
         <nav className="ml-auto flex items-center gap-1" aria-label="Dashboard actions">
           {showTools ? (
             <button type="button" onClick={onShowTools} aria-label="Developer tools" title="Developer tools" className={iconClass}>
-              <Grid2X2 className="size-6" strokeWidth={2.3} aria-hidden="true" />
+              <Wrench className="size-6" strokeWidth={2.3} aria-hidden="true" />
               {toolsCount > 0 ? <span className="sr-only">{toolsCount} tools opened</span> : null}
             </button>
           ) : null}
-          <details className="relative">
-            <summary aria-label="More options" title="More options" className={iconClass + " list-none cursor-pointer [&::-webkit-details-marker]:hidden"}>
+          <div className="relative" ref={menuRef}>
+            <button
+              type="button"
+              aria-label="More options"
+              title="More options"
+              aria-haspopup="true"
+              aria-expanded={menuOpen}
+              aria-controls="userbehavior-dashboard-menu"
+              onClick={() => setMenuOpen(open => !open)}
+              className={iconClass}
+            >
               <MoreVertical className="size-6" strokeWidth={2.4} aria-hidden="true" />
-            </summary>
-            <div className="absolute right-0 top-full z-50 mt-2 max-h-[min(78svh,42rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-border bg-surface p-2 shadow-xl">
-              <section className="border-b border-border px-1 pb-2" aria-label="View mode">
-                <h2 className={MENU_HEADING_CLASS}>View mode</h2>
-                {([
-                  ["mobile", "Mobile view", Smartphone],
-                  ["tablet", "Tablet view", Tablet],
-                  ["desktop", "Desktop view", Monitor],
-                ] as const).map(([mode, label, Icon]) => (
-                  <button key={mode} type="button" aria-pressed={viewMode === mode} onClick={() => chooseViewMode(mode)} className={MENU_ITEM_CLASS}>
-                    <Icon className="size-4 shrink-0" aria-hidden="true" />
-                    <span className="flex-1 text-left">{label}</span>
-                    {viewMode === mode ? <Check className="size-4 text-accent" aria-hidden="true" /> : null}
-                  </button>
-                ))}
-              </section>
-              {DASHBOARD_MENU_GROUPS.map(group => (
-                <section key={group.title} className="border-b border-border px-1 py-2 last:border-b-0" aria-label={group.title}>
-                  <h2 className={MENU_HEADING_CLASS}>{group.title}</h2>
-                  {group.links.map(link => {
-                    const Icon = link.icon;
-                    return <a key={link.href} href={link.href} className={MENU_ITEM_CLASS}><Icon className="size-4 shrink-0" aria-hidden="true" /><span>{link.label}</span></a>;
-                  })}
+            </button>
+            {menuOpen ? (
+              <div
+                id="userbehavior-dashboard-menu"
+                className="absolute right-0 top-full z-50 mt-2 max-h-[min(78svh,42rem)] w-72 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-border bg-surface p-2 shadow-xl"
+              >
+                <section className="border-b border-border px-1 pb-2" aria-label="View mode">
+                  <h2 className={MENU_HEADING_CLASS}>View mode</h2>
+                  {([
+                    ["mobile", "Mobile view", Smartphone],
+                    ["tablet", "Tablet view", Tablet],
+                    ["desktop", "Desktop view", Monitor],
+                  ] as const).map(([mode, label, Icon]) => (
+                    <button key={mode} type="button" aria-pressed={viewMode === mode} onClick={() => chooseViewMode(mode)} className={MENU_ITEM_CLASS}>
+                      <Icon className="size-4 shrink-0" aria-hidden="true" />
+                      <span className="flex-1 text-left">{label}</span>
+                      {viewMode === mode ? <Check className="size-4 text-accent" aria-hidden="true" /> : null}
+                    </button>
+                  ))}
                 </section>
-              ))}
-            </div>
-          </details>
+                {DASHBOARD_MENU_GROUPS.map(group => (
+                  <section key={group.title} className="border-b border-border px-1 py-2 last:border-b-0" aria-label={group.title}>
+                    <h2 className={MENU_HEADING_CLASS}>{group.title}</h2>
+                    {group.links.map(link => {
+                      const Icon = link.icon;
+                      return <a key={link.href} href={link.href} onClick={() => setMenuOpen(false)} className={MENU_ITEM_CLASS}><Icon className="size-4 shrink-0" aria-hidden="true" /><span>{link.label}</span></a>;
+                    })}
+                  </section>
+                ))}
+                {showTools ? (
+                  <div className="border-t border-border px-1 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onSignOut();
+                      }}
+                      className={MENU_ITEM_CLASS}
+                    >
+                      <LogOut className="size-4 shrink-0" aria-hidden="true" />
+                      <span>Sign out</span>
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         </nav>
       </div>
     </header>
@@ -469,7 +521,7 @@ function UserBehaviorDashboard() {
   const selectedTool = selectedToolId !== null;
   return (
     <>
-      <DashboardHeader showTools={showDashboard} toolsCount={summary?.tools.length ?? 0} onShowTools={() => { setSelectedToolId(null); setToolDetail(null); setView("tools"); }} />
+      <DashboardHeader showTools={showDashboard} toolsCount={summary?.tools.length ?? 0} onShowTools={() => { setSelectedToolId(null); setToolDetail(null); setView("tools"); }} onSignOut={() => void signOut()} />
       <BrandLockup />
       {!enabled ? (
         <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6"><h1 className="text-xl font-semibold text-fg">Developer analytics</h1>{problem ? <p role="alert" className="mt-3 text-sm text-danger">{problem}</p> : null}</main>
@@ -492,7 +544,6 @@ function UserBehaviorDashboard() {
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => downloadAnalyticsReport(summary)}><Download className="mr-1.5 size-4" />CSV</Button>
               <Button variant="outline" size="sm" onClick={() => selectedToolId ? void loadToolDetail(selectedToolId) : void loadSummary()} disabled={loading || toolLoading}><RefreshCw className="mr-1.5 size-4" />Refresh</Button>
-              <Button variant="outline" size="sm" onClick={() => void signOut()}><LogOut className="mr-1.5 size-4" />Sign out</Button>
             </div>
           </div>
           {problem ? <p className="mb-4 text-sm text-danger" role="alert">{problem}</p> : null}

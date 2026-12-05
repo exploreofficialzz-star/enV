@@ -211,3 +211,23 @@ test("public privacy notice states analytics purpose, identifiers, retention and
   assert.match(section, /eu-central-1/);
   assert.doesNotMatch(section, /raw IP addresses.*are collected/i);
 });
+
+
+test("User Behavior header keeps dashboard navigation local, has no separator lines, and dismisses the overflow menu", () => {
+  const headerStart = dashboardRoute.indexOf("function DashboardHeader");
+  const headerEnd = dashboardRoute.indexOf("function BrandLockup", headerStart);
+  assert.ok(headerStart >= 0 && headerEnd > headerStart);
+  const header = dashboardRoute.slice(headerStart, headerEnd);
+  assert.match(header, /<header className="sticky top-0 z-40 border-0/);
+  assert.doesNotMatch(header, /border-b|border-t/);
+  assert.match(header, /<a href="\/" aria-label="User Behavior dashboard"/);
+  assert.match(header, /<Wrench/);
+  assert.doesNotMatch(header, /<Grid2X2/);
+  assert.match(header, /document\.addEventListener\("pointerdown"/);
+  assert.match(header, /document\.addEventListener\("keydown"/);
+  assert.match(header, /document\.removeEventListener\("pointerdown"/);
+  assert.match(header, /aria-expanded=\{menuOpen\}/);
+  assert.match(header, /onSignOut\(\)/);
+  assert.ok(header.indexOf("Sign out") > header.indexOf("DASHBOARD_MENU_GROUPS.map"));
+  assert.doesNotMatch(dashboardRoute, /<Button[^>]*Sign out/);
+});
