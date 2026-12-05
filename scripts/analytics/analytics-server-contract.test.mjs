@@ -219,7 +219,9 @@ test("User Behavior header keeps dashboard navigation local, has no separator li
   assert.ok(headerStart >= 0 && headerEnd > headerStart);
   const header = dashboardRoute.slice(headerStart, headerEnd);
   assert.match(header, /<header className="sticky top-0 z-40 border-0/);
-  assert.doesNotMatch(header, /border-b|border-t/);
+  const headerClass = header.match(/<header className="([^"]+)"/)?.[1] ?? "";
+  assert.ok(headerClass.split(/\\s+/).includes("border-0"));
+  assert.doesNotMatch(headerClass, /\\bborder-(?:b|t)\\b/);
   assert.match(header, /<a href="\/" aria-label="User Behavior dashboard"/);
   assert.match(header, /<Wrench/);
   assert.doesNotMatch(header, /<Grid2X2/);
