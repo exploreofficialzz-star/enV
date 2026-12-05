@@ -132,9 +132,10 @@ assert.ok(rootRouteSource.includes('name: "env-build-sha", content: __ENV_BUILD_
 assert.doesNotMatch(seoHeadSource, /env-build-sha/, "The build revision marker must be emitted once by the root document.");
 assert.ok(homepageRouteSource.includes('title: "enV | Online Tools, Productivity & Community"'), "Homepage title must associate enV with online tools, productivity and community.");
 assert.ok(homepageRouteSource.includes("Explore enV, an online tools platform for productivity, creative work and social media content."), "Homepage description must identify enV and its real product areas in plain language.");
-assert.ok(homepageRouteSource.includes("enV — online tools for everyday work"), "Homepage must expose a visible, branded primary heading.");
-for (const anchor of ['<Link to="/tools" className="text-accent underline underline-offset-4">Browse enV tools</Link>', '<Link to="/tools/$category" params={{ category: "social" }} className="text-accent underline underline-offset-4">enV social media tools</Link>', '<Link to="/community" className="text-accent underline underline-offset-4">enV community</Link>']) {
-  assert.ok(homepageRouteSource.includes(anchor), "Homepage must expose a crawlable enV discovery link: " + anchor);
+assert.ok(homepageRouteSource.includes('<h1 className="sr-only">enV — online tools for everyday work</h1>'), "Homepage must retain an accessible, visually hidden primary heading.");
+assert.doesNotMatch(homepageRouteSource, /<nav[^>]*aria-label="Explore enV"/, "The homepage hero discovery links must not be rendered.");
+for (const label of ["Browse enV tools", "enV social media tools", "enV community"]) {
+  assert.doesNotMatch(homepageRouteSource, new RegExp(label), "The removed homepage hero link must stay out of the rendered page source: " + label);
 }
 const websiteGraph = websiteSchema()["@graph"];
 const websiteNode = websiteGraph.find((node) => node["@type"] === "WebSite");
