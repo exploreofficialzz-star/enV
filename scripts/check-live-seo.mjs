@@ -68,7 +68,7 @@ async function checkStaticAssets() {
   const robots = await robotsResponse.text();
   assert(robotsResponse.status === 200, "robots.txt returned HTTP " + robotsResponse.status);
   assert(!robots.trimStart().startsWith("<!doctype html"), "robots.txt returned an HTML fallback instead of crawler rules");
-  for (const agent of ["Googlebot", "Bingbot", "DuckDuckBot", "OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Applebot", "Amzn-SearchBot", "Amzn-User", "MistralAI-Index", "MistralAI-User"]) {
+  for (const agent of ["Googlebot", "Bingbot", "DuckDuckBot", "DuckAssistBot", "CCBot", "OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Applebot", "Amzn-SearchBot", "Amzn-User", "MistralAI-Index", "MistralAI-User"]) {
     const rule = new RegExp("User-agent:\\s*" + agent + "\\s*\\nAllow:\\s*/\\s*\\nDisallow:\\s*/api/", "i");
     assert(rule.test(robots), "robots.txt does not explicitly allow public pages and block API routes for " + agent);
   }
@@ -193,6 +193,8 @@ async function checkCrawlerAccess() {
     ["Googlebot", "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"],
     ["Bingbot", "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)"],
     ["DuckDuckBot", "DuckDuckBot/1.1; (+http://duckduckgo.com/duckduckbot.html)"],
+    ["DuckAssistBot", "DuckAssistBot/1.2; (+http://duckduckgo.com/duckassistbot.html)"],
+    ["CCBot", "CCBot/2.0 (https://commoncrawl.org/faq/)"],
     ["OAI-SearchBot", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.4; +https://openai.com/searchbot"],
     ["ChatGPT-User", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"],
     ["Claude-SearchBot", "Claude-SearchBot/1.0"],
