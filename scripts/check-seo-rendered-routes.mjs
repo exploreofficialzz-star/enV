@@ -184,14 +184,20 @@ for (const route of renderedRoutes) {
   const twitterImage = metaContent(head, "name", "twitter:image");
   const ogImageAlt = metaContent(head, "property", "og:image:alt");
   if (route.homepageDiscovery) {
-    const homepageH1 = decodeHtmlEntities(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]?.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim() ?? "");
-    if (homepageH1 !== "enV — online tools for everyday work") failures.push(route.path + ": expected the visible enV discovery heading.");
-    const discoveryNav = html.match(/<nav\b[^>]*aria-label=["']Explore enV["'][^>]*>([\s\S]*?)<\/nav>/i)?.[1] ?? "";
-    for (const [href, label] of [["/tools", "Browse enV tools"], ["/tools/social", "enV social media tools"], ["/community", "enV community"]]) {
-      if (!discoveryNav.includes('href="' + href + '"') || !discoveryNav.includes(label)) failures.push(route.path + ": missing crawlable discovery link " + label + " (" + href + ").");
+    const homepageH1Tag = html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/i)?.[0] ?? "";
+    const homepageH1 = decodeHtmlEntities(homepageH1Tag.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim());
+    if (homepageH1 !== "enV — online tools for everyday work" || !/class=["'][^"']*\bsr-only\b/i.test(homepageH1Tag)) {
+      failures.push(route.path + ": expected the accessible homepage heading to be visually hidden.");
+    }
+    const homepageBody = html.slice(Math.max(0, html.toLowerCase().indexOf("<body")));
+    if (/<nav\b[^>]*aria-label=["']Explore enV["']/i.test(homepageBody)) {
+      failures.push(route.path + ": removed homepage discovery navigation is still rendered.");
+    }
+    for (const label of ["Browse enV tools", "enV social media tools", "enV community"]) {
+      if (homepageBody.includes(label)) failures.push(route.path + ": removed homepage hero link is still rendered: " + label);
     }
     const removedIntro = "Browse practical online calculators, unit converters, developer utilities, image and audio tools, and productivity workspaces across Web, Android, and iOS.";
-    if (html.includes(removedIntro)) failures.push(route.path + ": removed homepage introductory copy is still rendered.");
+    if (homepageBody.includes(removedIntro)) failures.push(route.path + ": removed homepage introductory copy is still rendered.");
     const footerHtml = html.match(/<footer\b[\s\S]*?<\/footer>/i)?.[0] ?? "";
     if (!footerHtml) failures.push(route.path + ": homepage footer is missing.");
     const footerLinkLabels = [...footerHtml.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)]
