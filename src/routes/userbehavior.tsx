@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Activity, AlertTriangle, BarChart3, Download, Home, LayoutGrid, LogOut, MoreVertical, Monitor, RefreshCw, Smartphone, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Logo } from "@/components/brand/logo";
 
 export const Route = createFileRoute("/userbehavior")({
   head: () => ({
@@ -17,34 +16,39 @@ export const Route = createFileRoute("/userbehavior")({
 });
 
 function DashboardHeader() {
+  const iconLinkClass = "inline-flex size-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:size-10";
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-bg/95 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3 sm:h-16 sm:px-6">
-        <Logo
-          size="hero"
-          className="[&_img]:!h-9 [&_img]:!w-[96px] sm:[&_img]:!h-12 sm:[&_img]:!w-[122px]"
-        />
+        <a
+          href="https://envtools.store/"
+          aria-label="enV home"
+          title="enV home"
+          className="inline-flex shrink-0 items-center justify-center"
+        >
+          <img src="/logo-home-transparent.png" alt="enV" width={813} height={317} className="h-10 w-[102px] object-contain dark:hidden sm:h-16 sm:w-[163px]" />
+          <img src="/logo-home-dark.png" alt="enV" width={813} height={317} className="hidden h-10 w-[102px] object-contain dark:block sm:h-16 sm:w-[163px]" />
+        </a>
         <h1 className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-tight text-fg sm:text-base">
           Developer analytics
         </h1>
         <nav className="flex shrink-0 items-center gap-0.5 sm:gap-1" aria-label="Dashboard navigation">
-          <Link
-            to="/"
-            aria-label="enV home"
+          <a
+            href="https://envtools.store/"
+            aria-label="Home"
             title="Home"
-            className="inline-flex size-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:size-10"
+            className={iconLinkClass}
           >
             <Home className="size-5" strokeWidth={2.3} aria-hidden="true" />
-          </Link>
-          <Link
-            to="/tools"
-            search={{ q: "" }}
+          </a>
+          <a
+            href="https://envtools.store/tools?q="
             aria-label="Tools"
             title="Tools"
-            className="inline-flex size-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:size-10"
+            className={iconLinkClass}
           >
             <LayoutGrid className="size-5" strokeWidth={2.3} aria-hidden="true" />
-          </Link>
+          </a>
           <details className="relative">
             <summary
               aria-label="More options"
