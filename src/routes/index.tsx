@@ -127,17 +127,7 @@ function Home() {
       <section className="mx-auto flex max-w-6xl flex-col items-center px-4 pb-10 pt-1 text-center sm:px-6 sm:pt-1">
         <ProductUpdatesBanner />
         <Logo size="hero" />
-        <div className="mt-4 max-w-3xl text-center">
-          <h1 className="text-xl font-semibold tracking-tight text-fg sm:text-2xl">enV — online tools for everyday work</h1>
-          <p className="mt-2 text-sm leading-6 text-muted sm:text-base">
-            Explore enV, an online tools platform for productivity, creative work and social media content. Browse enV tools and join the community.
-          </p>
-          <nav aria-label="Explore enV" className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-medium">
-            <Link to="/tools" className="text-accent underline underline-offset-4">Browse enV tools</Link>
-            <Link to="/tools/$category" params={{ category: "social" }} className="text-accent underline underline-offset-4">enV social media tools</Link>
-            <Link to="/community" className="text-accent underline underline-offset-4">enV community</Link>
-          </nav>
-        </div>
+        <h1 className="sr-only">enV — online tools for everyday work</h1>
         <SearchBox
           large
           variant="inline"
