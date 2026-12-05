@@ -203,6 +203,37 @@ function DailyChart({ rows, title }: { rows: Array<{ day: string; events: number
   );
 }
 
+function ToolTrendChart({ rows }: { rows: ToolDetail["daily"] }) {
+  const visible = rows.slice(-90);
+  const max = Math.max(1, ...visible.flatMap(row => [row.views, row.starts, row.completed, row.failures]));
+  return (
+    <section className="rounded-xl border border-border bg-surface p-4 sm:p-5">
+      <h2 className="text-sm font-semibold text-fg">Views and execution trend</h2>
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted">
+        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm bg-accent" />Views</span>
+        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm bg-accent/50" />Starts</span>
+        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm bg-emerald-500" />Completed</span>
+        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm bg-rose-500" />Failed</span>
+      </div>
+      {visible.length ? (
+        <>
+          <div className="mt-5 flex h-36 items-end gap-1 overflow-hidden sm:gap-1.5">
+            {visible.map(row => (
+              <div key={row.day} className="flex min-w-0 flex-1 items-end justify-center gap-px" title={row.day + ": " + row.views + " views, " + row.starts + " starts, " + row.completed + " completed, " + row.failures + " failed"}>
+                <span className="w-1/4 rounded-t-[2px] bg-accent" style={{ height: Math.max(row.views ? 2 : 0, row.views / max * 100) + "%" }} />
+                <span className="w-1/4 rounded-t-[2px] bg-accent/50" style={{ height: Math.max(row.starts ? 2 : 0, row.starts / max * 100) + "%" }} />
+                <span className="w-1/4 rounded-t-[2px] bg-emerald-500" style={{ height: Math.max(row.completed ? 2 : 0, row.completed / max * 100) + "%" }} />
+                <span className="w-1/4 rounded-t-[2px] bg-rose-500" style={{ height: Math.max(row.failures ? 2 : 0, row.failures / max * 100) + "%" }} />
+              </div>
+            ))}
+          </div>
+          <div className="mt-2 flex justify-between text-[10px] text-muted"><span>{visible[0].day}</span><span>{visible[visible.length - 1].day}</span></div>
+        </>
+      ) : <p className="py-12 text-center text-xs text-muted">No activity</p>}
+    </section>
+  );
+}
+
 function csvCell(value: string | number) {
   const text = String(value);
   return /[",\\r\\n]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;
@@ -263,7 +294,8 @@ function ToolDirectory({ tools, onSelect }: { tools: ToolActivity[]; onSelect: (
 }
 
 function ToolDetailView({ detail, onBack, loading }: { detail: ToolDetail | null; onBack: () => void; loading: boolean }) {
-  if (loading || !detail) return <div className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted">Loading tool activity…</div>;
+  if (loading) return <div className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted">Loading tool activity…</div>;
+  if (!detail) return <div className="rounded-xl border border-border bg-surface p-8 text-center text-sm text-muted">Tool activity is unavailable.</div>;
   const tool = getToolById(detail.toolId);
   const totals = detail.totals;
   const daily = detail.daily.map(row => ({ day: row.day, events: row.views + row.starts + row.completed + row.failures + row.cancelled + row.abandoned }));
@@ -289,9 +321,10 @@ function ToolDetailView({ detail, onBack, loading }: { detail: ToolDetail | null
         <Metric label="Duration samples" value={totals.durationSamples} icon={<Activity className="size-4" />} />
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <DailyChart rows={daily} title="Daily tool activity" />
+        <ToolTrendChart rows={detail.daily} />
         <BreakdownList title="Platform activity" rows={detail.platforms} />
       </div>
+      <div className="mt-4"><DailyChart rows={daily} title="Total daily activity" /></div>
       <section className="mt-4 rounded-xl border border-border bg-surface p-4">
         <h2 className="text-sm font-semibold text-fg">Failure codes</h2>
         {detail.failureCodes.length ? <div className="mt-3 space-y-2">{detail.failureCodes.map(row => <div key={row.code} className="flex items-center justify-between gap-3 text-xs"><code className="min-w-0 truncate text-muted">{row.code}</code><span className="font-semibold tabular-nums text-fg">{row.count.toLocaleString()}</span></div>)}</div> : <p className="mt-3 text-xs text-muted">—</p>}

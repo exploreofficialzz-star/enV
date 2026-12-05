@@ -17,6 +17,7 @@ const androidGradle = readFileSync(new URL("../../apps/android/app/build.gradle.
 const androidActivity = readFileSync(new URL("../../apps/android/app/src/main/java/com/chastech/env/MainActivity.kt", import.meta.url), "utf8");
 const envExample = readFileSync(new URL("../../.env.example", import.meta.url), "utf8");
 const dashboardRoute = readFileSync(new URL("../../src/routes/userbehavior.tsx", import.meta.url), "utf8");
+const toolSummaryRoute = readFileSync(new URL("../../server/routes/api/analytics/tool.get.ts", import.meta.url), "utf8");
 
 test("consent withdrawal locks the consent row before deleting events and consent", () => {
   const withdrawalStart = server.indexOf("export async function saveAnalyticsConsent");
@@ -89,6 +90,8 @@ test("per-tool analytics endpoint enforces same-origin and server-side dashboard
   assert.match(server, /validDashboardCookie\(request\)/);
   assert.match(server, /tool_abandoned/);
   assert.match(server, /product_analytics_daily_snapshots/);
+  assert.match(toolSummaryRoute, /isSameOriginRequest\(request\)/);
+  assert.match(toolSummaryRoute, /getAnalyticsToolSummary\(request, toolId\)/);
 });
 
 

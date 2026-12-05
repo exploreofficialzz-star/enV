@@ -1,6 +1,14 @@
 name: User Behavior analytics security tests
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "src/lib/analytics/**"
+      - "src/routes/userbehavior.tsx"
+      - "server/routes/api/analytics/**"
+      - "scripts/analytics/**"
+      - ".github/workflows/userbehavior-analytics-check.yml"
   pull_request:
     paths:
       - "src/lib/analytics/**"
