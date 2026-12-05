@@ -1,6 +1,6 @@
 # Search and citation crawlers are allowed to discover public enV pages.
 # Google-Extended remains disallowed: Googlebot can access Search content without granting Gemini grounding or model-use permission.
-# GPTBot, ClaudeBot and Applebot-Extended remain disallowed for training-related access.
+# GPTBot, ClaudeBot, Applebot-Extended, Amazonbot and MistralAI-Training remain disallowed for training-related access.
 # Private product routes use page-level noindex directives; APIs are not crawlable.
 User-agent: *
 Allow: /
@@ -17,7 +17,19 @@ User-agent: Bingbot
 Allow: /
 Disallow: /api/
 
+User-agent: DuckDuckBot
+Allow: /
+Disallow: /api/
+
+User-agent: DuckAssistBot
+Allow: /
+Disallow: /api/
+
 User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+
+User-agent: ChatGPT-User
 Allow: /
 Disallow: /api/
 
@@ -49,5 +61,31 @@ Disallow: /api/
 
 User-agent: Applebot-Extended
 Disallow: /
+
+User-agent: Amzn-SearchBot
+Allow: /
+Disallow: /api/
+
+User-agent: Amzn-User
+Allow: /
+Disallow: /api/
+
+User-agent: Amazonbot
+Disallow: /
+
+User-agent: MistralAI-Index
+Allow: /
+Disallow: /api/
+
+User-agent: MistralAI-User
+Allow: /
+Disallow: /api/
+
+User-agent: MistralAI-Training
+Disallow: /
+
+User-agent: CCBot
+Allow: /
+Disallow: /api/
 
 Sitemap: https://envtools.store/sitemap.xml
