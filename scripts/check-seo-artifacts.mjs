@@ -133,7 +133,7 @@ assert.doesNotMatch(seoHeadSource, /env-build-sha/, "The build revision marker m
 assert.ok(homepageRouteSource.includes('title: "enV | Online Tools, Productivity & Community"'), "Homepage title must associate enV with online tools, productivity and community.");
 assert.ok(homepageRouteSource.includes("Explore enV, an online tools platform for productivity, creative work and social media content."), "Homepage description must identify enV and its real product areas in plain language.");
 assert.ok(homepageRouteSource.includes("enV — online tools for everyday work"), "Homepage must expose a visible, branded primary heading.");
-for (const anchor of ['<Link to="/tools" className="text-accent underline underline-offset-4">Browse enV tools</Link>', '<Link to="/tools/social" className="text-accent underline underline-offset-4">enV social media tools</Link>', '<Link to="/community" className="text-accent underline underline-offset-4">enV community</Link>']) {
+for (const anchor of ['<Link to="/tools" className="text-accent underline underline-offset-4">Browse enV tools</Link>', '<Link to="/tools/$category" params={{ category: "social" }} className="text-accent underline underline-offset-4">enV social media tools</Link>', '<Link to="/community" className="text-accent underline underline-offset-4">enV community</Link>']) {
   assert.ok(homepageRouteSource.includes(anchor), "Homepage must expose a crawlable enV discovery link: " + anchor);
 }
 const websiteGraph = websiteSchema()["@graph"];
