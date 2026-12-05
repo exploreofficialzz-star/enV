@@ -63,7 +63,7 @@ DNS verification is often preferable because it is independent of application de
 
 ## 5. Crawler policy
 
-The generated robots policy allows search/citation crawlers such as Googlebot, Bingbot, OAI-SearchBot, Claude-SearchBot, PerplexityBot, and Applebot to access public pages while keeping /api/ routes out of crawl paths.
+The generated robots policy allows documented search/index crawlers including Googlebot, Bingbot, DuckDuckBot, OAI-SearchBot, Claude-SearchBot, PerplexityBot, Applebot, Amzn-SearchBot, and MistralAI-Index to access public pages while keeping /api/ routes out of crawl paths. Explicit user-directed retrieval agents are also allowed where their provider documents robots support; training-oriented crawlers remain disallowed.
 
 The crawler tokens have different purposes:
 
@@ -71,6 +71,10 @@ The crawler tokens have different purposes:
 - Claude-SearchBot is used to improve Claude search results; Claude-User supports user-directed retrieval. ClaudeBot is a separate training crawler and remains disallowed.
 - PerplexityBot supports Perplexity search discovery; Perplexity-User is for user-directed requests.
 - Applebot supports Apple search discovery. Applebot-Extended is a separate extended/model-related control and remains disallowed.
+- DuckDuckBot crawls for DuckDuckGo search. Brave Search does not expose a separate differentiated crawler user-agent: its crawler can discover pages when they are crawlable by Googlebot, so do not invent a `Bravebot` robots group.
+- Mistral uses `MistralAI-Index` for automated search indexing and `MistralAI-User` for user-directed page retrieval. Both are allowed; `MistralAI-Training` is explicitly disallowed and is separate from Mistral search indexing.
+- Amazon uses `Amzn-SearchBot` for Amazon/Alexa search discovery and `Amzn-User` for user-directed retrieval. Both are allowed; Amazon says `Amzn-SearchBot` is not used for generative-model training. `Amazonbot` may be used to train Amazon AI models, so it is explicitly disallowed. Amazon notes user-triggered `Amzn-User` requests may not always follow robots rules.
+- `ChatGPT-User`, `Claude-User`, `Perplexity-User`, `MistralAI-User` and `Amzn-User` represent user-directed retrieval, not automatic search indexing. Their inclusion in the live delivery smoke checks only verifies public-page HTTP delivery under the supplied User-Agent; it does not prove that these requests are robots-governed or authenticate the real provider.
 - Google-Extended is disallowed. It is not a Google Search crawler and does not affect Google Search indexing or rankings. Googlebot remains allowed, so this does not block ordinary Search crawling or eligibility for Search-based AI features. Blocking Google-Extended avoids granting separate permission for Gemini Apps grounding and future model use.
 - The current `robots.txt` generator does **not** emit a shared `User-agent: __usage_ai-training` group. That broader preference was evaluated in an earlier branch iteration but is not an active or approved enV policy in this release. The explicit provider-specific controls remain in place: GPTBot, ClaudeBot, Applebot-Extended and Google-Extended are disallowed independently of the search/retrieval rules. Any future shared signal requires separate product-owner approval and implementation review; it must not replace the explicit vendor-specific rules or be treated as a request-blocking, authentication or compliance-enforcement mechanism.
 - The token describes a use preference, not a crawl restriction. The IETF draft says consumers continue evaluating their own crawler product-token rules independently. It does not stop requests, authenticate visitors, guarantee compliance, or replace server-side access controls.
