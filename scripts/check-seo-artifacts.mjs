@@ -142,6 +142,8 @@ const brandNode = websiteGraph.find((node) => node["@type"] === "Organization")?
 const brandAliases = ["enV tools", "enV platform", "enV online tools", "envtools", "envtools.store"];
 assert.deepEqual(websiteNode?.alternateName, brandAliases, "WebSite schema must map common enV search names to the canonical site.");
 assert.deepEqual(brandNode?.alternateName, brandAliases, "Brand schema must map common enV search names to the enV brand.");
+assert.ok(categoryRouteSource.includes('title: meta.id === "social" ? "Social media tools | enV" : categorySeoTitle(meta.name)'), "The Social Media category must use a clear enV-branded search title.");
+assert.ok(categoryRouteSource.includes("Use enV social media tools to prepare images, captions, bios, hashtags and profile or post content for supported platforms."), "The Social Media category must describe its actual content-preparation workflows.");
 const searchableLegacyDeveloperTools = getSearchableTools().filter((tool) =>
   tool.category === "developer" && !tool.tags.includes("developer-studio")
 );
