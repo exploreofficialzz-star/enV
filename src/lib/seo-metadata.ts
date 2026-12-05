@@ -118,7 +118,6 @@ export function organizationSchema() {
     brand: {
       "@type": "Brand",
       name: "enV",
-      alternateName: ["enV tools", "enV platform", "enV online tools", "envtools", "envtools.store"],
       description: "enV provides practical online tools for productivity, creative work, social media content and community features.",
       url: SITE_ORIGIN,
       sameAs: [
