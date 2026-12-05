@@ -68,11 +68,11 @@ async function checkStaticAssets() {
   const robots = await robotsResponse.text();
   assert(robotsResponse.status === 200, "robots.txt returned HTTP " + robotsResponse.status);
   assert(!robots.trimStart().startsWith("<!doctype html"), "robots.txt returned an HTML fallback instead of crawler rules");
-  for (const agent of ["Googlebot", "Bingbot", "OAI-SearchBot", "Claude-SearchBot", "PerplexityBot", "Applebot"]) {
+  for (const agent of ["Googlebot", "Bingbot", "DuckDuckBot", "OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Applebot", "Amzn-SearchBot", "Amzn-User", "MistralAI-Index", "MistralAI-User"]) {
     const rule = new RegExp("User-agent:\\s*" + agent + "\\s*\\nAllow:\\s*/\\s*\\nDisallow:\\s*/api/", "i");
     assert(rule.test(robots), "robots.txt does not explicitly allow public pages and block API routes for " + agent);
   }
-  for (const agent of ["Google-Extended", "GPTBot", "ClaudeBot", "Applebot-Extended"]) {
+  for (const agent of ["Google-Extended", "GPTBot", "ClaudeBot", "Applebot-Extended", "Amazonbot", "MistralAI-Training"]) {
     const rule = new RegExp("User-agent:\\s*" + agent + "\\s*\\nDisallow:\\s*/(?:\\s|$)", "i");
     assert(rule.test(robots), "robots.txt no longer applies the configured disallow policy to " + agent);
   }
@@ -192,9 +192,18 @@ async function checkCrawlerAccess() {
   const agents = [
     ["Googlebot", "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"],
     ["Bingbot", "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)"],
-    ["OAI-SearchBot", "OAI-SearchBot/1.0"],
+    ["DuckDuckBot", "DuckDuckBot/1.1; (+http://duckduckgo.com/duckduckbot.html)"],
+    ["OAI-SearchBot", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.4; +https://openai.com/searchbot"],
+    ["ChatGPT-User", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"],
     ["Claude-SearchBot", "Claude-SearchBot/1.0"],
+    ["Claude-User", "Claude-User/1.0"],
     ["PerplexityBot", "PerplexityBot/1.0"],
+    ["Perplexity-User", "Perplexity-User/1.0"],
+    ["Applebot", "Mozilla/5.0 (Applebot/0.1; +http://www.apple.com/go/applebot)"],
+    ["Amzn-SearchBot", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Amzn-SearchBot/0.1) Chrome/120.0.0.0 Safari/537.36"],
+    ["Amzn-User", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Amzn-User/0.1) Chrome/120.0.0.0 Safari/537.36"],
+    ["MistralAI-Index", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; MistralAI-Index/1.0; +https://docs.mistral.ai/robots)"],
+    ["MistralAI-User", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; MistralAI-User/1.0; +https://docs.mistral.ai/robots)"],
   ];
   const paths = ["/", "/tools", "/tools/developer/json-studio"];
   for (const [agent, userAgent] of agents) {
