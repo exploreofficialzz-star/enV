@@ -137,7 +137,7 @@ const homepageSearchIndex = homepageRouteSource.indexOf("<SearchBox", homepageLo
 assert.ok(homepageLogoIndex >= 0 && homepageSearchIndex > homepageLogoIndex, "Homepage must keep its brand logo immediately before the tool search area.");
 const homepageHeroSource = homepageRouteSource.slice(homepageLogoIndex, homepageSearchIndex);
 assert.ok(homepageHeroSource.includes('<h1 className="sr-only">enV — online tools for everyday work</h1>'), "Homepage must retain an accessible, visually hidden primary heading.");
-assert.doesNotMatch(homepageHeroSource, /<p\\b/, "The visible introductory paragraph must not appear between the homepage logo and search bar.");
+assert.doesNotMatch(homepageHeroSource, /<p\b/, "The visible introductory paragraph must not appear between the homepage logo and search bar.");
 assert.doesNotMatch(homepageHeroSource, /<nav[^>]*aria-label="Explore enV"/, "The homepage hero discovery links must not be rendered.");
 for (const label of ["Browse enV tools", "enV social media tools", "enV community"]) {
   assert.doesNotMatch(homepageHeroSource, new RegExp(label), "The removed homepage hero link must stay out of the logo-to-search area: " + label);
