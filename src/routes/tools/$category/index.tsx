@@ -25,9 +25,11 @@ export const Route = createFileRoute("/tools/$category/")({
     if (publicTools.length === 0) {
       return { meta: [{ title: meta.name + " tools | enV" }, { name: "description", content: meta.description }, { name: "robots", content: "noindex,follow" }] };
     }
-    const description = meta.description + " Browse available " + meta.name.toLowerCase() + " tools on enV, with individual tool pages and practical usage guides.";
+    const description = meta.id === "social"
+      ? "Use enV social media tools to prepare images, captions, bios, hashtags and profile or post content for supported platforms. Browse individual tools and guides."
+      : meta.description + " Browse available " + meta.name.toLowerCase() + " tools on enV, with individual tool pages and practical usage guides.";
     return seoPageHead({
-      title: categorySeoTitle(meta.name),
+      title: meta.id === "social" ? "Social media tools | enV" : categorySeoTitle(meta.name),
       description,
       path: "/tools/" + params.category,
       ...categorySocialCard(meta.id, meta.name),
