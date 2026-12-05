@@ -26,8 +26,8 @@ function DashboardHeader() {
           title="enV home"
           className="inline-flex shrink-0 items-center justify-center"
         >
-          <img src="/logo-home-transparent.png" alt="enV" width={813} height={317} className="h-10 w-[102px] object-contain dark:hidden sm:h-16 sm:w-[163px]" />
-          <img src="/logo-home-dark.png" alt="enV" width={813} height={317} className="hidden h-10 w-[102px] object-contain dark:block sm:h-16 sm:w-[163px]" />
+          <img src="/logo-home-transparent.png" alt="enV" width={813} height={317} className="h-[56px] w-[142px] object-contain dark:hidden sm:h-[64px] sm:w-[163px]" />
+          <img src="/logo-home-dark.png" alt="enV" width={813} height={317} className="hidden h-[56px] w-[142px] object-contain dark:block sm:h-[64px] sm:w-[163px]" />
         </a>
         <h1 className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-tight text-fg sm:text-base">
           Developer analytics

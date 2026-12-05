@@ -56,6 +56,7 @@ test("dashboard daily analytics uses a safe date-bucket alias and preserves the 
 test("User Behavior stays direct-link only and uses the enV home header treatment", () => {
   assert.match(dashboardRoute, /noindex,nofollow,noarchive,nosnippet/);
   assert.match(dashboardRoute, /href="https:\/\/envtools\.store\/"[\s\S]*?logo-home-transparent\.png/);
+  assert.match(dashboardRoute, /h-\[56px\] w-\[142px\].*sm:h-\[64px\] sm:w-\[163px\]/);
   assert.match(dashboardRoute, /href="https:\/\/envtools\.store\/tools\?q="/);
   assert.match(dashboardRoute, /<Home/);
   assert.match(dashboardRoute, /<LayoutGrid/);
