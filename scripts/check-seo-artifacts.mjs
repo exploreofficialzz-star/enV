@@ -277,9 +277,9 @@ const expansionFingerprints = result.guideTools
 assert.equal(new Set(expansionFingerprints).size, expansionFingerprints.length, "Generated equation search pages must be unique by equation and description.");
 const organization = organizationSchema();
 const website = websiteSchema();
-const websiteGraph = website["@graph"];
-const brandEntity = websiteGraph.find((entity) => entity["@type"] === "Brand");
-const websiteEntity = websiteGraph.find((entity) => entity["@type"] === "WebSite");
+const linkedEntityGraph = website["@graph"];
+const brandEntity = linkedEntityGraph.find((entity) => entity["@type"] === "Brand");
+const websiteEntity = linkedEntityGraph.find((entity) => entity["@type"] === "WebSite");
 assert.equal(organization.name, "chAs Technologies LLC");
 assert.equal(organization.legalName, "chAs Technologies LLC");
 assert.ok(organization.description.includes("enV"));
