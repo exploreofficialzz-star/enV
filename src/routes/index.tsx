@@ -134,7 +134,7 @@ function Home() {
           </p>
           <nav aria-label="Explore enV" className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-medium">
             <Link to="/tools" className="text-accent underline underline-offset-4">Browse enV tools</Link>
-            <Link to="/tools/$category/" params={{ category: "social" }} className="text-accent underline underline-offset-4">enV social media tools</Link>
+            <Link to="/tools/$category" params={{ category: "social" }} className="text-accent underline underline-offset-4">enV social media tools</Link>
             <Link to="/community" className="text-accent underline underline-offset-4">enV community</Link>
           </nav>
         </div>
