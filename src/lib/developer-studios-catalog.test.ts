@@ -69,17 +69,24 @@ test("High-value legacy routes resolve to semantically relevant Studio modes", (
   assert.deepEqual(resolve("developer-sql-schema-generator"), { studio: "sql-studio", mode: "schema", action: "encode" });
 });
 
-test("Developer category shows only fourteen Studios while legacy tools remain searchable", () => {
+test("Developer category lists fourteen Studios before all 475 individual legacy utilities", () => {
   const categoryTools = getToolsByCategory("developer");
-  assert.equal(categoryTools.length, 14);
-  assert.ok(categoryTools.every((tool) => tool.tags.includes("developer-studio")));
-  assert.deepEqual(categoryTools.map((tool) => tool.id), DEVELOPER_STUDIOS.map((studio) => studio.id), "category discovery contains only the fourteen Studio cards");
+  const studioTools = categoryTools.filter((tool) => tool.tags.includes("developer-studio"));
+  const legacyTools = categoryTools.filter((tool) => !tool.tags.includes("developer-studio"));
+
+  assert.equal(categoryTools.length, 489, "the category includes fourteen Studio cards and 475 legacy utility cards");
+  assert.deepEqual(categoryTools.slice(0, 14).map((tool) => tool.id), DEVELOPER_STUDIOS.map((studio) => studio.id));
+  assert.equal(studioTools.length, 14);
+  assert.equal(legacyTools.length, 475);
+  assert.equal(new Set(legacyTools.map((tool) => tool.id)).size, 475);
+  assert.ok(legacyTools.every((tool) => tool.category === "developer"));
 
   const searchIndex = getSearchableTools().filter((tool) => tool.category === "developer");
   assert.equal(searchIndex.filter((tool) => tool.tags.includes("developer-studio")).length, 14);
-  assert.equal(searchIndex.filter((tool) => !tool.tags.includes("developer-studio")).length, 475, "all 475 legacy Developer tools remain searchable alongside the fourteen Studios");
-  assert.ok(searchIndex.some((tool) => tool.slug === "json-diff"), "individual tools remain searchable");
-  assert.ok(getToolByPath("developer", "json-diff"), "legacy URLs remain resolvable and redirect at the route layer");
+  assert.equal(searchIndex.filter((tool) => !tool.tags.includes("developer-studio")).length, 475);
+  assert.deepEqual(new Set(legacyTools.map((tool) => tool.id)), new Set(searchIndex.filter((tool) => !tool.tags.includes("developer-studio")).map((tool) => tool.id)));
+  assert.ok(searchIndex.some((tool) => tool.slug === "json-diff"));
+  assert.ok(getToolByPath("developer", "json-diff"));
 });
 
 test("UX/UI Studio exposes dedicated editor modes and keeps its original developer route", () => {

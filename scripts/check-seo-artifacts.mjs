@@ -138,12 +138,18 @@ for (const anchor of ['<Link to="/tools" className="text-accent underline underl
 }
 const websiteGraph = websiteSchema()["@graph"];
 const websiteNode = websiteGraph.find((node) => node["@type"] === "WebSite");
-const brandNode = websiteGraph.find((node) => node["@type"] === "Organization")?.brand;
+const organizationNode = websiteGraph.find((node) => node["@type"] === "Organization");
+const brandNode = websiteGraph.find((node) => node["@type"] === "Brand");
 const brandAliases = ["enV tools", "enV platform", "enV online tools", "envtools", "envtools.store"];
+assert.equal(websiteNode?.name, "enV", "The canonical site name must remain enV.");
 assert.deepEqual(websiteNode?.alternateName, brandAliases, "WebSite schema must map common enV search names to the canonical site.");
-assert.equal(brandNode?.alternateName, undefined, "Search aliases belong on the WebSite node; the parent Organization Brand retains its canonical enV name.");
+assert.ok(websiteNode?.["@id"] && websiteNode.publisher?.["@id"] === organizationNode?.["@id"], "WebSite must reference the stable publisher Organization entity.");
+assert.ok(websiteNode?.about?.["@id"] === brandNode?.["@id"] && brandNode?.name === "enV", "WebSite must reference the separate canonical enV Brand entity.");
+assert.equal(organizationNode?.brand?.["@id"], brandNode?.["@id"], "Parent Organization must link to the enV Brand entity rather than duplicate it.");
 assert.ok(categoryRouteSource.includes('title: meta.id === "social" ? "Social media tools | enV" : categorySeoTitle(meta.name)'), "The Social Media category must use a clear enV-branded search title.");
 assert.ok(categoryRouteSource.includes("Use enV social media tools to prepare images, captions, bios, hashtags and profile or post content for supported platforms."), "The Social Media category must describe its actual content-preparation workflows.");
+assert.ok(categoryRouteSource.includes('id="developer-legacy-route-index"') && categoryRouteSource.includes("legacyTools.map((tool) => (") && categoryRouteSource.includes("toolDocumentationPath(tool)"), "The Developer category must expose crawlable links to all individual utility routes and guides.");
+assert.ok(rootRouteSource.includes('name: "application-name", content: APP_NAME'), "The root document must expose the canonical enV application name.");
 const searchableLegacyDeveloperTools = getSearchableTools().filter((tool) =>
   tool.category === "developer" && !tool.tags.includes("developer-studio")
 );

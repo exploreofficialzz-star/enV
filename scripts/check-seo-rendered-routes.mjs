@@ -5,6 +5,7 @@ import { CATEGORIES } from "../src/data/categories.ts";
 import { BLOG_ARTICLES } from "../src/data/blog-articles.ts";
 import { getSearchableTools, getToolsByCategory, toolPath } from "../src/lib/registry.ts";
 import { isIndexableTool, canonicalSeoTools, canonicalToolPath, toolSeoTitle, toolGuideSeoTitle } from "../src/lib/seo-metadata.ts";
+import { toolDocumentationPath } from "../src/lib/tool-documentation.ts";
 import { isToolUnderProduction } from "../src/lib/production-notice.ts";
 
 const baseUrl = new URL(process.env.SEO_AUDIT_BASE_URL ?? "http://127.0.0.1:8080");
@@ -98,6 +99,7 @@ for (const category of CATEGORIES) {
     path: categoryPath,
     kind: publicTools.length > 0 ? "indexable" : "noindex",
     ...(publicTools.length > 0 ? { schema: "CollectionPage" } : {}),
+    ...(category.id === "developer" ? { developerDirectory: true } : {}),
   });
   const sampleTool = publicTools[0];
   if (sampleTool) {
@@ -203,6 +205,19 @@ for (const route of renderedRoutes) {
     }
   }
 
+  if (route.developerDirectory) {
+    const indexHtml = html.match(/<details\b[^>]*id=["']developer-legacy-route-index["'][^>]*>([\s\S]*?)<\/details>/i)?.[1] ?? "";
+    const hrefs = new Set([...indexHtml.matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>/gi)].map((match) => match[1]));
+    const legacyTools = getToolsByCategory("developer").filter((tool) => !tool.tags.includes("developer-studio"));
+    if (legacyTools.length !== 475) failures.push(route.path + ": expected 475 legacy Developer utilities, found " + legacyTools.length);
+    for (const tool of legacyTools) {
+      const toolUrl = toolPath(tool);
+      const guideUrl = toolDocumentationPath(tool);
+      if (!hrefs.has(toolUrl)) failures.push(route.path + ": Developer utility route is not server-rendered as a crawlable link: " + toolUrl);
+      if (!hrefs.has(guideUrl)) failures.push(route.path + ": Developer utility guide is not server-rendered as a crawlable link: " + guideUrl);
+    }
+  }
+
   if (route.categoryDirectory) {
     const hrefs = [...html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>/gi)]
       .map((match) => match[1]);
@@ -223,10 +238,16 @@ for (const route of renderedRoutes) {
       try { return [JSON.parse(source)]; } catch { return []; }
     });
     const websiteDocument = structuredDocuments.find((document) => Array.isArray(document["@graph"]));
-    const websiteNode = websiteDocument?.["@graph"]?.find((node) => node["@type"] === "WebSite");
+    const graph = websiteDocument?.["@graph"] ?? [];
+    const websiteNode = graph.find((node) => node["@type"] === "WebSite");
+    const organizationNode = graph.find((node) => node["@type"] === "Organization");
+    const brandNode = graph.find((node) => node["@type"] === "Brand");
     const expectedSiteAliases = ["enV tools", "enV platform", "enV online tools", "envtools", "envtools.store"];
     if (websiteNode?.name !== "enV") failures.push(route.path + ": WebSite structured data must identify the canonical site as enV.");
     if (JSON.stringify(websiteNode?.alternateName) !== JSON.stringify(expectedSiteAliases)) failures.push(route.path + ": WebSite structured data is missing the approved enV search-name alternatives.");
+    if (!organizationNode?.["@id"] || websiteNode?.publisher?.["@id"] !== organizationNode["@id"]) failures.push(route.path + ": WebSite publisher must reference the stable Organization entity.");
+    if (!brandNode?.["@id"] || brandNode.name !== "enV" || websiteNode?.about?.["@id"] !== brandNode["@id"]) failures.push(route.path + ": WebSite must reference the separate canonical enV Brand entity.");
+    if (organizationNode?.brand?.["@id"] !== brandNode?.["@id"]) failures.push(route.path + ": Organization must link to the same canonical Brand entity.");
   }
   const hasSchema = jsonLd.some((source) =>
     source.includes('"@type":"' + (route.schema ?? "UNKNOWN") + '"')
