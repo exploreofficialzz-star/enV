@@ -185,7 +185,7 @@ for (const route of renderedRoutes) {
     const homepageH1 = decodeHtmlEntities(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]?.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim() ?? "");
     if (homepageH1 !== "enV — online tools for everyday work") failures.push(route.path + ": expected the visible enV discovery heading.");
     const discoveryNav = html.match(/<nav\b[^>]*aria-label=["']Explore enV["'][^>]*>([\s\S]*?)<\/nav>/i)?.[1] ?? "";
-    for (const [href, label] of [["/tools", "Browse enV tools"], ["/tools/social", "Social media tools"], ["/community", "enV community"]]) {
+    for (const [href, label] of [["/tools", "Browse enV tools"], ["/tools/social", "enV social media tools"], ["/community", "enV community"]]) {
       if (!discoveryNav.includes('href="' + href + '"') || !discoveryNav.includes(label)) failures.push(route.path + ": missing crawlable discovery link " + label + " (" + href + ").");
     }
     const removedIntro = "Browse practical online calculators, unit converters, developer utilities, image and audio tools, and productivity workspaces across Web, Android, and iOS.";
@@ -218,6 +218,16 @@ for (const route of renderedRoutes) {
   const canonical = canonicals[0] ? attribute(canonicals[0], "href") : "";
   const jsonLd = [...head.matchAll(/<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)]
     .map((match) => match[1]);
+  if (route.homepageDiscovery) {
+    const structuredDocuments = jsonLd.flatMap((source) => {
+      try { return [JSON.parse(source)]; } catch { return []; }
+    });
+    const websiteDocument = structuredDocuments.find((document) => Array.isArray(document["@graph"]));
+    const websiteNode = websiteDocument?.["@graph"]?.find((node) => node["@type"] === "WebSite");
+    const expectedSiteAliases = ["enV tools", "enV platform", "enV online tools", "envtools", "envtools.store"];
+    if (websiteNode?.name !== "enV") failures.push(route.path + ": WebSite structured data must identify the canonical site as enV.");
+    if (JSON.stringify(websiteNode?.alternateName) !== JSON.stringify(expectedSiteAliases)) failures.push(route.path + ": WebSite structured data is missing the approved enV search-name alternatives.");
+  }
   const hasSchema = jsonLd.some((source) =>
     source.includes('"@type":"' + (route.schema ?? "UNKNOWN") + '"')
     || source.includes('"@type": "' + (route.schema ?? "UNKNOWN") + '"')
