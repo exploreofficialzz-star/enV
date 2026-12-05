@@ -60,6 +60,7 @@ test("User Behavior login is minimal and the dashboard header matches enV naviga
   assert.match(dashboardRoute, /logo-home-transparent\.png/);
   assert.match(dashboardRoute, /h-\[56px\] w-\[142px\].*sm:h-\[64px\] sm:w-\[163px\]/);
   assert.match(dashboardRoute, /aria-label="enV home"/);
+  assert.match(dashboardRoute, /sr-only">Developer analytics/);
   assert.match(dashboardRoute, /<Home/);
   assert.match(dashboardRoute, /<MoreVertical/);
   assert.match(dashboardRoute, /aria-label="More options"/);

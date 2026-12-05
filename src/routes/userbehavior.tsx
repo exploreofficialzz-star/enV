@@ -30,6 +30,7 @@ function DashboardHeader({ showTools, toolsCount, onShowTools }: DashboardHeader
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-bg/95 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
+        <span className="sr-only">Developer analytics</span>
         <a href="https://envtools.store/" aria-label="enV home" title="Home" className={iconClass}>
           <Home className="size-6" strokeWidth={2.4} aria-hidden="true" />
         </a>

@@ -60,12 +60,19 @@ test("Web Home shows Trending without helper copy or advertising placements", ()
   assert.match(home, /if \(ranked\.length > 0\)/);
 });
 
-test("the private User Behavior dashboard continues to rank and export actual starts", () => {
-  assert.match(analyticsServer, /count\(\*\) filter\(where event_name='tool_started'\) starts/);
-  assert.match(analyticsServer, /order by starts desc, completed desc, views desc, tool_id asc limit 25/);
-  assert.match(dashboard, /toolId: string; starts: number; views: number/);
-  assert.match(dashboard, /\["Tool activity", "Starts", "Views", "Completed", "Failures"\]/);
-  assert.match(dashboard, /\{row\.starts\.toLocaleString\(\)\} starts/);
+test("the private User Behavior dashboard lists every opened tool and reports its actual activity", () => {
+  const summaryStart = analyticsServer.indexOf("export async function getAnalyticsSummary");
+  const summaryEnd = analyticsServer.indexOf("export async function getAnalyticsToolSummary", summaryStart);
+  const summary = analyticsServer.slice(summaryStart, summaryEnd);
+  assert.match(summary, /count\(\*\) filter\(where event_name='tool_started'\)::bigint starts/);
+  assert.match(summary, /group by tool_id order by views desc,starts desc,completed desc,tool_id asc/);
+  assert.doesNotMatch(summary, /limit 25/);
+  assert.match(dashboard, /type ToolActivity = \{/);
+  assert.match(dashboard, /views: number;/);
+  assert.match(dashboard, /starts: number;/);
+  assert.match(dashboard, /\["Tool", "Views", "Starts", "Completed", "Failures"/);
+  assert.match(dashboard, /\{row\.views\.toLocaleString\(\)\} views/);
+  assert.match(dashboard, /Views and execution trend/);
 });
 
 test("Android consumes the shared real-usage order without adding Trending helper copy", () => {
