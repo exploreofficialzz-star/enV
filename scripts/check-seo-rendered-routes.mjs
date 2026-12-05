@@ -417,7 +417,7 @@ async function auditToolSocialCardRoutes() {
 
 async function auditStaticDiscoveryFiles() {
   const assets = [
-    { path: "/robots.txt", required: ["User-agent: OAI-SearchBot", "User-agent: GPTBot", "User-agent: Google-Extended", "Sitemap: https://envtools.store/sitemap.xml"] },
+    { path: "/robots.txt", required: ["User-agent: OAI-SearchBot", "User-agent: GPTBot", "User-agent: Google-Extended", "User-agent: DuckDuckBot", "User-agent: Amzn-SearchBot", "User-agent: MistralAI-Index", "User-agent: MistralAI-Training", "Sitemap: https://envtools.store/sitemap.xml"] },
     { path: "/sitemap.xml", required: [] },
     { path: "/llms.txt", required: ["# enV", "## Public tool categories", "## Canonical public tool pages", "## All public tool guides", "## Product articles", "https://envtools.store/tools/developer/json-studio", "https://envtools.store/blog/a-more-private-way-to-use-online-tools"] },
     { path: "/og.jpg", image: true },
