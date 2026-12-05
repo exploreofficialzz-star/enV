@@ -893,45 +893,22 @@ fun NativeABookScreen(){
     Box(Modifier.fillMaxWidth(),contentAlignment=androidx.compose.ui.Alignment.TopCenter){
     if(showWelcome){
         Column(Modifier.widthIn(max=760.dp).fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(14.dp)){
-            Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=chrome.paper),border=BorderStroke(1.dp,chrome.edge)){
-                Column(Modifier.fillMaxWidth().drawBehind{drawRect(chrome.cover,size=Size(12.dp.toPx(),size.height))}.padding(start=32.dp,top=20.dp,end=20.dp,bottom=20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                    Text("enV WORKSPACE",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
-                    Text("A book",style=MaterialTheme.typography.headlineMedium)
-                    Text("Give every good idea a place to land.",style=MaterialTheme.typography.titleLarge)
-                    Text("Write notes, keep documents close, and work with PDFs in one calm space designed for everyday use.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
-                        Button(onClick={createNoteAndOpen()},modifier=Modifier.weight(1f)){Text("Create note")}
-                        OutlinedButton(onClick={openLibrary()},modifier=Modifier.weight(1f)){Text("Open library")}
-                    }
-                    Text("PRIVATE · LOCAL ONLY · NO CLOUD SYNC",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
-                    Text("Your notes, attachments and PDF work stay on this device.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(8.dp)){
-                Card(Modifier.fillMaxWidth()){
-                    Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-                        Text("WRITE",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
-                        Text("Capture and organise notes.",style=MaterialTheme.typography.bodySmall)
-                    }
-                }
-                Card(Modifier.fillMaxWidth()){
-                    Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-                        Text("COLLECT",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
-                        Text("Keep related files together.",style=MaterialTheme.typography.bodySmall)
-                    }
-                }
-                Card(Modifier.fillMaxWidth()){
-                    Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-                        Text("PDF TOOLS",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
-                        Text("Process supported PDFs locally.",style=MaterialTheme.typography.bodySmall)
-                    }
-                }
+            ABookDesk {
+                ABookClosedCover(
+                    count = notes.size,
+                    ready = true,
+                    canContinue = filtered.isNotEmpty(),
+                    onOpen = { openLibrary() },
+                    onContinue = { filtered.firstOrNull()?.let { showWelcome = false; reload(it.id, false) } },
+                    onNew = { createNoteAndOpen() },
+                    onRestore = { importArchivePicker.launch(arrayOf("*/*")) }
+                )
             }
             if(notes.isNotEmpty()){
                 OutlinedTextField(search,{search=it},label={Text("Search your library")},modifier=Modifier.fillMaxWidth(),singleLine=true)
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
-                Text("Your local library",style=MaterialTheme.typography.titleMedium)
+                Text("Library",style=MaterialTheme.typography.titleMedium)
                 Text(notes.size.toString()+" "+(if(notes.size==1)"note" else "notes"),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if(filtered.isEmpty()){
@@ -956,6 +933,8 @@ fun NativeABookScreen(){
             OutlinedButton(onClick={importArchivePicker.launch(arrayOf("*/*"))}){Text("Restore a local backup")}
         }
     }else{
+    val wideScreen = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+    ABookBoard(Modifier.widthIn(max=760.dp).fillMaxWidth().padding(8.dp)) {
     Column(Modifier.widthIn(max=760.dp).fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
         Text("A book",style=MaterialTheme.typography.headlineSmall)
         Text("Private notes and PDFs stored on this device.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1064,6 +1043,7 @@ fun NativeABookScreen(){
             if(pendingPdf!=null)Button(onClick={exportPdf.launch("a-book-edited.pdf")}){Text("Save edited PDF")}
         }else Text("Create a note to start your local library.",style=MaterialTheme.typography.bodySmall)
         Text("PDF text extraction, rotation and OCR run locally. Files are not uploaded.",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     }
     }
     }

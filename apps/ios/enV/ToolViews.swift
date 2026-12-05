@@ -15923,6 +15923,22 @@ private struct NativeABookView: View {
     @State private var exportingAnnotations = false
     @State private var bookReaderAttachment: ABookNativeAttachment?
     @StateObject private var speaker = ABookSpeaker()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pocketOpen = false
+    @State private var textOpen = false
+    @State private var onNotePage = false
+
+    private var saveKey: String {
+        (selectedID?.uuidString ?? "") + "|" + title + "|" + notebook + "|" + tags + "|" + bodyText + "|" + String(showArchived) + "|" + String(showTrash)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.colorScheme) private var systemColorScheme
+    @State private var readingPrefs = ABookReadingPrefs()
+    @State private var readingMode: ABookReadingMode = .write
+    @State private var bodySelection = NSRange(location: 0, length: 0)
+    @State private var readingMessage = ""
+    @State private var exportingAnnotations = false
+    @State private var bookReaderAttachment: ABookNativeAttachment?
+    @StateObject private var speaker = ABookSpeaker()
 
     private var saveKey: String {
         (selectedID?.uuidString ?? "") + "|" + title + "|" + notebook + "|" + tags + "|" + bodyText + "|" + String(showArchived) + "|" + String(showTrash)
@@ -15939,6 +15955,14 @@ private struct NativeABookView: View {
         .padding(12)
         .onAppear { loadReadingState(); reload() }
         .task(id: saveKey) { await autosave() }
+        .task(id: (selectedID?.uuidString ?? "") + (showWelcome ? "|start" : "|book")) { rememberSelectedNote() }
+        .onChange(of: readingPrefs) { value in ABookReadingStore.savePrefs(value) }
+        .onChange(of: readingMode) { value in ABookReadingStore.saveMode(value); readingMessage = ""; speaker.stop() }
+        .onChange(of: exportingNote) { value in if !value { exportingAnnotations = false } }
+        .fullScreenCover(item: $bookReaderAttachment) { attachment in bookReader(for: attachment) }
+        .fileImporter(isPresented: $importingArchive, allowedContentTypes: [.item]) { result in
+            switch result {
+            case .success(let url):
         .task(id: (selectedID?.uuidString ?? "") + (showWelcome ? "|start" : "|book")) { rememberSelectedNote() }
         .onChange(of: readingPrefs) { value in ABookReadingStore.savePrefs(value) }
         .onChange(of: readingMode) { value in ABookReadingStore.saveMode(value); readingMessage = ""; speaker.stop() }
@@ -15978,6 +16002,82 @@ private struct NativeABookView: View {
             if case .failure(let error) = result { showError(error) }
         }
         .fileExporter(isPresented: $exportingPDF, document: ABookPDFDocument(data: pdfData),
+        }
+    }
+
+    private var pagePalette: ABookReadingPalette { readingPrefs.theme.palette(systemDark: systemColorScheme == .dark) }
+    private var selectedNote: ABookNativeNote? { notes.first(where: { $0.id == selectedID }) }
+    private var selectedNoteIsEditable: Bool { selectedNote != nil && selectedNote?.deletedAt == nil }
+    private var annotationCount: Int { ABookReadingLogic.countAnnotations(bodyText) }
+    private var annotationsMarkdown: String { ABookReadingLogic.buildAnnotationsMarkdown(title: title, notebook: notebook, body: bodyText) }
+    private var noteIndex: Int { filteredNotes.firstIndex(where: { $0.id == selectedID }) ?? -1 }
+    private var bookHeight: CGFloat { min(max(UIScreen.main.bounds.height * 0.84, 480), 900) }
+
+    private func startBackupExport() {
+        do { archiveData = try store.exportBackupArchive(); exportingArchive = true }
+        catch { showError(error) }
+    }
+
+    private func turnPage(_ delta: Int) {
+        let target = noteIndex + delta
+        if filteredNotes.indices.contains(target) { select(filteredNotes[target]); onNotePage = true }
+    }
+
+    private var workspaceView: some View {
+        ABookDesk {
+            VStack(spacing: 8) {
+                ABookRailView(
+                    mode: $readingMode, textOpen: $textOpen,
+                    hasPage: selectedNote != nil, trashed: selectedNote?.deletedAt != nil,
+                    pinned: selectedNote?.pinned ?? false, archivedPage: selectedNote?.archived ?? false,
+                    compact: horizontalSizeClass != .regular, contentsActive: !(onNotePage && selectedID != nil),
+                    speaking: speaker.speaking, pocketOpen: pocketOpen,
+                    annotationCount: annotationCount, pocketCount: attachments.count,
+                    onClose: returnToStart,
+                    onContents: { onNotePage = !(onNotePage && selectedID != nil) },
+                    onNew: createNoteAndEnterWorkspace,
+                    onPin: { updateSelected(pinned: !(selectedNote?.pinned ?? false)) },
+                    onArchive: { updateSelected(archived: !(selectedNote?.archived ?? false)) },
+                    onTrash: { updateSelected(deleted: true) },
+                    onRestore: { restoreTrashedNote() },
+                    onDelete: { confirmPermanentDelete = true },
+                    onHighlight: highlightSelection,
+                    onExportAnnotations: { exportingAnnotations = true; exportingNote = true },
+                    onToggleSpeech: toggleSpeech,
+                    onPocket: { pocketOpen.toggle() },
+                    onExportBackup: startBackupExport,
+                    onImportBackup: { importingArchive = true },
+                    onExportPage: { exportingAnnotations = false; exportingNote = true })
+                if textOpen { ABookTextOptionsView(prefs: $readingPrefs) }
+                if !errorText.isEmpty {
+                    Text(errorText).font(.footnote).foregroundColor(.white).padding(8)
+                        .background(Color.abookHex(0xB3261E).opacity(0.85), in: RoundedRectangle(cornerRadius: 8))
+                }
+                if !readingMessage.isEmpty { Text(readingMessage).font(.caption).foregroundColor(ABookTone.foilHi).frame(maxWidth: .infinity, alignment: .leading) }
+                pagesLayout.frame(maxHeight: .infinity)
+            }
+            .modifier(ABookBoardStyle())
+            .overlay(alignment: .bottom) { pocketView }
+            .frame(maxWidth: 1180)
+            .frame(height: bookHeight)
+        }
+    }
+
+    @ViewBuilder private var pocketView: some View {
+        if pocketOpen && selectedID != nil {
+            VStack(spacing: 8) {
+                HStack {
+                    Spacer()
+                    ABookToolButton(label: "Close pocket", symbol: "xmark") { pocketOpen = false }
+                }
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
+                        if !status.isEmpty { Text(status).font(.caption2).foregroundStyle(Color.envMuted) }
+                        if selectedNoteIsEditable { Button("Add files") { importingFiles = true }.buttonStyle(.borderedProminent) }
+                        Text("Files").font(.caption.weight(.semibold)).foregroundStyle(Color.envMuted)
+                        let pdfAttachments = attachments.filter { $0.mime == "application/pdf" || $0.name.lowercased().hasSuffix(".pdf") }
+                        if !pdfAttachments.isEmpty {
+                            TextField("Extract pages · 1-3,5", text: $extractPageRange).textFieldStyle(.roundedBorder)
                       contentType: .pdf, defaultFilename: pdfName) { result in
             if case .failure(let error) = result { showError(error) }
         }
@@ -16148,7 +16248,6 @@ private struct NativeABookView: View {
                                 Button("Extract pages") { extractSelectedPDFs() }.buttonStyle(.bordered).disabled(selectedPDFIDs.isEmpty)
                                 Button("Split selected PDFs") { splitSelectedPDFs() }.buttonStyle(.bordered).disabled(selectedPDFIDs.isEmpty)
                             }
-                            Text("All selected PDF operations stay on this device").font(.caption2).foregroundStyle(Color.envMuted)
                         }
                         ForEach(attachments) { attachment in
                             HStack {
@@ -16166,6 +16265,7 @@ private struct NativeABookView: View {
                                     }.buttonStyle(.plain).accessibilityLabel(selectedPDFIDs.contains(attachment.id) ? "Deselect PDF" : "Select PDF")
                                     Button("PDF tools") { selectedPDFIDs.insert(attachment.id); activePDFSelection = attachment.id; processPDF(attachment, operation: "extract") }.buttonStyle(.bordered)
                                     Button("Read") { bookReaderAttachment = attachment }.buttonStyle(.bordered).accessibilityLabel("Read " + attachment.name + " as a book")
+                                    Button("Read") { bookReaderAttachment = attachment }.buttonStyle(.bordered).accessibilityLabel("Read " + attachment.name)
                                 }
                                 Button("Remove", role: .destructive) { removeAttachment(attachment) }.buttonStyle(.bordered)
                             }
@@ -16174,10 +16274,10 @@ private struct NativeABookView: View {
                             pdfTools(for: active)
                         }
                         if !revisions.isEmpty {
-                            Text("REVISION HISTORY").font(.caption.weight(.semibold)).foregroundStyle(Color.envMuted)
+                            Text("History").font(.caption.weight(.semibold)).foregroundStyle(Color.envMuted)
                             ForEach(revisions) { revision in
                                 HStack {
-                                    Text("Revision " + String(revision.revision) + " · " + revision.createdAt.formatted(date: .abbreviated, time: .shortened)).font(.caption)
+                                    Text("Version " + String(revision.revision) + " · " + revision.createdAt.formatted(date: .abbreviated, time: .shortened)).font(.caption)
                                     Spacer()
                                     Button("Restore") { restore(revision) }.buttonStyle(.bordered)
                                 }
@@ -16227,48 +16327,82 @@ private struct NativeABookView: View {
                 Text("This PDF could not be opened on this device.").font(.subheadline)
                 Button("Close") { bookReaderAttachment = nil }.buttonStyle(.borderedProminent)
             }.padding()
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.envCard, in: RoundedRectangle(cornerRadius: 10))
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: 680)
+            .frame(maxHeight: bookHeight * 0.74)
+            .background(ABookRoundedCorners(radius: 16, corners: [.topLeft, .topRight]).fill(ABookTone.leather))
+            .padding(.horizontal, 8)
+            .transition(.move(edge: .bottom))
         }
     }
 
-    private var welcomeView: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("enV WORKSPACE").font(.caption2.weight(.semibold)).tracking(1.2).foregroundStyle(Color.envAccent)
-                        Text("A book").font(.title2.weight(.semibold)).foregroundStyle(Color.envInk)
-                    }
-                    Spacer()
-                    Text("PRIVATE · LOCAL ONLY")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(Color.envAccent)
-                        .padding(.horizontal, 10).padding(.vertical, 7)
-                        .background(Color.envAccent.opacity(0.10), in: Capsule())
+    @ViewBuilder private var pagesLayout: some View {
+        let palette = pagePalette
+        let scheme = readingPrefs.theme.colorScheme(system: systemColorScheme)
+        let animation: Animation? = reduceMotion ? nil : .easeOut(duration: 0.42)
+        if horizontalSizeClass == .regular {
+            HStack(spacing: 0) {
+                contentsPageView(palette).abookPage(palette, side: .left)
+                ZStack {
+                    notePageView(palette)
+                        .abookPage(palette, side: .right)
+                        .overlay(alignment: .topTrailing) {
+                            if selectedNote?.pinned == true { ABookRibbon().fill(ABookTone.ribbon).frame(width: 22, height: 56).padding(.trailing, 30).offset(y: -3).accessibilityHidden(true) }
+                        }
+                        .id(selectedID?.uuidString ?? "empty")
+                        .transition(.abookTurn)
                 }
-                VStack(alignment: .leading, spacing: 14) {
-                    Image(systemName: "book.closed.fill")
-                        .font(.system(size: 24, weight: .medium))
-                        .foregroundStyle(Color.envAccent)
-                        .frame(width: 52, height: 52)
-                        .background(Color.envAccent.opacity(0.10), in: RoundedRectangle(cornerRadius: 15))
-                    Text("Give every good idea a place to land.")
-                        .font(.system(size: 27, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Color.envInk)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("Write notes, keep documents close, and work with PDFs in one calm space designed for everyday use.")
-                        .font(.subheadline).foregroundStyle(Color.envMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 10) {
-                        Button(action: createNoteAndEnterWorkspace) {
-                            Label("Create a note", systemImage: "plus").frame(maxWidth: .infinity)
-                        }.buttonStyle(.borderedProminent)
-                        Button(action: openLibrary) {
-                            Label("Open library", systemImage: "books.vertical").frame(maxWidth: .infinity)
-                        }.buttonStyle(.bordered)
+                .animation(animation, value: selectedID)
+            }
+            .environment(\.colorScheme, scheme)
+        } else {
+            let onPage = onNotePage && selectedID != nil
+            ZStack {
+                Group { if onPage { notePageView(palette) } else { contentsPageView(palette) } }
+                    .abookPage(palette, side: .single)
+                    .overlay(alignment: .topTrailing) {
+                        if onPage, selectedNote?.pinned == true { ABookRibbon().fill(ABookTone.ribbon).frame(width: 22, height: 56).padding(.trailing, 24).offset(y: -3).accessibilityHidden(true) }
                     }
-                    .controlSize(.large)
-                    Text("Notes, attachments and PDF work stay on this device. No cloud sync or content upload.")
-                        .font(.caption).foregroundStyle(Color.envMuted)
+                    .id(onPage ? (selectedID?.uuidString ?? "page") : "contents")
+                    .transition(.abookTurn)
+            }
+            .animation(animation, value: onPage)
+            .animation(animation, value: selectedID)
+            .environment(\.colorScheme, scheme)
+            .simultaneousGesture(DragGesture(minimumDistance: 40).onEnded { value in
+                if abs(value.translation.width) < abs(value.translation.height) * 2 { return }
+                if value.translation.width < -90, selectedID != nil { onNotePage = true }
+                else if value.translation.width > 90 { onNotePage = false }
+            })
+        }
+    }
+
+    private func contentsPageView(_ palette: ABookReadingPalette) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundColor(palette.muted).accessibilityHidden(true)
+                TextField("Search", text: $query)
+                    .font(.system(size: 15, design: .serif)).foregroundColor(palette.ink)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .accessibilityLabel("Search notes")
+            }
+            .frame(minHeight: 44)
+            .overlay(alignment: .bottom) { Rectangle().fill(palette.edge).frame(height: 1) }
+            Text("CONTENTS").font(.system(size: 12, weight: .semibold, design: .serif)).tracking(5).foregroundColor(palette.muted)
+                .frame(maxWidth: .infinity).padding(.top, 14)
+            Text("❦").foregroundColor(palette.edge).padding(.bottom, 6).accessibilityHidden(true)
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(filteredNotes.enumerated()), id: \.element.id) { entry in
+                        ABookTocRow(title: entry.element.title, folio: entry.offset + 1, current: entry.element.id == selectedID,
+                                    bookmarked: entry.element.pinned, palette: palette) { select(entry.element); onNotePage = true }
+                    }
                 }
                 .padding(EdgeInsets(top: 20, leading: 34, bottom: 20, trailing: 20))
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -16285,83 +16419,133 @@ private struct NativeABookView: View {
                     welcomeFeature("Write", description: "Capture and organise your notes.", symbol: "square.and.pencil")
                     welcomeFeature("Collect", description: "Keep related files together.", symbol: "paperclip")
                     welcomeFeature("PDF tools", description: "Process supported PDFs locally.", symbol: "doc.richtext")
+            }
+            HStack(spacing: 22) {
+                if !showTrash {
+                    Button("Archived") {
+                        showArchived.toggle()
+                        showTrash = false
+                        reload(includeDeleted: false, includeArchived: showArchived)
+                    }.foregroundColor(showArchived ? palette.accent : palette.muted)
                 }
+                Button("Trash") {
+                    showTrash.toggle()
+                    if showTrash { showArchived = false }
+                    reload(includeDeleted: showTrash, includeArchived: false)
+                }.foregroundColor(showTrash ? palette.accent : palette.muted)
+            }
+            .font(.system(size: 13, design: .serif))
+            .frame(minHeight: 44)
+        }
+        .padding(EdgeInsets(top: 12, leading: 18, bottom: 6, trailing: 30))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
 
-                if !notes.isEmpty {
-                    TextField("Search your library", text: $query)
-                        .textFieldStyle(.roundedBorder)
-                        .accessibilityLabel("Search your local library")
+    private func notePageView(_ palette: ABookReadingPalette) -> some View {
+        VStack(spacing: 0) {
+            if selectedNote != nil {
+                TextField("Inbox", text: $notebook)
+                    .font(.system(size: 11, weight: .semibold, design: .serif)).tracking(3).textCase(.uppercase)
+                    .multilineTextAlignment(.center).foregroundColor(palette.muted)
+                    .disabled(!selectedNoteIsEditable).frame(minHeight: 28).accessibilityLabel("Notebook")
+                TextField("Untitled", text: $title)
+                    .font(.system(size: 24, weight: .semibold, design: .serif)).multilineTextAlignment(.center).foregroundColor(palette.ink)
+                    .disabled(!selectedNoteIsEditable).frame(minHeight: 52).accessibilityLabel("Page title")
+                Text("· · · · ·").foregroundColor(palette.edge).padding(.bottom, 6).accessibilityHidden(true)
+                if readingMode == .read {
+                    ScrollView { ABookReadingTextView(body: bodyText, prefs: readingPrefs, palette: palette).frame(maxWidth: .infinity, alignment: .topLeading) }
+                } else {
+                    ABookNoteTextView(text: $bodyText, selection: $bodySelection, prefs: readingPrefs, palette: palette, isEditable: selectedNoteIsEditable)
+                        .frame(maxHeight: .infinity)
+                        .accessibilityLabel("Page text")
                 }
                 HStack {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Your local library").font(.headline).foregroundStyle(Color.envInk)
-                        Text(String(notes.count) + (notes.count == 1 ? " active note" : " active notes"))
-                            .font(.caption).foregroundStyle(Color.envMuted)
-                    }
-                    Spacer()
-                    Text(status).font(.caption2).foregroundStyle(Color.envMuted).multilineTextAlignment(.trailing)
+                    TextField("Tags", text: $tags)
+                        .font(.system(size: 12, design: .serif).italic()).foregroundColor(palette.muted)
+                        .disabled(!selectedNoteIsEditable).accessibilityLabel("Tags")
+                    ABookFolioView(index: noteIndex, count: filteredNotes.count, palette: palette, onPrev: { turnPage(-1) }, onNext: { turnPage(1) })
+                    Text(selectedNote?.updatedAt.formatted(date: .abbreviated, time: .omitted) ?? "")
+                        .font(.system(size: 12, design: .serif).italic()).foregroundColor(palette.muted).lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                 }
+                .frame(minHeight: 44)
+            } else {
+                Spacer()
+                Button(action: createNoteAndEnterWorkspace) {
+                    Image(systemName: "plus").font(.system(size: 28)).foregroundColor(palette.muted)
+                        .frame(width: 76, height: 76)
+                        .overlay(Circle().stroke(palette.edge, style: StrokeStyle(lineWidth: 2, dash: [5, 4])))
+                }
+                .buttonStyle(.plain).accessibilityLabel("New page")
+                Spacer()
+            }
+        }
+        .padding(EdgeInsets(top: 12, leading: 30, bottom: 6, trailing: 18))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func loadReadingState() {
+        readingPrefs = ABookReadingStore.loadPrefs()
+        readingMode = ABookReadingStore.mode()
+    }
+
+    private func rememberSelectedNote() {
+        speaker.stop()
+        readingMessage = ""
+        pocketOpen = false
+        onNotePage = !showWelcome && selectedID != nil
+        if !showWelcome, let id = selectedID { ABookReadingStore.saveLastNoteID(id) }
+    }
+
+    private func highlightSelection() {
+        guard selectedNoteIsEditable else { return }
+        let edit = ABookReadingLogic.toggleHighlight(body: bodyText, location: bodySelection.location, length: bodySelection.length)
+        guard edit.changed else { readingMessage = "Select some text on the page first, then choose Highlight."; return }
+        readingMessage = ""
+        bodyText = edit.body
+        bodySelection = NSRange(location: edit.location, length: edit.length)
+    }
+
+    private func toggleSpeech() {
+        if speaker.speaking { speaker.stop(); return }
+        let plain = [title.trimmingCharacters(in: .whitespacesAndNewlines), ABookReadingLogic.blocksToPlainText(ABookReadingLogic.parseBlocks(bodyText))]
+            .filter { !$0.isEmpty }.joined(separator: ". ")
+        speaker.speak(plain)
+        readingMessage = speaker.message
+    }
+
+    @ViewBuilder private func bookReader(for attachment: ABookNativeAttachment) -> some View {
+        if let url = try? store.fileURL(for: attachment) {
+            ABookPDFBookReaderView(
+                url: url, name: attachment.name, pageKey: attachment.id.uuidString, theme: readingPrefs.theme,
+                onQuote: { text, page in
+                    bodyText = ABookReadingLogic.appendQuote(bodyText, ABookReadingLogic.quoteMarkdown(String(text.prefix(20_000)), name: attachment.name, page: page))
+                },
+                onClose: { bookReaderAttachment = nil })
+        } else {
+            VStack(spacing: 12) {
+                Text("This PDF could not be opened on this device.").font(.subheadline)
+                Button("Close") { bookReaderAttachment = nil }.buttonStyle(.borderedProminent)
+            }.padding()
+        }
+    }
+
+    private var welcomeView: some View {
+        ABookDesk {
+            VStack(spacing: 10) {
+                ABookClosedCoverView(
+                    count: notes.count, ready: true, canContinue: !notes.isEmpty,
+                    onOpen: openLibrary, onContinue: openLibrary, onNew: createNoteAndEnterWorkspace,
+                    onRestore: { importingArchive = true })
                 if !errorText.isEmpty {
                     Text(errorText).font(.footnote).foregroundStyle(.red).padding(10).background(Color.red.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
                 }
-                if filteredNotes.isEmpty {
-                    Text(notes.isEmpty
-                         ? "Your library is ready for its first note. Create a note or restore a backup saved on this device."
-                         : "No notes match that search. Try another title, notebook, tag or phrase.")
-                        .font(.subheadline).foregroundStyle(Color.envMuted)
-                        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.envCard, in: RoundedRectangle(cornerRadius: 14))
-                } else {
-                    VStack(spacing: 8) {
-                        ForEach(filteredNotes.prefix(3)) { note in
-                            Button {
-                                select(note)
-                                showWelcome = false
-                            } label: {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(note.title.isEmpty ? "Untitled note" : note.title)
-                                        .font(.subheadline.weight(.semibold)).foregroundStyle(Color.envInk)
-                                    Text(note.body.isEmpty ? "No preview yet. Open this note to continue writing." : String(note.body.prefix(110)))
-                                        .font(.caption).foregroundStyle(Color.envMuted).lineLimit(2)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(13)
-                                .background(Color.envCard, in: RoundedRectangle(cornerRadius: 12))
-                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.envBorder, lineWidth: 1))
-                            }.buttonStyle(.plain)
-                        }
-                    }
-                }
-                HStack(spacing: 10) {
-                    Button { importingArchive = true } label: { Label("Restore backup", systemImage: "square.and.arrow.down") }
-                        .buttonStyle(.bordered)
-                    Button {
-                        do { archiveData = try store.exportBackupArchive(); exportingArchive = true }
-                        catch { showError(error) }
-                    } label: { Label("Export backup", systemImage: "square.and.arrow.up") }
-                        .buttonStyle(.bordered)
-                }
-                .controlSize(.regular)
             }
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
         }
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("A book start page")
         .frame(maxWidth: 760)
         .frame(maxWidth: .infinity)
-    }
-
-    private func welcomeFeature(_ title: String, description: String, symbol: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.envAccent)
-            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.envInk)
-            Text(description).font(.caption).foregroundStyle(Color.envMuted).fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(13)
-        .background(Color.envCard, in: RoundedRectangle(cornerRadius: 13))
-        .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.envBorder, lineWidth: 1))
     }
 
     private var activePDFID: UUID? { activePDFSelection }
