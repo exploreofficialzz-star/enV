@@ -132,10 +132,15 @@ assert.ok(rootRouteSource.includes('name: "env-build-sha", content: __ENV_BUILD_
 assert.doesNotMatch(seoHeadSource, /env-build-sha/, "The build revision marker must be emitted once by the root document.");
 assert.ok(homepageRouteSource.includes('title: "enV | Online Tools, Productivity & Community"'), "Homepage title must associate enV with online tools, productivity and community.");
 assert.ok(homepageRouteSource.includes("Explore enV, an online tools platform for productivity, creative work and social media content."), "Homepage description must identify enV and its real product areas in plain language.");
-assert.ok(homepageRouteSource.includes('<h1 className="sr-only">enV — online tools for everyday work</h1>'), "Homepage must retain an accessible, visually hidden primary heading.");
-assert.doesNotMatch(homepageRouteSource, /<nav[^>]*aria-label="Explore enV"/, "The homepage hero discovery links must not be rendered.");
+const homepageLogoIndex = homepageRouteSource.indexOf('<Logo size="hero" />');
+const homepageSearchIndex = homepageRouteSource.indexOf("<SearchBox", homepageLogoIndex);
+assert.ok(homepageLogoIndex >= 0 && homepageSearchIndex > homepageLogoIndex, "Homepage must keep its brand logo immediately before the tool search area.");
+const homepageHeroSource = homepageRouteSource.slice(homepageLogoIndex, homepageSearchIndex);
+assert.ok(homepageHeroSource.includes('<h1 className="sr-only">enV — online tools for everyday work</h1>'), "Homepage must retain an accessible, visually hidden primary heading.");
+assert.doesNotMatch(homepageHeroSource, /<p\\b/, "The visible introductory paragraph must not appear between the homepage logo and search bar.");
+assert.doesNotMatch(homepageHeroSource, /<nav[^>]*aria-label="Explore enV"/, "The homepage hero discovery links must not be rendered.");
 for (const label of ["Browse enV tools", "enV social media tools", "enV community"]) {
-  assert.doesNotMatch(homepageRouteSource, new RegExp(label), "The removed homepage hero link must stay out of the rendered page source: " + label);
+  assert.doesNotMatch(homepageHeroSource, new RegExp(label), "The removed homepage hero link must stay out of the logo-to-search area: " + label);
 }
 const websiteGraph = websiteSchema()["@graph"];
 const websiteNode = websiteGraph.find((node) => node["@type"] === "WebSite");
