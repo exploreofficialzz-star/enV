@@ -580,7 +580,7 @@ assert.match(result.robots, /Sitemap: https:\/\/envtools\.store\/sitemap\.xml/);
 
 assert.match(result.llms, /^# enV/m);
 assert.match(result.llms, /## Brand identity and search names/);
-assert.match(result.llms, /enV tools, enV platform, and envtools refer to enV/);
+assert.match(result.llms, /enV tools, enV platform, enV online tools, envtools, and envtools\\.store refer to enV/);
 assert.match(result.llms, /Searches for enV social relate to enV's social media content tools and public community features/);
 assert.match(result.llms, /## Public tool categories/);
 assert.match(result.llms, /## Canonical public tool pages/);
