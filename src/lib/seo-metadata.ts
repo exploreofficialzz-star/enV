@@ -320,6 +320,11 @@ export function categorySeoTitle(name: string): string {
   return boundedSeoTitle(name, " | enV");
 }
 
+/** Resolve the exact page title for a public category route. */
+export function categoryRouteSeoTitle(categoryId: string, name: string): string {
+  return categorySeoTitle(categoryId === "social" ? "Social media tools" : name);
+}
+
 export function boundedToolSeoTitle(name: string, suffix: string, maxTitleLength = 65): string {
   const rawName = name.trim();
   // Generated formula tools carry the important differentiator after "Solve for".

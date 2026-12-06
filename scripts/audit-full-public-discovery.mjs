@@ -10,7 +10,7 @@ import {
   articleSeoTitle,
   canonicalToolPath,
   toolGuideSeoDescription,
-  categorySeoTitle,
+  categoryRouteSeoTitle,
   toolGuideSeoTitle,
   toolSeoDescription,
   toolSeoTitle,
@@ -109,7 +109,7 @@ function createRouteSpecs(artifacts) {
         id: category.id,
         name: category.name,
         schema: "CollectionPage",
-        expectedTitle: categorySeoTitle(category.name),
+        expectedTitle: categoryRouteSeoTitle(category.id, category.name),
       });
       continue;
     }
