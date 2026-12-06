@@ -1,11 +1,22 @@
 export const ADSTERRA_PLACEMENT_LOADED_EVENT = "env:adsterra-placement-loaded";
+export const ADSTERRA_PLACEMENT_FAILED_EVENT = "env:adsterra-placement-failed";
 export const ADSTERRA_ACCESS_LOAD_TIMEOUT_MS = 15_000;
 
-/**
- * Wait for a real placement script load event before unlocking the ad-supported
- * route. This is a placement-load signal only; it is not a verified impression,
- * click, or rewarded-video completion.
- */
+/** Only publisher-configured placements may satisfy an ad-supported tool gate. */
+export const ADSTERRA_ACCESS_PLACEMENT_IDS = [
+  "32202120",
+  "32202127",
+  "32202130",
+  "32202131",
+] as const;
+
+export function isKnownAdsterraPlacementEvent(event: Event): boolean {
+  const detail = (event as CustomEvent<{ placementId?: unknown }>).detail;
+  return typeof detail?.placementId === "string" &&
+    (ADSTERRA_ACCESS_PLACEMENT_IDS as readonly string[]).includes(detail.placementId);
+}
+
+/** A placement-load event is not a verified impression, click or reward. */
 export function waitForAdsterraPlacement(
   target: EventTarget,
   timeoutMs = ADSTERRA_ACCESS_LOAD_TIMEOUT_MS,
@@ -19,11 +30,18 @@ export function waitForAdsterraPlacement(
       settled = true;
       clearTimeout(timeout);
       target.removeEventListener(ADSTERRA_PLACEMENT_LOADED_EVENT, onLoaded);
+      target.removeEventListener(ADSTERRA_PLACEMENT_FAILED_EVENT, onFailed);
       resolve(loaded);
     };
 
-    const onLoaded = () => finish(true);
+    const onLoaded = (event: Event) => {
+      if (isKnownAdsterraPlacementEvent(event)) finish(true);
+    };
+    const onFailed = (event: Event) => {
+      if (isKnownAdsterraPlacementEvent(event)) finish(false);
+    };
     timeout = setTimeout(() => finish(false), Math.max(0, timeoutMs));
-    target.addEventListener(ADSTERRA_PLACEMENT_LOADED_EVENT, onLoaded, { once: true });
+    target.addEventListener(ADSTERRA_PLACEMENT_LOADED_EVENT, onLoaded);
+    target.addEventListener(ADSTERRA_PLACEMENT_FAILED_EVENT, onFailed);
   });
 }
