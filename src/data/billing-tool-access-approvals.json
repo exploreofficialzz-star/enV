@@ -1,8 +1,17 @@
 {
   "pricingVersion": "env-tool-access-local-catalog-v2",
   "approvalBasis": "Owner-directed initial local tariff; category rates are provisional usage prices, not measured device energy or cloud-provider invoice costs.",
-  "toolCount": 9800,
+  "toolCount": 9805,
   "profiles": [
+    {
+      "toolId": "a-book",
+      "billingKey": "local.general",
+      "subunitsPerSession": 200,
+      "unitLabel": "operation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-local-operation-class"
+    },
     {
       "toolId": "acceleration-calculator",
       "billingKey": "local.calculator",
@@ -3602,6 +3611,15 @@
       "pricingVersion": "env-tool-access-local-catalog-v2",
       "adFreeAccessEnabled": true,
       "pricingBasis": "owner-directed-local-operation-class"
+    },
+    {
+      "toolId": "camera-studio",
+      "billingKey": "local.image_basic",
+      "subunitsPerSession": 1000,
+      "unitLabel": "operation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-premium-local-floor"
     },
     {
       "toolId": "campaign-brief-generator",
@@ -10715,6 +10733,15 @@
     },
     {
       "toolId": "file-svg-to-png-converter",
+      "billingKey": "local.converter",
+      "subunitsPerSession": 100,
+      "unitLabel": "conversion",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-local-operation-class"
+    },
+    {
+      "toolId": "file-to-txt",
       "billingKey": "local.converter",
       "subunitsPerSession": 100,
       "unitLabel": "conversion",
@@ -79411,6 +79438,15 @@
       "pricingBasis": "owner-directed-local-operation-class"
     },
     {
+      "toolId": "scene-studio",
+      "billingKey": "local.general",
+      "subunitsPerSession": 1000,
+      "unitLabel": "operation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-premium-local-floor"
+    },
+    {
       "toolId": "schema-generator",
       "billingKey": "local.general",
       "subunitsPerSession": 200,
@@ -88199,6 +88235,15 @@
       "billingKey": "local.calculator",
       "subunitsPerSession": 100,
       "unitLabel": "calculation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-local-operation-class"
+    },
+    {
+      "toolId": "zip-any-file",
+      "billingKey": "local.general",
+      "subunitsPerSession": 200,
+      "unitLabel": "operation",
       "pricingVersion": "env-tool-access-local-catalog-v2",
       "adFreeAccessEnabled": true,
       "pricingBasis": "owner-directed-local-operation-class"
