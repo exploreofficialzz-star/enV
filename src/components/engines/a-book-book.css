@@ -1,7 +1,8 @@
 /* A book — a physical book. Visual layer only. */
 
 .abook-desk,
-.abook-portal {
+.abook-portal,
+.abook-workspace {
   --leather-a: #1f4d46;
   --leather-b: #123029;
   --foil: #d9b45c;
@@ -16,7 +17,8 @@
   --abook-lh-px: 28px;
 }
 .dark .abook-desk,
-.dark .abook-portal {
+.dark .abook-portal,
+.dark .abook-workspace {
   --abook-paper: color-mix(in oklab, var(--color-surface) 80%, #3a3326);
   --abook-paper-edge: #4a4332;
   --abook-rule: color-mix(in oklab, var(--color-accent) 24%, transparent);
@@ -25,18 +27,18 @@
   --leather-a: #153a35;
   --leather-b: #0b1f1b;
 }
-.abook-desk[data-theme="white"], .abook-portal[data-theme="white"] {
+.abook-desk[data-theme="white"], .abook-portal[data-theme="white"], .abook-editor-paper[data-theme="white"] {
   --abook-paper: #ffffff; --abook-paper-edge: #d9d9d9; --abook-rule: rgb(8 127 112 / 0.14);
   --color-fg: #16181d; --color-muted: #4f565f; --color-subtle: #656c74;
   --color-surface: #ffffff; --color-surface-2: #f1f1ef; --color-border: #e1e1de;
 }
-.abook-desk[data-theme="sepia"], .abook-portal[data-theme="sepia"] {
+.abook-desk[data-theme="sepia"], .abook-portal[data-theme="sepia"], .abook-editor-paper[data-theme="sepia"] {
   --abook-paper: #f1e4c8; --abook-paper-edge: #cdb88c; --abook-rule: rgb(120 84 30 / 0.2);
   --color-fg: #3b2f1e; --color-muted: #6b5a3f; --color-subtle: #7a6746;
   --color-surface: #f1e4c8; --color-surface-2: #e8d8b5; --color-border: #d6c397;
   --color-accent: #7a4b13; --color-accent-fg: #fff7e8;
 }
-.abook-desk[data-theme="night"], .abook-portal[data-theme="night"] {
+.abook-desk[data-theme="night"], .abook-portal[data-theme="night"], .abook-editor-paper[data-theme="night"] {
   --abook-paper: #14181b; --abook-paper-edge: #2d343a; --abook-rule: rgb(46 196 182 / 0.16);
   --abook-gutter: rgb(0 0 0 / 0.6); --abook-margin-line: rgb(230 110 110 / 0.28);
   --color-fg: #e6e1d6; --color-muted: #a7adb4; --color-subtle: #8a929a;
