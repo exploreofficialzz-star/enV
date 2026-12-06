@@ -172,6 +172,24 @@ extension ABookReadingTheme {
     }
 }
 
+struct ABookBoardStyle: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .background(
+                LinearGradient(
+                    colors: [Color.abookHex(0x173A32), Color.abookHex(0x0C241F)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                in: RoundedRectangle(cornerRadius: 20)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 20)
+                    .stroke(Color.abookHex(0xB89B61).opacity(0.32), lineWidth: 1)
+            )
+    }
+}
+
 // MARK: - Local settings storage (small per-device settings, never note content)
 
 enum ABookReadingPageMemory {

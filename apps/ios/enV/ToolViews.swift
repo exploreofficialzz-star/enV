@@ -17030,18 +17030,7 @@ private struct ABookDesk<Content: View>: View {
             .frame(maxWidth: 980)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(14)
-            .background(
-                LinearGradient(
-                    colors: [Color.abookHex(0x152D28), Color.abookHex(0x0E1F1B)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ),
-                in: RoundedRectangle(cornerRadius: 22)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 22)
-                    .stroke(Color.abookHex(0xB89B61).opacity(0.35), lineWidth: 1)
-            )
+            .modifier(ABookBoardStyle())
     }
 }
 
