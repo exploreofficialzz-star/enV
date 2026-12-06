@@ -5,10 +5,10 @@ import { seoPageHead, pageSchema } from "@/lib/seo-metadata";
 
 export const Route = createFileRoute("/about")({
   head: () => seoPageHead({
-    title: "About enV | Platform and Company",
-    description: "Learn about enV, its tools across Web, Android and iOS, how the platform works, and the company that develops and operates it.",
+    title: "About enV | Online Tools & Productivity Platform",
+    description: "Learn about enV, the online tools and productivity platform for everyday work, creative projects, social media, files and more across Web, Android and iOS.",
     path: "/about",
-    structuredData: pageSchema("About enV", "Platform and company information for enV, developed by chAs Technologies LLC.", "/about", "AboutPage")
+    structuredData: pageSchema("About enV", "enV is the online tools and productivity platform for everyday work, creative projects and useful utilities, developed by chAs Technologies LLC.", "/about", "AboutPage")
   }),
   component: About
 });
@@ -20,13 +20,13 @@ function About() {
         <section className="rounded-2xl border border-border bg-surface-2 p-5 sm:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">About the platform</p>
           <h2 className="mt-3 max-w-2xl text-2xl font-semibold leading-tight text-fg sm:text-3xl">
-            Practical tools for the work you need to do.
+            An online tools and productivity platform for everyday work.
           </h2>
           <p className="mt-4 max-w-3xl text-base leading-7 text-muted">
-            enV brings together tools for calculations, conversions, design, development, media, files, business tasks and everyday planning. Browse by category or search for a task to find a tool and understand what it does before you use it.
+            enV brings together practical tools for calculations, conversions, design, development, media, files, business tasks and everyday planning. Each public tool page explains its purpose, supported workflow and processing requirements so you can understand what a tool does before you use it.
           </p>
           <p className="mt-3 max-w-3xl text-sm leading-6 text-muted">
-            Use enV on the web, Android or iOS. Each version is built for its platform, with clear guidance about the capabilities and processing requirements of individual tools.
+            Use enV on the web, Android or iOS. Each version is built for its platform, with guidance about the capabilities, supported inputs and processing requirements of individual tools.
           </p>
         </section>
 
