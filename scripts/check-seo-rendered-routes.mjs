@@ -186,8 +186,16 @@ for (const route of renderedRoutes) {
   if (route.homepageDiscovery) {
     const homepageH1Tag = html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/i)?.[0] ?? "";
     const homepageH1 = decodeHtmlEntities(homepageH1Tag.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim());
-    if (homepageH1 !== "enV — online tools for everyday work" || !/class=["'][^"']*\bsr-only\b/i.test(homepageH1Tag)) {
-      failures.push(route.path + ": expected the accessible homepage heading to be visually hidden.");
+    const homepageH1Class = homepageH1Tag.match(/\bclass=["']([^"']*)["']/i)?.[1] ?? "";
+    const homepageH1IsHidden =
+      /\bsr-only\b|\bhidden\b|\binvisible\b/i.test(homepageH1Class) ||
+      /\baria-hidden=["']true["']/i.test(homepageH1Tag);
+    if (
+      homepageH1 !== "enV — online tools for everyday work" ||
+      homepageH1IsHidden ||
+      !/\btext-(?:xs|sm|base|lg|xl|[2-9]xl)\b/i.test(homepageH1Class)
+    ) {
+      failures.push(route.path + ": expected a visible, accessible primary heading that identifies enV and its purpose.");
     }
     const homepageBody = html.slice(Math.max(0, html.toLowerCase().indexOf("<body")));
     if (/<nav\b[^>]*aria-label=["']Explore enV["']/i.test(homepageBody)) {
