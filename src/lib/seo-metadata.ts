@@ -212,7 +212,8 @@ export function toolSearchIntentTerms(tool: ToolMeta): string[] {
     .replace(/\s+/g, " ")
     .trim()
     .replace(/[.!?]+$/, "")
-    .slice(0, 140);
+    .slice(0, 140)
+    .trim();
   const operation = "op" in tool.engine && tool.engine.op
     ? String(tool.engine.op).replace(/[-_]+/g, " ").trim()
     : "";
