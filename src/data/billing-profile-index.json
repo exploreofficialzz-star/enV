@@ -9076,9 +9076,9 @@
     },
     {
       "toolId": "docx-text-extractor",
-      "billingKey": "local.general",
-      "pricingMode": "per-unit-hypothesis",
-      "provisionalSubunitsPerUnit": 200,
+      "billingKey": "cloud.document_processing",
+      "pricingMode": "measured-provider-cost",
+      "provisionalSubunitsPerUnit": null,
       "unitLabel": "operation",
       "optionalAiAssistProfile": null,
       "premiumRequired": false
@@ -76162,36 +76162,36 @@
     },
     {
       "toolId": "pdf-merger",
-      "billingKey": "local.general",
-      "pricingMode": "per-unit-hypothesis",
-      "provisionalSubunitsPerUnit": 200,
+      "billingKey": "cloud.document_processing",
+      "pricingMode": "measured-provider-cost",
+      "provisionalSubunitsPerUnit": null,
       "unitLabel": "operation",
       "optionalAiAssistProfile": null,
       "premiumRequired": false
     },
     {
       "toolId": "pdf-metadata-tool",
-      "billingKey": "local.general",
-      "pricingMode": "per-unit-hypothesis",
-      "provisionalSubunitsPerUnit": 200,
+      "billingKey": "cloud.document_processing",
+      "pricingMode": "measured-provider-cost",
+      "provisionalSubunitsPerUnit": null,
       "unitLabel": "operation",
       "optionalAiAssistProfile": null,
       "premiumRequired": false
     },
     {
       "toolId": "pdf-metadata-viewer",
-      "billingKey": "local.general",
-      "pricingMode": "per-unit-hypothesis",
-      "provisionalSubunitsPerUnit": 200,
+      "billingKey": "cloud.document_processing",
+      "pricingMode": "measured-provider-cost",
+      "provisionalSubunitsPerUnit": null,
       "unitLabel": "operation",
       "optionalAiAssistProfile": null,
       "premiumRequired": false
     },
     {
       "toolId": "pdf-page-extractor",
-      "billingKey": "local.general",
-      "pricingMode": "per-unit-hypothesis",
-      "provisionalSubunitsPerUnit": 200,
+      "billingKey": "cloud.document_processing",
+      "pricingMode": "measured-provider-cost",
+      "provisionalSubunitsPerUnit": null,
       "unitLabel": "operation",
       "optionalAiAssistProfile": null,
       "premiumRequired": false
@@ -76225,9 +76225,9 @@
     },
     {
       "toolId": "pdf-rotator",
-      "billingKey": "local.general",
-      "pricingMode": "per-unit-hypothesis",
-      "provisionalSubunitsPerUnit": 200,
+      "billingKey": "cloud.document_processing",
+      "pricingMode": "measured-provider-cost",
+      "provisionalSubunitsPerUnit": null,
       "unitLabel": "operation",
       "optionalAiAssistProfile": null,
       "premiumRequired": false
@@ -76243,9 +76243,9 @@
     },
     {
       "toolId": "pdf-splitter",
-      "billingKey": "local.general",
-      "pricingMode": "per-unit-hypothesis",
-      "provisionalSubunitsPerUnit": 200,
+      "billingKey": "cloud.document_processing",
+      "pricingMode": "measured-provider-cost",
+      "provisionalSubunitsPerUnit": null,
       "unitLabel": "operation",
       "optionalAiAssistProfile": null,
       "premiumRequired": false

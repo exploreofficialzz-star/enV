@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import approvedPrices from "../../data/billing-tool-access-approvals.json" with { type: "json" };
 import billingProfiles from "../../data/billing-profiles.json" with { type: "json" };
+import billingProfileIndex from "../../data/billing-profile-index.json" with { type: "json" };
 import runtimeProfiles from "../../data/billing-profile-runtime-extensions.json" with { type: "json" };
 import offlineEligibleTools from "../../data/offline-eligible-tools.json" with { type: "json" };
 import { getToolBillingProfile } from "./tool-profiles.server.ts";
@@ -46,6 +47,29 @@ const expectedLocalProfiles = profileRows.filter((profile) =>
   typeof profile.unitLabel === "string" &&
   /^[a-z][a-z0-9 -]{0,39}$/.test(profile.unitLabel)
 );
+
+test("the compact server index exactly matches its detailed generated source profiles", () => {
+  const detailed = new Map((billingProfiles as { profiles: LocalBillingProfile[] }).profiles.map((profile) => [profile.toolId, profile]));
+  const indexed = (billingProfileIndex as { profiles: LocalBillingProfile[] }).profiles;
+  assert.equal(indexed.length, detailed.size);
+  for (const profile of indexed) {
+    const source = detailed.get(profile.toolId);
+    assert.ok(source, `Billing index row is missing from its detailed source: ${profile.toolId}`);
+    assert.equal(profile.billingKey, source.billingKey, `${profile.toolId} billing key mismatch`);
+    assert.equal(profile.pricingMode, source.pricingMode, `${profile.toolId} pricing mode mismatch`);
+    assert.equal(profile.provisionalSubunitsPerUnit, source.provisionalSubunitsPerUnit, `${profile.toolId} unit rate mismatch`);
+    assert.equal(profile.unitLabel, source.unitLabel, `${profile.toolId} unit label mismatch`);
+    assert.equal(profile.optionalAiAssistProfile, source.optionalAiAssistProfile, `${profile.toolId} AI assist mismatch`);
+    assert.equal(profile.premiumRequired, source.premiumRequired, `${profile.toolId} premium flag mismatch`);
+  }
+  for (const toolId of [
+    "docx-text-extractor", "pdf-merger", "pdf-metadata-tool",
+    "pdf-metadata-viewer", "pdf-page-extractor", "pdf-rotator", "pdf-splitter",
+  ]) {
+    assert.equal(getToolBillingProfile(toolId)?.billingKey, "cloud.document_processing", toolId);
+    assert.equal(getApprovedToolAccessPrice(toolId), null, toolId);
+  }
+});
 
 test("every owner-approved local tariff entry validates independently and remains fail-closed", () => {
   const expectedToolIds = expectedLocalProfiles.map((profile) => profile.toolId).sort();

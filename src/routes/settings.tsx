@@ -161,7 +161,7 @@ function Settings() {
                 <div className="min-w-0 flex-1">
                   <h2 id="tool-access-heading" className="text-lg font-semibold text-fg">Tool access</h2>
                   <p className="mt-1 text-sm leading-6 text-muted">
-                    Tokens are always checked first. Eligible tools can use ads only when your balance cannot cover a run and you enable this option. Advertising consent is managed in Privacy.
+                    Tokens are checked first. On eligible tools, this option can show ads alongside token use and allow ads when your balance is too low. Advertising consent is managed in Privacy.
                   </p>
                 </div>
               </div>
@@ -173,9 +173,9 @@ function Settings() {
                   className="mt-1 size-4 shrink-0 accent-[var(--color-accent)]"
                 />
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-fg">Use ads when my enV token balance is too low</span>
+                  <span className="block text-sm font-semibold text-fg">Show ads with tokens or when my balance is too low</span>
                   <span className="mt-1 block text-xs leading-5 text-muted">
-                    Only eligible tools can use this option. Studio, Labs, AI, World Lab and UI/UX Studio always require tokens.
+                    Only eligible tools use ads. Studio, Labs, AI, World Lab and UI/UX Studio remain token-only.
                   </span>
                 </span>
               </label>

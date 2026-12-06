@@ -1,7 +1,7 @@
 {
   "pricingVersion": "env-tool-access-local-catalog-v2",
-  "approvalBasis": "Owner-directed initial local tariff; class rates are usage-price estimates, not measured device energy or cloud-provider invoice costs.",
-  "toolCount": 9804,
+  "approvalBasis": "Owner-directed initial local tariff; category rates are provisional usage prices, not measured device energy or cloud-provider invoice costs.",
+  "toolCount": 9805,
   "profiles": [
     {
       "toolId": "a-book",
@@ -3614,9 +3614,9 @@
     },
     {
       "toolId": "camera-studio",
-      "billingKey": "local.media_processing",
+      "billingKey": "local.image_basic",
       "subunitsPerSession": 1000,
-      "unitLabel": "capture",
+      "unitLabel": "operation",
       "pricingVersion": "env-tool-access-local-catalog-v2",
       "adFreeAccessEnabled": true,
       "pricingBasis": "owner-directed-premium-local-floor"
@@ -10733,6 +10733,15 @@
     },
     {
       "toolId": "file-svg-to-png-converter",
+      "billingKey": "local.converter",
+      "subunitsPerSession": 100,
+      "unitLabel": "conversion",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-local-operation-class"
+    },
+    {
+      "toolId": "file-to-txt",
       "billingKey": "local.converter",
       "subunitsPerSession": 100,
       "unitLabel": "conversion",

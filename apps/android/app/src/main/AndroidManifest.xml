@@ -28,15 +28,6 @@
     <application
         android:allowBackup="true"
         android:fullBackupContent="@xml/a_book_backup_rules"
-    <!-- Lets A book find the device's text-to-speech engine (package visibility, Android 11+). -->
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.TTS_SERVICE" />
-        </intent>
-    </queries>
-    <application
-        android:allowBackup="true"
-        android:fullBackupContent="@xml/a_book_backup_rules"
         android:dataExtractionRules="@xml/a_book_data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -54,7 +45,8 @@
             android:name=".NativeGameRuntimeActivity"
             android:exported="false"
             android:process=":game_preview"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|density|uiMode" /><activity
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|density|uiMode" />
+        <activity
             android:name=".MainActivity"
             android:exported="true"
             android:screenOrientation="unspecified">
