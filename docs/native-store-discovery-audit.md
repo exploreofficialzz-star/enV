@@ -27,27 +27,27 @@ The web platform handoff page states that the native app remains native, that to
 
 ## 2. Shared catalogue and native execution reconciliation
 
-The completed discovery export and native-matrix workflow at PR #154 audit head 5190a486788ee1a9ec6ac25db4aa1fed8df3da86 reconciled the shared base catalogue, the Web runtime registry, searchable discovery and the Android/iOS execution matrix by stable tool ID.
+The current source-derived discovery inventory (`audit/discovery/discovery-inventory.json`) and native execution matrix reconcile the shared base catalogue, Web runtime registry, searchable discovery and Android/iOS classifications by stable tool ID. These figures supersede the historical PR #154 snapshot.
 
 | Inventory surface | Records | Active / beta | Planned | Meaning |
 |---|---:|---:|---:|---|
 | Shared source catalogue export | 10,001 | 9,741 | 260 | Base records emitted to apps/shared/catalog.json |
-| Web runtime registry | 10,013 | 9,753 | 260 | Base records plus 12 runtime-only extension records |
-| Searchable discovery registry | 9,978 | — | — | Search-facing records; not a substitute for the full runtime count |
+| Web runtime registry | 10,014 | 9,754 | 260 | Base records plus 13 runtime-only extension records |
+| Searchable discovery registry | 9,979 | — | — | Search-facing records; not a substitute for the full runtime count |
 | Category definitions | 43 | 42 populated | 1 empty | generators has no current runtime tool records |
-| Native execution matrix | 10,013 | 9,753 | 260 | One matrix row for every runtime ID |
+| Native execution matrix | 10,014 | 9,754 | 260 | One matrix row for every runtime ID |
 
 The reconciled native execution matrix classifies the active runtime records as:
 
 - **7,909 offline-native** on both Android and iOS.
 - **1,566 backend-native** on both Android and iOS.
-- **278 Web-only** on both native products, with explicit disposition reasons.
+- **279 Web-only** on both native products, with explicit disposition reasons.
 - **0 active Android/iOS classification divergences.**
-- **9,475 of 9,753 active records** have a matching native or backend execution path in both native products.
+- **9,475 of 9,754 active records** have a matching native or backend execution path in both native products.
 
-The per-platform combined explicit native coverage-manifest sets contain **7,933 unique IDs**. The matrix classifications are not a simple count of manifest lines: backend execution is also inferred from the registered backend engine/category policy in scripts/export-native-execution-matrix.mjs. The matrix checker verifies that all 10,013 runtime IDs appear exactly once and that the 278 Web-only records remain explicitly classified rather than silently omitted.
+The per-platform combined explicit native coverage-manifest sets contain **7,933 unique IDs**. The matrix classifications are not a simple count of manifest lines: backend execution is also inferred from the registered backend engine/category policy in scripts/export-native-execution-matrix.mjs. The matrix checker verifies that all 10,014 runtime IDs appear exactly once and that the 279 Web-only records remain explicitly classified rather than silently omitted.
 
-The catalogue source count and runtime count intentionally differ: the runtime registry adds 12 separately registered extensions, with no base-catalogue IDs missing from the runtime. The searchable registry exposes a separate virtual Studio surface. It contains 9,964 records shared with the runtime plus 14 virtual Studio records that are present in searchable discovery but not in getAllTools(). Conversely, 49 runtime records do not appear in search: 48 generated Accessibility action variants and the legacy audio-analyze-studio alias. The net difference is 35 fewer searchable records than runtime records (49 excluded minus 14 virtual Studio additions); it is not the count of hidden tools. The ledger records the full ID lists so additions, exclusions and aliases remain auditable without double-counting the canonical Studio destinations.
+The catalogue source count and runtime count intentionally differ: the runtime registry adds 13 separately registered extensions, with no base-catalogue IDs missing from the runtime. The searchable registry exposes a separate virtual Studio surface. It contains 9,965 records shared with the runtime plus 14 virtual Studio records that are present in searchable discovery but not in getAllTools(). Conversely, 49 runtime records do not appear in search: 48 generated Accessibility action variants and the legacy audio-analyze-studio alias. The net difference is 35 fewer searchable records than runtime records (49 excluded minus 14 virtual Studio additions); it is not the count of hidden tools. The generated inventory records the full stable-ID lists so additions, exclusions and aliases remain auditable without double-counting canonical Studio destinations.
 
 **Important interpretation:** a coverage manifest or matrix classification is source-level execution routing evidence, not proof that every tool was independently accepted on a real Android/iOS device. The current per-tool ledger reports zero full tool verifications and zero per-tool native execution attestations. Platform CI passing does not turn 9,475 matrix rows into 9,475 independent native acceptance tests. Device-level acceptance still needs tool-specific operation evidence and representative real-device checks.
 
