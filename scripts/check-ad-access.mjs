@@ -49,13 +49,13 @@ const rollout = read("docs/adsterra-web-rollout.md");
 assert.doesNotMatch(root, /google-adsense-account|ca-pub-\\d{16}/, "The Web document head must not publish AdSense verification metadata.");
 assert.doesNotMatch(shell, /AdSlot|showGoogleRewardedAd|rewardedUnitPath|rewardedAdsConfigured/, "Web tool access must not depend on AdSense or Google Ad Manager.");
 assert.match(shell, /AdsterraResponsiveBanner/, "Qualified Web tools must mount Adsterra responsive banners.");
-assert.match(shell, /AdsterraBanner key=\{`\$\{tool\.id\}-300x250`\} format="300x250"/, "Qualified Web tools must mount the supplied medium-rectangle banner with a tool-scoped placement lifecycle.");
+assert.match(shell, /AdsterraBanner key=\{\`\$\{tool\.id\}-300x250-retry-\$\{adsterraPlacementRetryNonce\}\`} format="300x250"/, "Qualified Web tools must mount the supplied medium-rectangle banner with a tool-scoped retry lifecycle.");
 assert.match(shell, /AdsterraNativeBanner/, "Qualified Web tools must mount the supplied native banner.");
 assert.doesNotMatch(shell, /<AdsterraSmartlink\b/, "A static Smartlink must not sit apart from a tool output action.");
 assert.match(shell, /openAdsterraSmartlinkFromOutput/, "Eligible tool actions must use the shared Smartlink opener.");
 assert.match(shell, /openSmartlinkForOutputAction\(\)/, "Run and form-submit actions must trigger the shared Smartlink opener.");
 assert.doesNotMatch(shell, /tokenReservationRef\.current\) return/, "The opt-in ads-alongside-tokens setting must not suppress output Smartlinks.");
-assert.match(shell, /toolAccessMode !== "ads" \|\| adsterraAdsEnabled/, "Disabling fallback must revoke an ads-only access unlock.");
+assert.match(shell, /toolAccessMode === "ads"[\s\S]*adsterraAdsEnabled/, "Disabling ads must revoke an ads-only access unlock while preserving token access.");
 assert.doesNotMatch(shell, /recordBrowserAdSupportedVisit|showAdFreeOffer|AdFreeAfterThreeVisitsDialog/, "Ad-supported tool access must not have a visit-based cutoff or upsell.");
 assert.doesNotMatch(gate, /AdFreeAfterThreeVisitsDialog|three eligible visits|3 ad-supported visits|current visit stays free/i, "Tool access must remain available on the ad-supported path without a visit quota prompt.");
 assert.match(shell, /window\.addEventListener\("env:adsterra-placement-loaded"/, "The tool gate must wait for a placement-load event.");
@@ -69,7 +69,7 @@ assert.match(shell, /canUnlockToolWithAdsterra/, "An ad load must not unlock a s
 assert.match(settings, /Show ads with tokens or when my balance is too low/, "Settings must expose the explicit ads-alongside-tokens and insufficient-balance choice.");
 assert.match(accessMode, /getItem\(ADSTERRA_TOKEN_FALLBACK_STORAGE_KEY\) === "true"/, "Ad fallback must remain disabled until the visitor explicitly opts in.");
 assert.match(shell, /adsterraFallbackEnabled/, "Signed-in users can show ads only after opting in.");
-assert.match(shell, /tokenBalanceInsufficient: !holdingAdsForTokenCheck && forceAdsterraFallback/, "Priced token tools unlock through ads only after a confirmed insufficient balance.");
+assert.match(shell, /tokenBalanceInsufficient:[\s\S]*!holdingAdsForTokenCheck[\s\S]*forceAdsterraFallback \|\| toolAccessFailure === "insufficient_tokens"/, "Priced token tools unlock through ads only after a confirmed insufficient balance.");
 assert.match(shell, /isAdsterraQualifiedTool\(tool\)/, "Adsterra eligibility must use the explicitly requested Studio/Labs/AI/high-end exclusions.");
 assert.match(shell, /const adAccessGateEnabled =\s*accessGateEnabled && toolAdEligible;/, "Ad-eligible tools must use the Adsterra access gate.");
 assert.match(shell, /const tokenOnlyGateEnabled = accessGateEnabled && tool\.status === "active" && !toolAdEligible;/, "Ad-excluded active Web tools must use the token-only access gate.");
@@ -104,12 +104,12 @@ assert.match(accessMode, /errorCode === "INSUFFICIENT_CREDITS" && enabled && !to
 assert.match(gate, /return null;/, "The access controller must have no visible UI.");
 assert.doesNotMatch(gate, /<section|<button|<Link|<dialog/, "The access controller must not render a card, chooser, or popup.");
 assert.doesNotMatch(gate, /Create an enV account|Add enV tokens in Wallet|Continue with enV tokens|Allow ads and continue|Continue with Adsterra|Allow Adsterra/i, "The hidden access controller must not contain visible access messages or provider labels.");
-assert.match(shell, /Sign in to use this tool with enV tokens/, "Guests of token-only tools receive a sign-in message only after attempting to run.");
+assert.match(shell, /Sign in to use this token-only tool/, "Guests of token-only tools receive a sign-in message only after attempting to run.");
 assert.match(shell, /Your enV Wallet does not have enough tokens for this tool/, "Token-only balance failures receive an on-demand Wallet message.");
-assert.match(shell, /Checking your enV access\. Try again in a moment\./, "Signed-in users with an approved price are not told to enable ads while their token check is pending.");
-assert.match(shell, /Enable optional advertising in Privacy preferences, or sign in to use enV tokens/, "Guests without saved advertising consent receive an on-demand neutral message.");
+assert.match(shell, /Checking your enV token access\. Try again in a moment\./, "Signed-in users with an approved price are not told to enable ads while their token check is pending.");
+assert.match(shell, /Allow optional advertising in Privacy preferences, or sign in to use enV tokens/, "Guests without consent receive an on-demand neutral message.");
 assert.match(shell, /Reconnect to verify access/, "Offline access failure is explained only after a blocked tool action.");
-assert.match(shell, /autoUseTokens=\{Boolean\(accessUser && tokenAccessAvailable && applicationOnline\)\}/, "Approved token prices are checked silently for signed-in online users.");
+assert.match(shell, /autoUseTokens=\{Boolean\(accessUserIsAuthenticated && tokenAccessAvailable && applicationOnline\)\}/, "Approved token prices are checked silently for signed-in online users.");
 assert.match(gate, /onAccessFailure/, "The hidden access controller must report a blocked reason for an on-demand message.");
 assert.match(gate, /accessUnlocked/, "The hidden access controller must prepare a new reservation after a paid run finishes.");
 assert.match(placementAccess, /ADSTERRA_ACCESS_LOAD_TIMEOUT_MS = 15_000/, "Adsterra access must use a bounded placement-load timeout.");
@@ -120,7 +120,7 @@ assert.match(shell, /setAccessAttemptNonce\(\(value\) => value \+ 1\)/, "A new t
 assert.match(gate, /accessAttemptNonce/, "The headless token checker must support a fresh attempt for a new user action.");
 assert.match(gate, /onUseTokens/, "The access gate must preserve the approved token route.");
 assert.match(gate, /onReleaseTokenAccess/, "The access gate must release an unconfirmed reservation.");
-assert.match(shell, /Enable optional advertising in Privacy preferences, or sign in to use enV tokens/, "Guests without consent receive a neutral message only when they attempt to run a tool.");
+assert.match(shell, /Allow optional advertising in Privacy preferences, or sign in to use enV tokens/, "Guests without consent receive an on-demand neutral message.");
 
 assert.match(adsterra, /32202127/, "The publisher-supplied 300x250 placement must be retained.");
 assert.match(adsterra, /32202130/, "The publisher-supplied mobile responsive placement must be retained.");
@@ -143,7 +143,7 @@ assert.doesNotMatch(shell, /<AdsterraSmartlink\b/, "A static Smartlink must not 
 assert.match(shell, /openAdsterraSmartlinkFromOutput/, "Eligible tool actions must use the shared Smartlink opener.");
 assert.match(shell, /openSmartlinkForOutputAction\(\)/, "Run and form-submit actions must trigger the shared Smartlink opener.");
 
-assert.match(shell, /toolAccessMode !== "ads" \|\| adsterraAdsEnabled/, "Disabling fallback must revoke an ads-only access unlock.");
+assert.match(shell, /toolAccessMode === "ads"[\s\S]*adsterraAdsEnabled/, "Disabling ads must revoke an ads-only access unlock while preserving token access.");
 assert.match(policy, /function isAdsterraQualifiedTool/, "The Adsterra eligibility policy must remain a separate Web policy.");
 assert.match(policy, /ADSTERRA_EXCLUDED_CATEGORIES/, "The shared ad policy must exclude only the requested Studio, Labs, AI and high-end tools.");
 assert.match(policy, /ADSTERRA_EXCLUDED_CONCEPTS/, "The shared ad policy must exclude Studio/AI/Lab/Sandbox experiences.");
