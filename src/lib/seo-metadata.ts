@@ -219,7 +219,7 @@ export function toolSearchIntentTerms(tool: ToolMeta): string[] {
   // Seed each tool's structured discovery with its own catalogue task, not
   // only a category label. The description and operation are source metadata,
   // not a claim that runtime behavior has been independently verified.
-  return [...new Set([
+  const terms = [...new Set([
     tool.name,
     tool.name + " online",
     "enV " + tool.name,
@@ -231,7 +231,15 @@ export function toolSearchIntentTerms(tool: ToolMeta): string[] {
     "enV " + category.toLowerCase() + " tools",
     ...tool.keywords,
     ...tool.tags,
-  ].map((value) => value.replace(/\s+/g, " ").trim()).filter(Boolean))].slice(0, 24);
+  ].map((value) => value.replace(/\s+/g, " ").trim()).filter(Boolean))];
+
+  // Reserve a guaranteed slot for the bounded task phrase. Keep it ahead of
+  // the supplemental keyword/tag tail so a long tag list cannot crowd it out.
+  const normalizedTaskDescription = taskDescription.replace(/\s+/g, " ").trim();
+  if (normalizedTaskDescription && !terms.includes(normalizedTaskDescription)) {
+    terms.splice(Math.min(5, terms.length), 0, normalizedTaskDescription);
+  }
+  return terms.slice(0, 24);
 }
 
 type SeoCollisionKey = (tool: ToolMeta) => string;
