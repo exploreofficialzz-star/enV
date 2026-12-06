@@ -4,8 +4,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { disclaimerText } from "@/lib/content";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { ToolAccessGate, type ToolAccessFailureReason } from "@/components/tools/tool-access-gate";
-import { ADSTERRA_ACCESS_LOAD_TIMEOUT_MS } from "@/lib/ads/placement-access";
-import { ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT, getAdsterraTokenFallback } from "@/lib/ads/access-mode";
+import {
+  ADSTERRA_ACCESS_LOAD_TIMEOUT_MS,
+  isKnownAdsterraPlacementEvent,
+} from "@/lib/ads/placement-access";
+import {
+  ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT,
+  canUnlockToolWithAdsterra,
+  getAdsterraTokenFallback,
+  shouldShowAdsterraPlacements,
+} from "@/lib/ads/access-mode";
 import { recordAnalyticsEvent, recordToolExecutionResult } from "@/lib/analytics/client";
 import { toolDocumentationPath } from "@/lib/tool-documentation";
 import { getRelatedTools, toolPath } from "@/lib/registry";
@@ -53,7 +61,10 @@ export function ToolShell({
   const [adsterraLoadFailed, setAdsterraLoadFailed] = useState(false);
   const [adsterraFallbackEnabled, setAdsterraFallbackEnabled] = useState(getAdsterraTokenFallback);
   const [forceAdsterraFallback, setForceAdsterraFallback] = useState(false);
-  const { user: accessUser, isPending: accessAuthPending } = useCurrentUserState();
+  const [adsterraPlacementRetryNonce, setAdsterraPlacementRetryNonce] = useState(0);
+  const { user: accessUser, isPending: accessAuthPending, error: accessAuthError, refetch: refetchAccessAuth } = useCurrentUserState();
+  const accessUserIsAuthenticated = Boolean(accessUser && !accessUser.isDevFallback);
+  const accessAuthFailed = Boolean(accessAuthError);
   const accessToolIds = String(import.meta.env.VITE_AD_ACCESS_TOOL_IDS ?? "");
   const tokenAccessAvailable = hasApprovedToolAccessPrice(tool.id);
   const accessGateEnabled = import.meta.env.VITE_AD_ACCESS_GATE_ENABLED === "true";
@@ -65,6 +76,7 @@ export function ToolShell({
   const [toolAccessUnlocked, setToolAccessUnlocked] = useState(false);
   const [toolAccessMode, setToolAccessMode] = useState<"ads" | "tokens" | null>(null);
   const [toolAccessFailure, setToolAccessFailure] = useState<ToolAccessFailureReason | null>(null);
+  const [accessFailureMessage, setAccessFailureMessage] = useState<string | null>(null);
   const [accessAttemptNonce, setAccessAttemptNonce] = useState(0);
   const [accessNotice, setAccessNotice] = useState<string | null>(null);
   const accessNoticeTimerRef = useRef<number | null>(null);
@@ -98,11 +110,12 @@ export function ToolShell({
   }, []);
   const tokenReservationRef = useRef<string | null>(null);
   const tokenReservationFinalizedRef = useRef(false);
+  const tokenReservationOutcomeRef = useRef<ToolExecutionOutcome | null>(null);
   const lastOutputSmartlinkOpenedAtRef = useRef(0);
   const lastWalletAccessRefreshAtRef = useRef(0);
 
   const openSmartlinkForOutputAction = () => {
-    if (!adsterraAdsEnabled || !applicationOnline || toolAccessMode === "tokens" || tokenReservationRef.current) return;
+    if (!adsterraAdsEnabled || !applicationOnline) return;
     const now = Date.now();
     if (now - lastOutputSmartlinkOpenedAtRef.current < 750) return;
     lastOutputSmartlinkOpenedAtRef.current = now;
@@ -128,17 +141,51 @@ export function ToolShell({
     })();
   // Signed-in users are checked against approved token prices before ad scripts load.
   // A paid reservation always takes priority over advertising.
-  const holdingAdsForTokenCheck = adAccessGateEnabled && (
-    accessAuthPending ||
-    Boolean(accessUser && tokenAccessAvailable && !forceAdsterraFallback)
-  );
-  const adsterraAdsEnabled = adsterraQualified && adsterraConsent === "granted" &&
-    !holdingAdsForTokenCheck &&
-    (!accessUser || (adsterraFallbackEnabled && forceAdsterraFallback));
+  const adsterraAdsEnabled = shouldShowAdsterraPlacements({
+    providerEnabled: adsterraQualified,
+    toolEligible: toolAdEligible,
+    consentGranted: adsterraConsent === "granted",
+    online: applicationOnline,
+    authPending: accessAuthPending,
+    authError: accessAuthFailed,
+    authenticated: accessUserIsAuthenticated,
+    adsPreferenceEnabled: adsterraFallbackEnabled,
+  });
+  const holdingAdsForTokenCheck = adAccessGateEnabled &&
+    accessUserIsAuthenticated &&
+    tokenAccessAvailable &&
+    applicationOnline &&
+    !forceAdsterraFallback &&
+    toolAccessFailure !== "insufficient_tokens" &&
+    !toolAccessUnlocked;
+  const adsterraCanUnlockAccess = canUnlockToolWithAdsterra({
+    providerEnabled: adsterraQualified,
+    toolEligible: toolAdEligible,
+    consentGranted: adsterraConsent === "granted",
+    online: applicationOnline,
+    authPending: accessAuthPending,
+    authError: accessAuthFailed,
+    authenticated: accessUserIsAuthenticated,
+    adsPreferenceEnabled: adsterraFallbackEnabled,
+    placementLoaded: adsterraPlacementLoaded,
+    tokenAccessAvailable,
+    tokenBalanceInsufficient: accessUserIsAuthenticated && tokenAccessAvailable &&
+      !holdingAdsForTokenCheck &&
+      (forceAdsterraFallback || toolAccessFailure === "insufficient_tokens"),
+  });
   const toolAccessCurrentlyUnlocked = !toolAccessGateRequired ||
     (applicationOnline
-      ? toolAccessUnlocked && (toolAccessMode !== "ads" || adsterraAdsEnabled)
+      ? accessAuthPending || accessAuthFailed
+        ? false
+        : toolAccessUnlocked && (
+            toolAccessMode === "tokens"
+              ? accessUserIsAuthenticated
+              : toolAccessMode === "ads"
+                ? adsterraAdsEnabled
+                : false
+          )
       : offlineAllowanceAccessAvailable);
+  const accessOverlayVisible = toolAccessGateRequired && !toolAccessCurrentlyUnlocked;
 
   useEffect(() => {
     const syncFallback = () => {
@@ -182,10 +229,10 @@ export function ToolShell({
   }, [accessUser, applicationOnline, tokenAccessAvailable, toolAccessMode, toolAccessFailure]);
 
   useEffect(() => {
-    if (accessUser && tokenAccessAvailable && adsterraFallbackEnabled && toolAccessFailure === "insufficient_tokens") {
+    if (accessUserIsAuthenticated && tokenAccessAvailable && adsterraFallbackEnabled && toolAccessFailure === "insufficient_tokens") {
       setForceAdsterraFallback(true);
     }
-  }, [accessUser, tokenAccessAvailable, adsterraFallbackEnabled, toolAccessFailure]);
+  }, [accessUserIsAuthenticated, tokenAccessAvailable, adsterraFallbackEnabled, toolAccessFailure]);
 
   useEffect(() => {
     if (!adsterraAdsEnabled && toolAccessMode === "ads") {
@@ -198,30 +245,42 @@ export function ToolShell({
   useEffect(() => {
     if (!adAccessGateEnabled || !adsterraAdsEnabled) {
       setAdsterraLoadFailed(false);
+      setAdsterraPlacementLoaded(false);
       return;
     }
     setAdsterraLoadFailed(false);
-    const onPlacementLoaded = () => {
+    setAdsterraPlacementLoaded(false);
+    let loaded = false;
+    const onPlacementLoaded = (event: Event) => {
+      if (!isKnownAdsterraPlacementEvent(event)) return;
+      loaded = true;
       setAdsterraPlacementLoaded(true);
       setAdsterraLoadFailed(false);
-      setToolAccessMode("ads");
-      setToolAccessUnlocked(true);
-      setToolAccessFailure(null);
-      setAccessNotice(null);
     };
-    const onPlacementFailed = () => setAdsterraLoadFailed(true);
-    window.addEventListener("env:adsterra-placement-loaded", onPlacementLoaded);
-    window.addEventListener("env:adsterra-placement-failed", onPlacementFailed);
+    const onPlacementFailed = (event: Event) => {
+      if (!isKnownAdsterraPlacementEvent(event)) return;
+      if (!loaded) setAdsterraLoadFailed(true);
+    };
     const timeout = window.setTimeout(
-      () => setAdsterraLoadFailed(true),
+      () => {
+        if (!loaded) setAdsterraLoadFailed(true);
+      },
       ADSTERRA_ACCESS_LOAD_TIMEOUT_MS + 1_000,
     );
+    window.addEventListener("env:adsterra-placement-loaded", onPlacementLoaded);
+    window.addEventListener("env:adsterra-placement-failed", onPlacementFailed);
     return () => {
       window.clearTimeout(timeout);
       window.removeEventListener("env:adsterra-placement-loaded", onPlacementLoaded);
       window.removeEventListener("env:adsterra-placement-failed", onPlacementFailed);
     };
-  }, [adAccessGateEnabled, adsterraAdsEnabled]);
+  }, [adAccessGateEnabled, adsterraAdsEnabled, adsterraPlacementRetryNonce]);
+
+  useEffect(() => {
+    if (adAccessGateEnabled && adsterraCanUnlockAccess && !toolAccessCurrentlyUnlocked) {
+      grantToolAccess("ads");
+    }
+  }, [adAccessGateEnabled, adsterraCanUnlockAccess, toolAccessCurrentlyUnlocked, grantToolAccess]);
 
   const clearAccessNotice = useCallback(() => {
     if (accessNoticeTimerRef.current !== null) window.clearTimeout(accessNoticeTimerRef.current);
@@ -248,34 +307,48 @@ export function ToolShell({
     accessNoticeValueRef.current = null;
   }, []);
 
-  const updateToolAccessFailure = useCallback((reason: ToolAccessFailureReason | null) => {
+  const updateToolAccessFailure = useCallback((
+    reason: ToolAccessFailureReason | null,
+    message?: string,
+  ) => {
     setToolAccessFailure(reason);
+    setAccessFailureMessage(message ?? null);
+    if (reason !== "insufficient_tokens") setForceAdsterraFallback(false);
   }, []);
 
   const accessBlockedMessage = () => {
     if (!applicationOnline) {
       return "Reconnect to verify access. Offline access is not available for this tool on this device.";
     }
+    if (accessAuthFailed) return "enV couldn't verify your account session. Retry the account check before using this tool.";
     if (accessAuthPending) return "Checking your enV account. Try again in a moment.";
-    if (toolAccessFailure === "verification_failed") {
-      return "enV could not verify access. No tokens were charged. Please retry.";
+    if (tokenReservationRef.current && tokenReservationOutcomeRef.current === "success") {
+      return "The tool finished, but enV has not confirmed the token settlement yet. Your reservation is being kept safe. Retry settlement before starting another run.";
     }
-    if (accessUser && tokenAccessAvailable && toolAccessFailure !== "insufficient_tokens") {
-      return "Checking your enV access. Try again in a moment.";
+    if (toolAccessFailure === "verification_failed") {
+      return accessFailureMessage ?? "enV could not verify access. This is not a token shortage, so advertising cannot bypass it. Please retry.";
+    }
+    if (accessUserIsAuthenticated && tokenAccessAvailable && toolAccessFailure !== "insufficient_tokens") {
+      return "Checking your enV token access. Try again in a moment.";
     }
     if (tokenOnlyGateEnabled) {
-      if (!accessUser) return "Sign in to use this tool with enV tokens.";
-      if (!tokenAccessAvailable) return "This tool's token price is not approved yet. No tokens have been charged.";
+      if (!accessUserIsAuthenticated) return "Sign in to use this token-only tool.";
+      if (!tokenAccessAvailable) return "This tool's token price is not approved yet. No tokens have been charged. Contact enV support or try another priced tool.";
       if (toolAccessFailure === "insufficient_tokens") return "Your enV Wallet does not have enough tokens for this tool. Add tokens to continue.";
       return "Your enV access is still being checked. Try again in a moment.";
     }
-    if (accessUser && tokenAccessAvailable && toolAccessFailure === "insufficient_tokens") {
-      if (adsterraLoadFailed) return "Your enV Wallet balance is not enough, and advertising could not load. Add tokens in Wallet or try again later.";
-      if (!adsterraFallbackEnabled) return "Your enV Wallet balance is not enough. Add tokens in Wallet or enable advertising fallback in Settings.";
-      if (adsterraConsent !== "granted") return "Your enV Wallet balance is not enough. Add tokens in Wallet or allow optional advertising in Privacy preferences.";
+    if (accessUserIsAuthenticated && !tokenAccessAvailable) {
+      if (!adsterraFallbackEnabled) return "This tool's token price is still being reviewed. Enable ads alongside tokens in Settings to use its ad-supported access.";
+      if (adsterraConsent !== "granted") return "Enable optional advertising in Privacy preferences to use the ad-supported route, or continue without ads when a token price becomes available.";
+      if (adsterraLoadFailed) return "Advertising could not load in this browser. Retry advertising or try again later.";
     }
-    if (adsterraLoadFailed) return "Advertising could not load in this browser. Please retry later or sign in and use enV tokens.";
-    if (adsterraConsent !== "granted") return "Enable optional advertising in Privacy preferences, or sign in to use enV tokens.";
+    if (accessUserIsAuthenticated && tokenAccessAvailable && toolAccessFailure === "insufficient_tokens") {
+      if (adsterraLoadFailed) return "Your Wallet balance is not enough, and advertising could not load. Add tokens in Wallet or retry advertising.";
+      if (!adsterraFallbackEnabled) return "Your Wallet balance is not enough. Add tokens in Wallet or enable ads alongside tokens in Settings.";
+      if (adsterraConsent !== "granted") return "Your Wallet balance is not enough. Add tokens in Wallet or allow optional advertising in Privacy preferences.";
+    }
+    if (adsterraLoadFailed) return "Advertising could not load in this browser. Retry advertising or sign in to use enV tokens.";
+    if (adsterraConsent !== "granted") return "Allow optional advertising in Privacy preferences, or sign in to use enV tokens.";
     return "Your access is still being verified. Try again in a moment.";
   };
 
@@ -302,7 +375,7 @@ export function ToolShell({
   }, [toolAdEligible, tokenOnlyGateEnabled]);
 
   const tokenAccessRequest = useCallback(async () => {
-    if (!accessUser) return { ok: false as const, message: "Sign in before using enV tokens.", errorCode: "AUTH_REQUIRED" };
+    if (!accessUserIsAuthenticated) return { ok: false as const, message: "Sign in before using enV tokens.", errorCode: "AUTH_REQUIRED" };
     if (tokenReservationRef.current) {
       return { ok: false as const, message: "Your previous token session is still being reconciled. Reload this tool before starting another paid session.", errorCode: "RESERVATION_PENDING" };
     }
@@ -340,6 +413,7 @@ export function ToolShell({
       }
       tokenReservationRef.current = payload.data.reservationId;
       tokenReservationFinalizedRef.current = false;
+      tokenReservationOutcomeRef.current = null;
       return {
         ok: true as const,
         reservationId: payload.data.reservationId,
@@ -349,11 +423,12 @@ export function ToolShell({
     } finally {
       tokenAccessRequestInFlightRef.current = false;
     }
-  }, [accessUser, tool.id]);
+  }, [accessUserIsAuthenticated, tool.id]);
 
   const finalizeTokenReservation = useCallback(async (outcome: ToolExecutionOutcome) => {
     const reservationId = tokenReservationRef.current;
     if (!reservationId || tokenReservationFinalizedRef.current) return;
+    tokenReservationOutcomeRef.current = outcome;
     tokenReservationFinalizedRef.current = true;
     const action = outcome === "success" ? "settle" : "release";
     try {
@@ -365,22 +440,35 @@ export function ToolShell({
       });
       if (response.ok) {
         tokenReservationRef.current = null;
+        tokenReservationOutcomeRef.current = null;
         tokenReservationFinalizedRef.current = false;
-      } else {
-        // Fail closed: don't allow a second paid run while settlement is unresolved.
-        tokenReservationFinalizedRef.current = false;
-      }
-      if (reservationId) {
+        setToolAccessFailure(null);
+        setAccessFailureMessage(null);
         setToolAccessUnlocked(false);
         setToolAccessMode(null);
+        setAccessAttemptNonce((value) => value + 1);
+        return;
       }
-    } catch {
-      // Keep the reservation attached until pagehide can attempt a release.
+
+      const payload = await response.json().catch(() => null) as { message?: string } | null;
       tokenReservationFinalizedRef.current = false;
-      if (reservationId) {
-        setToolAccessUnlocked(false);
-        setToolAccessMode(null);
-      }
+      setToolAccessUnlocked(false);
+      setToolAccessMode(null);
+      setToolAccessFailure("verification_failed");
+      setAccessFailureMessage(
+        payload?.message ??
+        "The tool finished, but enV could not confirm the token settlement. Your reservation remains safe. Retry settlement before another run.",
+      );
+    } catch {
+      // Preserve both the reservation ID and the successful outcome. A retry
+      // must settle the same operation; it must never release a completed run.
+      tokenReservationFinalizedRef.current = false;
+      setToolAccessUnlocked(false);
+      setToolAccessMode(null);
+      setToolAccessFailure("verification_failed");
+      setAccessFailureMessage(
+        "The tool finished, but enV could not confirm the token settlement. Your reservation remains safe. Retry settlement before another run.",
+      );
     }
   }, [tool.id]);
 
@@ -388,8 +476,10 @@ export function ToolShell({
     if (mode === "tokens" && reservationId && tokenReservationRef.current !== reservationId) {
       tokenReservationRef.current = reservationId;
       tokenReservationFinalizedRef.current = false;
+      tokenReservationOutcomeRef.current = null;
     }
     setToolAccessFailure(null);
+    setAccessFailureMessage(null);
     clearAccessNotice();
     setToolAccessMode(mode);
     setToolAccessUnlocked(true);
@@ -405,6 +495,7 @@ export function ToolShell({
       if (response.ok && tokenReservationRef.current === reservationId) {
         tokenReservationRef.current = null;
         tokenReservationFinalizedRef.current = false;
+        tokenReservationOutcomeRef.current = null;
       }
     }).catch(() => undefined);
   }, [tool.id]);
@@ -488,11 +579,13 @@ export function ToolShell({
     setToolAccessUnlocked(false);
     setToolAccessMode(null);
     setToolAccessFailure(null);
+    setAccessFailureMessage(null);
     clearAccessNotice();
     setAdsterraPlacementLoaded(false);
     setAdsterraLoadFailed(false);
     setForceAdsterraFallback(false);
     tokenReservationRef.current = null;
+    tokenReservationOutcomeRef.current = null;
     tokenReservationFinalizedRef.current = false;
   }, [tool.id, recordRecent, clearAccessNotice]);
 
@@ -501,13 +594,13 @@ export function ToolShell({
       const reservationId = tokenReservationRef.current;
       if (!reservationId || tokenReservationFinalizedRef.current) return;
       tokenReservationFinalizedRef.current = true;
-      tokenReservationRef.current = null;
+      const action = tokenReservationOutcomeRef.current === "success" ? "settle" : "release";
       void fetch("/api/billing/tool-access", {
         method: "POST",
         credentials: "same-origin",
         keepalive: true,
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "release", toolId: tool.id, reservationId }),
+        body: JSON.stringify({ action, toolId: tool.id, reservationId }),
       }).catch(() => undefined);
     };
     window.addEventListener("pagehide", releaseUnusedReservation);
@@ -737,12 +830,12 @@ export function ToolShell({
           <ToolAccessGate
             toolId={tool.id}
             tokenOnlyAccess={tokenOnlyGateEnabled}
-            user={accessUser}
-            authPending={accessAuthPending}
+            user={accessUserIsAuthenticated ? accessUser : null}
+            authPending={accessAuthPending || accessAuthFailed}
             online={applicationOnline}
             tokenAccessAvailable={tokenAccessAvailable}
-            autoUseTokens={Boolean(accessUser && tokenAccessAvailable && applicationOnline)}
-            allowAdFallback={adsterraFallbackEnabled || !accessUser || !tokenAccessAvailable}
+            autoUseTokens={Boolean(accessUserIsAuthenticated && tokenAccessAvailable && applicationOnline)}
+            allowAdFallback={adsterraFallbackEnabled || !accessUserIsAuthenticated}
             accessUnlocked={toolAccessCurrentlyUnlocked}
             accessAttemptNonce={accessAttemptNonce}
             onTokenFallbackToAds={enableAdsterraFallback}
@@ -752,9 +845,55 @@ export function ToolShell({
             onUnlocked={grantToolAccess}
           />
         ) : null}
-        <ToolExecutionTelemetryContext.Provider value={executionTelemetry}>
-          {toolContent}
-        </ToolExecutionTelemetryContext.Provider>
+        <div className="relative min-w-0">
+          <div
+            inert={accessOverlayVisible}
+            aria-hidden={accessOverlayVisible || undefined}
+            className={accessOverlayVisible ? "pointer-events-none select-none opacity-40" : undefined}
+          >
+            <ToolExecutionTelemetryContext.Provider value={executionTelemetry}>
+              {toolContent}
+            </ToolExecutionTelemetryContext.Provider>
+          </div>
+          {accessOverlayVisible ? (
+            <div className="absolute inset-0 z-40 flex min-h-[18rem] items-center justify-center rounded-xl border border-border bg-background/95 p-4 text-center shadow-lg backdrop-blur-sm">
+              <div className="flex max-w-md flex-col items-center gap-3">
+                <h2 className="text-base font-semibold text-fg">Tool access</h2>
+                <p className="text-sm leading-6 text-muted">{accessBlockedMessage()}</p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {accessAuthFailed && refetchAccessAuth ? (
+                    <Button type="button" onClick={() => refetchAccessAuth()}>Retry account check</Button>
+                  ) : null}
+                  {tokenReservationRef.current && tokenReservationOutcomeRef.current === "success" ? (
+                    <Button type="button" onClick={() => void finalizeTokenReservation("success")}>Retry token settlement</Button>
+                  ) : null}
+                  {toolAccessFailure === "verification_failed" && !tokenReservationRef.current ? (
+                    <Button type="button" onClick={() => setAccessAttemptNonce((value) => value + 1)}>Retry access</Button>
+                  ) : null}
+                  {toolAccessFailure === "insufficient_tokens" || (accessUserIsAuthenticated && tokenOnlyGateEnabled) ? (
+                    <Link to="/tokens" className="inline-flex min-h-9 items-center rounded-lg bg-fg px-3 py-2 text-sm font-semibold text-bg">Open Wallet</Link>
+                  ) : null}
+                  {accessUserIsAuthenticated && toolAdEligible && !adsterraFallbackEnabled ? (
+                    <Link to="/settings" className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 py-2 text-sm font-semibold text-fg">Settings</Link>
+                  ) : null}
+                  {!accessUserIsAuthenticated && !tokenOnlyGateEnabled && adsterraConsent !== "granted" ? (
+                    <Link to="/privacy" className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 py-2 text-sm font-semibold text-fg">Privacy preferences</Link>
+                  ) : null}
+                  {!accessUserIsAuthenticated ? (
+                    <Link to="/login" className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 py-2 text-sm font-semibold text-fg">Sign in or create account</Link>
+                  ) : null}
+                  {toolAdEligible && adsterraFallbackEnabled && adsterraConsent === "granted" && adsterraLoadFailed ? (
+                    <Button type="button" variant="outline" onClick={() => {
+                      setAdsterraPlacementLoaded(false);
+                      setAdsterraLoadFailed(false);
+                      setAdsterraPlacementRetryNonce((value) => value + 1);
+                    }}>Retry advertising</Button>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </div>
         {accessNotice ? (
           <div className="pointer-events-none fixed inset-x-4 top-20 z-[100] mx-auto max-w-lg" role="status" aria-live="polite">
             <p className="rounded-xl border border-border bg-surface px-4 py-3 text-sm leading-5 text-fg shadow-lg">
