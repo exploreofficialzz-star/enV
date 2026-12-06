@@ -1,12 +1,12 @@
 # enV global discovery, brand and catalogue clarity programme
 
-**Status:** Discovery implementation is active in PR #231; first-site IndexNow synchronization was accepted on 5 December 2026; external search ownership, indexing and ranking evidence remains owner-side verification.  
+**Status (6 December 2026):** Core brand/entity corrections were merged in PR #231 on 5 December; AI/search crawler coverage was merged in PR #233 on 6 December; per-tool search intent and visible brand identity are being validated in PR #235. The first-site IndexNow synchronization was accepted on 5 December 2026. External search ownership, indexing, ranking and citation evidence remain owner-side verification.  
 **Scope:** Web discovery, AI-search eligibility, browser retrieval, social sharing, category copy and individual tool explanations  
 **Canonical platform name:** `enV`  
 **Parent company:** `chAs Technologies LLC`  
 **Canonical web origin:** `https://envtools.store`
 
-This document records the research findings and delivery programme for improving how enV is understood, discovered, crawled, indexed, cited, shared and explained. The current brand-search implementation is tracked in PR #231; earlier catalogue, content and SEO foundations remain in the existing discovery workstreams. This document does not claim that external search engines have indexed enV or that AI systems already cite it.
+This document records the research findings and delivery programme for improving how enV is understood, discovered, crawled, indexed, cited, shared and explained. PR #231 established the core enV brand/search-identity foundation, PR #233 extended documented crawler access and public discovery audits, and PR #235 strengthens per-tool search intent plus visible product identity. This document does not claim that external search engines have indexed enV or that AI systems already cite it.
 
 ## 1. Product identity and copy rules
 
