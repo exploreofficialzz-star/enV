@@ -446,7 +446,7 @@ for (const tool of result.tools) {
   assert.ok(terms.length >= 3 && terms[0] === tool.name, "Search-intent seed coverage is incomplete for " + tool.id);
   assert.ok(terms.includes("enV " + tool.name), "Branded exact-tool discovery phrase is missing for " + tool.id);
   assert.ok(terms.includes("how to use " + tool.name), "Tool-specific usage query is missing for " + tool.id);
-  const taskTerm = String(tool.description ?? "").replace(/\\s+/g, " ").trim().replace(/[.!?]+$/, "").slice(0, 140);
+  const taskTerm = String(tool.description ?? "").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "").slice(0, 140);
   if (taskTerm) assert.ok(terms.includes(taskTerm), "Catalogue task description is missing from search-intent metadata for " + tool.id);
   const applicationSchema = JSON.stringify(toolSchema(tool));
   assert.ok(applicationSchema.includes('"@type":"SoftwareApplication"'), "Missing SoftwareApplication schema for " + tool.id);
