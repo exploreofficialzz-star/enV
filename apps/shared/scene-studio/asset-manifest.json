@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "licenseAllowlist": ["CC0-1.0", "CC-BY-4.0", "MIT", "Apache-2.0", "OFL-1.1"],
+  "licenseAllowlist": ["CC0-1.0", "CC-BY-4.0", "MIT", "Apache-2.0", "OFL-1.1", "PD-US-Gov"],
   "attributionRequired": ["CC-BY-4.0", "OFL-1.1"],
   "packs": [
     {

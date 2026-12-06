@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "source": "chastechnologiesllc/enV-assets.",
+  "release": "assets-v1.0.0",
+  "sourceSha256": "f836ca0ec94a624f18c6b9cb33de5110347504be91b53d0f718156bb2be092f3",
+  "records": 1325,
+  "groups": {
+    "nature": 1319,
+    "people": 6
+  },
+  "formats": {
+    "fbx": 578,
+    "gltf": 202,
+    "obj": 445,
+    "unknown": 100
+  },
+  "packs": {
+    "env-assets-150_lowpoly_nature_models": 300,
+    "env-assets-batch_unknown": 100,
+    "env-assets-fantasy_props_megakit": 279,
+    "env-assets-lowpoly_animated_animals": 14,
+    "env-assets-medieval_village_megakit": 226,
+    "env-assets-textured_lowpoly_trees": 90,
+    "env-assets-ultimate_platformer_pack": 316
+  },
+  "recordBytes": 763262589,
+  "notes": [
+    "All 1,325 records are CC0-1.0 in the audited release.",
+    "The release contains model records in GLTF, FBX, and OBJ formats; conversion is required before runtime bundling.",
+    "Triangles, real height, rigging, and clips remain unknown unless the existing GLB inspection/conversion path measures them.",
+    "Raw files are copied under training/data/env-assets and excluded from Git; only these small descriptors are committed."
+  ]
+}

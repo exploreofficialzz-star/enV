@@ -83,6 +83,7 @@ test("the source policy agrees with what the gate assumes about the sources the 
 test("licence: on the allow-list, attribution when required, and the same as the pack's", () => {
   const go = (over: Partial<IngestRequest>, packId = "test-people") => planIngest(manifest, [item("library/person_a")], request({ ...over, packId })).problems.join(" | ");
   assert.match(go({ license: "GPL-3.0" }), /not on the allow-list/);
+  assert.equal(go({ license: "PD-US-Gov" }), "", "US-government public-domain assets are explicitly allowed");
   assert.match(go({ license: "CC-BY-4.0" }), /requires attribution/);
   assert.equal(go({ license: "CC-BY-4.0", attribution: "Model by Someone (CC BY 4.0)" }), "");
   assert.match(go({ license: "CC-BY-4.0", attribution: "  " }), /requires attribution/);

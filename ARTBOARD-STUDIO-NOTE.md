@@ -282,6 +282,7 @@ Drop zone: `incoming/` (rules in `incoming/README.md`). For every new file the a
 | 28 Nov 2026 | `Dimensional_AI_Training_Data_and_Asset_Sources_Research_2026-11-28.txt` | `training/source-policy.json` (141 sources), `rights-manifest.schema.json`, `training-rights.ts`, `check-training-manifest.mjs`, the rights policy in `training/README.md` |
 | 28 to 29 Nov 2026 | `ARTBOARD-STUDIO-NOTE.md`, `artboard-studio-handoff.zip`, `original-enV.zip` (the owner returned the earlier delivery for this round) | baseline for the second round; nothing new to process |
 | 28 Nov 2026 | `Attention_Engine_Research_Dossier.pdf` | `attention-model.ts`, `viewer-lint.ts`, the Viewer check panel. **Inconsistency in the dossier:** its C5 table prints 6 refreshes for a 30 s piece at tau 6 s and reward ratio 2, but its own formula gives floor(30 / 4.16) = 7. Code follows the formula; a test says so. Parts of the dossier **not yet used**: modules M1 to M8 as product features, the experiment programme (Part X), the QA checklist as a pre-export gate, the guardrail text as in-product copy. |
+| 6 Dec 2026 | `chastechnologiesllc/enV-assets.` release `assets-v1.0.0` | The complete 1,325-record audited package was copied locally to `training/data/env-assets/` and verified against its published SHA-256. Small committed descriptors now include the 709 KB catalogue index, people/nature relation shards, provenance JSONL, and inventory. Raw files remain ignored; runtime conversion and per-file rights review are still required before bundling. |
 
 The owner said **more files are coming**. The next one goes in `incoming/` first.
 
@@ -294,6 +295,7 @@ The owner said **more files are coming**. The next one goes in `incoming/` first
 - Only flat 2D generator pictures, the look shader's output on a test card and a test video's picture were seen (29 Nov, headless Chromium). Nothing audible was heard and nothing drawn by Babylon was seen. A clean validation result does not guarantee a given device can render or encode the scene.
 - The Director's cuts and shorter default lengths (section 4.4) are untested by eye: they change what a viewer sees, so look at a few scenes before keeping them.
 - Training data: a source's name here clears **nothing**; each file needs its own record. The research is guidance, not legal advice.
+- The copied audited library is an offline source input, not a bundled runtime pack. Its records are all CC0-1.0, but the existing ingest gate still refuses the release records until each file is converted/inspected and receives the required runtime provenance fields.
 - The training scripts `train_lora.py` and `predict.py` were never executed with the real torch, transformers and peft (their logic and the notebook are tested with stand-ins).
 - The simulated body was seen only through the agent's own software renderer on one downloaded body and a synthetic rig: plain shading, no textures, never in Babylon. Its Run follows within 3 cm on average but a foot leaving the ground can be 25 cm off for a few frames; boxes, not the skin, collide; fingers, toes and collarbones are not simulated (section 4.6).
 
