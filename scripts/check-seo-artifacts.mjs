@@ -88,6 +88,7 @@ const inventoryCell = (value) => String(value ?? "").replace(/\s+/g, " ").replac
 const seoMetadataSource = readFileSync(new URL("../src/lib/seo-metadata.ts", import.meta.url), "utf8");
 const rootRouteSource = readFileSync(new URL("../src/routes/__root.tsx", import.meta.url), "utf8");
 const homepageRouteSource = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
+const aboutRouteSource = readFileSync(new URL("../src/routes/about.tsx", import.meta.url), "utf8");
 const categoryRouteSource = readFileSync(new URL("../src/routes/tools/$category/index.tsx", import.meta.url), "utf8");
 const blogIndexRouteSource = readFileSync(new URL("../src/routes/blog.index.tsx", import.meta.url), "utf8");
 const bingVerificationTags = webmasterVerificationMeta().filter((tag) => tag.name === "msvalidate.01");
@@ -132,6 +133,9 @@ assert.ok(rootRouteSource.includes('name: "env-build-sha", content: __ENV_BUILD_
 assert.doesNotMatch(seoHeadSource, /env-build-sha/, "The build revision marker must be emitted once by the root document.");
 assert.ok(homepageRouteSource.includes('title: "enV | Online Tools, Productivity & Community"'), "Homepage title must associate enV with online tools, productivity and community.");
 assert.ok(homepageRouteSource.includes("Explore enV, an online tools platform for productivity, creative work and social media content."), "Homepage description must identify enV and its real product areas in plain language.");
+assert.ok(aboutRouteSource.includes('title: "About enV | Online Tools & Productivity Platform"'), "About enV must reinforce the exact platform identity in its page title.");
+assert.ok(aboutRouteSource.includes("An online tools and productivity platform for everyday work."), "The About page must visibly define what enV is.");
+assert.ok(aboutRouteSource.includes("enV brings together practical tools for calculations, conversions, design, development, media, files, business tasks and everyday planning."), "The About page must describe real product areas rather than a generic brand tagline.");
 const homepageLogoIndex = homepageRouteSource.indexOf('<Logo size="hero" />');
 const homepageSearchIndex = homepageRouteSource.indexOf("<SearchBox", homepageLogoIndex);
 assert.ok(homepageLogoIndex >= 0 && homepageSearchIndex > homepageLogoIndex, "Homepage must keep its brand logo immediately before the tool search area.");
