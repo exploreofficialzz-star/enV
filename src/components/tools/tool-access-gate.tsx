@@ -38,7 +38,7 @@ export function ToolAccessGate({
   onTokenFallbackToAds: () => void;
   onUseTokens: () => Promise<ToolAccessResult>;
   onReleaseTokenAccess: (reservationId: string) => void;
-  onAccessFailure: (reason: ToolAccessFailureReason | null) => void;
+  onAccessFailure: (reason: ToolAccessFailureReason | null, message?: string, errorCode?: string) => void;
   onUnlocked: (mode: "ads" | "tokens", reservationId?: string) => void;
 }) {
   const attemptedTokenAccessRef = useRef<string | null>(null);
@@ -71,13 +71,13 @@ export function ToolAccessGate({
         }
 
         const insufficient = result.errorCode === "INSUFFICIENT_CREDITS";
-        onAccessFailure(insufficient ? "insufficient_tokens" : "verification_failed");
+        onAccessFailure(insufficient ? "insufficient_tokens" : "verification_failed", result.message, result.errorCode);
         if (shouldAutoFallbackToAdsterra(result.errorCode, allowAdFallbackRef.current, tokenOnlyAccess)) {
           onTokenFallbackToAds();
         }
       })
       .catch(() => {
-        if (active) onAccessFailure("verification_failed");
+        if (active) onAccessFailure("verification_failed", "enV could not reach the token access service. No tool access was granted. Please retry.");
       });
 
     return () => {
