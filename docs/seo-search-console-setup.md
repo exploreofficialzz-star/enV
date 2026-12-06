@@ -13,6 +13,7 @@ Use https://envtools.store as the only canonical website origin. The application
 3. Submit https://envtools.store/sitemap.xml in the Sitemaps report.
 4. Inspect the homepage, /tools, representative category pages, individual tools, and their /blog/tool-{tool-id} guides with URL Inspection.
 5. Review Page indexing, duplicate/canonical selection, crawl stats, Core Web Vitals, and manual-action/security reports.
+6. Open **Settings → Search generative AI** for the `envtools.store` Domain property. Confirm the setting is **Include my site's links and content in Search generative AI features**, or confirm that an inherited parent property is set to Include. Do not choose Exclude if enV is intended to appear in Google AI Overviews, AI Mode, and the covered Google Discover generative AI features. Google's control is available worldwide and defaults to Include unless a parent property's setting is inherited. This is an account-level Search Console control; repository code cannot set or verify it.
 
 A URL listed in the sitemap is only a discovery hint. Google decides independently whether a URL is eligible, indexed, or shown for a query.
 
@@ -63,7 +64,7 @@ DNS verification is often preferable because it is independent of application de
 
 ## 5. Crawler policy
 
-The generated robots policy allows search/citation crawlers such as Googlebot, Bingbot, OAI-SearchBot, Claude-SearchBot, PerplexityBot, and Applebot to access public pages while keeping /api/ routes out of crawl paths.
+The generated robots policy allows documented search/index crawlers including Googlebot, Bingbot, DuckDuckBot, ExaSearchBot, OAI-SearchBot, PerplexityBot, Applebot, Amzn-SearchBot, and MistralAI-Index to access public pages while keeping /api/ routes out of crawl paths. Explicit user-directed retrieval agents are also allowed where their provider documents robots support; training-oriented crawlers remain disallowed.
 
 The crawler tokens have different purposes:
 
@@ -71,8 +72,14 @@ The crawler tokens have different purposes:
 - Claude-SearchBot is used to improve Claude search results; Claude-User supports user-directed retrieval. ClaudeBot is a separate training crawler and remains disallowed.
 - PerplexityBot supports Perplexity search discovery; Perplexity-User is for user-directed requests.
 - Applebot supports Apple search discovery. Applebot-Extended is a separate extended/model-related control and remains disallowed.
-- Google-Extended is disallowed. It is not a Google Search crawler and does not affect Google Search indexing or rankings. Googlebot remains allowed, so this does not block ordinary Search crawling or eligibility for Search-based AI features. Blocking Google-Extended avoids granting separate permission for Gemini Apps grounding and future model use.
-- The current `robots.txt` generator does **not** emit a shared `User-agent: __usage_ai-training` group. That broader preference was evaluated in an earlier branch iteration but is not an active or approved enV policy in this release. The explicit provider-specific controls remain in place: GPTBot, ClaudeBot, Applebot-Extended and Google-Extended are disallowed independently of the search/retrieval rules. Any future shared signal requires separate product-owner approval and implementation review; it must not replace the explicit vendor-specific rules or be treated as a request-blocking, authentication or compliance-enforcement mechanism.
+- DuckDuckBot crawls for DuckDuckGo search. `DuckAssistBot` is a separate DuckDuckGo crawler for AI-assisted answers and source citations; both are allowed. Brave Search does not expose a separate differentiated crawler user-agent: its crawler can discover pages when they are crawlable by Googlebot, so do not invent a `Bravebot` robots group.
+- Exa uses `ExaSearchBot` to discover and index public pages for Exa search and retrieval, and `ExaSearchBot-Images` to crawl images; both are allowed. Exa signs `ExaSearchBot` requests with Web Bot Auth (HTTP Message Signatures, RFC 9421), so verify signed requests or use a supported edge integration rather than trusting the User-Agent string alone. `ExaUser` fetches pages on demand for user requests and is not used for automatic search indexing; its requests may not follow robots.txt and do not determine Exa search inclusion.
+- `CCBot` is Common Crawl's open-web crawler. It is explicitly allowed for public pages; Common Crawl datasets may be used by independent researchers and downstream AI/data projects. This is not an AI answer engine or a guarantee that any particular model will ingest or cite enV.
+- Mistral uses `MistralAI-Index` for automated search indexing and `MistralAI-User` for user-directed page retrieval. Both are allowed; `MistralAI-Training` is explicitly disallowed and is separate from Mistral search indexing.
+- Amazon uses `Amzn-SearchBot` for Amazon/Alexa search discovery and `Amzn-User` for user-directed retrieval. Both are allowed; Amazon says `Amzn-SearchBot` is not used for generative-model training. `Amazonbot` may be used to train Amazon AI models, so it is explicitly disallowed. Amazon notes user-triggered `Amzn-User` requests may not always follow robots rules.
+- `ChatGPT-User`, `Claude-User`, `Perplexity-User`, `MistralAI-User` and `Amzn-User` represent user-directed retrieval, not automatic search indexing. Their inclusion in the live delivery smoke checks only verifies public-page HTTP delivery under the supplied User-Agent; it does not prove that these requests are robots-governed or authenticate the real provider.
+- Google-Extended is disallowed. It is not a Google Search crawler and does not affect Google Search indexing or rankings. Googlebot remains allowed, so this does not block ordinary Search crawling or eligibility for Search-based AI features. Blocking Google-Extended limits Google's non-Search generative AI use such as Gemini app grounding and model training; it does not exclude enV from Google Search AI Overviews or AI Mode when the separate Search generative AI control is set to Include.
+- The current `robots.txt` generator does **not** emit a shared `User-agent: __usage_ai-training` group. That broader preference was evaluated in an earlier branch iteration but is not an active or approved enV policy in this release. The explicit provider-specific controls remain in place: GPTBot, ClaudeBot, Applebot-Extended, Amazonbot, MistralAI-Training and Google-Extended are disallowed independently of the search/retrieval rules. Any future shared signal requires separate product-owner approval and implementation review; it must not replace the explicit vendor-specific rules or be treated as a request-blocking, authentication or compliance-enforcement mechanism.
 - The token describes a use preference, not a crawl restriction. The IETF draft says consumers continue evaluating their own crawler product-token rules independently. It does not stop requests, authenticate visitors, guarantee compliance, or replace server-side access controls.
 
 ChatGPT-User is intentionally not listed as a search crawler: OpenAI documents it as a user-triggered fetcher, not the agent that determines ChatGPT Search inclusion. Allowing OAI-SearchBot is the relevant Search setting.
@@ -90,7 +97,7 @@ Track outcomes by page group, not only by site-wide average:
 - Discovery health: submitted versus indexed URLs, crawl errors, canonical duplicates, and the ratio of public tool routes with valid guides.
 - Search performance: impressions, clicks, click-through rate, query groups, and average position by route group.
 - Experience quality: mobile usability, Core Web Vitals, server response errors, and rendered-page accessibility.
-- AI visibility: verify actual source citations and mentions in ChatGPT Search, Claude Search, Perplexity, and Copilot with repeatable prompts. A crawler being allowed does not guarantee a mention or citation.
+- AI visibility: verify actual source citations and mentions in ChatGPT Search, Claude Search, Perplexity, Exa Search, Mistral, and Copilot with repeatable prompts. A crawler being allowed does not guarantee a mention or citation.
 
 ## 7. Repeatable AI-search visibility checks
 
@@ -112,7 +119,7 @@ Run `npm run audit:discovery:full` with the local enV SSR server available at `h
 
 For each rendered page it checks HTTP 200, HTML delivery, one canonical URL on the .store host, indexable robots metadata, title and description quality, route-derived title/description consistency where known, Open Graph and X metadata, JSON-LD schema type, a rendered H1, and the current build SHA. It also reconciles the committed robots, sitemap, sitemap shards, and llms discovery files against the current generated registry. Internal incoming links are counted and zero-inlink tool/guide routes are reported for review; sitemap inclusion alone is not treated as proof of discoverability.
 
-The `Full public discovery audit` GitHub Actions workflow runs for relevant pull requests and main-branch changes, is scheduled weekly, and can be started manually. It uploads `full-public-discovery-audit/report.json` as a workflow artifact. The existing 30-minute production smoke remains a small live check and now tests page delivery under the Googlebot, Bingbot, OAI-SearchBot, Claude-SearchBot and PerplexityBot User-Agent strings. That User-Agent smoke does not authenticate the crawler's source IP or replace CDN/WAF provider-IP validation.
+The `Full public discovery audit` GitHub Actions workflow runs for relevant pull requests and main-branch changes, is scheduled weekly, and can be started manually. It uploads `full-public-discovery-audit/report.json` as a workflow artifact. The existing 30-minute production smoke remains a small live check and tests page delivery under Googlebot, Bingbot, DuckDuckBot, DuckAssistBot, ExaSearchBot, OAI-SearchBot, Claude-SearchBot, PerplexityBot and the documented user-directed retrieval agents. ExaSearchBot-Images has an explicit robots rule, but the HTML-page smoke does not pretend to exercise image fetches. That User-Agent smoke does not authenticate the crawler's source IP or replace CDN/WAF provider-IP validation.
 
 This audit validates rendered page delivery and metadata, not that a human can complete every tool workflow. It does not prove Google/Bing indexing, AI citations, real crawler identity, mobile task acceptance, or that every tool has been independently functionally verified.
 
@@ -126,7 +133,7 @@ Before considering an SEO release complete:
 - Public policy, support, platform, and token-guide pages appear in the sitemap.
 - Private or interaction-only routes remain noindex.
 - The production deployment is READY and the live canonical domain serves the same robots.txt, sitemap, and llms.txt as the committed build.
-- The `Production live connectivity smoke` workflow runs every 30 minutes and on manual dispatch. Its `scripts/check-live-seo.mjs` step checks the live robots policy, sitemap and shards, llms.txt, canonical host, required public routes, private-route exclusion, and representative server-rendered page metadata/schema.
+- The `Production live connectivity smoke` workflow runs every 30 minutes and on manual dispatch. Its `scripts/check-live-seo.mjs` step checks the live robots policy, sitemap and shards, llms.txt, canonical host, required public routes, private-route exclusion, and representative server-rendered page metadata/schema, including crawler User-Agent delivery for the expanded discovery providers.
 - Search Console and Bing Webmaster Tools ownership and sitemap processing are external release gates. Close each only after the corresponding provider dashboard shows verified ownership and successful sitemap processing; repository metadata, verification-tag support, and sitemap generation are not substitutes for that evidence.
 
 This setup improves crawlability and clarity. It does not promise rankings, indexing, rich results, AI citations, or traffic.
@@ -139,6 +146,7 @@ The repository can generate and test discovery files, route metadata, canonical 
 | --- | --- |
 | Verify the `envtools.store` Domain property in Google Search Console | Search Console reports the property as verified. |
 | Submit `https://envtools.store/sitemap.xml` to Google Search Console | The Sitemaps report shows the submitted sitemap and a successful read/processing status. |
+| Enable Google Search generative AI features for `envtools.store` | Search Console Settings → Search generative AI shows Include, either directly or through an included parent property. |
 | Verify `https://envtools.store` in Bing Webmaster Tools | Bing reports successful site ownership verification. |
 | Submit `https://envtools.store/sitemap.xml` to Bing | Bing reports the sitemap as successfully processed. |
 | Verify the production deployment | Vercel shows a READY production deployment whose Git SHA matches the intended `main` commit; the live domain serves the same robots, sitemap, and llms files as that build. |

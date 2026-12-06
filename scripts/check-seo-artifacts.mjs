@@ -7,7 +7,7 @@ import { getAllTools, getSearchableTools, getToolByPath, getToolsByCategory } fr
 import { developerModeForLegacySlug, developerStudioForLegacySlug } from "../src/lib/developer-studios-catalog.ts";
 import { businessStudioAnchorSlug } from "../src/lib/business-studios-catalog.ts";
 import { toolTaskGuidanceSource } from "../src/lib/tool-documentation.ts";
-import { isIndexableTool, toolSeoDescription, toolGuideSeoDescription, toolSeoTitle, toolGuideSeoTitle, toolSearchIntentTerms, categorySeoTitle, articleSeoTitle, canonicalToolPath, canonicalToolName, categorySchema, technicalArticleSchema, toolSchema, organizationSchema, websiteSchema, boundedToolSeoTitle, createCanonicalSeoToolResolver, webmasterVerificationMeta } from "@/lib/seo-metadata";
+import { isIndexableTool, toolSeoDescription, toolGuideSeoDescription, toolSeoTitle, toolGuideSeoTitle, toolSearchIntentTerms, categorySeoTitle, categoryRouteSeoTitle, articleSeoTitle, canonicalToolPath, canonicalToolName, categorySchema, technicalArticleSchema, toolSchema, organizationSchema, websiteSchema, boundedToolSeoTitle, createCanonicalSeoToolResolver, webmasterVerificationMeta } from "@/lib/seo-metadata";
 
 const nativeInventory = JSON.parse(readFileSync(new URL("../apps/shared/native-engine-inventory.json", import.meta.url), "utf8"));
 const result = buildSeoArtifacts();
@@ -152,7 +152,9 @@ assert.deepEqual(websiteNode?.alternateName, brandAliases, "WebSite schema must 
 assert.ok(websiteNode?.["@id"] && websiteNode.publisher?.["@id"] === organizationNode?.["@id"], "WebSite must reference the stable publisher Organization entity.");
 assert.ok(websiteNode?.about?.["@id"] === brandNode?.["@id"] && brandNode?.name === "enV", "WebSite must reference the separate canonical enV Brand entity.");
 assert.equal(organizationNode?.brand?.["@id"], brandNode?.["@id"], "Parent Organization must link to the enV Brand entity rather than duplicate it.");
-assert.ok(categoryRouteSource.includes('title: meta.id === "social" ? "Social media tools | enV" : categorySeoTitle(meta.name)'), "The Social Media category must use a clear enV-branded search title.");
+assert.ok(categoryRouteSource.includes("title: categoryRouteSeoTitle(meta.id, meta.name)"), "The Social Media category must use the shared route-title rule.");
+assert.equal(categoryRouteSeoTitle("social", "Social media"), "Social media tools | enV", "The Social Media category keeps its task-specific search title.");
+assert.equal(categoryRouteSeoTitle("business", "Business"), "Business | enV", "Other categories retain their canonical names.");
 assert.ok(categoryRouteSource.includes("Use enV social media tools to prepare images, captions, bios, hashtags and profile or post content for supported platforms."), "The Social Media category must describe its actual content-preparation workflows.");
 assert.ok(categoryRouteSource.includes('id="developer-legacy-route-index"') && categoryRouteSource.includes("legacyTools.map((tool) => (") && categoryRouteSource.includes("toolDocumentationPath(tool)"), "The Developer category must expose crawlable links to all individual utility routes and guides.");
 assert.ok(rootRouteSource.includes('name: "application-name", content: APP_NAME'), "The root document must expose the canonical enV application name.");
@@ -583,6 +585,20 @@ assert.equal(result.sitemap.includes("https://envtools.store/sitemap.xml"), fals
 assert.match(result.robots, /User-agent: OAI-SearchBot\nAllow: \/\nDisallow: \/api\//);
 assert.match(result.robots, /User-agent: Claude-SearchBot\nAllow: \/\nDisallow: \/api\//);
 assert.match(result.robots, /User-agent: PerplexityBot\nAllow: \/\nDisallow: \/api\//);
+assert.ok(result.robots.includes("User-agent: DuckDuckBot\nAllow: /\nDisallow: /api/"), "DuckDuckBot must have an explicit public discovery rule.");
+assert.ok(result.robots.includes("User-agent: DuckAssistBot\nAllow: /\nDisallow: /api/"), "DuckAssistBot must be allowed for DuckDuckGo AI-assisted answer retrieval.");
+assert.ok(result.robots.includes("User-agent: ExaSearchBot\nAllow: /\nDisallow: /api/"), "ExaSearchBot must be allowed to index public pages for Exa search.");
+assert.ok(result.robots.includes("User-agent: ExaSearchBot-Images\nAllow: /\nDisallow: /api/"), "ExaSearchBot-Images must be allowed to discover public images.");
+assert.ok(result.robots.includes("User-agent: CCBot\nAllow: /\nDisallow: /api/"), "CCBot should be explicitly crawlable for public pages.");
+assert.ok(result.robots.includes("User-agent: ChatGPT-User\nAllow: /\nDisallow: /api/"), "ChatGPT-User must have an explicit public discovery rule.");
+assert.ok(result.robots.includes("User-agent: Amzn-SearchBot\nAllow: /\nDisallow: /api/"), "Amzn-SearchBot must have an explicit public discovery rule.");
+assert.ok(result.robots.includes("User-agent: MistralAI-Index\nAllow: /\nDisallow: /api/"), "MistralAI-Index must have an explicit public discovery rule.");
+assert.ok(result.robots.includes("User-agent: Amazonbot\nDisallow: /"), "Amazonbot must remain explicitly disallowed.");
+assert.ok(result.robots.includes("User-agent: MistralAI-Training\nDisallow: /"), "MistralAI-Training must remain explicitly disallowed.");
+assert.ok(result.robots.includes("User-agent: Claude-User\nAllow: /\nDisallow: /api/"), "Claude-User must have an explicit user-retrieval rule.");
+assert.ok(result.robots.includes("User-agent: Perplexity-User\nAllow: /\nDisallow: /api/"), "Perplexity-User must have an explicit user-retrieval rule.");
+assert.ok(result.robots.includes("User-agent: Amzn-User\nAllow: /\nDisallow: /api/"), "Amzn-User must have an explicit user-retrieval rule.");
+assert.ok(result.robots.includes("User-agent: MistralAI-User\nAllow: /\nDisallow: /api/"), "MistralAI-User must have an explicit user-retrieval rule.");
 assert.match(result.robots, /Google-Extended remains disallowed/);
 assert.match(result.robots, /User-agent: Googlebot\nAllow: \/\nDisallow: \/api\//);
 assert.match(result.robots, /User-agent: Google-Extended\nDisallow: \/\n/);
