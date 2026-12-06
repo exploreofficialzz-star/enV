@@ -6,6 +6,7 @@ import {
   getAdsterraTokenFallback,
   setAdsterraTokenFallback,
   shouldAutoFallbackToAdsterra,
+  shouldUseAdsterraForAccess,
 } from "./access-mode.ts";
 
 test("Adsterra token fallback is disabled until the visitor opts in", () => {
@@ -60,4 +61,18 @@ test("automatic Adsterra fallback is limited to confirmed insufficient token bal
   assert.equal(shouldAutoFallbackToAdsterra("INTERNAL_ERROR", true, false), false);
   assert.equal(shouldAutoFallbackToAdsterra("AUTH_REQUIRED", true, false), false);
   assert.equal(shouldAutoFallbackToAdsterra(undefined, true, false), false);
+});
+
+
+test("signed-in users can use eligible unpriced tools with ads only after explicit opt-in", () => {
+  // Guest advertising still requires the separate Privacy consent gate in ToolShell.
+  assert.equal(shouldUseAdsterraForAccess(false, false, false, false), true);
+  assert.equal(shouldUseAdsterraForAccess(true, false, false, false), false);
+  assert.equal(shouldUseAdsterraForAccess(true, true, false, false), true);
+});
+
+test("an approved affordable token route always takes priority over advertising", () => {
+  assert.equal(shouldUseAdsterraForAccess(true, false, true, false), false);
+  assert.equal(shouldUseAdsterraForAccess(true, true, true, false), false);
+  assert.equal(shouldUseAdsterraForAccess(true, true, true, true), true);
 });

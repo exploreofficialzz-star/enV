@@ -26,3 +26,13 @@ export function setAdsterraTokenFallback(enabled: boolean): boolean {
   window.dispatchEvent(new Event(ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT));
   return true;
 }
+
+/** Signed-in access uses ads only with explicit opt-in: after a balance failure, or when no token price is approved. */
+export function shouldUseAdsterraForAccess(
+  signedIn: boolean,
+  fallbackEnabled: boolean,
+  hasApprovedTokenPrice: boolean,
+  forceFallback: boolean,
+): boolean {
+  return !signedIn || (fallbackEnabled && (!hasApprovedTokenPrice || forceFallback));
+}

@@ -5,7 +5,7 @@ import { disclaimerText } from "@/lib/content";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { ToolAccessGate, type ToolAccessFailureReason } from "@/components/tools/tool-access-gate";
 import { ADSTERRA_ACCESS_LOAD_TIMEOUT_MS } from "@/lib/ads/placement-access";
-import { ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT, getAdsterraTokenFallback } from "@/lib/ads/access-mode";
+import { ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT, getAdsterraTokenFallback, shouldUseAdsterraForAccess } from "@/lib/ads/access-mode";
 import { recordAnalyticsEvent, recordToolExecutionResult } from "@/lib/analytics/client";
 import { toolDocumentationPath } from "@/lib/tool-documentation";
 import { getRelatedTools, toolPath } from "@/lib/registry";
@@ -134,7 +134,7 @@ export function ToolShell({
   );
   const adsterraAdsEnabled = adsterraQualified && adsterraConsent === "granted" &&
     !holdingAdsForTokenCheck &&
-    (!accessUser || (adsterraFallbackEnabled && forceAdsterraFallback));
+    shouldUseAdsterraForAccess(Boolean(accessUser), adsterraFallbackEnabled, tokenAccessAvailable, forceAdsterraFallback);
   const toolAccessCurrentlyUnlocked = !toolAccessGateRequired ||
     (applicationOnline
       ? toolAccessUnlocked && (toolAccessMode !== "ads" || adsterraAdsEnabled)
@@ -268,6 +268,12 @@ export function ToolShell({
       if (!tokenAccessAvailable) return "This tool's token price is not approved yet. No tokens have been charged.";
       if (toolAccessFailure === "insufficient_tokens") return "Your enV Wallet does not have enough tokens for this tool. Add tokens to continue.";
       return "Your enV access is still being checked. Try again in a moment.";
+    }
+    if (accessUser && !tokenAccessAvailable) {
+      if (!adsterraFallbackEnabled) return "This tool has no approved token price yet. Enable ads in Settings to continue.";
+      if (adsterraLoadFailed) return "Advertising could not load in this browser. Please retry later.";
+      if (adsterraConsent !== "granted") return "Allow optional advertising in Privacy preferences to continue.";
+      return "Checking ad-supported access. Try again in a moment.";
     }
     if (accessUser && tokenAccessAvailable && toolAccessFailure === "insufficient_tokens") {
       if (adsterraLoadFailed) return "Your enV Wallet balance is not enough, and advertising could not load. Add tokens in Wallet or try again later.";
