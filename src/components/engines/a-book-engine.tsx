@@ -121,6 +121,9 @@ export function ABookEngine() {
   const [showTrash, setShowTrash] = useState(false);
   const [mobilePanel, setMobilePanel] = useState<"notes" | "editor">("notes");
   const [showWelcome, setShowWelcome] = useState(true);
+  const [noteMenu, setNoteMenu] = useState<ABookNote | null>(null);
+  const [editorPanel, setEditorPanel] = useState<"attachments" | "revisions" | null>(null);
+  const longPressTimer = useRef<number | undefined>(undefined);
   const [storageMessage, setStorageMessage] = useState("");
   const [storageNotice, setStorageNotice] = useState<ABookStorageNotice>(null);
   const [error, setError] = useState("");
@@ -147,6 +150,8 @@ export function ABookEngine() {
   const [readingMessage, setReadingMessage] = useState("");
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const importInput = useRef<HTMLInputElement>(null);
+  const attachmentsSection = useRef<HTMLElement>(null);
+  const revisionsSection = useRef<HTMLDetailsElement>(null);
   const saveTimer = useRef<number | undefined>(undefined);
   const savedFingerprints = useRef(new Map<string, string>());
   const pendingSave = useRef<Promise<ABookNote> | null>(null);
@@ -224,6 +229,20 @@ export function ABookEngine() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The current note could not be saved.");
     }
+  }
+
+  function beginNoteLongPress(note: ABookNote) {
+    window.clearTimeout(longPressTimer.current);
+    longPressTimer.current = window.setTimeout(() => setNoteMenu(note), 560);
+  }
+
+  function endNoteLongPress() {
+    window.clearTimeout(longPressTimer.current);
+  }
+
+  function showEditorPanel(panel: "attachments" | "revisions") {
+    setEditorPanel(panel);
+    window.setTimeout(() => (panel === "attachments" ? attachmentsSection : revisionsSection).current?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
   }
 
   async function toggleTrash(next: boolean) {
@@ -803,104 +822,51 @@ export function ABookEngine() {
         onOpen={openLibrary}
         onContinue={() => void enterRecentNote(current ?? notes[0])}
         onNew={() => void createNewNote()}
-        onRestore={() => importInput.current?.click()}
-        notice={storageMessage || storageNotice?.message}
-        warning={storageNotice?.warning}
       />
       {error ? <div role="alert" className="mt-4 rounded-xl border border-red-500/40 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300">{error}</div> : null}
       <input ref={importInput} type="file" accept=".abook,.zip,application/zip,application/json,.json" className="hidden" onChange={(event) => void importNotes(event.target.files?.[0])} />
     </section>
   );
 
-  return <section className="space-y-4" aria-label="A book local notes workspace" data-local-only="true">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <p className="text-xs font-medium uppercase tracking-wide text-muted">A book</p>
-        <p className="mt-1 text-sm text-muted">Local notes and files.</p>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" variant="outline" onClick={() => void returnToEntry()}>A book home</Button>
-        <div className="flex min-w-0 flex-col gap-1">
-          {storageMessage ? <span className="text-xs text-muted" role="status">{storageMessage}</span> : null}
-          {storageNotice ? <span className={storageNotice.warning ? "max-w-sm text-xs text-amber-700 dark:text-amber-300" : "max-w-sm text-xs text-muted"}>{storageNotice.message}</span> : null}
-        </div>
-        <Button type="button" variant="outline" onClick={exportNotesJson}>Export backup</Button>
-        <Button type="button" variant="outline" onClick={() => importInput.current?.click()}>Import backup</Button>
-        <input ref={importInput} type="file" accept=".abook,.zip,application/zip,application/json,.json" className="hidden" onChange={(event) => void importNotes(event.target.files?.[0])} />
-      </div>
-    </div>
-
+  return <section className="abook-workspace space-y-3" aria-label="A book local notes workspace" data-local-only="true">
     {error ? <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/5 p-3 text-sm text-red-700 dark:text-red-300">{error}</div> : null}
     {typeof navigator !== "undefined" && !navigator.onLine ? <p className="rounded-lg border border-border bg-surface-2 px-3 py-2 text-xs text-muted">Offline — A book remains available on this device.</p> : null}
 
-    <div className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-surface-2 p-1 md:hidden" role="group" aria-label="A book workspace view">
-      <button type="button" aria-pressed={mobilePanel === "notes"} onClick={() => setMobilePanel("notes")} className={`min-h-11 rounded-md px-3 text-sm font-medium transition ${mobilePanel === "notes" ? "bg-surface text-foreground shadow-sm" : "text-muted"}`}>Notes ({visibleNotes.length})</button>
-      <button type="button" aria-pressed={mobilePanel === "editor"} disabled={!current} onClick={() => setMobilePanel("editor")} className={`min-h-11 rounded-md px-3 text-sm font-medium transition disabled:opacity-40 ${mobilePanel === "editor" ? "bg-surface text-foreground shadow-sm" : "text-muted"}`}>Editor</button>
-    </div>
+    <nav className="abook-page-nav" aria-label="A book pages">
+      <button type="button" aria-current={mobilePanel === "notes" ? "page" : undefined} onClick={() => setMobilePanel("notes")}>Notes ({visibleNotes.length})</button>
+      <button type="button" aria-current={mobilePanel === "editor" ? "page" : undefined} disabled={!current} onClick={() => setMobilePanel("editor")}>Editor</button>
+    </nav>
 
-      <ABookRail onClose={() => void returnToEntry()} onContents={() => setMobilePanel("notes")} contentsActive={mobilePanel === "notes"} onNew={() => void createNewNote()} hasPage={Boolean(current)} trashed={Boolean(current?.deletedAt)} pinned={Boolean(current?.pinned)} archived={Boolean(current?.archived)} onPin={() => void pinNote()} onArchive={() => void archiveNote()} onTrash={() => void moveToTrash()} onRestore={() => void restoreCurrentNote()} onDelete={() => void permanentlyDeleteCurrentNote()} mode={readingMode} onMode={changeReadingMode} onHighlight={highlightSelection} annotationCount={annotationCount} onExportAnnotations={exportAnnotations} speechAvailable={speechOk} speaking={speaking} onToggleSpeech={() => void toggleReadAloud()} prefs={readingPrefs} onPrefs={setReadingPrefs} pocketOpen={false} pocketCount={attachments.length} onPocket={() => {}} onExportBackup={exportNotesJson} onImportBackup={() => importInput.current?.click()} onExportPage={exportCurrentMarkdown} message={readingMessage} />
-    <div data-theme={readingPrefs.theme} style={readingPrefsStyle(readingPrefs) as CSSProperties} className="abook-book abook-spread grid min-h-0 md:min-h-[620px] md:grid-cols-[minmax(210px,270px)_minmax(0,1fr)]">
-      <aside className={`abook-page abook-page-left ${mobilePanel === "notes" ? "flex" : "hidden"} min-h-0 flex-col md:flex`} aria-label="Contents">
-        <div className="border-b border-border p-3">
-          <Button type="button" className="w-full" onClick={() => void createNewNote()}>New note</Button>
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your notes" aria-label="Search notes" className="mt-3 min-h-10 w-full rounded-md border border-border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
-          <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted">
-            {!showTrash ? <label className="flex items-center gap-2"><input type="checkbox" checked={showArchived} onChange={(event) => void toggleArchived(event.target.checked)} />Show archived</label> : null}
-            <button type="button" className="underline" onClick={() => void toggleTrash(!showTrash)}>{showTrash ? "Back to notes" : "Trash"}</button>
-          </div>
-        </div>
-        <div className="max-h-[44vh] flex-1 space-y-1 overflow-y-auto p-2 lg:max-h-[560px]">
-          {visibleNotes.map((note) => <button key={note.id} type="button" onClick={() => void selectNote(note)} className={`w-full rounded-lg border px-3 py-3 text-left transition ${current?.id === note.id ? "border-accent bg-surface-2" : "border-transparent hover:bg-surface-2"}`}>
-            <span className="flex items-center gap-2 text-sm font-medium">{note.pinned ? "★ " : ""}{note.title || "Untitled note"}</span>
-            <span className="mt-1 block line-clamp-2 text-xs text-muted">{note.body || "No content yet"}</span>
-            <span className="mt-2 block text-[11px] text-subtle">{formatDate(note.updatedAt)}</span>
-          </button>)}
-          {!visibleNotes.length ? <p className="p-3 text-xs text-muted">No notes found. Create your first note.</p> : null}
-        </div>
-      </aside>
+    {mobilePanel === "notes" ? <section className="abook-notes-page" aria-labelledby="abook-notes-heading">
+      <header className="abook-notes-header">
+        <div><h2 id="abook-notes-heading">Notes ({visibleNotes.length})</h2><p>Choose a note to open it. Long-press a note for actions.</p></div>
+      </header>
+      <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search notes" aria-label="Search notes" className="abook-notes-search" />
+      <div className="abook-notes-list" role="list">
+        {visibleNotes.map((note) => <button key={note.id} type="button" role="listitem" className={`abook-note-row ${current?.id === note.id ? "is-active" : ""}`} onClick={() => void selectNote(note)} onPointerDown={() => beginNoteLongPress(note)} onPointerUp={endNoteLongPress} onPointerCancel={endNoteLongPress} onContextMenu={(event) => { event.preventDefault(); setNoteMenu(note); }}>
+          <span className="abook-note-row-title">{note.pinned ? "★ " : ""}{note.title || "Untitled note"}</span>
+          <span className="abook-note-row-preview">{note.body || "Blank page"}</span>
+          <span className="abook-note-row-date">{formatDate(note.updatedAt)}</span>
+        </button>)}
+        {!visibleNotes.length ? <p className="abook-notes-empty">No notes yet. Create a new note below.</p> : null}
+      </div>
+      <footer className="abook-notes-footer">
+        <button type="button" onClick={() => void toggleTrash(!showTrash)}>{showTrash ? "Back to notes" : "Trash"}</button>
+        <Button type="button" onClick={() => void createNewNote()}>New note</Button>
+        {!showTrash ? <button type="button" onClick={() => void toggleArchived(!showArchived)}>{showArchived ? "Hide archived" : "Show archived"}</button> : <span />}
+      </footer>
+    </section> : null}
 
-      <main key={current?.id ?? "empty"} className={`abook-page abook-page-right abook-turn ${mobilePanel === "editor" ? "block" : "hidden"} min-w-0 space-y-3 p-3 sm:p-5 md:block`}>
-        {current?.pinned ? <span className="abook-ribbon" aria-hidden="true" /> : null}
+    {mobilePanel === "editor" ? <section className="abook-editor-page" aria-label="Note editor">
+      <ABookRail onContents={() => setMobilePanel("notes")} contentsActive={false} onNew={() => void createNewNote()} hasPage={Boolean(current)} mode={readingMode} onMode={changeReadingMode} onHighlight={highlightSelection} annotationCount={annotationCount} onExportAnnotations={exportAnnotations} speechAvailable={speechOk} speaking={speaking} onToggleSpeech={() => void toggleReadAloud()} prefs={readingPrefs} onPrefs={setReadingPrefs} pocketOpen={editorPanel === "attachments"} pocketCount={attachments.length} onPocket={() => showEditorPanel("attachments")} onOpenRevisions={() => showEditorPanel("revisions")} tags={current?.tags ?? []} onTags={(tags) => updateCurrent({ tags })} message={readingMessage} />
+      <div data-theme={readingPrefs.theme} style={readingPrefsStyle(readingPrefs) as CSSProperties} className="abook-editor-paper">
         {current ? <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-muted">Notebook: {current.notebook}</span>
-            <div className="flex flex-wrap gap-2">
-              {current.deletedAt !== null ? <>
-                <Button type="button" size="sm" variant="outline" onClick={() => void restoreCurrentNote()}>Restore note</Button>
-                <Button type="button" size="sm" variant="outline" onClick={() => void permanentlyDeleteCurrentNote()}>Delete permanently</Button>
-              </> : <>
-                <Button type="button" size="sm" variant="ghost" onClick={() => void pinNote()}>{current.pinned ? "Unpin" : "Pin"}</Button>
-                <Button type="button" size="sm" variant="ghost" onClick={() => void archiveNote()}>{current.archived ? "Unarchive" : "Archive"}</Button>
-                <Button type="button" size="sm" variant="ghost" onClick={exportCurrentMarkdown}>Export .md</Button>
-                <Button type="button" size="sm" variant="ghost" onClick={() => void moveToTrash()}>Move to trash</Button>
-              </>}
-            </div>
-          </div>
-          <input disabled={current.deletedAt !== null} value={current.title} onChange={(event) => updateCurrent({ title: event.target.value })} placeholder="Note title" aria-label="Note title" className="min-h-12 w-full border-0 bg-transparent font-serif text-2xl font-semibold outline-none placeholder:text-muted" />
-          <div className="grid gap-2 sm:grid-cols-[1fr_1fr]">
-            <input disabled={current.deletedAt !== null} value={current.notebook} onChange={(event) => updateCurrent({ notebook: event.target.value || "Inbox" })} placeholder="Notebook" aria-label="Notebook" className="min-h-10 rounded-md border border-border bg-background px-3 text-sm" />
-            <input disabled={current.deletedAt !== null} value={current.tags.join(", ")} onChange={(event) => updateCurrent({ tags: event.target.value.split(",").map((tag) => tag.trim()).filter(Boolean).slice(0, 50) })} placeholder="Tags, separated by commas" aria-label="Tags" className="min-h-10 rounded-md border border-border bg-background px-3 text-sm" />
-          </div>
-          <ABookReadingBar
-            prefs={readingPrefs}
-            onPrefs={setReadingPrefs}
-            mode={readingMode}
-            onMode={changeReadingMode}
-            canHighlight={current.deletedAt === null}
-            onHighlight={highlightSelection}
-            annotationCount={annotationCount}
-            onExportAnnotations={exportAnnotations}
-            speechAvailable={speechOk}
-            speaking={speaking}
-            onToggleSpeech={() => void toggleReadAloud()}
-            speechMessage={readingMessage}
-          />
-          {readingMode === "read"
-            ? <ABookReadingView body={current.body} />
-            : <textarea ref={bodyRef} disabled={current.deletedAt !== null} value={current.body} onChange={(event) => updateCurrent({ body: event.target.value })} placeholder="Start writing… Markdown is supported." aria-label="Note content" className="abook-ruled min-h-[290px] w-full resize-y rounded-lg border border-transparent bg-transparent p-4 text-base outline-none focus:ring-2 focus:ring-ring" />}
-          <p className="text-[11px] text-muted">Local revision {current.revision} · Last edited {formatDate(current.updatedAt)}</p>
-
-          <section className="space-y-3 rounded-lg border border-border p-3">
+          {current.pinned ? <span className="abook-ribbon" aria-hidden="true" /> : null}
+          <input disabled={current.deletedAt !== null} value={current.title} onChange={(event) => updateCurrent({ title: event.target.value })} placeholder="Note title" aria-label="Note title" className="abook-editor-title" />
+          <span className="abook-title-rule" aria-hidden="true" />
+          {readingMode === "read" ? <ABookReadingView body={current.body} /> : <textarea ref={bodyRef} disabled={current.deletedAt !== null} value={current.body} onChange={(event) => updateCurrent({ body: event.target.value })} placeholder="" aria-label="Note content" className="abook-editor-body abook-ruled" />}
+          {editorPanel === "attachments" ? <>
+          <section ref={attachmentsSection} className="space-y-3 rounded-lg border border-border p-3">
             <h3 className="text-sm font-semibold">Attachments</h3>
             <FileDropzone multiple disabled={current.deletedAt !== null} label="Drop files or browse" onFiles={(selected) => void attachFiles(selected)} />
             {attachments.length ? <div className="space-y-2">
@@ -949,19 +915,32 @@ export function ABookEngine() {
             </div> : null}
           </section>
 
-          <details className="rounded-lg border border-border p-3">
+
+          </> : null}
+          {editorPanel === "revisions" ? <>
+          <details ref={revisionsSection} className="rounded-lg border border-border p-3">
             <summary className="cursor-pointer text-sm font-semibold">Revision history ({revisions.length})</summary>
             {revisions.length ? <div className="mt-3 space-y-2">{revisions.map((revision) => <div key={revision.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span>Revision {revision.revision} · {formatDate(revision.createdAt)}</span>
               <Button type="button" size="sm" variant="outline" onClick={() => void restorePrevious(revision)}>Restore</Button>
             </div>)}</div> : <p className="mt-2 text-xs text-muted">Older versions appear here after you edit and save.</p>}
           </details>
-        </> : <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 text-center">
-          <h2 className="text-lg font-semibold">Your notes, on this device</h2>
-          <p className="max-w-sm text-sm text-muted">Create a note or restore a full local A book backup. Local backup available.</p>
-          <Button type="button" onClick={() => void createNewNote()}>Create a note</Button>
-        </div>}
-      </main>
-    </div>
+
+          </> : null}
+        </> : <div className="abook-editor-empty">Create a new note to begin.</div>}
+      </div>
+    </section> : null}
+
+    {noteMenu ? <div className="abook-note-menu-backdrop" role="presentation" onClick={() => setNoteMenu(null)}>
+      <div className="abook-note-menu" role="menu" aria-label="Note actions" onClick={(event) => event.stopPropagation()}>
+        <strong>{noteMenu.title || "Untitled note"}</strong>
+        <button type="button" onClick={() => { setCurrentNote(noteMenu); void pinNote(); setNoteMenu(null); }}>{noteMenu.pinned ? "Remove pin" : "Pin note"}</button>
+        <button type="button" onClick={() => { setCurrentNote(noteMenu); void archiveNote(); setNoteMenu(null); }}>{noteMenu.archived ? "Unarchive note" : "Archive note"}</button>
+        <button type="button" onClick={() => { setCurrentNote(noteMenu); void exportCurrentMarkdown(); setNoteMenu(null); }}>Export note</button>
+        <button type="button" onClick={() => { setCurrentNote(noteMenu); void moveToTrash(); setNoteMenu(null); }}>Move to trash</button>
+        <button type="button" onClick={() => setNoteMenu(null)}>Cancel</button>
+      </div>
+    </div> : null}
   </section>;
+
 }

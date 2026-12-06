@@ -18,7 +18,7 @@ assert.match(web, /<ABookCover/);
 assert.match(web, /returnToEntry\(\)/, "Web workspace must provide a route back to the entry page");
 assert.match(webCover, />Open</);
 assert.match(webCover, />New page</);
-assert.match(webRail, /label="Close book"/);
+assert.match(webRail, /label="Back to Notes"/);
 
 assert.match(android, /var showWelcome by rememberSaveable\{mutableStateOf\(true\)\}/, "Android must start at the native entry page");
 assert.match(android, /ABookClosedCover\(/);
@@ -35,7 +35,8 @@ assert.match(ios, /await autosave\(\)\s+if errorText\.isEmpty \{ showWelcome = t
 
 // The book is the interface: cover board with tools, two facing pages on wide screens, one page on compact ones.
 assert.match(web, /<ABookRail/);
-assert.match(web, /abook-spread/);
+assert.match(web, /abook-page-nav/);
+assert.match(web, /abook-editor-paper/);
 assert.match(webCss, /@media \(min-width: 768px\)/, "Web book must show two pages from tablet width");
 assert.match(webCss, /@media \(max-width: 767px\)/, "Web book must adapt to phone width");
 assert.match(androidBook, /ABookBoard\(/);
