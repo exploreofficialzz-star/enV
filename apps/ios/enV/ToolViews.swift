@@ -16000,6 +16000,26 @@ private struct NativeABookView: View {
 
     private var workspaceView: some View {
                 VStack(alignment: .leading, spacing: 12) {
+            ABookRailView(
+                hasPage: selectedID != nil,
+                trashed: notes.first(where: { $0.id == selectedID })?.deletedAt != nil,
+                pinned: notes.first(where: { $0.id == selectedID })?.pinned ?? false,
+                archivedPage: notes.first(where: { $0.id == selectedID })?.archived ?? false,
+                onClose: returnToStart,
+                onNew: createNoteAndEnterWorkspace,
+                onPin: { updateSelected(pinned: !(notes.first(where: { $0.id == selectedID })?.pinned ?? false)) },
+                onArchive: { updateSelected(archived: !(notes.first(where: { $0.id == selectedID })?.archived ?? false)) },
+                onTrash: { updateSelected(deleted: true) },
+                onRestore: restoreTrashedNote,
+                onDelete: { confirmPermanentDelete = true },
+                onExportPage: { exportingAnnotations = false; exportingNote = true },
+                onExportBackup: {
+                    do { archiveData = try store.exportBackupArchive(); exportingArchive = true }
+                    catch { showError(error) }
+                },
+                onImportBackup: { importingArchive = true }
+            )
+
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("A book").font(.title2.weight(.semibold))
@@ -16148,8 +16168,7 @@ private struct NativeABookView: View {
                                 Button("Extract pages") { extractSelectedPDFs() }.buttonStyle(.bordered).disabled(selectedPDFIDs.isEmpty)
                                 Button("Split selected PDFs") { splitSelectedPDFs() }.buttonStyle(.bordered).disabled(selectedPDFIDs.isEmpty)
                             }
-                            Text("All selected PDF operations stay on this device").font(.caption2).foregroundStyle(Color.envMuted)
-                        }
+                            }
                         ForEach(attachments) { attachment in
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -16231,137 +16250,28 @@ private struct NativeABookView: View {
     }
 
     private var welcomeView: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("enV WORKSPACE").font(.caption2.weight(.semibold)).tracking(1.2).foregroundStyle(Color.envAccent)
-                        Text("A book").font(.title2.weight(.semibold)).foregroundStyle(Color.envInk)
-                    }
-                    Spacer()
-                    Text("PRIVATE · LOCAL ONLY")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(Color.envAccent)
-                        .padding(.horizontal, 10).padding(.vertical, 7)
-                        .background(Color.envAccent.opacity(0.10), in: Capsule())
-                }
-                VStack(alignment: .leading, spacing: 14) {
-                    Image(systemName: "book.closed.fill")
-                        .font(.system(size: 24, weight: .medium))
-                        .foregroundStyle(Color.envAccent)
-                        .frame(width: 52, height: 52)
-                        .background(Color.envAccent.opacity(0.10), in: RoundedRectangle(cornerRadius: 15))
-                    Text("Give every good idea a place to land.")
-                        .font(.system(size: 27, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Color.envInk)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("Write notes, keep documents close, and work with PDFs in one calm space designed for everyday use.")
-                        .font(.subheadline).foregroundStyle(Color.envMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 10) {
-                        Button(action: createNoteAndEnterWorkspace) {
-                            Label("Create a note", systemImage: "plus").frame(maxWidth: .infinity)
-                        }.buttonStyle(.borderedProminent)
-                        Button(action: openLibrary) {
-                            Label("Open library", systemImage: "books.vertical").frame(maxWidth: .infinity)
-                        }.buttonStyle(.bordered)
-                    }
-                    .controlSize(.large)
-                    Text("Notes, attachments and PDF work stay on this device. No cloud sync or content upload.")
-                        .font(.caption).foregroundStyle(Color.envMuted)
-                }
-                .padding(EdgeInsets(top: 20, leading: 34, bottom: 20, trailing: 20))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(LinearGradient(colors: [Color.envSurface2, Color.envCard], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 22))
-                .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.envBorder, lineWidth: 1))
-                .overlay(alignment: .leading) {
-                    LinearGradient(colors: [Color.abookHex(0x0F2A26), Color.abookHex(0x1F4D46)], startPoint: .leading, endPoint: .trailing)
-                        .frame(width: 14)
-                        .clipShape(ABookRoundedCorners(radius: 22, corners: [.topLeft, .bottomLeft]))
-                        .accessibilityHidden(true)
-                }
-
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 10)], spacing: 10) {
-                    welcomeFeature("Write", description: "Capture and organise your notes.", symbol: "square.and.pencil")
-                    welcomeFeature("Collect", description: "Keep related files together.", symbol: "paperclip")
-                    welcomeFeature("PDF tools", description: "Process supported PDFs locally.", symbol: "doc.richtext")
-                }
-
-                if !notes.isEmpty {
-                    TextField("Search your library", text: $query)
-                        .textFieldStyle(.roundedBorder)
-                        .accessibilityLabel("Search your local library")
-                }
-                HStack {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Your local library").font(.headline).foregroundStyle(Color.envInk)
-                        Text(String(notes.count) + (notes.count == 1 ? " active note" : " active notes"))
-                            .font(.caption).foregroundStyle(Color.envMuted)
-                    }
-                    Spacer()
-                    Text(status).font(.caption2).foregroundStyle(Color.envMuted).multilineTextAlignment(.trailing)
-                }
+        ABookDesk {
+            VStack(spacing: 16) {
+                ABookClosedCoverView(
+                    count: notes.count,
+                    ready: true,
+                    canContinue: !notes.isEmpty,
+                    onOpen: openLibrary,
+                    onContinue: openLibrary,
+                    onNew: createNoteAndEnterWorkspace,
+                    onRestore: { importingArchive = true }
+                )
                 if !errorText.isEmpty {
-                    Text(errorText).font(.footnote).foregroundStyle(.red).padding(10).background(Color.red.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
+                    Text(errorText)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .padding(10)
+                        .background(Color.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
                 }
-                if filteredNotes.isEmpty {
-                    Text(notes.isEmpty
-                         ? "Your library is ready for its first note. Create a note or restore a backup saved on this device."
-                         : "No notes match that search. Try another title, notebook, tag or phrase.")
-                        .font(.subheadline).foregroundStyle(Color.envMuted)
-                        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.envCard, in: RoundedRectangle(cornerRadius: 14))
-                } else {
-                    VStack(spacing: 8) {
-                        ForEach(filteredNotes.prefix(3)) { note in
-                            Button {
-                                select(note)
-                                showWelcome = false
-                            } label: {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(note.title.isEmpty ? "Untitled note" : note.title)
-                                        .font(.subheadline.weight(.semibold)).foregroundStyle(Color.envInk)
-                                    Text(note.body.isEmpty ? "No preview yet. Open this note to continue writing." : String(note.body.prefix(110)))
-                                        .font(.caption).foregroundStyle(Color.envMuted).lineLimit(2)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(13)
-                                .background(Color.envCard, in: RoundedRectangle(cornerRadius: 12))
-                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.envBorder, lineWidth: 1))
-                            }.buttonStyle(.plain)
-                        }
-                    }
-                }
-                HStack(spacing: 10) {
-                    Button { importingArchive = true } label: { Label("Restore backup", systemImage: "square.and.arrow.down") }
-                        .buttonStyle(.bordered)
-                    Button {
-                        do { archiveData = try store.exportBackupArchive(); exportingArchive = true }
-                        catch { showError(error) }
-                    } label: { Label("Export backup", systemImage: "square.and.arrow.up") }
-                        .buttonStyle(.bordered)
-                }
-                .controlSize(.regular)
             }
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
         }
         .accessibilityLabel("A book start page")
-        .frame(maxWidth: 760)
-        .frame(maxWidth: .infinity)
-    }
-
-    private func welcomeFeature(_ title: String, description: String, symbol: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.envAccent)
-            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.envInk)
-            Text(description).font(.caption).foregroundStyle(Color.envMuted).fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(13)
-        .background(Color.envCard, in: RoundedRectangle(cornerRadius: 13))
-        .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.envBorder, lineWidth: 1))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var activePDFID: UUID? { activePDFSelection }
@@ -17106,5 +17016,175 @@ private struct NativeABookView: View {
         }
     }
 
+}
+
+private struct ABookDesk<Content: View>: View {
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        content
+            .frame(maxWidth: 980)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(14)
+            .background(
+                LinearGradient(
+                    colors: [Color.abookHex(0x152D28), Color.abookHex(0x0E1F1B)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                in: RoundedRectangle(cornerRadius: 22)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 22)
+                    .stroke(Color.abookHex(0xB89B61).opacity(0.35), lineWidth: 1)
+            )
+    }
+}
+
+private struct ABookClosedCoverView: View {
+    let count: Int
+    let ready: Bool
+    let canContinue: Bool
+    let onOpen: () -> Void
+    let onContinue: () -> Void
+    let onNew: () -> Void
+    let onRestore: () -> Void
+
+    var body: some View {
+        VStack(spacing: 18) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 22)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.abookHex(0x28594D), Color.abookHex(0x102D27)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .shadow(color: .black.opacity(0.28), radius: 18, x: 0, y: 12)
+                HStack(spacing: 0) {
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(Color.abookHex(0x0A211C))
+                        .frame(width: 15)
+                        .padding(.vertical, 7)
+                    Spacer(minLength: 0)
+                    VStack(spacing: 14) {
+                        Spacer()
+                        Image(systemName: "book.closed.fill")
+                            .font(.system(size: 36, weight: .regular))
+                            .foregroundStyle(Color.abookHex(0xD8C18D))
+                        Text("A book")
+                            .font(.system(size: 32, weight: .semibold, design: .serif))
+                            .foregroundStyle(Color.abookHex(0xF5EBD3))
+                        Rectangle()
+                            .fill(Color.abookHex(0xC7A66A).opacity(0.75))
+                            .frame(width: 82, height: 1)
+                        Text(count == 1 ? "1 NOTE" : "(count) NOTES")
+                            .font(.system(size: 10, weight: .semibold, design: .rounded))
+                            .tracking(2)
+                            .foregroundStyle(Color.abookHex(0xD8C18D))
+                        Spacer()
+                    }
+                    .frame(maxWidth: .infinity)
+                    Spacer(minLength: 0)
+                }
+                .padding(18)
+                .overlay(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(Color.abookHex(0xD8C18D).opacity(0.65))
+                        .frame(width: 2)
+                        .padding(.vertical, 38)
+                        .padding(.leading, 22)
+                }
+            }
+            .frame(maxWidth: 340)
+            .frame(height: 390)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Closed A book")
+
+            HStack(spacing: 10) {
+                Button(action: onOpen) {
+                    Label("Open", systemImage: "book.open")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Color.abookHex(0xB99A61))
+                .disabled(!ready)
+
+                Button(action: onNew) {
+                    Label("New page", systemImage: "plus")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(Color.abookHex(0xE8D9B8))
+                .disabled(!ready)
+            }
+            .controlSize(.large)
+            .frame(maxWidth: 340)
+
+            HStack(spacing: 10) {
+                if canContinue {
+                    Button("Continue", action: onContinue)
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Color.abookHex(0xE8D9B8))
+                }
+                Button("Restore backup", action: onRestore)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.abookHex(0xE8D9B8))
+            }
+            .font(.footnote.weight(.medium))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.vertical, 12)
+    }
+}
+
+private struct ABookRailView: View {
+    let hasPage: Bool
+    let trashed: Bool
+    let pinned: Bool
+    let archivedPage: Bool
+    let onClose: () -> Void
+    let onNew: () -> Void
+    let onPin: () -> Void
+    let onArchive: () -> Void
+    let onTrash: () -> Void
+    let onRestore: () -> Void
+    let onDelete: () -> Void
+    let onExportPage: () -> Void
+    let onExportBackup: () -> Void
+    let onImportBackup: () -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                Button(action: onClose) { Label("Start", systemImage: "book.closed") }
+                Button(action: onNew) { Label("New page", systemImage: "plus") }
+                Button(action: onExportPage) { Label("Export", systemImage: "square.and.arrow.up") }
+                    .disabled(!hasPage || trashed)
+                Button(action: onPin) { Label(pinned ? "Unpin" : "Pin", systemImage: "pin") }
+                    .disabled(!hasPage || trashed)
+                Button(action: onArchive) { Label(archivedPage ? "Unarchive" : "Archive", systemImage: "archivebox") }
+                    .disabled(!hasPage || trashed)
+                if trashed {
+                    Button(action: onRestore) { Label("Restore", systemImage: "arrow.uturn.backward") }
+                    Button(role: .destructive, action: onDelete) { Label("Delete", systemImage: "trash") }
+                } else {
+                    Button(role: .destructive, action: onTrash) { Label("Trash", systemImage: "trash") }
+                        .disabled(!hasPage)
+                }
+                Button(action: onExportBackup) { Label("Backup", systemImage: "square.and.arrow.up.on.square") }
+                Button(action: onImportBackup) { Label("Restore backup", systemImage: "square.and.arrow.down") }
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .padding(.vertical, 2)
+        }
+        .accessibilityLabel("A book tools")
+    }
 }
 
