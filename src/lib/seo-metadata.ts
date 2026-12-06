@@ -206,10 +206,27 @@ export function pageSchema(name: string, description: string, path: string, type
 
 export function toolSearchIntentTerms(tool: ToolMeta): string[] {
   const category = CATEGORY_MAP[tool.category as CategoryId]?.name ?? tool.category;
+  const taskDescription = String(tool.description ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[.!?]+$/, "")
+    .slice(0, 140);
+  const operation = "op" in tool.engine && tool.engine.op
+    ? String(tool.engine.op).replace(/[-_]+/g, " ").trim()
+    : "";
+  // Seed each tool's structured discovery with its own catalogue task, not
+  // only a category label. The description and operation are source metadata,
+  // not a claim that runtime behavior has been independently verified.
   return [...new Set([
     tool.name,
     tool.name + " online",
+    "enV " + tool.name,
+    "how to use " + tool.name,
+    "what is " + tool.name,
+    taskDescription,
+    operation ? tool.name + " " + operation : "",
     category + " tool",
+    "enV " + category.toLowerCase() + " tools",
     ...tool.keywords,
     ...tool.tags,
   ].map((value) => value.replace(/\s+/g, " ").trim()).filter(Boolean))].slice(0, 24);
