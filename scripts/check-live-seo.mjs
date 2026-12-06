@@ -195,7 +195,6 @@ async function checkCrawlerAccess() {
     ["DuckDuckBot", "DuckDuckBot/1.1; (+http://duckduckgo.com/duckduckbot.html)"],
     ["DuckAssistBot", "DuckAssistBot/1.2; (+http://duckduckgo.com/duckassistbot.html)"],
     ["ExaSearchBot", "Mozilla/5.0 (compatible; ExaSearchBot/1.0; +https://crawler.exa.ai/)"],
-    ["ExaSearchBot-Images", "Mozilla/5.0 (compatible; ExaSearchBot-Images/1.0; +https://crawler.exa.ai/)"],
     ["CCBot", "CCBot/2.0 (https://commoncrawl.org/faq/)"],
     ["OAI-SearchBot", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; OAI-SearchBot/1.4; +https://openai.com/searchbot"],
     ["ChatGPT-User", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot"],
