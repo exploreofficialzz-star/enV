@@ -75,13 +75,16 @@ test("paid hybrid access remains restricted to the selected offline cohort", () 
   assert.equal(isPaidHybridAccessToolId("average-speed-calculator", selected, tool({ requiresBackend: true })), false);
 });
 
-test("Adsterra excludes high-end, premium and frontier tools by their reviewed identity tags", () => {
-  for (const tag of ["high-end", "premium", "frontier"]) {
+test("Adsterra excludes high-end and frontier tools by their reviewed identity tags", () => {
+  for (const tag of ["high-end", "frontier"]) {
     assert.equal(isAdsterraQualifiedTool(tool({ tags: [tag] })), false, tag);
   }
   assert.equal(isAdsterraQualifiedTool(tool({ name: "High End Video Renderer" })), false);
   assert.equal(isAdsterraQualifiedTool(tool({ keywords: ["frontier model"] })), false);
-  assert.equal(isAdsterraQualifiedTool(tool({ description: "Premium video rendering and advanced output quality." })), false);
+  assert.equal(isAdsterraQualifiedTool(tool({ description: "High-end video rendering and advanced output quality." })), false);
   assert.equal(isAdsterraQualifiedTool(tool({ description: "Uses a frontier AI model for generation." })), false);
   assert.equal(isAdsterraQualifiedTool(tool({ name: "AI Studio" })), false);
-});
+  // Premium membership is a user access choice, not proof that an ordinary tool is a large Studio/Lab/AI experience.
+  assert.equal(isAdsterraQualifiedTool(tool({ tags: ["premium"] })), true);
+  assert.equal(isAdsterraQualifiedTool(tool({ description: "Premium text formatting for everyday documents." })), true);
+});;
