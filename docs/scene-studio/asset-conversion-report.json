@@ -1,0 +1,754 @@
+{
+  "version": 1,
+  "source": "enV-assets assets-v1.0.0",
+  "progressUpdated": "2026-12-06T18:18:06Z",
+  "total": 1325,
+  "counts": {
+    "total": 1325,
+    "converted": 1228,
+    "failed": 0,
+    "blocked": 97,
+    "pending": 0,
+    "byBatch": {
+      "1": {
+        "total": 100,
+        "converted": 97,
+        "failed": 0,
+        "blocked": 3,
+        "pending": 0
+      },
+      "2": {
+        "total": 500,
+        "converted": 500,
+        "failed": 0,
+        "blocked": 0,
+        "pending": 0
+      },
+      "3": {
+        "total": 500,
+        "converted": 406,
+        "failed": 0,
+        "blocked": 94,
+        "pending": 0
+      },
+      "4": {
+        "total": 225,
+        "converted": 225,
+        "failed": 0,
+        "blocked": 0,
+        "pending": 0
+      }
+    },
+    "byFormat": {
+      "fbx": {
+        "total": 578,
+        "converted": 578,
+        "failed": 0,
+        "blocked": 0,
+        "pending": 0
+      },
+      "obj": {
+        "total": 445,
+        "converted": 445,
+        "failed": 0,
+        "blocked": 0,
+        "pending": 0
+      },
+      "gltf": {
+        "total": 302,
+        "converted": 205,
+        "failed": 0,
+        "blocked": 97,
+        "pending": 0
+      }
+    }
+  },
+  "validation": {
+    "converted": 1230,
+    "valid": 1230,
+    "invalid": 0,
+    "invalidRecords": []
+  },
+  "blocked": [
+    {
+      "id": "nature/batch3_0108_cube_dirt_center_tall",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0108_cube_dirt_center_tall/Cube_Dirt_Center_Tall.gltf",
+      "error": "missing external buffer resource: Cube_Dirt_Center_Tall.bin"
+    },
+    {
+      "id": "nature/batch3_0407_anvil",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0407_anvil/Anvil.gltf",
+      "error": "missing external buffer resource: Anvil.bin"
+    },
+    {
+      "id": "nature/batch3_0408_anvil_log",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0408_anvil_log/Anvil_Log.gltf",
+      "error": "missing external buffer resource: Anvil_Log.bin"
+    },
+    {
+      "id": "nature/batch3_0409_axe_bronze",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0409_axe_bronze/Axe_Bronze.gltf",
+      "error": "missing external buffer resource: Axe_Bronze.bin"
+    },
+    {
+      "id": "nature/batch3_0410_bag",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0410_bag/Bag.gltf",
+      "error": "missing external buffer resource: Bag.bin"
+    },
+    {
+      "id": "nature/batch3_0411_banner_1",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0411_banner_1/Banner_1.gltf",
+      "error": "missing external buffer resource: Banner_1.bin"
+    },
+    {
+      "id": "nature/batch3_0412_banner_1_cloth",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0412_banner_1_cloth/Banner_1_Cloth.gltf",
+      "error": "missing external buffer resource: Banner_1_Cloth.bin"
+    },
+    {
+      "id": "nature/batch3_0413_banner_2",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0413_banner_2/Banner_2.gltf",
+      "error": "missing external buffer resource: Banner_2.bin"
+    },
+    {
+      "id": "nature/batch3_0414_banner_2_cloth",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0414_banner_2_cloth/Banner_2_Cloth.gltf",
+      "error": "missing external buffer resource: Banner_2_Cloth.bin"
+    },
+    {
+      "id": "nature/batch3_0415_barrel",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0415_barrel/Barrel.gltf",
+      "error": "missing external buffer resource: Barrel.bin"
+    },
+    {
+      "id": "nature/batch3_0416_barrel_apples",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0416_barrel_apples/Barrel_Apples.gltf",
+      "error": "missing external buffer resource: Barrel_Apples.bin"
+    },
+    {
+      "id": "nature/batch3_0417_barrel_holder",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0417_barrel_holder/Barrel_Holder.gltf",
+      "error": "missing external buffer resource: Barrel_Holder.bin"
+    },
+    {
+      "id": "nature/batch3_0418_bed_twin1",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0418_bed_twin1/Bed_Twin1.gltf",
+      "error": "missing external buffer resource: Bed_Twin1.bin"
+    },
+    {
+      "id": "nature/batch3_0419_bed_twin2",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0419_bed_twin2/Bed_Twin2.gltf",
+      "error": "missing external buffer resource: Bed_Twin2.bin"
+    },
+    {
+      "id": "nature/batch3_0420_bench",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0420_bench/Bench.gltf",
+      "error": "missing external buffer resource: Bench.bin"
+    },
+    {
+      "id": "nature/batch3_0421_bookgroup_medium_1",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0421_bookgroup_medium_1/BookGroup_Medium_1.gltf",
+      "error": "missing external buffer resource: BookGroup_Medium_1.bin"
+    },
+    {
+      "id": "nature/batch3_0422_bookgroup_medium_2",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0422_bookgroup_medium_2/BookGroup_Medium_2.gltf",
+      "error": "missing external buffer resource: BookGroup_Medium_2.bin"
+    },
+    {
+      "id": "nature/batch3_0423_bookgroup_medium_3",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0423_bookgroup_medium_3/BookGroup_Medium_3.gltf",
+      "error": "missing external buffer resource: BookGroup_Medium_3.bin"
+    },
+    {
+      "id": "nature/batch3_0424_bookgroup_small_1",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0424_bookgroup_small_1/BookGroup_Small_1.gltf",
+      "error": "missing external buffer resource: BookGroup_Small_1.bin"
+    },
+    {
+      "id": "nature/batch3_0425_bookgroup_small_2",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0425_bookgroup_small_2/BookGroup_Small_2.gltf",
+      "error": "missing external buffer resource: BookGroup_Small_2.bin"
+    },
+    {
+      "id": "nature/batch3_0426_bookgroup_small_3",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0426_bookgroup_small_3/BookGroup_Small_3.gltf",
+      "error": "missing external buffer resource: BookGroup_Small_3.bin"
+    },
+    {
+      "id": "nature/batch3_0427_bookstand",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0427_bookstand/BookStand.gltf",
+      "error": "missing external buffer resource: BookStand.bin"
+    },
+    {
+      "id": "nature/batch3_0428_book_5",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0428_book_5/Book_5.gltf",
+      "error": "missing external buffer resource: Book_5.bin"
+    },
+    {
+      "id": "nature/batch3_0429_book_7",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0429_book_7/Book_7.gltf",
+      "error": "missing external buffer resource: Book_7.bin"
+    },
+    {
+      "id": "nature/batch3_0430_book_simplified_single",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0430_book_simplified_single/Book_Simplified_Single.gltf",
+      "error": "missing external buffer resource: Book_Simplified_Single.bin"
+    },
+    {
+      "id": "nature/batch3_0431_book_stack_1",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0431_book_stack_1/Book_Stack_1.gltf",
+      "error": "missing external buffer resource: Book_Stack_1.bin"
+    },
+    {
+      "id": "nature/batch3_0432_book_stack_2",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0432_book_stack_2/Book_Stack_2.gltf",
+      "error": "missing external buffer resource: Book_Stack_2.bin"
+    },
+    {
+      "id": "nature/batch3_0433_bookcase_2",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0433_bookcase_2/Bookcase_2.gltf",
+      "error": "missing external buffer resource: Bookcase_2.bin"
+    },
+    {
+      "id": "nature/batch3_0434_bottle_1",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0434_bottle_1/Bottle_1.gltf",
+      "error": "missing external buffer resource: Bottle_1.bin"
+    },
+    {
+      "id": "nature/batch3_0435_bucket_metal",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0435_bucket_metal/Bucket_Metal.gltf",
+      "error": "missing external buffer resource: Bucket_Metal.bin"
+    },
+    {
+      "id": "nature/batch3_0436_bucket_wooden_1",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0436_bucket_wooden_1/Bucket_Wooden_1.gltf",
+      "error": "missing external buffer resource: Bucket_Wooden_1.bin"
+    },
+    {
+      "id": "nature/batch3_0437_cabinet",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0437_cabinet/Cabinet.gltf",
+      "error": "missing external buffer resource: Cabinet.bin"
+    },
+    {
+      "id": "nature/batch3_0438_cage_small",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0438_cage_small/Cage_Small.gltf",
+      "error": "missing external buffer resource: Cage_Small.bin"
+    },
+    {
+      "id": "nature/batch3_0439_candlestick",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0439_candlestick/CandleStick.gltf",
+      "error": "missing external buffer resource: CandleStick.bin"
+    },
+    {
+      "id": "nature/batch3_0440_candlestick_stand",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0440_candlestick_stand/CandleStick_Stand.gltf",
+      "error": "missing external buffer resource: CandleStick_Stand.bin"
+    },
+    {
+      "id": "nature/batch3_0441_candlestick_triple",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0441_candlestick_triple/CandleStick_Triple.gltf",
+      "error": "missing external buffer resource: CandleStick_Triple.bin"
+    },
+    {
+      "id": "nature/batch3_0442_candle_1",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0442_candle_1/Candle_1.gltf",
+      "error": "missing external buffer resource: Candle_1.bin"
+    },
+    {
+      "id": "nature/batch3_0443_candle_2",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0443_candle_2/Candle_2.gltf",
+      "error": "missing external buffer resource: Candle_2.bin"
+    },
+    {
+      "id": "nature/batch3_0444_carrot",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0444_carrot/Carrot.gltf",
+      "error": "missing external buffer resource: Carrot.bin"
+    },
+    {
+      "id": "nature/batch3_0445_cauldron",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0445_cauldron/Cauldron.gltf",
+      "error": "missing external buffer resource: Cauldron.bin"
+    },
+    {
+      "id": "nature/batch3_0446_chain_coil",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0446_chain_coil/Chain_Coil.gltf",
+      "error": "missing external buffer resource: Chain_Coil.bin"
+    },
+    {
+      "id": "nature/batch3_0447_chair_1",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0447_chair_1/Chair_1.gltf",
+      "error": "missing external buffer resource: Chair_1.bin"
+    },
+    {
+      "id": "nature/batch3_0448_chalice",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0448_chalice/Chalice.gltf",
+      "error": "missing external buffer resource: Chalice.bin"
+    },
+    {
+      "id": "nature/batch3_0449_chandelier",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0449_chandelier/Chandelier.gltf",
+      "error": "missing external buffer resource: Chandelier.bin"
+    },
+    {
+      "id": "nature/batch3_0450_chest_wood",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0450_chest_wood/Chest_Wood.gltf",
+      "error": "missing external buffer resource: Chest_Wood.bin"
+    },
+    {
+      "id": "nature/batch3_0451_coin_pile",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0451_coin_pile/Coin_Pile.gltf",
+      "error": "missing external buffer resource: Coin_Pile.bin"
+    },
+    {
+      "id": "nature/batch3_0452_coin_pile_2",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0452_coin_pile_2/Coin_Pile_2.gltf",
+      "error": "missing external buffer resource: Coin_Pile_2.bin"
+    },
+    {
+      "id": "nature/batch3_0453_crate_metal",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0453_crate_metal/Crate_Metal.gltf",
+      "error": "missing external buffer resource: Crate_Metal.bin"
+    },
+    {
+      "id": "nature/batch3_0454_crate_wooden",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0454_crate_wooden/Crate_Wooden.gltf",
+      "error": "missing external buffer resource: Crate_Wooden.bin"
+    },
+    {
+      "id": "nature/batch3_0455_dummy",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0455_dummy/Dummy.gltf",
+      "error": "missing external buffer resource: Dummy.bin"
+    },
+    {
+      "id": "nature/batch3_0456_farmcrate_apple",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0456_farmcrate_apple/FarmCrate_Apple.gltf",
+      "error": "missing external buffer resource: FarmCrate_Apple.bin"
+    },
+    {
+      "id": "nature/batch3_0457_farmcrate_carrot",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0457_farmcrate_carrot/FarmCrate_Carrot.gltf",
+      "error": "missing external buffer resource: FarmCrate_Carrot.bin"
+    },
+    {
+      "id": "nature/batch3_0458_farmcrate_empty",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0458_farmcrate_empty/FarmCrate_Empty.gltf",
+      "error": "missing external buffer resource: FarmCrate_Empty.bin"
+    },
+    {
+      "id": "nature/batch3_0459_key_gold",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0459_key_gold/Key_Gold.gltf",
+      "error": "missing external buffer resource: Key_Gold.bin"
+    },
+    {
+      "id": "nature/batch3_0460_key_metal",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0460_key_metal/Key_Metal.gltf",
+      "error": "missing external buffer resource: Key_Metal.bin"
+    },
+    {
+      "id": "nature/batch3_0461_lantern_wall",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0461_lantern_wall/Lantern_Wall.gltf",
+      "error": "missing external buffer resource: Lantern_Wall.bin"
+    },
+    {
+      "id": "nature/batch3_0462_mug",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0462_mug/Mug.gltf",
+      "error": "missing external buffer resource: Mug.bin"
+    },
+    {
+      "id": "nature/batch3_0463_nightstand_shelf",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0463_nightstand_shelf/Nightstand_Shelf.gltf",
+      "error": "missing external buffer resource: Nightstand_Shelf.bin"
+    },
+    {
+      "id": "nature/batch3_0464_peg_rack",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0464_peg_rack/Peg_Rack.gltf",
+      "error": "missing external buffer resource: Peg_Rack.bin"
+    },
+    {
+      "id": "nature/batch3_0465_pickaxe_bronze",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0465_pickaxe_bronze/Pickaxe_Bronze.gltf",
+      "error": "missing external buffer resource: Pickaxe_Bronze.bin"
+    },
+    {
+      "id": "nature/batch3_0466_pot_1",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0466_pot_1/Pot_1.gltf",
+      "error": "missing external buffer resource: Pot_1.bin"
+    },
+    {
+      "id": "nature/batch3_0467_pot_1_lid",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0467_pot_1_lid/Pot_1_Lid.gltf",
+      "error": "missing external buffer resource: Pot_1_Lid.bin"
+    },
+    {
+      "id": "nature/batch3_0468_potion_1",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0468_potion_1/Potion_1.gltf",
+      "error": "missing external buffer resource: Potion_1.bin"
+    },
+    {
+      "id": "nature/batch3_0469_potion_2",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0469_potion_2/Potion_2.gltf",
+      "error": "missing external buffer resource: Potion_2.bin"
+    },
+    {
+      "id": "nature/batch3_0470_potion_4",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0470_potion_4/Potion_4.gltf",
+      "error": "missing external buffer resource: Potion_4.bin"
+    },
+    {
+      "id": "nature/batch3_0471_pouch_large",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0471_pouch_large/Pouch_Large.gltf",
+      "error": "missing external buffer resource: Pouch_Large.bin"
+    },
+    {
+      "id": "nature/batch3_0472_rope_1",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0472_rope_1/Rope_1.gltf",
+      "error": "missing external buffer resource: Rope_1.bin"
+    },
+    {
+      "id": "nature/batch3_0473_rope_2",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0473_rope_2/Rope_2.gltf",
+      "error": "missing external buffer resource: Rope_2.bin"
+    },
+    {
+      "id": "nature/batch3_0474_rope_3",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0474_rope_3/Rope_3.gltf",
+      "error": "missing external buffer resource: Rope_3.bin"
+    },
+    {
+      "id": "nature/batch3_0475_scroll_1",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0475_scroll_1/Scroll_1.gltf",
+      "error": "missing external buffer resource: Scroll_1.bin"
+    },
+    {
+      "id": "nature/batch3_0476_scroll_2",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0476_scroll_2/Scroll_2.gltf",
+      "error": "missing external buffer resource: Scroll_2.bin"
+    },
+    {
+      "id": "nature/batch3_0477_shelf_arch",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0477_shelf_arch/Shelf_Arch.gltf",
+      "error": "missing external buffer resource: Shelf_Arch.bin"
+    },
+    {
+      "id": "nature/batch3_0478_shelf_simple",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0478_shelf_simple/Shelf_Simple.gltf",
+      "error": "missing external buffer resource: Shelf_Simple.bin"
+    },
+    {
+      "id": "nature/batch3_0479_shelf_small_bottles",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0479_shelf_small_bottles/Shelf_Small_Bottles.gltf",
+      "error": "missing external buffer resource: Shelf_Small_Bottles.bin"
+    },
+    {
+      "id": "nature/batch3_0480_shield_wooden",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0480_shield_wooden/Shield_Wooden.gltf",
+      "error": "missing external buffer resource: Shield_Wooden.bin"
+    },
+    {
+      "id": "nature/batch3_0481_smallbottle",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0481_smallbottle/SmallBottle.gltf",
+      "error": "missing external buffer resource: SmallBottle.bin"
+    },
+    {
+      "id": "nature/batch3_0482_smallbottles_1",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0482_smallbottles_1/SmallBottles_1.gltf",
+      "error": "missing external buffer resource: SmallBottles_1.bin"
+    },
+    {
+      "id": "nature/batch3_0483_stall_cart_empty",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0483_stall_cart_empty/Stall_Cart_Empty.gltf",
+      "error": "missing external buffer resource: Stall_Cart_Empty.bin"
+    },
+    {
+      "id": "nature/batch3_0484_stall_empty",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0484_stall_empty/Stall_Empty.gltf",
+      "error": "missing external buffer resource: Stall_Empty.bin"
+    },
+    {
+      "id": "nature/batch3_0485_stool",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0485_stool/Stool.gltf",
+      "error": "missing external buffer resource: Stool.bin"
+    },
+    {
+      "id": "nature/batch3_0486_sword_bronze",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0486_sword_bronze/Sword_Bronze.gltf",
+      "error": "missing external buffer resource: Sword_Bronze.bin"
+    },
+    {
+      "id": "nature/batch3_0487_table_fork",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0487_table_fork/Table_Fork.gltf",
+      "error": "missing external buffer resource: Table_Fork.bin"
+    },
+    {
+      "id": "nature/batch3_0488_table_knife",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0488_table_knife/Table_Knife.gltf",
+      "error": "missing external buffer resource: Table_Knife.bin"
+    },
+    {
+      "id": "nature/batch3_0489_table_large",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0489_table_large/Table_Large.gltf",
+      "error": "missing external buffer resource: Table_Large.bin"
+    },
+    {
+      "id": "nature/batch3_0490_table_plate",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0490_table_plate/Table_Plate.gltf",
+      "error": "missing external buffer resource: Table_Plate.bin"
+    },
+    {
+      "id": "nature/batch3_0491_table_spoon",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0491_table_spoon/Table_Spoon.gltf",
+      "error": "missing external buffer resource: Table_Spoon.bin"
+    },
+    {
+      "id": "nature/batch3_0492_torch_metal",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0492_torch_metal/Torch_Metal.gltf",
+      "error": "missing external buffer resource: Torch_Metal.bin"
+    },
+    {
+      "id": "nature/batch3_0493_vase_2",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0493_vase_2/Vase_2.gltf",
+      "error": "missing external buffer resource: Vase_2.bin"
+    },
+    {
+      "id": "nature/batch3_0494_vase_4",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0494_vase_4/Vase_4.gltf",
+      "error": "missing external buffer resource: Vase_4.bin"
+    },
+    {
+      "id": "nature/batch3_0495_vase_rubble_medium",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0495_vase_rubble_medium/Vase_Rubble_Medium.gltf",
+      "error": "missing external buffer resource: Vase_Rubble_Medium.bin"
+    },
+    {
+      "id": "nature/batch3_0496_weaponstand",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0496_weaponstand/WeaponStand.gltf",
+      "error": "missing external buffer resource: WeaponStand.bin"
+    },
+    {
+      "id": "nature/batch3_0497_whetstone",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0497_whetstone/Whetstone.gltf",
+      "error": "missing external buffer resource: Whetstone.bin"
+    },
+    {
+      "id": "nature/batch3_0498_workbench",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0498_workbench/Workbench.gltf",
+      "error": "missing external buffer resource: Workbench.bin"
+    },
+    {
+      "id": "nature/batch3_0499_workbench_drawers",
+      "batch": "3",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch3/nature-0499_workbench_drawers/Workbench_Drawers.gltf",
+      "error": "missing external buffer resource: Workbench_Drawers.bin"
+    },
+    {
+      "id": "nature/polyhaven_nature-007_coast_land_rocks_02",
+      "batch": "1",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch1/nature-polyhaven-007_nature-007_coast_land_rocks_02/coast_land_rocks_02_1k.gltf",
+      "error": "truncated external buffer: coast_land_rocks_02.bin (8388608 of 36700376 bytes)"
+    },
+    {
+      "id": "people/human_01",
+      "batch": "1",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch1/people-human-01/Superhero_Male_FullBody.gltf",
+      "error": "missing external image resource: T_Hair_1_Normal_png.png"
+    },
+    {
+      "id": "people/human_02",
+      "batch": "1",
+      "format": "gltf",
+      "source": "training/data/env-assets/package/scene_studio_audited_library/batch1/people-human-02/Superhero_Female_FullBody.gltf",
+      "error": "missing external image resource: T_Eye_Normal_png.png"
+    }
+  ],
+  "failed": []
+}
