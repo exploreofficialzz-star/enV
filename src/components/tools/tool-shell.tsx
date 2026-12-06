@@ -206,7 +206,7 @@ export function ToolShell({
 
   useEffect(() => {
     const refreshTokenAccess = () => {
-      if (document.visibilityState !== "visible" || !accessUser || !applicationOnline || !tokenAccessAvailable) return;
+      if (document.visibilityState !== "visible" || !accessUserIsAuthenticated || !applicationOnline || !tokenAccessAvailable) return;
       if (toolAccessMode !== "ads" && toolAccessFailure !== "insufficient_tokens") return;
       if (tokenReservationRef.current || tokenAccessRequestInFlightRef.current) return;
       const now = Date.now();
@@ -214,9 +214,11 @@ export function ToolShell({
       lastWalletAccessRefreshAtRef.current = now;
       setForceAdsterraFallback(false);
       setAdsterraPlacementLoaded(false);
+      setAdsterraPlacementRetryNonce((value) => value + 1);
       setToolAccessUnlocked(false);
       setToolAccessMode(null);
       setToolAccessFailure(null);
+      setAccessFailureMessage(null);
       setAccessNotice(null);
       setAccessAttemptNonce((value) => value + 1);
     };
@@ -276,12 +278,6 @@ export function ToolShell({
     };
   }, [adAccessGateEnabled, adsterraAdsEnabled, adsterraPlacementRetryNonce]);
 
-  useEffect(() => {
-    if (adAccessGateEnabled && adsterraCanUnlockAccess && !toolAccessCurrentlyUnlocked) {
-      grantToolAccess("ads");
-    }
-  }, [adAccessGateEnabled, adsterraCanUnlockAccess, toolAccessCurrentlyUnlocked, grantToolAccess]);
-
   const clearAccessNotice = useCallback(() => {
     if (accessNoticeTimerRef.current !== null) window.clearTimeout(accessNoticeTimerRef.current);
     accessNoticeTimerRef.current = null;
@@ -322,8 +318,10 @@ export function ToolShell({
     }
     if (accessAuthFailed) return "enV couldn't verify your account session. Retry the account check before using this tool.";
     if (accessAuthPending) return "Checking your enV account. Try again in a moment.";
-    if (tokenReservationRef.current && tokenReservationOutcomeRef.current === "success") {
-      return "The tool finished, but enV has not confirmed the token settlement yet. Your reservation is being kept safe. Retry settlement before starting another run.";
+    if (tokenReservationRef.current && tokenReservationOutcomeRef.current) {
+      return tokenReservationOutcomeRef.current === "success"
+        ? "The tool finished, but enV has not confirmed the token settlement yet. Your reservation is being kept safe. Retry settlement before starting another run."
+        : "enV has not yet confirmed the token reservation release. Retry the account reconciliation before starting another run.";
     }
     if (toolAccessFailure === "verification_failed") {
       return accessFailureMessage ?? "enV could not verify access. This is not a token shortage, so advertising cannot bypass it. Please retry.";
@@ -457,7 +455,9 @@ export function ToolShell({
       setToolAccessFailure("verification_failed");
       setAccessFailureMessage(
         payload?.message ??
-        "The tool finished, but enV could not confirm the token settlement. Your reservation remains safe. Retry settlement before another run.",
+        (outcome === "success"
+          ? "The tool finished, but enV could not confirm the token settlement. Your reservation remains safe. Retry settlement before another run."
+          : "enV could not confirm the token reservation release. The reservation remains safe. Retry before another run."),
       );
     } catch {
       // Preserve both the reservation ID and the successful outcome. A retry
@@ -467,7 +467,9 @@ export function ToolShell({
       setToolAccessMode(null);
       setToolAccessFailure("verification_failed");
       setAccessFailureMessage(
-        "The tool finished, but enV could not confirm the token settlement. Your reservation remains safe. Retry settlement before another run.",
+        outcome === "success"
+          ? "The tool finished, but enV could not confirm the token settlement. Your reservation remains safe. Retry settlement before another run."
+          : "enV could not confirm the token reservation release. The reservation remains safe. Retry before another run.",
       );
     }
   }, [tool.id]);
@@ -484,6 +486,12 @@ export function ToolShell({
     setToolAccessMode(mode);
     setToolAccessUnlocked(true);
   }, [clearAccessNotice]);
+
+  useEffect(() => {
+    if (adAccessGateEnabled && adsterraCanUnlockAccess && !toolAccessCurrentlyUnlocked) {
+      grantToolAccess("ads");
+    }
+  }, [adAccessGateEnabled, adsterraCanUnlockAccess, toolAccessCurrentlyUnlocked, grantToolAccess]);
 
   const releasePendingTokenAccess = useCallback((reservationId: string) => {
     void fetch("/api/billing/tool-access", {
@@ -775,7 +783,7 @@ export function ToolShell({
         {tool.category !== "creators" ? <p className="col-start-2 col-span-2 row-start-2 text-sm leading-6 text-muted sm:hidden">{offlineAwareToolDescription(tool)}</p> : null}
       </header>
 
-      {!isFullscreen && adsterraAdsEnabled ? <AdsterraResponsiveBanner key={tool.id} /> : null}
+      {!isFullscreen && adsterraAdsEnabled ? <AdsterraResponsiveBanner key={`${tool.id}-retry-${adsterraPlacementRetryNonce}`} /> : null}
 
       {storageError ? <p className="mt-3 text-sm text-danger" role="status">{storageError}</p> : null}
 
@@ -864,8 +872,13 @@ export function ToolShell({
                   {accessAuthFailed && refetchAccessAuth ? (
                     <Button type="button" onClick={() => refetchAccessAuth()}>Retry account check</Button>
                   ) : null}
-                  {tokenReservationRef.current && tokenReservationOutcomeRef.current === "success" ? (
-                    <Button type="button" onClick={() => void finalizeTokenReservation("success")}>Retry token settlement</Button>
+                  {tokenReservationRef.current && tokenReservationOutcomeRef.current ? (
+                    <Button type="button" onClick={() => {
+                      const outcome = tokenReservationOutcomeRef.current;
+                      if (outcome) void finalizeTokenReservation(outcome);
+                    }}>
+                      {tokenReservationOutcomeRef.current === "success" ? "Retry token settlement" : "Retry token release"}
+                    </Button>
                   ) : null}
                   {toolAccessFailure === "verification_failed" && !tokenReservationRef.current ? (
                     <Button type="button" onClick={() => setAccessAttemptNonce((value) => value + 1)}>Retry access</Button>
@@ -906,8 +919,8 @@ export function ToolShell({
 
       {!isFullscreen && adsterraAdsEnabled ? (
         <>
-          <AdsterraBanner key={`${tool.id}-300x250`} format="300x250" />
-          <AdsterraNativeBanner key={tool.id} />
+          <AdsterraBanner key={`${tool.id}-300x250-retry-${adsterraPlacementRetryNonce}`} format="300x250" />
+          <AdsterraNativeBanner key={`${tool.id}-retry-${adsterraPlacementRetryNonce}`} />
         </>
       ) : null}
 
