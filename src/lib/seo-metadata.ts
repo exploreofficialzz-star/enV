@@ -110,7 +110,6 @@ export function brandSchema() {
     "@type": "Brand",
     "@id": EN_V_ENTITY_IDS.brand,
     name: "enV",
-    alternateName: ["enV tools", "enV platform", "enV online tools", "envtools", "envtools.store"],
     description: "enV is an online tools and productivity platform offering practical tools for everyday work, creative projects, social media, files and more across Web, Android and iOS.",
     disambiguatingDescription: "The enV online tools and productivity platform at envtools.store, developed and operated by chAs Technologies LLC.",
     url: SITE_ORIGIN,
