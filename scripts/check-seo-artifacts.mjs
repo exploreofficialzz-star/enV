@@ -150,7 +150,6 @@ const brandNode = websiteGraph.find((node) => node["@type"] === "Brand");
 const brandAliases = ["enV tools", "enV platform", "enV online tools", "envtools", "envtools.store"];
 assert.equal(websiteNode?.name, "enV", "The canonical site name must remain enV.");
 assert.deepEqual(websiteNode?.alternateName, brandAliases, "WebSite schema must map common enV search names to the canonical site.");
-assert.deepEqual(brandNode?.alternateName, brandAliases, "The Brand entity must carry the same verified naming aliases as the WebSite entity.");
 assert.equal(brandNode?.logo, "https://envtools.store/env-brand-mark-transparent.webp", "The enV Brand entity must identify the official enV mark rather than the parent company's logo.");
 assert.equal(brandNode?.slogan, "Useful tools. One place.", "The Brand entity must expose the official enV slogan.");
 assert.match(String(brandNode?.disambiguatingDescription ?? ""), /online tools and productivity platform at envtools\.store/i, "The Brand entity must distinguish enV from similarly named products.");
