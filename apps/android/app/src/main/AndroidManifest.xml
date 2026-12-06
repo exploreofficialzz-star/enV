@@ -28,15 +28,6 @@
     <application
         android:allowBackup="true"
         android:fullBackupContent="@xml/a_book_backup_rules"
-    <!-- Lets A book find the device's text-to-speech engine (package visibility, Android 11+). -->
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.TTS_SERVICE" />
-        </intent>
-    </queries>
-    <application
-        android:allowBackup="true"
-        android:fullBackupContent="@xml/a_book_backup_rules"
         android:dataExtractionRules="@xml/a_book_data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
