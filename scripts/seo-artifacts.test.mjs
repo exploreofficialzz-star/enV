@@ -78,3 +78,13 @@ test("the complete guide directory is included in the public SEO route contract"
   assert.ok(directory.includes('href={"/blog/tool-" + tool.id}'), "the directory must render a direct HTML link for every canonical guide");
   assert.ok(blogIndex.includes('to="/blog/all-guides"'), "the Blog index must link to the complete guide directory");
 });
+
+
+test("category pages and the full discovery crawl share one route-title rule", () => {
+  const metadata = readFileSync(new URL("../src/lib/seo-metadata.ts", import.meta.url), "utf8");
+  const categoryRoute = readFileSync(new URL("../src/routes/tools/$category/index.tsx", import.meta.url), "utf8");
+  const renderedAudit = readFileSync(new URL("./audit-full-public-discovery.mjs", import.meta.url), "utf8");
+  assert.ok(metadata.includes("export function categoryRouteSeoTitle(categoryId: string, name: string): string"));
+  assert.ok(categoryRoute.includes("title: categoryRouteSeoTitle(meta.id, meta.name)"));
+  assert.ok(renderedAudit.includes("expectedTitle: categoryRouteSeoTitle(category.id, category.name)"));
+});

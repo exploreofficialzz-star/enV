@@ -11,7 +11,7 @@ import { toolIcon } from "@/lib/icons";
 import { DesignCategoryExplorer } from "@/components/tools/design-category-explorer";
 import { CreatorCategoryLauncher } from "@/components/tools/creator-category-launcher";
 import type { CategoryId } from "@/types/tool";
-import { isIndexableTool, seoPageHead, categorySchema, categorySeoTitle, canonicalSeoTools } from "@/lib/seo-metadata";
+import { isIndexableTool, seoPageHead, categorySchema, categoryRouteSeoTitle, canonicalSeoTools } from "@/lib/seo-metadata";
 import { categorySocialCard } from "@/lib/seo-social-cards";
 
 export const Route = createFileRoute("/tools/$category/")({
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/tools/$category/")({
       ? "Use enV social media tools to prepare images, captions, bios, hashtags and profile or post content for supported platforms. Browse individual tools and guides."
       : meta.description + " Browse available " + meta.name.toLowerCase() + " tools on enV, with individual tool pages and practical usage guides.";
     return seoPageHead({
-      title: meta.id === "social" ? "Social media tools | enV" : categorySeoTitle(meta.name),
+      title: categoryRouteSeoTitle(meta.id, meta.name),
       description,
       path: "/tools/" + params.category,
       ...categorySocialCard(meta.id, meta.name),
