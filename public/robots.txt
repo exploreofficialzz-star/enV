@@ -1,6 +1,7 @@
 # Search and citation crawlers are allowed to discover public enV pages.
 # Google-Extended remains disallowed: Googlebot can access Search content without granting Gemini grounding or model-use permission.
 # GPTBot, ClaudeBot, Applebot-Extended, Amazonbot and MistralAI-Training remain disallowed for training-related access.
+# ExaSearchBot indexes public pages for Exa search; ExaSearchBot-Images discovers public images.
 # Private product routes use page-level noindex directives; APIs are not crawlable.
 User-agent: *
 Allow: /
@@ -22,6 +23,14 @@ Allow: /
 Disallow: /api/
 
 User-agent: DuckAssistBot
+Allow: /
+Disallow: /api/
+
+User-agent: ExaSearchBot
+Allow: /
+Disallow: /api/
+
+User-agent: ExaSearchBot-Images
 Allow: /
 Disallow: /api/
 

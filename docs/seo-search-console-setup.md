@@ -64,7 +64,7 @@ DNS verification is often preferable because it is independent of application de
 
 ## 5. Crawler policy
 
-The generated robots policy allows documented search/index crawlers including Googlebot, Bingbot, DuckDuckBot, OAI-SearchBot, Claude-SearchBot, PerplexityBot, Applebot, Amzn-SearchBot, and MistralAI-Index to access public pages while keeping /api/ routes out of crawl paths. Explicit user-directed retrieval agents are also allowed where their provider documents robots support; training-oriented crawlers remain disallowed.
+The generated robots policy allows documented search/index crawlers including Googlebot, Bingbot, DuckDuckBot, ExaSearchBot, OAI-SearchBot, PerplexityBot, Applebot, Amzn-SearchBot, and MistralAI-Index to access public pages while keeping /api/ routes out of crawl paths. Explicit user-directed retrieval agents are also allowed where their provider documents robots support; training-oriented crawlers remain disallowed.
 
 The crawler tokens have different purposes:
 
@@ -73,6 +73,7 @@ The crawler tokens have different purposes:
 - PerplexityBot supports Perplexity search discovery; Perplexity-User is for user-directed requests.
 - Applebot supports Apple search discovery. Applebot-Extended is a separate extended/model-related control and remains disallowed.
 - DuckDuckBot crawls for DuckDuckGo search. `DuckAssistBot` is a separate DuckDuckGo crawler for AI-assisted answers and source citations; both are allowed. Brave Search does not expose a separate differentiated crawler user-agent: its crawler can discover pages when they are crawlable by Googlebot, so do not invent a `Bravebot` robots group.
+- Exa uses `ExaSearchBot` to discover and index public pages for Exa search and retrieval, and `ExaSearchBot-Images` to crawl images; both are allowed. Exa signs `ExaSearchBot` requests with Web Bot Auth (HTTP Message Signatures, RFC 9421), so verify signed requests or use a supported edge integration rather than trusting the User-Agent string alone. `ExaUser` fetches pages on demand for user requests and is not used for automatic search indexing; its requests may not follow robots.txt and do not determine Exa search inclusion.
 - `CCBot` is Common Crawl's open-web crawler. It is explicitly allowed for public pages; Common Crawl datasets may be used by independent researchers and downstream AI/data projects. This is not an AI answer engine or a guarantee that any particular model will ingest or cite enV.
 - Mistral uses `MistralAI-Index` for automated search indexing and `MistralAI-User` for user-directed page retrieval. Both are allowed; `MistralAI-Training` is explicitly disallowed and is separate from Mistral search indexing.
 - Amazon uses `Amzn-SearchBot` for Amazon/Alexa search discovery and `Amzn-User` for user-directed retrieval. Both are allowed; Amazon says `Amzn-SearchBot` is not used for generative-model training. `Amazonbot` may be used to train Amazon AI models, so it is explicitly disallowed. Amazon notes user-triggered `Amzn-User` requests may not always follow robots rules.
@@ -96,7 +97,7 @@ Track outcomes by page group, not only by site-wide average:
 - Discovery health: submitted versus indexed URLs, crawl errors, canonical duplicates, and the ratio of public tool routes with valid guides.
 - Search performance: impressions, clicks, click-through rate, query groups, and average position by route group.
 - Experience quality: mobile usability, Core Web Vitals, server response errors, and rendered-page accessibility.
-- AI visibility: verify actual source citations and mentions in ChatGPT Search, Claude Search, Perplexity, and Copilot with repeatable prompts. A crawler being allowed does not guarantee a mention or citation.
+- AI visibility: verify actual source citations and mentions in ChatGPT Search, Claude Search, Perplexity, Exa Search, Mistral, and Copilot with repeatable prompts. A crawler being allowed does not guarantee a mention or citation.
 
 ## 7. Repeatable AI-search visibility checks
 
@@ -132,7 +133,7 @@ Before considering an SEO release complete:
 - Public policy, support, platform, and token-guide pages appear in the sitemap.
 - Private or interaction-only routes remain noindex.
 - The production deployment is READY and the live canonical domain serves the same robots.txt, sitemap, and llms.txt as the committed build.
-- The `Production live connectivity smoke` workflow runs every 30 minutes and on manual dispatch. Its `scripts/check-live-seo.mjs` step checks the live robots policy, sitemap and shards, llms.txt, canonical host, required public routes, private-route exclusion, and representative server-rendered page metadata/schema.
+- The `Production live connectivity smoke` workflow runs every 30 minutes and on manual dispatch. Its `scripts/check-live-seo.mjs` step checks the live robots policy, sitemap and shards, llms.txt, canonical host, required public routes, private-route exclusion, and representative server-rendered page metadata/schema, including crawler User-Agent delivery for the expanded discovery providers.
 - Search Console and Bing Webmaster Tools ownership and sitemap processing are external release gates. Close each only after the corresponding provider dashboard shows verified ownership and successful sitemap processing; repository metadata, verification-tag support, and sitemap generation are not substitutes for that evidence.
 
 This setup improves crawlability and clarity. It does not promise rankings, indexing, rich results, AI citations, or traffic.

@@ -587,6 +587,8 @@ assert.match(result.robots, /User-agent: Claude-SearchBot\nAllow: \/\nDisallow: 
 assert.match(result.robots, /User-agent: PerplexityBot\nAllow: \/\nDisallow: \/api\//);
 assert.ok(result.robots.includes("User-agent: DuckDuckBot\nAllow: /\nDisallow: /api/"), "DuckDuckBot must have an explicit public discovery rule.");
 assert.ok(result.robots.includes("User-agent: DuckAssistBot\nAllow: /\nDisallow: /api/"), "DuckAssistBot must be allowed for DuckDuckGo AI-assisted answer retrieval.");
+assert.ok(result.robots.includes("User-agent: ExaSearchBot\nAllow: /\nDisallow: /api/"), "ExaSearchBot must be allowed to index public pages for Exa search.");
+assert.ok(result.robots.includes("User-agent: ExaSearchBot-Images\nAllow: /\nDisallow: /api/"), "ExaSearchBot-Images must be allowed to discover public images.");
 assert.ok(result.robots.includes("User-agent: CCBot\nAllow: /\nDisallow: /api/"), "CCBot should be explicitly crawlable for public pages.");
 assert.ok(result.robots.includes("User-agent: ChatGPT-User\nAllow: /\nDisallow: /api/"), "ChatGPT-User must have an explicit public discovery rule.");
 assert.ok(result.robots.includes("User-agent: Amzn-SearchBot\nAllow: /\nDisallow: /api/"), "Amzn-SearchBot must have an explicit public discovery rule.");

@@ -80,6 +80,20 @@ test("the complete guide directory is included in the public SEO route contract"
 });
 
 
+test("Exa search and image crawlers are included in generated policy and live checks", () => {
+  const generator = readFileSync(new URL("./generate-seo-artifacts.mjs", import.meta.url), "utf8");
+  const liveCheck = readFileSync(new URL("./check-live-seo.mjs", import.meta.url), "utf8");
+  const artifactCheck = readFileSync(new URL("./check-seo-artifacts.mjs", import.meta.url), "utf8");
+  const policy = readFileSync(new URL("../public/robots.txt", import.meta.url), "utf8");
+  for (const agent of ["ExaSearchBot", "ExaSearchBot-Images"]) {
+    assert.ok(generator.includes('"User-agent: ' + agent + '"'), agent + " must be part of the generated robots policy");
+    assert.ok(liveCheck.includes('"' + agent + '"'), agent + " must be covered by the live smoke matrix");
+    assert.ok(artifactCheck.includes(agent), agent + " must be asserted by the artifact checks");
+    const rule = new RegExp("User-agent:\\s*" + agent + "\\s*\\nAllow:\\s*/\\s*\\nDisallow:\\s*/api/", "i");
+    assert.ok(rule.test(policy), agent + " must be present in the committed robots file");
+  }
+});
+
 test("category pages and the full discovery crawl share one route-title rule", () => {
   const metadata = readFileSync(new URL("../src/lib/seo-metadata.ts", import.meta.url), "utf8");
   const categoryRoute = readFileSync(new URL("../src/routes/tools/$category/index.tsx", import.meta.url), "utf8");
