@@ -139,8 +139,8 @@ export function ToolShell({
       try { return Boolean(getSelectedWebOfflineAllowanceId()); }
       catch { return false; }
     })();
-  // Signed-in users are checked against approved token prices before ad scripts load.
-  // A paid reservation always takes priority over advertising.
+  // Approved token access remains first. Signed-in users only load ads alongside
+  // token use after explicitly enabling the Settings preference.
   const adsterraAdsEnabled = shouldShowAdsterraPlacements({
     providerEnabled: adsterraQualified,
     toolEligible: toolAdEligible,
@@ -753,7 +753,7 @@ export function ToolShell({
               <button
                 type="button"
                 onClick={() => void toggleFullscreen()}
-                disabled={isMusicSandbox && !prefsHydrated}
+                disabled={!toolAccessCurrentlyUnlocked || (isMusicSandbox && !prefsHydrated)}
                 className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-border text-muted transition-colors hover:bg-surface-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 aria-label={isFullscreen ? `Exit full screen for ${tool.name}` : `View ${tool.name} in full screen`}
                 title={isFullscreen ? "Exit full screen" : "View tool in full screen"}
@@ -883,19 +883,19 @@ export function ToolShell({
                   {toolAccessFailure === "verification_failed" && !tokenReservationRef.current ? (
                     <Button type="button" onClick={() => setAccessAttemptNonce((value) => value + 1)}>Retry access</Button>
                   ) : null}
-                  {toolAccessFailure === "insufficient_tokens" || (accessUserIsAuthenticated && tokenOnlyGateEnabled) ? (
+                  {toolAccessFailure === "insufficient_tokens" || (accessUserIsAuthenticated && tokenOnlyGateEnabled && tokenAccessAvailable) ? (
                     <Link to="/tokens" className="inline-flex min-h-9 items-center rounded-lg bg-fg px-3 py-2 text-sm font-semibold text-bg">Open Wallet</Link>
                   ) : null}
                   {accessUserIsAuthenticated && toolAdEligible && !adsterraFallbackEnabled ? (
                     <Link to="/settings" className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 py-2 text-sm font-semibold text-fg">Settings</Link>
                   ) : null}
-                  {!accessUserIsAuthenticated && !tokenOnlyGateEnabled && adsterraConsent !== "granted" ? (
+                  {toolAdEligible && !tokenOnlyGateEnabled && adsterraConsent !== "granted" ? (
                     <Link to="/privacy" className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 py-2 text-sm font-semibold text-fg">Privacy preferences</Link>
                   ) : null}
                   {!accessUserIsAuthenticated ? (
                     <Link to="/login" className="inline-flex min-h-9 items-center rounded-lg border border-border px-3 py-2 text-sm font-semibold text-fg">Sign in or create account</Link>
                   ) : null}
-                  {toolAdEligible && adsterraFallbackEnabled && adsterraConsent === "granted" && adsterraLoadFailed ? (
+                  {toolAdEligible && (!accessUserIsAuthenticated || adsterraFallbackEnabled) && adsterraConsent === "granted" && adsterraLoadFailed ? (
                     <Button type="button" variant="outline" onClick={() => {
                       setAdsterraPlacementLoaded(false);
                       setAdsterraLoadFailed(false);
