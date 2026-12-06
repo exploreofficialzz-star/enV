@@ -1,8 +1,10 @@
-# enV
+# enV — Online Tools & Productivity Platform
 
 
 
-**Useful tools. One place.** enV brings together practical tools for everyday calculations, conversions, design, QR codes, image work, media tasks and more. Processing takes place on the device or through connected services according to each tool's actual workflow.
+**Useful tools. One place.** enV is the online tools and productivity platform at https://envtools.store, bringing together practical tools for everyday calculations, conversions, design, files, social media, creative work and more across Web, Android and iOS. Each tool has an individual page and usage guide so people can discover its purpose, understand its real capabilities and check how it processes information.
+
+**Official website:** [https://envtools.store](https://envtools.store)
 
 The **AI Music Data Sandbox** is enV’s single music dataset preparation workspace across Web, Android and iOS. It provides persistent folders, drafts, editable tags and lyrics, bounded local audio measurements, and structured dataset exports. Existing song/audio analyzer URLs resolve to this sandbox. See the [sandbox guide](docs/ai-music-data-sandbox.md).
 

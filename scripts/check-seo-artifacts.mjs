@@ -88,6 +88,7 @@ const inventoryCell = (value) => String(value ?? "").replace(/\s+/g, " ").replac
 const seoMetadataSource = readFileSync(new URL("../src/lib/seo-metadata.ts", import.meta.url), "utf8");
 const rootRouteSource = readFileSync(new URL("../src/routes/__root.tsx", import.meta.url), "utf8");
 const homepageRouteSource = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
+const aboutRouteSource = readFileSync(new URL("../src/routes/about.tsx", import.meta.url), "utf8");
 const categoryRouteSource = readFileSync(new URL("../src/routes/tools/$category/index.tsx", import.meta.url), "utf8");
 const blogIndexRouteSource = readFileSync(new URL("../src/routes/blog.index.tsx", import.meta.url), "utf8");
 const bingVerificationTags = webmasterVerificationMeta().filter((tag) => tag.name === "msvalidate.01");
@@ -132,11 +133,15 @@ assert.ok(rootRouteSource.includes('name: "env-build-sha", content: __ENV_BUILD_
 assert.doesNotMatch(seoHeadSource, /env-build-sha/, "The build revision marker must be emitted once by the root document.");
 assert.ok(homepageRouteSource.includes('title: "enV | Online Tools, Productivity & Community"'), "Homepage title must associate enV with online tools, productivity and community.");
 assert.ok(homepageRouteSource.includes("Explore enV, an online tools platform for productivity, creative work and social media content."), "Homepage description must identify enV and its real product areas in plain language.");
+assert.ok(aboutRouteSource.includes('title: "About enV | Online Tools & Productivity Platform"'), "About enV must reinforce the exact platform identity in its page title.");
+assert.ok(aboutRouteSource.includes("An online tools and productivity platform for everyday work."), "The About page must visibly define what enV is.");
+assert.ok(aboutRouteSource.includes("enV brings together practical tools for calculations, conversions, design, development, media, files, business tasks and everyday planning."), "The About page must describe real product areas rather than a generic brand tagline.");
 const homepageLogoIndex = homepageRouteSource.indexOf('<Logo size="hero" />');
 const homepageSearchIndex = homepageRouteSource.indexOf("<SearchBox", homepageLogoIndex);
 assert.ok(homepageLogoIndex >= 0 && homepageSearchIndex > homepageLogoIndex, "Homepage must keep its brand logo immediately before the tool search area.");
 const homepageHeroSource = homepageRouteSource.slice(homepageLogoIndex, homepageSearchIndex);
-assert.ok(homepageHeroSource.includes('<h1 className="sr-only">enV — online tools for everyday work</h1>'), "Homepage must retain an accessible, visually hidden primary heading.");
+assert.ok(homepageHeroSource.includes('<h1 className="mt-2 text-sm font-semibold tracking-tight text-fg sm:text-base">enV — online tools for everyday work</h1>'), "The homepage must show the enV brand and platform purpose in its visible primary heading.");
+assert.doesNotMatch(homepageHeroSource, /className="sr-only"/, "The homepage brand heading must not rely on visually hidden SEO-only text.");
 assert.doesNotMatch(homepageHeroSource, /<p\b/, "The visible introductory paragraph must not appear between the homepage logo and search bar.");
 assert.doesNotMatch(homepageHeroSource, /<nav[^>]*aria-label="Explore enV"/, "The homepage hero discovery links must not be rendered.");
 for (const label of ["Browse enV tools", "enV social media tools", "enV community"]) {
@@ -149,6 +154,9 @@ const brandNode = websiteGraph.find((node) => node["@type"] === "Brand");
 const brandAliases = ["enV tools", "enV platform", "enV online tools", "envtools", "envtools.store"];
 assert.equal(websiteNode?.name, "enV", "The canonical site name must remain enV.");
 assert.deepEqual(websiteNode?.alternateName, brandAliases, "WebSite schema must map common enV search names to the canonical site.");
+assert.equal(brandNode?.logo, "https://envtools.store/env-brand-mark-transparent.webp", "The enV Brand entity must identify the official enV mark rather than the parent company's logo.");
+assert.equal(brandNode?.slogan, "Useful tools. One place.", "The Brand entity must expose the official enV slogan.");
+assert.match(String(brandNode?.disambiguatingDescription ?? ""), /online tools and productivity platform at envtools\.store/i, "The Brand entity must distinguish enV from similarly named products.");
 assert.ok(websiteNode?.["@id"] && websiteNode.publisher?.["@id"] === organizationNode?.["@id"], "WebSite must reference the stable publisher Organization entity.");
 assert.ok(websiteNode?.about?.["@id"] === brandNode?.["@id"] && brandNode?.name === "enV", "WebSite must reference the separate canonical enV Brand entity.");
 assert.equal(organizationNode?.brand?.["@id"], brandNode?.["@id"], "Parent Organization must link to the enV Brand entity rather than duplicate it.");
@@ -444,6 +452,10 @@ for (const tool of result.tools) {
   assert.ok(title.toLowerCase().includes(identifyingName), "SEO title must contain the identifying name token: " + tool.id);
   assert.ok(description.length >= 45 && description.length <= 160, "SEO description must be 45-160 characters for " + tool.id + ": " + description);
   assert.ok(terms.length >= 3 && terms[0] === tool.name, "Search-intent seed coverage is incomplete for " + tool.id);
+  assert.ok(terms.includes("enV " + tool.name), "Branded exact-tool discovery phrase is missing for " + tool.id);
+  assert.ok(terms.includes("how to use " + tool.name), "Tool-specific usage query is missing for " + tool.id);
+  const taskTerm = String(tool.description ?? "").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "").slice(0, 140).trim();
+  if (taskTerm) assert.ok(terms.includes(taskTerm), "Catalogue task description is missing from search-intent metadata for " + tool.id);
   const applicationSchema = JSON.stringify(toolSchema(tool));
   assert.ok(applicationSchema.includes('"@type":"SoftwareApplication"'), "Missing SoftwareApplication schema for " + tool.id);
   assert.ok(applicationSchema.includes('"name":"' + canonicalToolName(tool) + '"'), "SoftwareApplication schema has the wrong canonical name for " + tool.id);
