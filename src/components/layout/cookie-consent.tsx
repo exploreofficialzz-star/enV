@@ -65,44 +65,50 @@ export function CookieConsent() {
     const previousAdvertising = getAdsterraConsent();
     const previousAnalytics = getAnalyticsConsent();
 
-    try {
-      // Save analytics first. Do not activate advertising when another selected
-      // consent category could not be completed.
-      if (analyticsEnabled || previousAnalytics !== "unset") {
+    const saveErrors: string[] = [];
+
+    // Analytics and advertising are independent consent choices. A database or
+    // network failure for analytics must never prevent the advertising choice
+    // from being saved.
+    if (analyticsEnabled || previousAnalytics !== "unset") {
+      try {
         await chooseAnalyticsConsent(nextAnalyticsAllowed);
+      } catch (reason) {
+        saveErrors.push(
+          reason instanceof Error
+            ? `Analytics: ${reason.message}`
+            : "Analytics preferences could not be saved.",
+        );
       }
+    }
 
-      if (advertisingEnabled || previousAdvertising !== "unset") {
-        const saved = setAdsterraConsent(nextAdvertisingAllowed ? "granted" : "denied");
-        const storedChoice = getAdsterraConsent();
-        if (
-          (saved && storedChoice !== (nextAdvertisingAllowed ? "granted" : "denied")) ||
-          (!saved && (nextAdvertisingAllowed || previousAdvertising === "granted"))
-        ) {
-          throw new Error("Your advertising choice could not be saved in this browser. Check site storage and try again.");
-        }
-        // A first-visit decline is safe even when storage is blocked: ads remain
-        // unavailable because their default consent state is unset.
+    if (advertisingEnabled || previousAdvertising !== "unset") {
+      const saved = setAdsterraConsent(nextAdvertisingAllowed ? "granted" : "denied");
+      const storedChoice = getAdsterraConsent();
+      if (
+        (saved && storedChoice !== (nextAdvertisingAllowed ? "granted" : "denied")) ||
+        (!saved && (nextAdvertisingAllowed || previousAdvertising === "granted"))
+      ) {
+        saveErrors.push("Advertising: your choice could not be saved in this browser. Check site storage and try again.");
       }
+      // A first-visit decline is safe even when storage is blocked: ads remain
+      // unavailable because their default consent state is unset.
+    }
 
-      // Browser storage restrictions must never block access to enV tools.
+    if (saveErrors.length === 0) {
       markNoticeSeen();
       setVisible(false);
-
-      // Reload after withdrawal so provider-installed scripts and listeners
-      // from the previous advertising session cannot remain in this document.
-      if (previousAdvertising === "granted" && !nextAdvertisingAllowed) {
-        window.location.reload();
-      }
-    } catch (reason) {
-      setError(
-        reason instanceof Error
-          ? reason.message
-          : "Your cookie choices could not be saved. Please try again.",
-      );
-    } finally {
-      setSaving(false);
+    } else {
+      setError(saveErrors.join(" "));
     }
+
+    // Reload after withdrawal so provider-installed scripts and listeners
+    // from the previous advertising session cannot remain in this document.
+    if (previousAdvertising === "granted" && !nextAdvertisingAllowed) {
+      window.location.reload();
+    }
+
+    setSaving(false);
   }
 
   if (!visible) return null;
