@@ -29,7 +29,7 @@ function Terms() {
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold text-fg">Using enV</h2>
-        <p>enV provides practical tools, calculators, generators, converters, and optional connected features. You are responsible for the information you submit, the permissions you grant, and how you use any output. Do not use enV in a way that violates law, another person’s rights, or a third-party service’s terms.</p>
+        <p>enV is a cross-platform tools ecosystem spanning professional workspaces, software development and design, business and commerce, creative and media production, productivity and communication, documents and data workflows, and focused everyday tools. Available capabilities depend on whether you use Web, Android, or iOS; native apps run their supported native workflows, while Web-only tools open separately in the system browser. You are responsible for the information you submit, the permissions you grant, and how you use any output. Do not use enV in a way that violates law, another person’s rights, or a third-party service’s terms.</p>
         <p>Some features work on your device; others may require a network connection or send the information needed for the task to enV’s configured service providers. Availability and capabilities may differ by platform and deployment.</p>
       </section>
 
