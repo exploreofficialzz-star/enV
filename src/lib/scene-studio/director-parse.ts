@@ -137,6 +137,8 @@ const BOUNDARY_WORDS: ReadonlySet<string> = new Set(["then", "while", "but", "af
 const PRONOUNS: ReadonlySet<string> = new Set(["she", "he", "they", "it", "them", "him", "her"]);
 const FILLER_ADJECTIVES: ReadonlySet<string> = new Set(["old", "young", "happy", "sad", "angry", "cute", "funny", "friendly", "wooden", "tall", "short", "lonely", "brave", "clever", "fast", "slow", "lazy", "tiny", "fluffy", "shiny", "pretty", "beautiful", "ugly", "scary", "strange", "magic", "magical", "lost", "new", "two-legged"]);
 const DETERMINERS: ReadonlySet<string> = new Set(["a", "an", "the", "some", "this", "that", "these", "those", "his", "her", "their", "its", "my", "our", "another", "each", "every", "all", "of"]);
+/** Container/group words describe how following objects are arranged, rather than a second visible subject. */
+const GROUPING_NOUNS: ReadonlySet<string> = new Set(["tower", "stack", "pile", "heap", "row", "line", "group", "bunch", "cluster", "collection", "set", "series", "bundle"]);
 /** Capitalised words that start an instruction, not a name. */
 const NOT_NAMES: ReadonlySet<string> = new Set([
   "make", "create", "draw", "show", "animate", "generate", "build", "write", "give", "produce", "render", "film", "record", "please", "can", "could", "would", "let", "lets", "i", "we", "my", "our", "the", "a", "an", "this", "that", "and", "then", "but",
@@ -468,6 +470,15 @@ export function parseBrief(prompt: string): Brief {
       }
     }
     if (matched) {
+      // In "a tower of five wooden crates", tower describes the group of crates. Keep "tower" as an
+      // arrangement instruction; composing a separate catalogue tower would add an unwanted extra subject.
+      const following = tokens[i + matched.len]?.text;
+      const groupingWord = t.text === "tower" || GROUPING_NOUNS.has(t.text) ||
+        GROUPING_NOUNS.has(matched.entry.assetQuery ?? "");
+      if (following === "of" && groupingWord) {
+        i += matched.len;
+        continue;
+      }
       // words just before the noun say how many, what colour and how big
       let count: number | undefined;
       let colour: string | undefined;
