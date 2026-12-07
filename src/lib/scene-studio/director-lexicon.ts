@@ -176,7 +176,7 @@ export const DIMENSION_WORDS: Readonly<Record<LookDimensionName, readonly string
   ],
   "2d": [
     "2d", "2-d", "two dimensional", "two-dimensional", "2 dimensional", "2-dimensional",
-    "two dimensions", "2 dimensions", "flat canvas", "on a flat plane", "orthographic view",
+    "two dimensions", "2 dimensions", "flat canvas", "flat-canvas", "flat plane", "flat-plane", "on a flat plane", "orthographic view",
     "without perspective", "no perspective",
   ],
   "3d": [
