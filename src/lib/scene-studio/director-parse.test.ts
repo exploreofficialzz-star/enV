@@ -16,6 +16,16 @@ test("who does what, and who chases whom", () => {
   assert.equal(b.subjects[0].count, 2);
 });
 
+test("container words describe groups without becoming extra scene subjects", () => {
+  const brief = parseBrief("a tower of five wooden crates collapses, slow zoom in, black and white comic, vertical");
+  assert.deepEqual(brief.subjects.map((subject) => [subject.noun, subject.count, subject.behaviour]), [["crate", 5, "fall"]]);
+  assert.equal(brief.look, "ink");
+  assert.equal(brief.camera, "pushIn");
+  assert.equal(brief.format, "vertical");
+  const standalone = parseBrief("a tower collapses");
+  assert.ok(standalone.subjects.some((subject) => subject.noun === "tower"), "a standalone tower remains a real subject");
+});
+
 test("names: given names become people, speech belongs to its speaker, and captions are switched on", () => {
   const b = parseBrief('Mia and Leo run through the snow at night. Mia says "Wait for me!"');
   assert.deepEqual(b.subjects.map((s) => [s.name, s.behaviour]), [["Mia", "run"], ["Leo", "run"]]);
