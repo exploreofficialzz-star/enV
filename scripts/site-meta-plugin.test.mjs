@@ -74,7 +74,7 @@ test("All Tools preserves discovery URL state, filter-aware ranking, and progres
   const categorySource = readFileSync(join(PROJECT_ROOT, "src/data/categories.ts"), "utf8");
   const categoryOrder = categorySource.match(/export const CATEGORY_DISCOVERY_ORDER: CategoryId\[\] = \[([\s\S]*?)\];/)?.[1] ?? "";
   const orderedIds = [...categoryOrder.matchAll(/"([a-z-]+)"/g)].map((match) => match[1]);
-  const categoryIds = [...categorySource.matchAll(/\\bid:\\s*"([a-z-]+)"/g)].map((match) => match[1]);
+  const categoryIds = [...categorySource.matchAll(/\bid:\s*"([a-z-]+)"/g)].map((match) => match[1]);
   assert.equal(orderedIds.length, 43, "All 43 catalogue categories must have an explicit discovery position.");
   assert.equal(new Set(orderedIds).size, orderedIds.length, "The category discovery order must not contain duplicate IDs.");
   assert.deepEqual([...orderedIds].sort(), [...categoryIds].sort(), "Every category must appear exactly once in the discovery order.");
