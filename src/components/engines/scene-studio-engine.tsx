@@ -261,13 +261,11 @@ function ExportPanel({ analysis, files, projectName, voice, simulation }: { anal
 
   const percent = running && running.total > 0 ? Math.round((running.done / running.total) * 100) : 0;
   return (
-    <section className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-border)]" aria-label="Make the video">
+    <section className="space-y-3 rounded-xl border border-border bg-surface p-3 shadow-[var(--shadow-border)] sm:p-4" aria-label="Make the video">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-fg">Make the video</h3>
-          <p className="text-xs text-muted">
-            {scene ? `${scene.settings.width}×${scene.settings.height}, ${scene.settings.fps} frames a second, ${scene.settings.duration} seconds. Made on this device; nothing is uploaded.` : "Paste a scene first."}
-          </p>
+          {scene && <p className="text-xs text-muted">{scene.settings.width}×{scene.settings.height} · {scene.settings.fps} fps · {scene.settings.duration}s</p>}
         </div>
         {running ? (
           <Button variant="outline" size="sm" onClick={() => abortRef.current?.abort()}>
@@ -462,26 +460,10 @@ export function SceneStudioEngine() {
   const viewer = useMemo(() => (scene && shown.ok ? viewerCheck(scene, { sim: viewerSim ?? undefined }) : null), [scene, shown.ok, viewerSim]);
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4">
-      <header className="space-y-2">
+    <div className="mx-auto w-full max-w-6xl space-y-3 sm:space-y-4">
+      <header className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-semibold tracking-tight text-fg">Scene Studio</h2>
-        <p className="max-w-3xl text-sm text-muted">Describe a scene to any AI chatbot, paste what it gives you, watch it play, and save it as a video. Or type a few words and let Scene Studio build the scene for you. Works for 3D, flat 2D and sound, and runs on your own device.</p>
-        <ol className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            ["1", "Copy the AI instructions", "and paste them into your chatbot with your idea."],
-            ["2", "Paste the scene it writes", "into the box on this page."],
-            ["3", "Watch it play", "and ask the chatbot for changes."],
-            ["4", "Make the video", "then save the MP4."],
-          ].map(([n, title, rest]) => (
-            <li key={n} className="flex gap-3 rounded-lg border border-border bg-surface p-3">
-              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-semibold text-fg">{n}</span>
-              <span className="text-xs text-muted">
-                <strong className="block text-sm font-medium text-fg">{title}</strong>
-                {rest}
-              </span>
-            </li>
-          ))}
-        </ol>
+        <span className="rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted">Local</span>
       </header>
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,.8fr)]">
@@ -491,7 +473,7 @@ export function SceneStudioEngine() {
         </div>
 
         <div className="min-w-0 space-y-4">
-          <section className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-border)]" aria-label="Describe your scene">
+          <section className="space-y-3 rounded-xl border border-border bg-surface p-3 shadow-[var(--shadow-border)] sm:p-4" aria-label="Describe your scene">
             <label className="block text-sm font-medium text-fg" htmlFor="scene-studio-words">
               Or just describe it
             </label>
@@ -503,7 +485,6 @@ export function SceneStudioEngine() {
               maxLength={2000}
               placeholder="A girl chasing a dog through a rainy park, pencil style"
             />
-            <p className="text-xs text-muted">Works on this device, with no chatbot and no internet. It understands people, animals, shapes, places, weather, speech in quotes, looks (pencil, ink, cartoon, flat, line) and lessons (graphs, number lines, charts). Anything it does not know is said below.</p>
             <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" disabled={words.trim() === ""} onClick={makeFromWords}>
                 <Sparkles /> Make my scene
@@ -531,8 +512,8 @@ export function SceneStudioEngine() {
             )}
           </section>
 
-          <section className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-border)]" aria-label="Your scene">
-            <div className="flex flex-wrap gap-2">
+          <section className="space-y-3 rounded-xl border border-border bg-surface p-3 shadow-[var(--shadow-border)] sm:p-4" aria-label="Your scene">
+            <div className="flex flex-wrap gap-2" aria-label="Scene actions">
               <Button size="sm" onClick={() => copy("ai")}>
                 {copied === "ai" ? <Check /> : <Sparkles />}
                 {copied === "ai" ? "Copied" : "Copy AI instructions"}
@@ -602,13 +583,11 @@ export function SceneStudioEngine() {
             )}
           </section>
 
-          {viewer && (
-            <section className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-border)]" aria-label="Viewer check">
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-fg">Viewer check</h3>
-                <p className="text-xs text-muted">
-                  {viewerSummary(viewer).replace(/\.$/, "")}. This is advice from attention research, not a score: it checks timing, cuts, the opening and how much there is to follow. It never stops a video from being made.
-                </p>
+          {viewer && (viewer.findings.length > 0 || viewer.notes.length > 0) && (
+            <section className="space-y-3 rounded-xl border border-border bg-surface p-3 shadow-[var(--shadow-border)] sm:p-4" aria-label="Scene review">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-fg">Scene review</h3>
+                <span className="text-xs text-muted">{viewerSummary(viewer).replace(/\.$/, "")}</span>
               </div>
               {viewer.findings.length > 0 && (
                 <ul className="space-y-2" aria-label="Viewer check findings">
@@ -636,33 +615,10 @@ export function SceneStudioEngine() {
                   ))}
                 </ul>
               )}
-              {viewer.passed.length > 0 && (
-                <ul className="space-y-1 text-xs text-muted" aria-label="Checks that passed">
-                  {viewer.passed.map((p) => (
-                    <li key={p.id} className="flex gap-1.5">
-                      <Check className="mt-0.5 size-3.5 shrink-0 text-accent" />
-                      {p.text}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <details className="text-xs text-muted">
-                <summary className="cursor-pointer font-medium text-fg">Questions only a person can answer</summary>
-                <ul className="mt-2 list-disc space-y-1 pl-5">
-                  {viewer.needsPerson.map((q) => (
-                    <li key={q}>{q}</li>
-                  ))}
-                </ul>
-                <ul className="mt-2 list-disc space-y-1 pl-5">
-                  {viewer.reminders.map((q) => (
-                    <li key={q}>{q}</li>
-                  ))}
-                </ul>
-              </details>
             </section>
           )}
 
-          <section className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-border)]" aria-label="Files and projects">
+          <section className="space-y-3 rounded-xl border border-border bg-surface p-3 shadow-[var(--shadow-border)] sm:p-4" aria-label="Files and projects">
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => fileInput.current?.click()}>
                 <Upload /> Add files or open a project
@@ -672,7 +628,6 @@ export function SceneStudioEngine() {
               </Button>
               <input ref={fileInput} type="file" multiple hidden accept={PICKABLE} onChange={(e) => void addFiles(e.target.files)} />
             </div>
-            <p className="text-xs text-muted">Add your own 3D models (.glb), pictures, sounds and lighting images, or a whole project .zip. Files stay on this device.</p>
             {files.size > 0 && (
               <ul className="space-y-1" aria-label="Added files">
                 {[...files].map(([name, data]) => (
@@ -705,11 +660,10 @@ export function SceneStudioEngine() {
             )}
           </section>
 
-          <section className="space-y-3 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-border)]" aria-label="Preview, voice and captions">
+          <section className="space-y-3 rounded-xl border border-border bg-surface p-3 shadow-[var(--shadow-border)] sm:p-4" aria-label="Preview, voice and captions">
             <div className="grid grid-cols-[1fr_auto] items-center gap-3">
               <label htmlFor="scene-studio-quality" className="text-sm text-fg">
                 Preview quality
-                <span className="block text-xs text-muted">Lower is smoother on slower devices. The video uses the scene’s own quality.</span>
               </label>
               <Select id="scene-studio-quality" className="w-32" value={previewQuality} onChange={(e) => setPreviewQuality(e.target.value as Quality)}>
                 <option value="low">Low</option>
