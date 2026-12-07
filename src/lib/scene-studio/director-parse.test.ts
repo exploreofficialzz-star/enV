@@ -38,7 +38,9 @@ test("look words: the explicit look wins over a hint, wherever it is written", (
   assert.equal(parseBrief("a funny cartoon of a cat").look, "cartoon");
   assert.equal(parseBrief("a maths lesson: graph of y = x^2").look, "flat");
   assert.equal(parseBrief("a girl walks").look, "realistic");
-  assert.equal(parseBrief("a stick figure waves, line drawing").look, "line");
+  const stickFigure = parseBrief("a stick figure waves, line drawing");
+  assert.equal(stickFigure.look, "line");
+  assert.deepEqual(stickFigure.subjects.map((subject) => [subject.noun, subject.behaviour]), [["person", "wave"]]);
   assert.equal(parseBrief("a pencil art portrait").look, "pencil");
   assert.equal(parseBrief("a cross-hatched ink drawing").look, "ink");
   assert.equal(parseBrief("a 2D anime illustration").look, "cartoon");
