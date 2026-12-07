@@ -600,7 +600,7 @@ function registeredCalculatorGuidance(tool: ToolMeta): ToolSpecificGuidance | nu
   return guidance;
 }
 
-const DEVELOPER_STUDIO_TASK_GUIDANCE: Record<string, ToolSpecificGuidance> = {
+const STUDIO_TASK_GUIDANCE: Record<string, ToolSpecificGuidance> = {
   "the-world-lab": {
     source: "studio-specific",
     overview: "The World Lab is a dedicated workspace for exploring invented solids and running bounded scientific reference experiments. Start from an available reference model, then use only the parameters and controls exposed by the workspace to inspect how its assumptions affect the result.",
@@ -841,7 +841,7 @@ function toolSpecificGuidanceBase(tool: ToolMeta): ToolSpecificGuidance {
   const id = tool.id.toLowerCase();
   const name = tool.name.toLowerCase();
   const category = tool.category;
-  const studioGuidance = DEVELOPER_STUDIO_TASK_GUIDANCE[id];
+  const studioGuidance = STUDIO_TASK_GUIDANCE[id];
   if (studioGuidance) return studioGuidance;
 
   if (category === "celebrations" && id.endsWith("-page-generator")) {
