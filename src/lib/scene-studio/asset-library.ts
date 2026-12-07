@@ -1,4 +1,4 @@
-import assetLibraryIndexJson from "../../../apps/shared/scene-studio/asset-library-index.json";
+import assetLibraryIndexJson from "../../../apps/shared/scene-studio/asset-library-index.json" with { type: "json" };
 
 export interface SceneStudioAssetRecord {
   id: string;
