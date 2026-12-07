@@ -1,4 +1,4 @@
-import assetLibraryIndex from "../../../apps/shared/scene-studio/asset-library-index.json";
+import assetLibraryIndex from "../../../apps/shared/scene-studio/asset-library-index.json" with { type: "json" };
 
 interface RawAsset {
   id: string; group: string; kind: string; words: string[]; pack: string;

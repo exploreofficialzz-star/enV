@@ -366,7 +366,7 @@ export function SceneStudioEngine() {
       return;
     }
     const next = JSON.parse(JSON.stringify(shown.scene)) as Scene;
-    const slug = asset.id.replace(/^library\\//, "").replace(/^nature_batch\\d+_\\d+_/, "").replace(/[^a-z0-9]+/gi, "_").replace(/^_+|_+$/g, "").slice(0, 44) || "asset";
+    const slug = asset.id.slice("library/".length).replace(/^nature_batch[0-9]+_[0-9]+_/, "").replace(/[^a-z0-9]+/gi, "_").replace(/^_+|_+$/g, "").slice(0, 44) || "asset";
     const baseId = "model_" + slug;
     const used = new Set(next.objects.map((object) => object.id));
     let id = baseId;
