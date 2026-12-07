@@ -1,4 +1,5 @@
 import { CATEGORIES } from "@/data/categories";
+import { BUSINESS_STUDIO_ENTRY_ANCHORS } from "@/lib/business-studios-catalog";
 
 import { calculators } from "@/lib/engines/formulas";
 import { BAD_VALUE, computeExample } from "@/lib/calc/audit-support.mjs";
@@ -780,6 +781,58 @@ const DEVELOPER_STUDIO_TASK_GUIDANCE: Record<string, ToolSpecificGuidance> = {
       "Preview the design at the intended mobile, tablet or desktop target and review spacing, type, colour and component states.",
       "Use the export or handoff controls available in the current release to prepare project notes, a design artefact or builder prompt.",
       "Validate the implemented interface separately with responsive, accessibility and interaction checks; a design preview is not a completed app."
+    ]
+  },
+  "invoice-generator": {
+    source: "studio-specific",
+    overview: "Document Studio brings five business-document workflows into one workspace: invoices, receipts, quotations, estimates and purchase orders. Enter the business and recipient details, line items, quantities, unit prices, currency, tax and discount values, then review the calculated document before printing or creating a local PDF.",
+    example: "Choose the document mode that matches the transaction. Add the business and customer/supplier details, assign the document number and date, enter each line item and its quantity and unit price, then inspect subtotal, discount, taxable amount, tax and total. Add a supported logo if needed and review the PDF or print preview before issuing the document.",
+    validation: "Document totals are calculated from the values entered; this Studio does not confirm that a transaction occurred, collect payment, register the document in an accounting system or determine the correct tax treatment for a jurisdiction. Tax is a simple percentage applied to the discounted taxable amount. Verify legal names, dates, currency, invoice numbering, tax rules, payment terms and required disclosures before sending a document. The PDF is generated in the browser; it is not a tax-compliance certification.",
+    steps: [
+      "Select Invoice, Receipt, Quotation, Estimate or Purchase order from the Document Studio modes.",
+      "Enter the business, recipient or supplier names, document number, date and currency shown by the form.",
+      "Add each item description, quantity and unit price; then set any applicable discount and tax percentage.",
+      "Check the subtotal, discount, taxable amount, tax and final total against the real transaction and local requirements.",
+      "Add an optional supported logo, then use the PDF download or print control and inspect every page before sending it."
+    ]
+  },
+  "break-even-estimator": {
+    source: "studio-specific",
+    overview: "Finance Metrics Studio combines fifteen local planning calculations: break-even, cash flow, commission, customer acquisition cost, customer lifetime value, ROI, pricing, markup, recurring revenue, expenses, inventory, discount, margin, profit and salary conversion. Each mode exposes its own fields and formula so you can compare a scenario using your own assumptions.",
+    example: "Choose a finance mode first, enter the amounts and units requested by that mode, then review its metrics and displayed formula. For break-even, provide fixed costs, selling price per unit, variable cost per unit and an optional target profit. For LTV/CAC, select the simple commerce or SaaS model and enter the period, margin, churn and contribution assumptions that match your business.",
+    validation: "All results are local estimates based on user-entered values, not imported accounting or analytics data. The simple LTV model is revenue-based; the SaaS model assumes constant ARPU, margin and churn and excludes discounting and cohort effects. LTV:CAC bands are directional heuristics, not universal benchmarks. Salary conversion is gross pay before tax, recurring-revenue growth is a user-supplied rate rather than a forecast, and break-even is not possible when selling price does not exceed variable cost. Outputs are not accounting, tax, legal or investment advice.",
+    steps: [
+      "Select Break-even, Cash flow, Commission, CAC, LTV, ROI, Pricing, Markup, Recurring revenue, Expense, Inventory, Discount, Margin, Profit or Salary.",
+      "Read the field labels and units for the selected mode; enter only values that match those definitions.",
+      "For LTV, select Simple / commerce or SaaS / subscription and align all period assumptions before calculating.",
+      "Review every result, note and formula; check zero denominators, negative values, capped percentages and warnings before interpreting the metrics.",
+      "Print or download a results PDF when needed, then compare the estimates with verified business records before making a decision."
+    ]
+  },
+  "business-name-generator": {
+    source: "studio-specific",
+    overview: "Naming Studio groups six local idea-generation modes: business names, company names, brand names, product names, slogans and SKU identifiers. The name modes use the supplied topic, style, maximum length and optional exclusion words to produce candidate ideas; slogans use a set of editable message frames, and SKUs are generated from a supplied prefix.",
+    example: "Choose Business, Company, Brand, Product, Slogan or SKU. Enter a seed or topic, select the available naming style and maximum length, and add exclusion words when useful. Review the generated candidates, adjust the seed or filters, and use the paging control for another set. For slogans, enter the intended audience or context; for SKUs, use a short seed that makes sense in your own product catalogue.",
+    validation: "Generated names and slogans are suggestions, not trademark, company-register, domain or social-handle availability checks. A generated SKU is a local sequence based on the seed and offset; it is not reserved or checked against an existing inventory system and can collide with identifiers elsewhere. Review pronunciation, meaning, cultural context, rights and availability through the relevant official services before adopting a name.",
+    steps: [
+      "Select Business, Company, Brand, Product, Slogan or SKU from Naming Studio.",
+      "Enter a seed or topic; set the naming style, maximum name length and optional excluded words where those controls are shown.",
+      "For Slogan, also provide the intended audience or context; for SKU, enter the prefix used for the generated sequence.",
+      "Review the returned candidates and use the next-results control or adjust the seed and filters to explore another set.",
+      "Check the shortlisted name, slogan or identifier against your own brand rules, trademark registers, domains and inventory before using it."
+    ]
+  },
+  "meeting-agenda-generator": {
+    source: "studio-specific",
+    overview: "Ops Studio brings four administrative workflows together: meeting agendas, meeting minutes, email signatures and a clearly labelled payslip demo. Agenda and minutes modes collect meeting details, timed topics, notes, decisions and action owners; the signature mode prepares an HTML signature snippet; the payslip mode produces an illustrative calculation, not a payroll record.",
+    example: "Choose Agenda, Minutes, Signature or Payslip demo. For an agenda, enter the meeting title, date/time, location, goal, attendees, preparation notes and topics with durations. For minutes, record discussion, decisions and owner/task/due-date action items. For a signature, provide contact details and supported links. Treat the payslip result as a demo and verify all statutory deductions independently.",
+    validation: "Agenda topic durations must be valid positive values within the displayed 1–480 minute limit; the total shown is the sum of accepted rows. Minutes and action items are formatted from the text entered and are not stored in a meeting system. Email signature content is escaped before being placed in the HTML snippet, and only http/https website links are made clickable. The payslip is explicitly a demo and does not implement a jurisdiction's tax, pension, social-insurance or payroll rules.",
+    steps: [
+      "Select Agenda, Minutes, Signature or Payslip demo from Ops Studio.",
+      "Enter the fields requested for the selected mode: meeting details and timed topics, discussion/decision/action notes, signature contact details, or sample pay values.",
+      "For an agenda, use a positive duration from 1 to 480 minutes per topic and review the calculated total; for minutes, check each action item's owner, task and due date.",
+      "Inspect the generated text or HTML output and correct names, dates, links and other details before copying or printing it.",
+      "Use Payslip demo only as an illustrative example; verify local payroll, tax and statutory requirements with the appropriate payroll process."
     ]
   }
 };
