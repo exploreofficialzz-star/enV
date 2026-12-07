@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { buildAiInstructions, EXAMPLE_PENCIL } from "./prompt.ts";
+import { buildAiInstructions, EXAMPLE_1D, EXAMPLE_PENCIL } from "./prompt.ts";
 import { BUILDER_TYPES, GENERATORS, checkAgainstRegistry, getGenerator } from "./registry.ts";
 import { GENERATOR_NAMES, LIMITS, LOOK_DIMENSIONS, LOOK_PRESETS, LOOK_PRESET_DEFAULTS, MOTION_PRESETS, PAPER_PRESETS, PHYSICS_BODIES, SCENE_FORMAT_VERSION, SIM_FILE_PATTERN, VISEMES } from "./constants.ts";
 import { VISEMES as LIP_SYNC_VISEMES } from "./lip-sync.ts";
@@ -287,6 +287,19 @@ test("the 1.1 example scenes load, and say what they are for", () => {
   const speech = load("09-baked-speech-timing");
   assert.equal(speech.dialogue[0].words!.length, 2);
   assert.equal(speech.dialogue[0].visemes!.length, 7);
+});
+
+
+test("the Director prompt expands dimensional guidance and its 1D example validates", () => {
+  const instructions = buildAiInstructions();
+  assert.ok(instructions.includes("1D: a line-based visual"));
+  assert.ok(instructions.includes("2D: a flat picture plane"));
+  assert.ok(instructions.includes("3D: a spatial world"));
+  assert.ok(instructions.includes("Every art look is supported in 1D, 2D and 3D"));
+  assert.ok(!instructions.includes("${DIMENSION_GUIDE"));
+  assert.ok(!instructions.includes("${LOOK_PRESETS"));
+  const oneD = ok(EXAMPLE_1D);
+  assert.deepEqual([oneD.scene.look.preset, oneD.scene.look.dimension], ["ink", "1d"]);
 });
 
 // ---- shared vectors: what every platform's reader must produce -----------------------------------------
