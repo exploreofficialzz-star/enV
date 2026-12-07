@@ -10,7 +10,7 @@ import { isToolUnderProduction } from "../src/lib/production-notice.ts";
 
 const baseUrl = new URL(process.env.SEO_AUDIT_BASE_URL ?? "http://127.0.0.1:8080");
 const routes = [
-  { path: "/", kind: "indexable", schema: "WebSite", homepageDiscovery: true, expectedTitle: "enV | Online Tools, Productivity & Community" },
+  { path: "/", kind: "indexable", schema: "WebSite", homepageDiscovery: true, expectedTitle: "enV | All-in-One Tools Platform for Work, Business & Creation" },
   { path: "/tools", kind: "indexable", schema: "CollectionPage", categoryDirectory: true },
   { path: "/community", kind: "indexable", schema: "CollectionPage" },
   { path: "/tools/developer/json-studio", kind: "indexable", schema: "SoftwareApplication" },
@@ -186,8 +186,16 @@ for (const route of renderedRoutes) {
   if (route.homepageDiscovery) {
     const homepageH1Tag = html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/i)?.[0] ?? "";
     const homepageH1 = decodeHtmlEntities(homepageH1Tag.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim());
-    if (homepageH1 !== "enV — online tools for everyday work" || !/class=["'][^"']*\bsr-only\b/i.test(homepageH1Tag)) {
-      failures.push(route.path + ": expected the accessible homepage heading to be visually hidden.");
+    const homepageH1Class = homepageH1Tag.match(/\bclass=["']([^"']*)["']/i)?.[1] ?? "";
+    const homepageH1IsHidden =
+      /\bsr-only\b|\bhidden\b|\binvisible\b/i.test(homepageH1Class) ||
+      /\baria-hidden=["']true["']/i.test(homepageH1Tag);
+    if (
+      homepageH1 !== "enV — One Platform for Tools of Every Scale" ||
+      homepageH1IsHidden ||
+      !/\btext-(?:xs|sm|base|lg|xl|[2-9]xl)\b/i.test(homepageH1Class)
+    ) {
+      failures.push(route.path + ": expected a visible, accessible primary heading that identifies enV and its purpose.");
     }
     const homepageBody = html.slice(Math.max(0, html.toLowerCase().indexOf("<body")));
     if (/<nav\b[^>]*aria-label=["']Explore enV["']/i.test(homepageBody)) {

@@ -1,12 +1,12 @@
 # enV global discovery, brand and catalogue clarity programme
 
-**Status:** Discovery implementation is active in PR #231; first-site IndexNow synchronization was accepted on 5 December 2026; external search ownership, indexing and ranking evidence remains owner-side verification.  
+**Status (6 December 2026):** Core brand/entity corrections were merged in PR #231 on 5 December; AI/search crawler coverage was merged in PR #233 on 6 December; per-tool search intent and visible brand identity are being validated in PR #235. The first-site IndexNow synchronization was accepted on 5 December 2026. External search ownership, indexing, ranking and citation evidence remain owner-side verification.  
 **Scope:** Web discovery, AI-search eligibility, browser retrieval, social sharing, category copy and individual tool explanations  
 **Canonical platform name:** `enV`  
 **Parent company:** `chAs Technologies LLC`  
 **Canonical web origin:** `https://envtools.store`
 
-This document records the research findings and delivery programme for improving how enV is understood, discovered, crawled, indexed, cited, shared and explained. The current brand-search implementation is tracked in PR #231; earlier catalogue, content and SEO foundations remain in the existing discovery workstreams. This document does not claim that external search engines have indexed enV or that AI systems already cite it.
+This document records the research findings and delivery programme for improving how enV is understood, discovered, crawled, indexed, cited, shared and explained. PR #231 established the core enV brand/search-identity foundation, PR #233 extended documented crawler access and public discovery audits, and PR #235 strengthens per-tool search intent plus visible product identity. This document does not claim that external search engines have indexed enV or that AI systems already cite it.
 
 ## 1. Product identity and copy rules
 
@@ -14,8 +14,19 @@ The platform name is **enV**. Do not expand it into "enV Digital Toolkit", "enV 
 
 Use `chAs Technologies LLC` only where company attribution is appropriate: About/company information, legal documents, publisher/Organization identity, and other contexts that genuinely require the legal parent. Do not repeat the company name in every category or tool description.
 
+**Platform positioning must communicate the full scale of enV.** Describe it as a comprehensive tools and software platform—not as a directory dominated by small utilities. In platform-wide descriptions, introduce the broadest product capabilities first and focused utilities last:
+- Professional workspaces, specialist studios and substantial multi-step workflows.
+- Software development, design, web and accessibility environments.
+- Business operations, commerce, creator and marketing workflows.
+- Creative production across image, audio, video and interactive experiences.
+- Productivity, communication, documents, files and data workflows.
+- Focused single-purpose tools and everyday utilities.
+
+Do not open the overall enV description with calculators, converters, QR codes, random generators or other low-complexity utilities. They demonstrate catalogue breadth; they do not define the platform. Use only product areas and workflows present in the active public catalogue. Do not describe a focused tool as a suite or studio unless that is its actual product identity.
+
 Writing should be simple, professional, direct and specific:
-- Start with the task people want to complete.
+- For platform-level copy, establish the breadth and major product areas first; mention focused utilities after them.
+- For an individual tool page, start with the task people want to complete.
 - State what the tool actually does and what result it produces.
 - Use familiar verbs and plain language.
 - Explain supported inputs, outputs, controls, processing location, external services, limitations and important assumptions accurately.

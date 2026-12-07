@@ -110,9 +110,11 @@ export function brandSchema() {
     "@type": "Brand",
     "@id": EN_V_ENTITY_IDS.brand,
     name: "enV",
-    description: "enV provides practical online tools for productivity, creative work, social media content and community features.",
-    disambiguatingDescription: "The official enV product brand associated with the website envtools.store.",
+    description: "enV is a comprehensive cross-platform software and tools platform for professional workspaces, software development, design, business and commerce operations, creative and media production, productivity, communication and everyday utilities across Web, Android and iOS.",
+    disambiguatingDescription: "The enV comprehensive tools and software platform at envtools.store, developed and operated by chAs Technologies LLC.",
     url: SITE_ORIGIN,
+    logo: absoluteSiteUrl("/env-brand-mark-transparent.webp"),
+    slogan: "Useful tools. One place.",
     sameAs: [
       "https://x.com/envtoolz",
       "https://www.instagram.com/envtools.store/",
@@ -154,7 +156,7 @@ export function websiteSchema() {
         "@id": EN_V_ENTITY_IDS.website,
         name: "enV",
         alternateName: ["enV tools", "enV platform", "enV online tools", "envtools", "envtools.store"],
-        description: "enV is an online tools platform for productivity, creative work, social media content tools and community features across Web, Android and iOS.",
+        description: "enV is a comprehensive cross-platform software and tools platform for professional workspaces, software development, design, business and commerce operations, creative and media production, productivity, communication and everyday utilities across Web, Android and iOS.",
         url: SITE_ORIGIN,
         inLanguage: "en",
         publisher: { "@id": EN_V_ENTITY_IDS.organization },
@@ -206,13 +208,39 @@ export function pageSchema(name: string, description: string, path: string, type
 
 export function toolSearchIntentTerms(tool: ToolMeta): string[] {
   const category = CATEGORY_MAP[tool.category as CategoryId]?.name ?? tool.category;
-  return [...new Set([
+  const taskDescription = String(tool.description ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[.!?]+$/, "")
+    .slice(0, 140)
+    .trim();
+  const operation = "op" in tool.engine && tool.engine.op
+    ? String(tool.engine.op).replace(/[-_]+/g, " ").trim()
+    : "";
+  // Seed each tool's structured discovery with its own catalogue task, not
+  // only a category label. The description and operation are source metadata,
+  // not a claim that runtime behavior has been independently verified.
+  const terms = [...new Set([
     tool.name,
     tool.name + " online",
+    "enV " + tool.name,
+    "how to use " + tool.name,
+    "what is " + tool.name,
+    taskDescription,
+    operation ? tool.name + " " + operation : "",
     category + " tool",
+    "enV " + category.toLowerCase() + " tools",
     ...tool.keywords,
     ...tool.tags,
-  ].map((value) => value.replace(/\s+/g, " ").trim()).filter(Boolean))].slice(0, 24);
+  ].map((value) => value.replace(/\s+/g, " ").trim()).filter(Boolean))];
+
+  // Reserve a guaranteed slot for the bounded task phrase. Keep it ahead of
+  // the supplemental keyword/tag tail so a long tag list cannot crowd it out.
+  const normalizedTaskDescription = taskDescription.replace(/\s+/g, " ").trim();
+  if (normalizedTaskDescription && !terms.includes(normalizedTaskDescription)) {
+    terms.splice(Math.min(5, terms.length), 0, normalizedTaskDescription);
+  }
+  return terms.slice(0, 24);
 }
 
 type SeoCollisionKey = (tool: ToolMeta) => string;
