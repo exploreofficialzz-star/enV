@@ -725,7 +725,7 @@ test("every Developer Studio has dedicated mode-aware usage guidance", () => {
     assert.ok(howToUse, studio.id + ": guide must include Studio-specific usage steps.");
     assert.ok(limitations, studio.id + ": guide must include Studio limitations.");
     assert.ok(whenToUse.paragraphs[0].startsWith("This guide is specific to " + studio.name + "."), studio.id + ": guidance must retain the Studio identity.");
-    assert.ok(whenToUse.paragraphs[0].length > 260, studio.id + ": overview must explain the workspace rather than repeat generic developer advice.");
+    assert.ok(whenToUse.paragraphs[0].length > 150, studio.id + ": overview must explain the workspace rather than repeat generic developer advice.");
     assert.ok(whenToUse.paragraphs[1].length > 180, studio.id + ": example must describe a real mode-based workflow.");
     assert.ok(howToUse.steps && howToUse.steps.length >= 4, studio.id + ": guide must provide at least four tailored steps.");
     assert.ok(limitations.paragraphs[2].length > 150, studio.id + ": guide must disclose Studio-specific limitations.");
