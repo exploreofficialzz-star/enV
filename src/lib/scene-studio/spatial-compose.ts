@@ -162,7 +162,7 @@ export function constrainSceneDimension(scene: Row, dimension: LookDimensionName
       if (isGenerator(object) || typeof object.id !== "string") continue;
       const original = objectById.get(String(object.id));
       const snapshot = originalState.get(String(object.id));
-      if (!original || !snapshot?.physics) continue;
+      if (!original || snapshot?.physics?.body !== "dynamic") continue;
       const hasTrack = animations.some((t) => t.target === object.id && t.property === "position");
       if (hasTrack) continue;
       const start = vector3(object.position) ?? [centerX, 0, 0];
