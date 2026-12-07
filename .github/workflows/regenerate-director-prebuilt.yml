@@ -6,6 +6,10 @@ on:
     branches: [main]
     paths:
       - src/lib/scene-studio/director-lexicon.ts
+      - src/lib/scene-studio/director-parse.ts
+      - src/lib/scene-studio/director-eval.ts
+      - src/lib/scene-studio/director-compose.ts
+      - scripts/make-director-data.mjs
 
 permissions:
   contents: write
