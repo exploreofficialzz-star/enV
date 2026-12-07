@@ -98,3 +98,21 @@ For each individual public tool and mode, the audit ledger must record the exact
 - **Complete audit of the wider 10,013-tool runtime catalogue:** still outstanding.
 
 This report records the evidence boundary and the next audit sequence. It does not mark all Developer tools, all Developer Studios or the 10,013-tool catalogue as fully verified.
+
+
+## 7. Studio guide discovery coverage — 7 December 2026
+
+The source-review continuation found that the fourteen canonical Studio guides had been falling back to shared generic Developer-family text. The documentation engine now provides a separate `studio-specific` guidance class for each of the fourteen workspace IDs.
+
+Each Studio guide now has its own:
+- **When to use this Studio** overview describing the workspace and its declared modes.
+- Mode-based example describing the actual kind of input and output to inspect.
+- **How to use the Studio** sequence with at least four steps.
+- Input/output and capability limitations specific to that workspace.
+- Correct Studio workspace engine label and a scope-aware purpose section.
+
+The guidance covers all fourteen workspaces: The World Lab, JSON Studio, JWT Studio, Regex Studio, Hash Studio, Encoding Studio, Time & Cron Studio, UUID Studio, SQL Studio, Markup & Style Studio, HTTP & API Studio, DevOps Config Studio, Diff & Inspect Studio, and UX/UI Studio.
+
+The generated SEO inventory now counts `studio-specific` separately from `operation-specific`, `engine-specific`, `category-guidance` and `catalogue-fallback`. The generated AI knowledge index marks Studio-specific guide text as authored for a workspace, rather than treating it as shared engine-family boilerplate. A unit test verifies all fourteen public Studio entries use the dedicated class, include tailored steps and limitations, and preserve critical caveats such as JWT decode-only behavior, SQL non-execution, Regex engine differences, and the unfinished World Lab multiphysics scope.
+
+**Verification boundary:** This is authored source guidance and source-test coverage. It does not prove every Studio mode, every input edge case, or every Web/Android/iOS behavior has been manually exercised. The per-mode functional audit and physical-device checks remain open.
