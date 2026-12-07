@@ -1,0 +1,229 @@
+#!/usr/bin/env node
+/**
+ * End-to-end Scene Studio check against the running enV app.
+ * It exercises the actual Director form, catalogue GLB requests, Babylon WebGL
+ * preview, and the exported MP4 rather than testing the scene data in isolation.
+ */
+import assert from "node:assert/strict";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { chromium } from "playwright";
+
+const origin = (process.env.EN_V_BROWSER_AUDIT_BASE_URL || "http://127.0.0.1:8080").replace(/\/$/, "");
+const output = resolve(process.env.ENV_SCENE_STUDIO_AUDIT_DIR || "artifacts/scene-studio-browser-audit");
+const route = "/tools/video/scene-studio";
+const prompt = "A girl walks past a tree in a 3D realistic scene, 2 seconds.";
+const report = {
+  runAt: new Date().toISOString(),
+  origin,
+  route,
+  prompt,
+  checks: [],
+  glbResponses: [],
+  failedGlbRequests: [],
+  pageErrors: [],
+};
+let browser;
+let page;
+let exitCode = 0;
+
+function record(name, detail) {
+  report.checks.push({ name, status: "pass", detail });
+  console.log("PASS: " + name + " — " + detail);
+}
+
+function isCatalogueGlb(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname === "raw.githubusercontent.com" &&
+      parsed.pathname.includes("/training/data/env-assets/converted/") &&
+      /\.glb$/i.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}
+
+try {
+  await mkdir(output, { recursive: true });
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  browser = await chromium.launch({
+    ...(executablePath ? { executablePath } : {}),
+    headless: true,
+    args: [
+      "--no-sandbox",
+      "--enable-webgl",
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader",
+    ],
+  });
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    acceptDownloads: true,
+    serviceWorkers: "block",
+  });
+  page = await context.newPage();
+  page.setDefaultTimeout(45000);
+
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    window.__sceneStudioWebgl = { attempts: 0, success: 0 };
+    HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+      const context = original.call(this, type, ...args);
+      if (String(type).startsWith("webgl")) {
+        window.__sceneStudioWebgl.attempts += 1;
+        if (context) window.__sceneStudioWebgl.success += 1;
+      }
+      return context;
+    };
+  });
+
+  const glbTasks = [];
+  page.on("pageerror", (error) => report.pageErrors.push(error.message));
+  page.on("requestfailed", (request) => {
+    if (isCatalogueGlb(request.url())) {
+      report.failedGlbRequests.push({ url: request.url(), error: request.failure()?.errorText || "request failed" });
+    }
+  });
+  page.on("response", (response) => {
+    if (!isCatalogueGlb(response.url())) return;
+    glbTasks.push((async () => {
+      try {
+        const bytes = await response.body();
+        const entry = {
+          url: response.url(),
+          status: response.status(),
+          bytes: bytes.length,
+          magic: bytes.subarray(0, 4).toString("ascii"),
+          version: bytes.length >= 12 ? bytes.readUInt32LE(4) : 0,
+        };
+        report.glbResponses.push(entry);
+        return entry;
+      } catch (error) {
+        const entry = { url: response.url(), status: response.status(), error: error instanceof Error ? error.message : String(error) };
+        report.glbResponses.push(entry);
+        return entry;
+      }
+    })());
+  });
+
+  await page.goto(origin + route, { waitUntil: "domcontentloaded", timeout: 120000 });
+  await page.locator("#scene-studio-words").waitFor({ state: "visible", timeout: 120000 });
+  assert.equal(await page.getByRole("heading", { name: "Scene Studio", exact: true }).count(), 1, "the real Scene Studio route must load");
+  record("Real Scene Studio route", origin + route);
+
+  await page.locator("#scene-studio-words").fill(prompt);
+  await page.getByRole("button", { name: "Make my scene", exact: true }).click();
+  await page.locator("#scene-studio-text").waitFor({ state: "visible" });
+  await page.waitForFunction(() => {
+    const field = document.querySelector("#scene-studio-text");
+    return field instanceof HTMLTextAreaElement && field.value.trim().startsWith("{");
+  }, null, { timeout: 30000 });
+
+  const sceneText = await page.locator("#scene-studio-text").inputValue();
+  const scene = JSON.parse(sceneText);
+  assert.equal(scene.look?.dimension, "3d", "the Director must preserve the requested 3D dimension");
+  assert.equal(scene.look?.preset, "realistic", "the Director must preserve the requested realistic look");
+  const girl = scene.objects.find((object) => object.id === "girl");
+  const tree = scene.objects.find((object) => object.id === "tree");
+  assert.ok(girl?.asset?.startsWith("library/people_human_"), "the girl must resolve to a downloaded human GLB");
+  assert.ok(tree?.asset?.startsWith("library/"), "the tree must resolve to a catalogue GLB");
+  record("Director prompt mapping", "3D realistic scene contains catalogue-backed girl and tree subjects");
+
+  const preview = page.locator('canvas[aria-label="Scene preview"]');
+  await preview.waitFor({ state: "visible", timeout: 180000 });
+  const responses = await Promise.all(glbTasks);
+  for (const object of [girl, tree]) {
+    const filename = object.asset.replace(/^library\//, "") + ".glb";
+    const response = responses.find((item) => item.url?.endsWith("/" + filename));
+    assert.ok(response, "the runtime must request " + filename);
+    assert.equal(response.status, 200, filename + " must download successfully");
+    assert.equal(response.magic, "glTF", filename + " must be a GLB file");
+    assert.equal(response.version, 2, filename + " must be GLB 2.0");
+  }
+  assert.equal(report.failedGlbRequests.length, 0, "catalogue GLB requests must not fail");
+  record("Downloaded catalogue GLBs", "the requested human and tree models were fetched as valid GLB 2.0 files");
+
+  const webgl = await page.evaluate(() => window.__sceneStudioWebgl);
+  assert.ok(webgl.success >= 2, "the browser must create both the WebGL probe and the Babylon render context: " + JSON.stringify(webgl));
+  const previewPixels = await preview.evaluate((canvas) => {
+    const context = canvas.getContext("2d");
+    if (!context) return { width: canvas.width, height: canvas.height, sampledColours: 0 };
+    const image = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    const colours = new Set();
+    const xStep = Math.max(1, Math.floor(canvas.width / 32));
+    const yStep = Math.max(1, Math.floor(canvas.height / 32));
+    for (let y = 0; y < canvas.height; y += yStep) {
+      for (let x = 0; x < canvas.width; x += xStep) {
+        const at = (y * canvas.width + x) * 4;
+        colours.add(image[at] + "," + image[at + 1] + "," + image[at + 2] + "," + image[at + 3]);
+      }
+    }
+    return { width: canvas.width, height: canvas.height, sampledColours: colours.size };
+  });
+  assert.ok(previewPixels.width >= 320 && previewPixels.height >= 180, "the preview canvas must have real output dimensions");
+  assert.ok(previewPixels.sampledColours > 8, "the scene preview must contain rendered pixels, not a blank canvas");
+  const previewText = await page.locator('section[aria-label="Preview"]').innerText();
+  assert.doesNotMatch(previewText, /could not be downloaded or imported|could not be drawn|stand-in box is shown|WebGL is switched off/i, "the preview must not silently fall back from Babylon or the downloaded models");
+  record("Babylon WebGL preview", JSON.stringify({ webgl, previewPixels }));
+
+  const previewScreenshot = resolve(output, "scene-studio-preview.png");
+  await page.screenshot({ path: previewScreenshot, fullPage: true, animations: "disabled" });
+  record("Preview screenshot", previewScreenshot);
+
+  const exportPanel = page.locator('section[aria-label="Make the video"]');
+  await exportPanel.getByRole("button", { name: "Make MP4", exact: true }).click();
+  const video = exportPanel.locator("video");
+  await video.waitFor({ state: "visible", timeout: 180000 });
+  await page.waitForFunction(() => {
+    const element = document.querySelector('section[aria-label="Make the video"] video');
+    return element instanceof HTMLVideoElement && element.readyState >= 1 &&
+      Number.isFinite(element.duration) && element.duration > 0;
+  }, null, { timeout: 120000 });
+
+  const videoInfo = await video.evaluate(async (element) => {
+    const response = await fetch(element.currentSrc);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    return {
+      src: element.currentSrc,
+      duration: element.duration,
+      bytes: bytes.length,
+      container: String.fromCharCode(...bytes.subarray(4, 8)),
+    };
+  });
+  assert.ok(videoInfo.src.startsWith("blob:"), "the app must produce a local video output");
+  assert.ok(videoInfo.bytes > 1000, "the MP4 output must contain encoded data");
+  assert.equal(videoInfo.container, "ftyp", "the exported file must be an MP4 container");
+  const exportText = await exportPanel.innerText();
+  assert.doesNotMatch(exportText, /could not be downloaded or imported|could not be drawn|stand-in box is shown|WebGL is switched off/i, "MP4 export must not replace the requested GLBs with stand-ins");
+  record("MP4 video export", JSON.stringify(videoInfo));
+
+  const downloadPromise = page.waitForEvent("download", { timeout: 60000 });
+  await exportPanel.getByRole("button", { name: /^Save / }).click();
+  const download = await downloadPromise;
+  const downloadPath = await download.path();
+  const downloadedBytes = await readFile(downloadPath);
+  assert.match(download.suggestedFilename(), /\.mp4$/i, "the exported video must download as MP4");
+  assert.ok(downloadedBytes.length > 1000, "the downloaded MP4 must not be empty");
+  assert.equal(downloadedBytes.subarray(4, 8).toString("ascii"), "ftyp", "the downloaded file must retain its MP4 container");
+  await writeFile(resolve(output, "scene-studio-export.mp4"), downloadedBytes);
+  record("MP4 download", download.suggestedFilename() + " (" + downloadedBytes.length + " bytes)");
+
+  assert.equal(report.pageErrors.length, 0, "the Scene Studio browser route must not throw JavaScript errors: " + report.pageErrors.join("; "));
+  record("Browser runtime errors", "none");
+} catch (error) {
+  exitCode = 1;
+  report.error = error instanceof Error ? error.stack || error.message : String(error);
+  console.error("FAIL: Scene Studio browser acceptance — " + report.error);
+  if (page) {
+    await page.screenshot({ path: resolve(output, "scene-studio-failure.png"), fullPage: true, animations: "disabled" }).catch(() => {});
+  }
+} finally {
+  if (browser) await browser.close().catch(() => {});
+  report.finishedAt = new Date().toISOString();
+  report.result = exitCode === 0 ? "pass" : "fail";
+  await writeFile(resolve(output, "report.json"), JSON.stringify(report, null, 2) + "\n");
+  console.log(JSON.stringify(report, null, 2));
+}
+
+process.exitCode = exitCode;

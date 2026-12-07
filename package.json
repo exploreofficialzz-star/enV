@@ -34,6 +34,7 @@
     "audit:music-data-sandbox:browser": "node --experimental-strip-types scripts/audit-ai-music-data-sandbox-browser.mjs",
     "audit:productivity:browser": "node scripts/browser-productivity-timer-audit.mjs",
     "audit:qr-barcode:browser": "node scripts/browser-qr-barcode-reader-audit.mjs",
+    "audit:scene-studio:browser": "node scripts/audit-scene-studio-browser.mjs",
     "audit:seo:rendered": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/check-seo-rendered-routes.mjs",
     "audit:tool-ledger": "node --experimental-strip-types --import ./scripts/register-ts-alias.mjs scripts/generate-tool-functional-audit-ledger.mjs",
     "audit:ux-ui-studio:browser": "node scripts/audit-ux-ui-studio-browser.mjs",
