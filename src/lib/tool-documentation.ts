@@ -1,4 +1,5 @@
 import { CATEGORIES } from "@/data/categories";
+import { DEVELOPER_STUDIOS } from "@/lib/developer-studios-catalog";
 import { calculators } from "@/lib/engines/formulas";
 import { BAD_VALUE, computeExample } from "@/lib/calc/audit-support.mjs";
 import type { CategoryId, ToolMeta } from "@/types/tool";
@@ -204,6 +205,7 @@ const CATEGORY_ADVICE: Partial<Record<CategoryId, CategoryAdvice>> = {
 
 
 export type ToolTaskGuidanceSource =
+  | "studio-specific"
   | "operation-specific"
   | "engine-specific"
   | "category-guidance"
@@ -213,6 +215,7 @@ type ToolSpecificGuidance = {
   overview: string;
   example: string;
   validation: string;
+  steps?: string[];
   source?: ToolTaskGuidanceSource;
 };
 
@@ -494,6 +497,7 @@ function withCatalogueTask(tool: ToolMeta, guidance: ToolSpecificGuidance): Tool
   const purposeIsInPageSummary = purpose && toolDocumentationSummary(tool) === purpose;
   const example = guidance.example.trim();
   return {
+    ...guidance,
     overview: "This guide is specific to " + tool.name + "."
       + (purpose && !purposeIsInPageSummary ? " The catalogue describes its task as: " + purpose : "")
       + " " + guidance.overview,
@@ -595,10 +599,197 @@ function registeredCalculatorGuidance(tool: ToolMeta): ToolSpecificGuidance | nu
   return guidance;
 }
 
+const DEVELOPER_STUDIO_TASK_GUIDANCE: Record<string, ToolSpecificGuidance> = {
+  "the-world-lab": {
+    source: "studio-specific",
+    overview: "The World Lab is a dedicated workspace for exploring invented solids and running bounded scientific reference experiments. Start from an available reference model, then use only the parameters and controls exposed by the workspace to inspect how its assumptions affect the result.",
+    example: "Select an available reference case, review its assumptions and units, and change one supported parameter at a time. Run the reference calculation, inspect its output and warnings, and compare a simple case with a known reference before exploring a more complex configuration.",
+    validation: "This is a bounded reference-model workspace, not a full multiphysics simulator. Full multiphysics remains in development. A result describes only the selected model, equations, inputs and assumptions exposed by the current build; it is not a physical certification or a substitute for validated engineering software.",
+    steps: [
+      "Open The World Lab and read the selected reference case's description, assumptions and supported parameter ranges.",
+      "Choose a reference model or material case from the options available in the workspace.",
+      "Enter or adjust only the supported parameters, keeping units and boundary conditions consistent with the model notes.",
+      "Run the bounded reference experiment and inspect its result, warnings and assumptions.",
+      "Change one parameter at a time and compare a simple case against a trusted reference before interpreting a more complex result."
+    ]
+  },
+  "json-studio": {
+    source: "studio-specific",
+    overview: "JSON Studio brings structured-data workflows into one workspace: format, minify, validate, compare two JSON inputs, query a JSON path, inspect a tree, infer a schema, convert JSON to CSV and format CSV. It is useful for preparing API payloads and data files before they reach a consuming application.",
+    example: "Choose the mode that matches the task before entering data. Use Format or Minify for one JSON input, Validate for syntax, Diff for two versions, Path / Search to query a value, Tree / Inspect to explore structure, Schema to infer a starting schema, and Convert to CSV or CSV tools for tabular data. Keep the original unchanged.",
+    validation: "A successful syntax check does not prove that data matches an external API contract. Duplicate object keys can be parser-dependent, and JavaScript number handling can lose precision for large integer values; supported JSON paths preserve large integer tokens, but downstream systems may parse them differently. Inferred schemas are drafts, and CSV conversion can be lossy for nested or heterogeneous data.",
+    steps: [
+      "Select Format, Minify, Validate, Diff, Path / Search, Tree / Inspect, Schema, Convert to CSV or CSV tools.",
+      "Enter the input expected by that mode; provide a second JSON value or path expression only when requested.",
+      "Run the operation and read parser errors or warnings before interpreting the output.",
+      "For Diff, compare both versions; for Path / Search, inspect the match; for Tree / Inspect, expand the relevant branch; for Schema, review inferred field types.",
+      "For conversion, check delimiters, headers, nested values and empty fields before passing the CSV to another system."
+    ]
+  },
+  "jwt-studio": {
+    source: "studio-specific",
+    overview: "JWT Studio groups token decoding, expiry checks, registered-claim inspection and payload drafting. It helps developers inspect readable header and payload data and reason about claim values without sending the token to a remote decoder.",
+    example: "Choose Decode to inspect a token's header and payload, Expiration to review time-related claims, Claims inspector to examine registered claims, or Payload builder to draft JSON. Use a non-sensitive test token whenever possible, and check timestamps, audience and issuer against the application that issued it.",
+    validation: "Decoding is not signature verification. This workspace does not prove who issued a token, whether its signature is valid, whether it has been revoked, or whether a service will authorize it. Do not paste live bearer tokens or session credentials into a shared environment, and do not treat a drafted payload as a signed token.",
+    steps: [
+      "Choose Decode, Expiration, Claims inspector or Payload builder.",
+      "For Decode or Expiration, enter a JWT in the format requested; for Payload builder, provide the supported claim fields.",
+      "Inspect the decoded header and payload or the displayed registered-claim and expiry information.",
+      "Check exp, iat, nbf, issuer and audience values against the policy of the system that will consume the token.",
+      "Treat the result as inspection or drafting only; perform cryptographic verification in the trusted authentication system."
+    ]
+  },
+  "regex-studio": {
+    source: "studio-specific",
+    overview: "Regex Studio is a regular-expression workspace with Test, Benchmark, Pipeline, Format and Flavor hints controls. It supports batch samples, numbered and named captures, replacement previews, layered substitutions and portability checks. The underlying expression engine differs between Web, Android and iOS, so syntax and timing behavior are not identical on every platform.",
+    example: "Start in Test with a short sample and an expected match, then add a boundary case and a non-match. Use Benchmark for bounded sample strings, Pipeline for ordered replacement layers, Format to inspect a pattern, and Flavor hints to review portability. Compare results on the platform where the pattern will actually run.",
+    validation: "Web uses JavaScript RegExp in a dedicated Worker that can be terminated at its deadline; Android uses java.util.regex and iOS uses Foundation NSRegularExpression (ICU). Native matching is synchronous and does not provide the same hard cancellation guarantee as the Web Worker, so bounded inputs and conservative risk checks matter. Flavor hints do not execute a pattern in every target engine; test the final expression in the real runtime before using it with large or untrusted input.",
+    steps: [
+      "Choose Test, Benchmark, Pipeline, Format or Flavor hints from the Regex Studio controls.",
+      "Enter the pattern and only the sample text, batch JSON, replacement value or pipeline JSON requested by the selected mode.",
+      "Set flags only when the controls support them, then run the operation and inspect matches, captures, substitutions or warnings.",
+      "Use short, non-sensitive samples first; include a boundary case and a non-match in Test, and keep benchmark inputs bounded.",
+      "Verify the expression in the target language/runtime because Web, Android and iOS use different regular-expression engines."
+    ]
+  },
+  "hash-studio": {
+    source: "studio-specific",
+    overview: "Hash Studio combines multi-digest calculation, digest comparison and local-file hashing. Use it to create checksums or compare known digests; a hash is a one-way digest operation, not encryption.",
+    example: "Choose Multi-hash to calculate supported digests for text, Compare to compare two digest strings, or File hash to read a local file and calculate its digest. Keep the source unchanged and copy the complete digest, including its algorithm label, when recording the result.",
+    validation: "A matching digest is useful evidence of matching content for the chosen algorithm, but it does not establish the identity or trustworthiness of a publisher. MD5 and SHA-1 are legacy algorithms and should not be selected for new security-sensitive integrity designs. The Web file-hash path reads the file into memory and is limited to 256 MiB per file; it is not an unlimited streaming hash service.",
+    steps: [
+      "Select Multi-hash, Compare or File hash.",
+      "Enter text or two digest values for text modes, or choose a local file for File hash.",
+      "Choose only the algorithm options offered by the current interface and run the calculation.",
+      "Copy the digest with its algorithm name, or inspect the comparison result and its normalization rules.",
+      "For file hashing, respect the browser's 256 MiB per-file limit and compare the result with a separately trusted reference when integrity matters."
+    ]
+  },
+  "encoding-studio": {
+    source: "studio-specific",
+    overview: "Encoding Studio collects UTF-8 Base64, URL component, HTML entity, hexadecimal, binary, ASCII, Unicode escape and Data URI operations in one workspace. Its encode/decode control changes direction where a paired decoder is available.",
+    example: "Select the representation, choose Encode or Decode, enter a small text or byte-representation sample, and inspect the output. Reverse the operation where supported to check that the original value is recovered, distinguishing URL components from full URLs and text encodings from raw bytes.",
+    validation: "Encoding changes representation; it does not encrypt, authenticate, compress or protect data. Some modes are UTF-8-oriented and may reject invalid byte sequences or characters outside their supported range. Review embedded Data URI content and size before using it in a page or document.",
+    steps: [
+      "Select Base64, URL, HTML entities, Hex, Binary, ASCII, Unicode or Data URI.",
+      "Choose Encode or Decode where the selected format supports both directions.",
+      "Enter the source text or encoded representation and run the operation.",
+      "Check the output for character encoding, padding, escaping and whitespace behavior.",
+      "Where a reverse operation is available, decode or re-encode a sample to confirm that the intended value is preserved."
+    ]
+  },
+  "time-cron-studio": {
+    source: "studio-specific",
+    overview: "Time & Cron Studio groups Unix timestamp conversion, five-field cron explanation, upcoming run calculation and cron presets. It is a local planning and inspection workspace; it does not register, trigger or modify a job in an external scheduler.",
+    example: "Use Timestamp to convert Unix seconds or milliseconds and select the intended time-zone interpretation. Use Cron explain to read a five-field schedule, Next runs to inspect upcoming fire times, or Presets to start from a common expression. Verify the result against the time zone and cron implementation used by the actual scheduler.",
+    validation: "Seconds and milliseconds are different units, and local clock times can be affected by time-zone and daylight-saving rules. Cron day-of-month/day-of-week semantics and extensions vary between schedulers; enV's five-field interpretation is not proof that every scheduler accepts the same expression. Calculated fire times are previews only.",
+    steps: [
+      "Choose Timestamp, Cron explain, Next runs or Presets.",
+      "For Timestamp, confirm whether the supplied value is seconds or milliseconds and select the intended time-zone display; for cron modes, enter or generate a five-field expression.",
+      "Run the operation and inspect normalization, explanation and upcoming times.",
+      "Check the same expression or timestamp with the scheduler or system that will consume it.",
+      "Do not assume that a displayed next run creates a scheduled job or sends a notification."
+    ]
+  },
+  "uuid-studio": {
+    source: "studio-specific",
+    overview: "UUID Studio provides batch UUID v4 generation and UUID validation/inspection. It is intended for identifiers in application records, test data and integrations, not for creating authentication credentials.",
+    example: "Choose Generate batch to create several values or Validate to inspect an existing UUID. Copy a value only after checking its canonical representation, version and variant, and confirm the receiving database or API accepts that format.",
+    validation: "Generated UUID v4 values are identifiers and do not reserve a record in an external system. A UUID is not a password, session token or proof of identity. Validation checks format and supported version/variant properties; it does not establish ownership or uniqueness in an external database.",
+    steps: [
+      "Choose Generate batch or Validate.",
+      "For generation, request a batch using the controls shown; for validation, enter the UUID value to inspect.",
+      "Generate or validate the value and review the canonical representation and version/variant details.",
+      "Copy the selected identifier into the intended test or application workflow.",
+      "Confirm uniqueness constraints and ownership in the receiving system; do not use a UUID as an authentication secret."
+    ]
+  },
+  "sql-studio": {
+    source: "studio-specific",
+    overview: "SQL Studio combines SQL formatting, minification, basic parser feedback, query building and schema generation. The formatting control exposes SQL dialect selection so a query can be laid out for the database family it targets.",
+    example: "Choose Format or Minify for a query, Parse feedback to review supported syntax feedback, Query builder to draft a statement from its fields, or Schema generator to prepare a schema example. Select the closest listed dialect before formatting, then review the result in the target database tooling.",
+    validation: "SQL is never executed by this Studio. Formatting uses a bundled dialect grammar on Web, while native implementations use a dialect-aware lexer and are not full SQL grammar parsers. Parser feedback is not schema validation, query-safety analysis or a guarantee that a query will run; stored procedures, custom delimiters and dialect-specific constructs may need external review.",
+    steps: [
+      "Choose Format, Minify, Parse feedback, Query builder or Schema generator.",
+      "For formatting, choose the dialect offered by the interface before entering SQL text; for builder modes, complete the fields requested.",
+      "Run the local operation and inspect the formatted query, warnings or generated draft.",
+      "Review quoted identifiers, strings, comments, nested expressions and dialect-specific syntax.",
+      "Validate the output in the target database tools; enV does not connect to a database or execute SQL."
+    ]
+  },
+  "markup-studio": {
+    source: "studio-specific",
+    overview: "Markup & Style Studio brings HTML, CSS, JavaScript, XML, YAML and Markdown formatting/preview tasks into one workspace, with a sample-content mode. It is intended for preparing and inspecting source text, not running arbitrary code.",
+    example: "Select the language or content mode, paste a short representative sample and run the formatter or preview. Check indentation, line endings, comments, quoting and special characters, then test the output in the browser, parser or application that will consume it.",
+    validation: "Formatting is not execution, complete standards validation, static security analysis or proof that a project builds. Some validation paths are intentionally structural or lightweight where a full parser is unavailable; verify the result with the actual language toolchain before deployment.",
+    steps: [
+      "Select HTML, CSS, JavaScript, XML, YAML, Markdown preview or Sample content.",
+      "Paste the source text or enter the small options required by the selected mode.",
+      "Run the format/preview operation and inspect errors or notices rather than assuming a successful render proves full validity.",
+      "Compare the output with the original around comments, quoting, indentation and special characters.",
+      "Run the result through the real parser, compiler or browser workflow before using it in production."
+    ]
+  },
+  "http-api-studio": {
+    source: "studio-specific",
+    overview: "HTTP & API Studio groups HTTP status reference, header construction, query-string parsing, MIME/content-type lookup, CORS and CSP helpers, cookie parsing and User-Agent inspection. Most operations prepare or inspect local text and configuration references rather than contacting an API.",
+    example: "Choose the helper, enter the status, header, query string, content type, policy, cookie or User-Agent value requested, and inspect the resulting explanation or draft. For CORS/CSP and header helpers, adapt the result to the routes, origins and security policy of the target service.",
+    validation: "The request-text builder does not send an HTTP request. Generated CORS/CSP headers are examples that must be reviewed and integrated into server configuration; they are not active middleware. User-Agent and platform identification is heuristic, and parser output is limited to supplied text.",
+    steps: [
+      "Select Status codes, Headers, Query string, MIME types, CORS, CSP, Cookies or User-Agent.",
+      "Enter the status, header text, URL/query, MIME value, policy options, cookie string or User-Agent string requested by the mode.",
+      "Run the lookup/parser/helper and inspect the returned explanation or configuration draft.",
+      "For CORS/CSP, review allowed origins, methods, headers, credentials and directives against the actual server policy.",
+      "Test configuration in the target application; this workspace does not send API requests or install middleware."
+    ]
+  },
+  "devops-studio": {
+    source: "studio-specific",
+    overview: "DevOps Config Studio is a multi-mode workspace for project configuration and delivery templates. Its modes cover .gitignore, Dockerfile, Compose, Nginx, EditorConfig, environment examples, OpenAPI, GraphQL, licence and README files, commit/branch/changelog helpers, semantic versioning, API/webhook fixtures and a Google signing-key helper.",
+    example: "Choose the configuration artifact or helper needed for the project. Select the stack preset when the Dockerfile or .gitignore mode exposes one, provide the project details requested, and inspect every generated file or value before copying it into a repository. Keep secrets out of environment examples and signing workflows.",
+    validation: "Generated files are starter templates, not verified production configuration. The Studio does not build, deploy, publish or secure a project simply by generating a file. Review dependency versions, ports, permissions, secrets, origins, licence terms and platform signing requirements against current official documentation and your own build pipeline.",
+    steps: [
+      "Choose the configuration or helper mode: .gitignore, Dockerfile, Compose, Nginx, EditorConfig, .env example, OpenAPI, GraphQL, License, README, Commit message, Branch name, Changelog, Semver, API/webhook fixtures or Google signing key.",
+      "Select an available stack preset when the mode presents one, then enter the project values requested by its fields.",
+      "Generate the draft and inspect comments, file names, versions, paths and security-sensitive values.",
+      "Adapt the output to the real project, keeping secrets and private signing material out of sample text.",
+      "Run the target project's own lint, build, test, signing or deployment checks; generation alone does not perform those operations."
+    ]
+  },
+  "diff-inspect-studio": {
+    source: "studio-specific",
+    overview: "Diff & Inspect Studio combines text, JSON and YAML comparison with JSON structure inspection, Markdown preview, JSON testing and a bounded multi-step recipe pipeline. It is useful for reviewing changes or composing a reproducible sequence of supported local transformations.",
+    example: "Select a diff mode and provide both versions, or choose Inspect, Preview or JSON tester for a single input. For Recipe pipeline, provide supported ordered transformation steps and review the output of each step before trusting the final result.",
+    validation: "The recipe runner supports a bounded set of deterministic operations and a maximum of 16 steps; it is not arbitrary code execution. Array comparison is positional rather than move-aware, so an insertion can make later array items appear changed. Check the source versions and step previews before acting on a diff.",
+    steps: [
+      "Choose Text diff, JSON diff, YAML diff, Structure inspector, Preview, JSON tester or Recipe pipeline.",
+      "For a diff, provide the two versions; for other modes, provide the source data and optional recipe specification requested.",
+      "Run the selected operation and inspect the comparison, structure, preview, validation result or per-step recipe output.",
+      "For Recipe pipeline, keep the workflow within the supported 16-step limit and inspect intermediate output before the final result.",
+      "Treat array changes as positional and verify consequential differences against the original source files."
+    ]
+  },
+  "ux-ui-studio": {
+    source: "studio-specific",
+    overview: "UX/UI Studio is a dedicated interface-design workspace for mobile apps and websites. Its controls include the main workspace, component library, icon library, design tokens and starter layouts, with handoff material intended for a builder or AI agent.",
+    example: "Open the workspace and select a target layout or starter preset when provided. Build or adjust the interface using the available components, icons and design tokens, preview the result at the target device size, and export or copy the handoff material exposed by the current interface.",
+    validation: "A design preview or handoff prompt is not a running application, production implementation or accessibility certification. Check responsive behavior, component states, keyboard/touch interaction, contrast, typography and spacing in the actual target environment. External icon search, when used, is a network lookup and should not be described as offline.",
+    steps: [
+      "Open the workspace and choose the relevant starter layout or begin with the available project canvas.",
+      "Use Components, Icon library and Design tokens to assemble or refine the interface elements exposed by the editor.",
+      "Preview the design at the intended mobile, tablet or desktop target and review spacing, type, colour and component states.",
+      "Use the export or handoff controls available in the current release to prepare project notes, a design artefact or builder prompt.",
+      "Validate the implemented interface separately with responsive, accessibility and interaction checks; a design preview is not a completed app."
+    ]
+  }
+};
+
 function toolSpecificGuidanceBase(tool: ToolMeta): ToolSpecificGuidance {
   const id = tool.id.toLowerCase();
   const name = tool.name.toLowerCase();
   const category = tool.category;
+  const studioGuidance = DEVELOPER_STUDIO_TASK_GUIDANCE[id];
+  if (studioGuidance) return studioGuidance;
 
   if (category === "celebrations" && id.endsWith("-page-generator")) {
     return {
@@ -1079,7 +1270,7 @@ function engineLabel(tool: ToolMeta): string {
     case "video": return "Video utility";
     case "url-media": return "URL media processing utility";
     case "url-media-info": return "URL media information utility";
-    case "developer": return "Developer utility";
+    case "developer": return tool.tags.includes("developer-studio") ? "Developer Studio workspace" : "Developer utility";
     case "custom": return "Custom utility";
   }
 }
@@ -1142,7 +1333,9 @@ function engineOverview(tool: ToolMeta): string {
     case "url-media-info":
       return "This workflow retrieves or interprets information about a media URL when the configured service and source allow it. Returned information can be incomplete or unavailable when the source restricts access.";
     case "developer":
-      return "This developer utility inspects, validates, formats, compares, or transforms technical input according to the operation shown. Confirm that the result is compatible with the language, protocol, or system where it will be used.";
+      return tool.tags.includes("developer-studio")
+        ? "This is a multi-mode Developer Studio workspace. Choose one of the modes listed in the Studio controls; the selected mode delegates to its corresponding registered operation. Inputs, outputs and processing behavior can vary by mode, so review the active mode's controls and limitations."
+        : "This developer utility inspects, validates, formats, compares, or transforms technical input according to the operation shown. Confirm that the result is compatible with the language, protocol, or system where it will be used.";
     case "custom":
       return "This tool uses a dedicated workflow. The actual controls and behavior shown by its page are the authoritative reference for the current implementation.";
   }
@@ -1398,7 +1591,7 @@ export function getToolDocumentation(tool: ToolMeta): ToolDocumentationSection[]
           ? "The steps below describe how to approach this tool once its working interface is available. If the current page shows a planned or unavailable state, do not treat the catalog description as proof that the operation is live."
           : "Follow the steps in order and use the current interface as the source of truth for the controls and options available in this release.",
       ],
-      steps: usageSteps(tool),
+      steps: specific.steps ?? usageSteps(tool),
     },
     {
       id: "inputs-and-options",
