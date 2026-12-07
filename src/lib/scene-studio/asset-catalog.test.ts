@@ -35,6 +35,12 @@ test("asset search finds people, nature and animal-pack models", () => {
   const promptNouns = sceneStudioPromptNouns(new Set(["tree", "girl"]));
   assert.ok(promptNouns.some((entry) => entry.words.includes("chair")));
   assert.ok(promptNouns.some((entry) => entry.words.includes("balcony")));
+  for (const noun of promptNouns) assert.ok(sceneStudioAssetForNoun(noun.assetQuery), noun.id + " must resolve to a registered GLB");
+  assert.ok(sceneStudioAssetForNoun("windowshutter"));
+  assert.ok(sceneStudioAssetForNoun("frontsupport"));
+  assert.ok(sceneStudioAssetForNoun("drawer"));
+  assert.ok(sceneStudioAssetForNoun("cactus"));
+  assert.ok(sceneStudioAssetForNoun("debris"));
   assert.ok(searchSceneStudioAssets("", 12).length <= 12);
 });
 
