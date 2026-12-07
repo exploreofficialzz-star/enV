@@ -150,10 +150,11 @@ export class SceneRenderer {
 
   /** Gives every solid object the scene's look and adds the look's picture-wide pass after the other post effects. */
   private addLook(): void {
-    if (this.lookPlan.preset === "realistic" && !this.backdropByPass) return;
+    const lineOnly = this.lookPlan.dimension === "1d";
+    if (this.lookPlan.preset === "realistic" && !this.backdropByPass && !lineOnly) return;
     const { scene: def, width, height, transparent } = this.options;
     const looks = new LookEffects({ scene: this.scene, camera: this.camera, engine: this.engine, plan: this.lookPlan, frame: { width, height }, seeThrough: transparent, sceneSeed: def.settings.seed, fps: def.settings.fps });
-    if (this.lookPlan.preset !== "realistic") {
+    if (this.lookPlan.preset !== "realistic" || lineOnly) {
       for (let i = 0; i < def.objects.length; i++) {
         const plan = this.options.plans[i];
         const built = this.built.get(def.objects[i].id);
