@@ -147,7 +147,8 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         dtypeWasm: "q8",
         voiceURL: KOKORO_VOICE_BASE,
         dictionaryURL: abs("dictionaries/"),
-        voices: [...installed],
+        // Preload only the default voice; other selected voices are downloaded lazily on first use.
+        voices: [DEFAULT_KOKORO_VOICE],
         languages: ["en-us"],
         audioSampleRate: KOKORO_SAMPLE_RATE,
         defaultVoice: DEFAULT_KOKORO_VOICE,
