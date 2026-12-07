@@ -468,7 +468,7 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
   const llms = [
     "# enV",
     "",
-    "> enV brings together practical tools for calculations, conversions, creative work, development, media, files, business tasks and everyday planning across Web, Android and iOS.",
+    "> enV is a comprehensive tools and software platform spanning professional workspaces, software development, design, business and commerce operations, creative and media production, productivity, communication, documents, data workflows and focused everyday utilities across Web, Android and iOS.",
     "",
     "## Brand identity and search names",
     "- Official product name: enV; canonical website: " + SITE_ORIGIN + ".",
