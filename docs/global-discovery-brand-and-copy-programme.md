@@ -14,8 +14,19 @@ The platform name is **enV**. Do not expand it into "enV Digital Toolkit", "enV 
 
 Use `chAs Technologies LLC` only where company attribution is appropriate: About/company information, legal documents, publisher/Organization identity, and other contexts that genuinely require the legal parent. Do not repeat the company name in every category or tool description.
 
+**Platform positioning must communicate the full scale of enV.** Describe it as a comprehensive tools and software platform—not as a directory dominated by small utilities. In platform-wide descriptions, introduce the broadest product capabilities first and focused utilities last:
+- Professional workspaces, specialist studios and substantial multi-step workflows.
+- Software development, design, web and accessibility environments.
+- Business operations, commerce, creator and marketing workflows.
+- Creative production across image, audio, video and interactive experiences.
+- Productivity, communication, documents, files and data workflows.
+- Focused single-purpose tools and everyday utilities.
+
+Do not open the overall enV description with calculators, converters, QR codes, random generators or other low-complexity utilities. They demonstrate catalogue breadth; they do not define the platform. Use only product areas and workflows present in the active public catalogue. Do not describe a focused tool as a suite or studio unless that is its actual product identity.
+
 Writing should be simple, professional, direct and specific:
-- Start with the task people want to complete.
+- For platform-level copy, establish the breadth and major product areas first; mention focused utilities after them.
+- For an individual tool page, start with the task people want to complete.
 - State what the tool actually does and what result it produces.
 - Use familiar verbs and plain language.
 - Explain supported inputs, outputs, controls, processing location, external services, limitations and important assumptions accurately.
