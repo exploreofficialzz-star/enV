@@ -34,6 +34,7 @@ test("2D constrains assets, animation and physics to the picture plane and frame
   assert.equal(scene.animations[0].keyframes[1].value[2], 0);
   assert.deepEqual(scene.animations[1].keyframes[1].value, [0, 0, 180]);
   assert.equal(scene.camera.lookAt[2], 0);
+  assert.equal(scene.camera.position[0], scene.camera.lookAt[0], "the camera must center the actual object bounds");
   assert.equal(scene.camera.position[1], scene.camera.lookAt[1]);
   assert.equal(scene.animations[2].keyframes[0].value[1], scene.camera.lookAt[1]);
   assert.equal(notes.length, 0);
@@ -74,6 +75,25 @@ test("1D reduces world objects to one axis, maps vertical travel to X and remove
   assert.equal(scene.camera.lookAt[1], 0);
   assert.equal(scene.camera.position[1], 0);
   assert.ok(notes.some((n) => /1D scene/.test(n)));
+});
+
+test("portrait 2D camera distance expands to fit the full horizontal object span", () => {
+  const scene: any = {
+    settings: { width: 1080, height: 1920, duration: 4 },
+    objects: [
+      { id: "left", type: "box", position: [-10, 0, -4], size: [2, 2, 2] },
+      { id: "right", type: "box", position: [10, 0, 7], size: [2, 2, 2] },
+    ],
+    animations: [],
+    camera: { type: "orthographic", position: [0, 2.4, 13], lookAt: [0, 2.4, 0], fov: 40 },
+  };
+  constrainSceneDimension(scene, "2d");
+  const distance = scene.camera.position[2];
+  const orthoHeight = 2 * distance * Math.tan((scene.camera.fov * Math.PI) / 360);
+  const halfWidth = orthoHeight * (1080 / 1920) / 2;
+  assert.ok(halfWidth * 2 >= 24 * 1.1, "the view must contain both side objects and the framing margin");
+  assert.equal(scene.camera.position[0], 0);
+  assert.equal(scene.camera.lookAt[0], 0);
 });
 
 test("3D scenes are left unchanged", () => {
