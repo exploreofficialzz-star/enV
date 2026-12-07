@@ -899,7 +899,12 @@ export async function buildObject(ctx: BuildContext, o: SceneObject, plan: Objec
         applyMouth(rig, state.mouth);
       });
     } else {
-      buildStandIn(kit, o);
+      if (plan.asset.kind !== "none" && plan.asset.available) {
+        const fallback = plan.type === "tree" ? "tree" : plan.type === "character" ? "character" : "stand-in";
+        ctx.notes.push("The model \"" + plan.asset.name + "\" could not be downloaded or imported. The built-in " + fallback + " is shown instead.");
+      }
+      if (plan.type === "tree") buildTree(kit, o, plan);
+      else buildStandIn(kit, o);
       built = kit.built();
     }
   } else if (emitter) {
