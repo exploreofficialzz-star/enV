@@ -204,7 +204,7 @@ test("Director titles and name tags become true front-plane 2D overlays in a 3D 
     ["director-lower-third-bg", "rect", "front"],
     ["director-lower-third", "text", "front"],
   ]);
-  assert.ok((scene.animations as any[]).some((track) => track.target === "director-title" && track.property === "opacity"));
-  assert.ok((scene.animations as any[]).some((track) => track.target === "director-lower-third" && track.property === "opacity"));
+  assert.equal((scene.animations as any[]).some((track) => track.target === "director-title" && track.property === "opacity"), false);
+  assert.equal((scene.animations as any[]).some((track) => track.target === "director-lower-third" && track.property === "opacity"), false);
   assert.equal(analyseScene(JSON.stringify(scene), none).ok, true);
 });
