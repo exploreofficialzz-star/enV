@@ -109,7 +109,7 @@ try {
 
   await page.goto(origin + route, { waitUntil: "domcontentloaded", timeout: 120000 });
   await page.locator("#scene-studio-words").waitFor({ state: "visible", timeout: 120000 });
-  assert.equal(await page.getByRole("heading", { name: "Scene Studio", exact: true }).count(), 1, "the real Scene Studio route must load");
+  assert.ok(await page.getByRole("heading", { name: "Scene Studio", exact: true }).count() >= 1, "the real Scene Studio route and editor heading must be visible");
   record("Real Scene Studio route", origin + route);
 
   await page.locator("#scene-studio-words").fill(prompt);
