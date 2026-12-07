@@ -140,11 +140,11 @@ const homepageLogoIndex = homepageRouteSource.indexOf('<Logo size="hero" />');
 const homepageSearchIndex = homepageRouteSource.indexOf("<SearchBox", homepageLogoIndex);
 assert.ok(homepageLogoIndex >= 0 && homepageSearchIndex > homepageLogoIndex, "Homepage must keep its brand logo immediately before the tool search area.");
 const homepageHeroSource = homepageRouteSource.slice(homepageLogoIndex, homepageSearchIndex);
-assert.ok(homepageHeroSource.includes('<h1 className="mt-2 text-sm font-semibold tracking-tight text-fg sm:text-base">enV — One Platform for Tools of Every Scale</h1>'), "The homepage must show the enV brand and platform purpose in its visible primary heading.");
-assert.doesNotMatch(homepageHeroSource, /className="sr-only"/, "The homepage brand heading must not rely on visually hidden SEO-only text.");
+assert.ok(homepageHeroSource.includes('<h1 className="sr-only">enV</h1>'), "The homepage must retain an accessible brand heading without displaying a tagline.");
+assert.doesNotMatch(homepageHeroSource, /enV — One Platform for Tools of Every Scale/, "The platform tagline must not be rendered in the homepage hero.");
 const renderedRouteAuditSource = readFileSync(new URL("./check-seo-rendered-routes.mjs", import.meta.url), "utf8");
 assert.ok(renderedRouteAuditSource.includes("homepageH1IsHidden"), "The rendered homepage audit must check that the primary heading is visible.");
-assert.ok(renderedRouteAuditSource.includes("visible, accessible primary heading"), "The rendered homepage audit must require a visible accessible brand heading.");
+assert.ok(renderedRouteAuditSource.includes("screen-reader-only brand heading"), "The rendered homepage audit must preserve an accessible brand heading without visible tagline copy.");
 assert.doesNotMatch(homepageHeroSource, /<p\b/, "The visible introductory paragraph must not appear between the homepage logo and search bar.");
 assert.doesNotMatch(homepageHeroSource, /<nav[^>]*aria-label="Explore enV"/, "The homepage hero discovery links must not be rendered.");
 for (const label of ["Browse enV tools", "enV social media tools", "enV community"]) {

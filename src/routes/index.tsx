@@ -127,7 +127,7 @@ function Home() {
       <section className="mx-auto flex max-w-6xl flex-col items-center px-4 pb-10 pt-1 text-center sm:px-6 sm:pt-1">
         <ProductUpdatesBanner />
         <Logo size="hero" />
-        <h1 className="mt-2 text-sm font-semibold tracking-tight text-fg sm:text-base">enV — One Platform for Tools of Every Scale</h1>
+        <h1 className="sr-only">enV</h1>
         <SearchBox
           large
           variant="inline"
