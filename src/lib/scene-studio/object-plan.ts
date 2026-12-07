@@ -37,7 +37,10 @@ export interface PlanEnvironment {
 
 export function assetSource(name: string | undefined, env: PlanEnvironment): AssetSource {
   if (!name) return { kind: "none" };
-  if (name.startsWith("library/")) return { kind: "library", name, available: env.library?.statusOf(name) === "bundled" };
+  if (name.startsWith("library/")) {
+    const status = env.library?.statusOf(name);
+    return { kind: "library", name, available: status === "bundled" || status === "remote" };
+  }
   return { kind: "upload", name, available: env.uploads.has(name) };
 }
 

@@ -1,3 +1,4 @@
+import { SCENE_STUDIO_ASSETS } from "./asset-catalog.ts";
 /**
  * Asset library manifest and license gate.
  *
@@ -114,9 +115,10 @@ export function creditsFor(manifest: AssetManifest, usedAssetIds: readonly strin
 }
 
 export function libraryLookup(manifest: AssetManifest) {
-  const status = new Map<string, "bundled" | "planned">();
+  const status = new Map<string, "bundled" | "planned" | "remote">();
   for (const p of manifest.packs) for (const a of p.assets) status.set(a.id, p.status);
-  return { statusOf: (name: string): "bundled" | "planned" | "unknown" => status.get(name) ?? "unknown" };
+  for (const asset of SCENE_STUDIO_ASSETS) if (!status.has(asset.id)) status.set(asset.id, "remote");
+  return { statusOf: (name: string): "bundled" | "planned" | "remote" | "unknown" => status.get(name) ?? "unknown" };
 }
 
 /** Bundled assets of a kind, for the "what can I use" list in the AI instructions. */
