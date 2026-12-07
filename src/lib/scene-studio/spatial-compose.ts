@@ -96,13 +96,18 @@ function getLayoutBounds(objects: readonly Row[], animations: readonly Row[], di
   };
 }
 
-function cameraVector(value: unknown, centerX: number, centerY: number, dimension: LookDimensionName, position: boolean): Vec3 {
-  const old = vector3(value) ?? [centerX, centerY, position ? 12 : 0];
-  return [
-    Number.isFinite(old[0]) ? old[0] : centerX,
-    dimension === "1d" ? 0 : centerY,
-    position ? Math.max(2, Math.abs(old[2])) : 0,
-  ];
+function fittedOrthographicDistance(scene: Row, bounds: ReturnType<typeof getLayoutBounds>, dimension: LookDimensionName, fov: number): number {
+  const settings = record(scene.settings);
+  const width = typeof settings?.width === "number" && settings.width > 0 ? settings.width : 1920;
+  const height = typeof settings?.height === "number" && settings.height > 0 ? settings.height : 1080;
+  const aspect = clamp(width / height, 0.25, 4);
+  const horizontalHeight = bounds.spanX / aspect;
+  const verticalHeight = dimension === "1d" ? 1 : Math.max(2, bounds.maxY - bounds.minY + 1.5);
+  const neededHeight = dimension === "1d" ? Math.max(1.5, horizontalHeight) : Math.max(horizontalHeight, verticalHeight);
+  // Frame at least 10% clear space around the furthest object/keyframe.
+  const orthoHeight = neededHeight * 1.1;
+  const halfFovTangent = Math.tan((clamp(fov, 15, 90) * Math.PI) / 360);
+  return Math.max(2, orthoHeight / Math.max(0.01, 2 * halfFovTangent));
 }
 
 /**
@@ -262,19 +267,22 @@ export function constrainSceneDimension(scene: Row, dimension: LookDimensionName
   }
 
   const camera = record(scene.camera);
+  const focusY = dimension === "1d" ? 0 : centerY;
+  const sceneFov = typeof camera?.fov === "number" && Number.isFinite(camera.fov) ? camera.fov : 40;
+  const fittedDistance = fittedOrthographicDistance(scene, bounds, dimension, sceneFov);
   if (camera) {
-    camera.position = cameraVector(camera.position, centerX, centerY, dimension, true);
-    camera.lookAt = [centerX, dimension === "1d" ? 0 : centerY, 0];
+    camera.position = [centerX, focusY, fittedDistance];
+    camera.lookAt = [centerX, focusY, 0];
   }
   if (Array.isArray(scene.shots)) {
     for (const shotValue of scene.shots) {
       const shot = record(shotValue);
       if (!shot) continue;
       const look = vector3(shot.lookAt) ?? [centerX, centerY, 0];
-      const pos = vector3(shot.position) ?? [centerX, centerY, 12];
-      const focusY = dimension === "1d" ? 0 : centerY;
+      const shotFov = typeof shot.fov === "number" && Number.isFinite(shot.fov) ? shot.fov : sceneFov;
+      const shotDistance = fittedOrthographicDistance(scene, bounds, dimension, shotFov);
       shot.lookAt = [look[0], focusY, 0];
-      shot.position = [look[0] + (pos[0] - look[0]), focusY + (dimension === "1d" ? 0 : pos[1] - look[1]), Math.max(2, Math.abs(pos[2]))];
+      shot.position = [look[0], focusY, shotDistance];
     }
   }
   scene.animations = animations;
