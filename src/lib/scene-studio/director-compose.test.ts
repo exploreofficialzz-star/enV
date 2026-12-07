@@ -73,6 +73,13 @@ test("people move along the stage, chasers start behind and the thing chased is 
   assert.equal(girlObj.rotation[1], 90);
 });
 
+test("the Director assigns real catalogue models to its tree objects", () => {
+  const { scene } = make("a tree in a park");
+  const tree = scene.objects.find((object: any) => object.type === "tree");
+  assert.ok(tree);
+  assert.match(tree.asset, /^library\/nature_batch2_/);
+});
+
 test("things that fall get physics and something solid to land on; towers are stacked, not overlapping", () => {
   const balls = make("three red balls bounce on the ground, cartoon");
   assert.equal(balls.scene.objects.filter((o: any) => o.type === "sphere" && o.physics?.body === "dynamic").length, 3);
