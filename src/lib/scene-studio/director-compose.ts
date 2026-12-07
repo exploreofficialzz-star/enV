@@ -477,7 +477,7 @@ export function composeScene(brief: Brief, options: { seed?: number } = {}): Com
     Object.assign(camera, { type: "orthographic", position: [0, 2.4, cameraDistance], lookAt: [0, 2.4, 0], fov });
   } else {
     const d = cameraDistance * (brief.camera === "wide" ? 1.35 : 1);
-    const base = { position: vec(0, 1.7, d), lookAt: vec(0, 1.0, 0), fov };
+    const base = { type: "perspective", position: vec(0, 1.7, d), lookAt: vec(0, 1.0, 0), fov };
     Object.assign(camera, base);
     if (brief.camera === "aerial") Object.assign(camera, { position: vec(0, d * 0.9, d * 0.35), lookAt: vec(0, 0, 0) });
     else if (brief.camera === "closeUp") Object.assign(camera, { position: vec(mainPos[0], 1.5, d * 0.38), lookAt: vec(mainPos[0], 1.1, 0) });
@@ -567,12 +567,6 @@ export function composeScene(brief: Brief, options: { seed?: number } = {}): Com
 function layoutOverlayLayers(generators: readonly BriefGenerator[], width: number, height: number, duration: number): { layers: Json[]; animations: Json[] } {
   const layers: Json[] = [];
   const animations: Json[] = [];
-  const fade = (id: string, start: number): void => {
-    animations.push({
-      target: id, property: "opacity", easing: "easeOut",
-      keyframes: [{ time: r3(start), value: 0 }, { time: r3(Math.min(duration, start + 0.45)), value: 1 }],
-    });
-  };
   for (const generator of generators) {
     if (generator.kind === "title") {
       const id = "director-title";
@@ -584,7 +578,6 @@ function layoutOverlayLayers(generators: readonly BriefGenerator[], width: numbe
         color: "#ffffff", text: [generator.text, generator.subtitle].filter(Boolean).join("\n"),
         font: "display", fontSize: Math.round(height * 0.064), strokeColor: "#111827", strokeWidth: Math.max(2, height * 0.0025),
       });
-      fade(id, 0);
     } else if (generator.kind === "lowerThird") {
       const start = Math.min(1.2, duration * 0.15);
       const y = height * 0.865;
@@ -604,8 +597,6 @@ function layoutOverlayLayers(generators: readonly BriefGenerator[], width: numbe
         color: "#ffffff", text: [generator.name, generator.subtitle].filter(Boolean).join("\n"),
         font: "sans", fontSize: Math.round(height * 0.038), strokeWidth: 0,
       });
-      fade(bg, start);
-      fade(id, start);
     }
   }
   return { layers, animations };
