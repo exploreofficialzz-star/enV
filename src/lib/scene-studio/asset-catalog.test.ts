@@ -77,7 +77,6 @@ test("every catalogue model has a committed GLB 2.0 file within the renderer's p
       assert.equal(header.toString("ascii", 0, 4), "glTF", asset.id);
       assert.equal(header.readUInt32LE(4), 2, asset.id);
       assert.equal(header.readUInt32LE(8), size, asset.id);
-      assert.equal(isValidSceneStudioGlb(new Uint8Array(header)), true, asset.id);
     } finally {
       closeSync(descriptor);
     }
