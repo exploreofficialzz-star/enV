@@ -1,0 +1,99 @@
+name: Scene Studio Browser Acceptance
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/audit-scene-studio-browser.mjs'
+      - 'src/components/engines/scene-studio-*'
+      - 'src/lib/scene-studio/**'
+      - 'apps/shared/scene-studio/**'
+      - 'training/data/env-assets/converted/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/scene-studio-browser-acceptance.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scene-studio-browser-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Ensure production media runtime
+        shell: bash
+        run: |
+          if command -v ffmpeg >/dev/null 2>&1; then
+            echo "Using runner-provided FFmpeg: $(command -v ffmpeg)"
+            ffmpeg -version | head -n 1
+          else
+            sudo apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 update
+            sudo apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=60 -o Acquire::https::Timeout=60 install -y --no-install-recommends ffmpeg
+            ffmpeg -version | head -n 1
+          fi
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Start Scene Studio browser-audit server
+        shell: bash
+        run: |
+          npm run dev > /tmp/enV-scene-studio-dev.log 2>&1 &
+          echo $! > /tmp/enV-scene-studio-dev.pid
+          for attempt in {1..90}; do
+            if curl --fail --silent --show-error http://127.0.0.1:8080/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/enV-scene-studio-dev.log
+          exit 1
+
+      - name: Configure Chromium for Playwright
+        shell: bash
+        run: |
+          browser_path="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          if [ -n "$browser_path" ]; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$browser_path" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+
+      - name: Verify Director, catalogue GLBs, Babylon preview and MP4 export
+        env:
+          EN_V_BROWSER_AUDIT_BASE_URL: http://127.0.0.1:8080
+          ENV_SCENE_STUDIO_AUDIT_DIR: artifacts/scene-studio-browser-audit
+        run: npm run audit:scene-studio:browser
+
+      - name: Upload Scene Studio browser acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scene-studio-browser-acceptance
+          path: artifacts/scene-studio-browser-audit/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload browser server log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scene-studio-browser-server-log
+          path: /tmp/enV-scene-studio-dev.log
+          if-no-files-found: warn
+          retention-days: 7
