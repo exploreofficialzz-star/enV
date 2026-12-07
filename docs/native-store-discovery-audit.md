@@ -1,6 +1,7 @@
 # enV native store and external discovery audit
 
-**Audit date:** 16 November 2026  
+**Audit updated:** 7 December 2026  
+**Original external search snapshot:** 15 November 2026  
 **Canonical product name:** enV  
 **Publisher / parent company:** chAs Technologies LLC  
 **Canonical website:** https://envtools.store  
@@ -60,16 +61,16 @@ The source of truth is `docs/native-store-listing.json`. It contains a structure
 | Field | Google Play draft | Apple App Store draft |
 |---|---:|---:|
 | Product name | enV (3/30 characters) | enV (3/30 characters) |
-| Short description | 77/80 characters | — |
-| Subtitle | — | 24/30 characters |
-| Promotional text | — | 95/170 characters |
-| Full description | 831/4,000 characters | 793/4,000 characters |
-| Keywords | — | 76/100 UTF-8 bytes |
+| Short description | 76/80 characters | — |
+| Subtitle | — | 25/30 characters |
+| Promotional text | — | 153/170 characters |
+| Full description | 857/4,000 characters | 853/4,000 characters |
+| Keywords | — | 80/100 UTF-8 bytes |
 | Primary category | Tools | Utilities |
 | Secondary category | — | Productivity |
 | App identity | `com.chastech.env` | `com.chastech.env` |
 
-The copy explains that Android and iOS are native products, native-ready tools remain in the native application, and Web-only tools open separately in the system browser. It does not imply that all Web tools are implemented natively or that the entire app works offline. The copy describes processing as operation-dependent and directs users to each tool's own capability/processing notice.
+The 7 December copy positions enV as a cross-platform tools ecosystem, leading with development, business, creative and productivity workflows. It then lists the verified native areas—supported business tasks, file/document operations, developer utilities, QR/barcode scanning and selected everyday tools. It explicitly states that other Web tools open as separate pages in the system browser; it does not imply that every Web tool is implemented natively or that the entire app works offline. Processing is described as operation-dependent, with users directed to each tool's own notice.
 
 - Website: https://envtools.store
 - Support URL: https://envtools.store/help
@@ -119,17 +120,17 @@ These references support a practical discovery pattern for enV: searchable catal
 
 Exact-domain searches for site:envtools.store and branded enV tool queries did not surface a matching enV result in the available search result set. Search results also included unrelated products with similar names (for example env.dev); do not confuse those domains with envtools.store. A limited search result set is not sufficient to conclude that the site is absent from every search engine or location.
 
-## 6. Webmaster and IndexNow evidence
+## 6. Webmaster and IndexNow evidence — updated 7 December 2026
 
-The connected Vercel project metadata reports envtools.store, android.envtools.store, and ios.envtools.store as verified custom domains attached to the enV project. The existing production deployment from main was READY when checked. Domain attachment and deployment readiness do not prove that a search engine has indexed any route.
+The canonical origin remains `https://envtools.store`. Production and provider-side evidence must be recorded separately: a verified DNS/domain, an attached Vercel domain, a successful sitemap fetch, an accepted IndexNow request and an indexed result are different states.
 
-The Production environment contains a sensitive INDEXNOW_KEY variable. Its value was not decrypted or displayed. INDEXNOW_SUBMIT_ALL is not configured, which avoids routine full-site resubmission. However:
-- The key file has not been independently confirmed through a successful public fetch in this audit.
-- No successful IndexNow endpoint receipt was available as evidence here.
-- A submitted URL list would not prove crawling or indexing.
-- Google Search Console and Bing Webmaster Tools remain separate verification and measurement tasks.
+**IndexNow (5 December 2026):** the root key-file URL returned HTTP 200 with the expected 32-byte content. The canonical sitemap returned HTTP 200 and contained 10,270 unique canonical URLs. The IndexNow endpoint accepted two batches—10,000 URLs and 270 URLs—with HTTP 200 for each. The production-only key was not decrypted. `INDEXNOW_SUBMIT_ALL` was reset to `false` after the initial synchronization; routine updates must remain incremental. These receipts confirm publication and endpoint receipt, not crawling, indexing, ranking or display. Google does not participate in IndexNow.
 
-The connected Vercel project did not contain VITE_GOOGLE_SITE_VERIFICATION or VITE_BING_SITE_VERIFICATION when checked. No authenticated Google Search Console or Bing Webmaster Tools account evidence was available. Do not report either property as verified or its sitemap as processed.
+**Google Search Console (owner-provided observation, 5 December 2026):** the submitted `https://envtools.store/sitemap.xml` later showed Success with 10,270 discovered pages and zero discovered videos. The user reported three representative URLs already indexed and two URL Inspection requests submitted for indexing. Page-indexing data showed a processing message asking the owner to check again later. These are point-in-time console observations, not a complete indexed-page count or ranking report.
+
+**Bing Webmaster Tools (owner-provided observation, 5 December 2026):** sitemap processing was reported as under processing after submission. A source-level Bing verification marker and `BingSiteAuth.xml` do not, by themselves, establish that Bing has completed ownership verification; confirm the live account state directly.
+
+The source audit previously found that the optional `VITE_GOOGLE_SITE_VERIFICATION` value was not configured in Vercel. That absence does not prove Google domain ownership is missing: DNS verification is a separate method. Likewise, the source fallback for the Bing marker is not a substitute for the account's verified status. Keep Search Console and Bing Webmaster state owner-verified, timestamped and distinct from IndexNow receipts.
 
 ## 7. Release blockers and next evidence
 
@@ -146,7 +147,7 @@ The connected Vercel project did not contain VITE_GOOGLE_SITE_VERIFICATION or VI
 
 Do not treat source changes, the existence of an application ID, a generated catalogue, a sitemap entry, or a READY deployment as proof of a public store listing, indexing, user adoption or device-level feature parity.
 
-## 8. Implementation and verification snapshot
+## 8. Historical implementation and verification snapshot — 16 November 2026
 
 This source snapshot is commit `f2055f3f989eebf50453d94cb4db8581ac564553` on the isolated branch `feat/complete-discovery-ws02-ws09-20261115`, based on main commit `a18c54df64f2cbb0c51413df0824b381458b850a`. That comparison showed 66 commits ahead and 0 behind. Subsequent commits added the Celebration renderer-map contract and expanded the live SEO smoke sample for Creator and Celebration routes. The branch remains ahead of main, 0 commits behind, and has not been merged.
 
