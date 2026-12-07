@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { closeSync, openSync, readSync, readdirSync, statSync } from "node:fs";
 import {
   SCENE_STUDIO_ASSET_COMMIT,
   SCENE_STUDIO_ASSET_COUNT,
@@ -51,4 +52,34 @@ test("GLB validation rejects partial and non-binary content and accepts a comple
   assert.equal(isValidSceneStudioGlb(bytes), true);
   view.setUint32(8, 13, true);
   assert.equal(isValidSceneStudioGlb(bytes), false);
+});
+
+test("every catalogue model has a committed GLB 2.0 file within the renderer's per-model limit", () => {
+  const directory = new URL("../../../training/data/env-assets/converted/", import.meta.url);
+  const files = readdirSync(directory).filter((name) => name.endsWith(".glb"));
+  assert.equal(files.length, SCENE_STUDIO_ASSET_COUNT);
+  const maxModelBytes = 64 * 1024 * 1024;
+
+  for (const asset of SCENE_STUDIO_ASSETS) {
+    const filename = sceneStudioAssetFile(asset.id);
+    assert.ok(filename, asset.id);
+    assert.ok(files.includes(filename), asset.id);
+
+    const path = new URL(filename, directory);
+    const size = statSync(path).size;
+    assert.ok(size >= 12, asset.id);
+    assert.ok(size <= maxModelBytes, asset.id);
+
+    const descriptor = openSync(path, "r");
+    try {
+      const header = Buffer.alloc(12);
+      assert.equal(readSync(descriptor, header, 0, header.length, 0), header.length, asset.id);
+      assert.equal(header.toString("ascii", 0, 4), "glTF", asset.id);
+      assert.equal(header.readUInt32LE(4), 2, asset.id);
+      assert.equal(header.readUInt32LE(8), size, asset.id);
+      assert.equal(isValidSceneStudioGlb(new Uint8Array(header)), true, asset.id);
+    } finally {
+      closeSync(descriptor);
+    }
+  }
 });
