@@ -76,7 +76,7 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
         <span>
           <Mic className="mr-1 inline size-3.5" />
           Speak the dialogue with a voice
-          <span className="block text-xs text-muted">Runs on this device. The first time, a one-off download of about 100 MB is needed; after that it is kept for next time.</span>
+          <span className="block text-xs text-muted">English dialogue is synthesized in this browser. First use downloads the speech engine and model; the words are not sent to a speech API.</span>
         </span>
       </label>
       {preference.enabled && !unsupported && (
