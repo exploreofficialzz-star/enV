@@ -15,6 +15,7 @@ const webToolCard = readFileSync("src/components/tools/tool-card.tsx", "utf8");
 const webToolEngine = readFileSync("src/components/tools/tool-engine.tsx", "utf8");
 const webScreenshotEngine = readFileSync("src/components/engines/screenshot-engine.tsx", "utf8");
 const webABookEngine = readFileSync("src/components/engines/a-book-engine.tsx", "utf8");
+const webABookCover = readFileSync("src/components/engines/a-book-cover.tsx", "utf8");
 const webMusicSandbox = readFileSync("src/components/engines/ai-music-data-sandbox.tsx", "utf8");
 const webWorldLabEntry = readFileSync("src/components/world-lab/world-lab-entry.tsx", "utf8");
 const webGameStudioRoute = readFileSync("src/routes/3d-game-studio.tsx", "utf8");
@@ -102,7 +103,8 @@ assert.match(webScreenshotEngine, /import \{ ScreenshotStudio \}/, "Screenshot e
 assert.doesNotMatch(webScreenshotEngine, /lazy\(|Suspense/, "Screenshot editor must not perform a second delayed module load");
 assert.doesNotMatch(webABookEngine, /Opening your private local library|Checking local library|Opening local library/, "A Book must show its entry UI while local storage opens in the background");
 assert.match(webABookEngine, /if \(showWelcome \|\| !libraryReady\)/, "A Book must keep its safe welcome UI visible until the correct local profile is ready");
-assert.match(webABookEngine, /disabled=\{!libraryReady\}/, "A Book must prevent library actions until the active local profile is loaded");
+assert.match(webABookEngine, /ready=\{libraryReady\}/, "A Book must pass the active-profile readiness state to its entry cover");
+assert.match(webABookCover, /disabled=\{!ready\}/, "A Book must disable its Open and New actions until the active local profile is loaded");
 assert.doesNotMatch(webMusicSandbox, /Opening your workspace|className="ms-loading"/, "Music Sandbox must not show an entry loading indicator");
 assert.match(webMusicSandbox, /canEnter=\{ready && !error\}/, "Music Sandbox entry must wait silently for local data and surface actual storage failures");
 assert.match(webWorldLabEntry, /<Suspense fallback=\{<div className="wl-boot" aria-hidden="true" \/>\}>/, "World Lab workspace chunks must resolve beneath a text-free sky boot layer");

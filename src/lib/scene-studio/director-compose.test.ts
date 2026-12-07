@@ -58,7 +58,7 @@ test("the format sets the size, and the Brief's look and length reach the scene"
   assert.equal(v.scene.camera.type, "orthographic");
   const r = make("a girl walks");
   assert.equal(r.scene.look, undefined);
-  assert.equal(r.scene.camera.type, undefined);
+  assert.equal(r.scene.camera.type, "perspective", "the realistic look defaults to a 3D perspective camera");
 });
 
 test("people move along the stage, chasers start behind and the thing chased is ahead", () => {
@@ -71,6 +71,15 @@ test("people move along the stage, chasers start behind and the thing chased is 
   const girlObj = scene.objects.find((o: any) => o.id === "girl");
   assert.equal(girlObj.clip, "Run");
   assert.equal(girlObj.rotation[1], 90);
+});
+
+test("a standalone tower stays a real subject and gets a multi-storey collapse scene", () => {
+  const { scene, notes } = make("a tower collapses");
+  const tower = scene.objects.find((object: any) => object.id === "tower");
+  assert.equal(tower?.type, "house");
+  assert.ok((tower?.params?.floors ?? 0) >= 8);
+  assert.ok(scene.animations.some((animation: any) => animation.target === "tower" && animation.property === "position"));
+  assert.ok(notes.some((note) => note.includes("dedicated tower GLB")));
 });
 
 test("the Director assigns real catalogue models to its tree objects", () => {

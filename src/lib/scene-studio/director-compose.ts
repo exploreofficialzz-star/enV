@@ -101,7 +101,8 @@ export function composeScene(brief: Brief, options: { seed?: number } = {}): Com
     if (count < subject.count && !subject.name) notes.push(`I made ${count} ${plural(entry.id)} instead of ${subject.count}, to keep the scene light.`);
     budget -= count;
     for (let k = 0; k < count; k++) {
-      const base = subject.name ? nameToId(subject.name) : count === 1 ? entry.id : `${entry.id}${k + 1}`;
+      const objectBase = entry.id.startsWith("catalog") ? `catalog_${entry.id.slice("catalog".length)}` : entry.id;
+      const base = subject.name ? nameToId(subject.name) : count === 1 ? objectBase : `${objectBase}${k + 1}`;
       const id = unique(base);
       if (k === 0) first.set(subject, id);
       insts.push({ id, subject, entry, index: k, obj: { id, type: entry.type } });

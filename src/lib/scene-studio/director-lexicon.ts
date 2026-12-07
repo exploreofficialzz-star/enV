@@ -77,6 +77,7 @@ const CORE_NOUNS: readonly NounEntry[] = [
   { id: "bush", words: ["bush", "shrub", "hedge"], plurals: ["bushes", "shrubs", "hedges"], role: "prop", type: "bush", size: [1.5, 1, 1.5] },
   // buildings and things in the street
   { id: "house", words: ["house", "home", "cottage", "building", "cabin", "hut", "shop", "school", "skyscraper", "castle"], role: "prop", type: "house", params: { floors: 2, roof: "gable" }, size: [6, 5, 6] },
+  { id: "tower", words: ["tower"], role: "prop", type: "house", params: { floors: 8, roof: "flat" }, size: [3, 12, 3], note: "There is no dedicated tower GLB in the current catalogue, so \"tower\" is built as a procedural multi-storey building." },
   { id: "road", words: ["road", "highway", "lane", "path"], role: "prop", type: "road", params: { length: 60, width: 6, lanes: 2 } },
   { id: "lamp", words: ["streetlamp", "street lamp", "lamp post", "lamppost", "lamp", "streetlight", "street light"], role: "prop", type: "streetlamp", params: { height: 5 } },
   { id: "car", words: ["car", "taxi", "sedan"], role: "prop", type: "car", params: { body: "sedan" }, colour: "#d64545", material: "default" },
@@ -377,5 +378,6 @@ export const NOUNS: readonly NounEntry[] = [
     type: "asset",
     params: { fitHeight: 1.5 },
     assetQuery: entry.assetQuery,
+    ...(CATALOGUE_ANIMAL_NOUNS.has(entry.assetQuery) ? { note: `The catalogue model for "${entry.id}" is used when available; if it cannot be loaded, the scene falls back to a simple stand-in shape.` } : {}),
   })),
 ];
