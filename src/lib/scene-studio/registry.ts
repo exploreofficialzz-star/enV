@@ -333,7 +333,7 @@ export function resolveParams(type: string, given: Record<string, ParamValue>): 
 
 export interface LibraryLookup {
   /** "bundled" assets can load; "planned" ones are listed but not yet shipped. Missing ids are unknown. */
-  statusOf(assetName: string): "bundled" | "planned" | "unknown";
+  statusOf(assetName: string): "bundled" | "available" | "planned" | "unknown";
 }
 
 /**

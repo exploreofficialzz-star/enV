@@ -5,6 +5,8 @@
  * its file exists with a matching SHA-256. `scripts/check-scene-studio-assets.mjs` runs this and fails the build.
  * "planned" assets are listed so scenes and prompts can name them, but they are not shipped and cannot load.
  */
+import { SCENE_STUDIO_ASSET_CATALOGUE } from "./asset-library.ts";
+
 export type AssetKind = "model" | "hdri" | "texture" | "audio" | "font";
 export type AssetStatus = "planned" | "bundled";
 
@@ -116,10 +118,28 @@ export function creditsFor(manifest: AssetManifest, usedAssetIds: readonly strin
 export function libraryLookup(manifest: AssetManifest) {
   const status = new Map<string, "bundled" | "planned">();
   for (const p of manifest.packs) for (const a of p.assets) status.set(a.id, p.status);
-  return { statusOf: (name: string): "bundled" | "planned" | "unknown" => status.get(name) ?? "unknown" };
+  const catalogue = new Set(SCENE_STUDIO_ASSET_CATALOGUE.map((asset) => asset.id));
+  return {
+    statusOf: (name: string): "bundled" | "available" | "planned" | "unknown" =>
+      status.get(name) ?? (catalogue.has(name) ? "available" : "unknown"),
+  };
 }
 
-/** Bundled assets of a kind, for the "what can I use" list in the AI instructions. */
+/** Bundled manifest assets plus all models available from the committed runtime catalogue. */
 export function bundledAssets(manifest: AssetManifest, kind?: AssetKind): LibraryAsset[] {
-  return manifest.packs.filter((p) => p.status === "bundled").flatMap((p) => p.assets).filter((a) => !kind || a.kind === kind);
+  const listed = manifest.packs
+    .filter((p) => p.status === "bundled")
+    .flatMap((p) => p.assets)
+    .filter((asset) => !kind || asset.kind === kind);
+  const catalogueModels: LibraryAsset[] =
+    kind !== undefined && kind !== "model"
+      ? []
+      : SCENE_STUDIO_ASSET_CATALOGUE.map((asset) => ({
+          id: asset.id,
+          kind: "model",
+          tags: [...asset.tags, asset.group, asset.pack],
+          clips: asset.clips,
+        }));
+  const known = new Set(listed.map((asset) => asset.id));
+  return [...listed, ...catalogueModels.filter((asset) => !known.has(asset.id))];
 }

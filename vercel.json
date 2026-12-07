@@ -21,6 +21,23 @@
   ],
   "headers": [
     {
+      "source": "/scene-studio-library/(.*)",
+      "headers": [
+        {
+          "key": "x-vercel-enable-rewrite-caching",
+          "value": "1"
+        },
+        {
+          "key": "CDN-Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         {
@@ -56,6 +73,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "^/scene-studio-library/([a-z0-9_]+)\\.glb$",
+      "destination": "https://raw.githubusercontent.com/exploreofficialzz-star/enV/97baabbd00e3fb4786e49fff86c28345b2f05f26/training/data/env-assets/converted/$1.glb"
+    },
     {
       "source": "/",
       "has": [

@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Captions, Check, Copy, Download, FolderOpen, Info, Pause, Play, Save, Sparkles, Trash2, TriangleAlert, Upload, X } from "lucide-react";
+import { Captions, Check, Copy, Download, FolderOpen, Info, Pause, Play, Save, Search, Sparkles, Trash2, TriangleAlert, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { libraryLookup } from "@/lib/scene-studio/assets";
+import { SCENE_STUDIO_ASSET_COUNT, searchSceneStudioAssets } from "@/lib/scene-studio/asset-library";
+import type { SceneStudioAssetRecord } from "@/lib/scene-studio/asset-library";
+import { parseScene } from "@/lib/scene-studio/validate";
 import type { AssetManifest } from "@/lib/scene-studio/assets";
 import { BUNDLE_LIMITS, checkLooseFile } from "@/lib/scene-studio/bundle";
 import { deflateRaw, inflateRaw } from "@/lib/scene-studio/bundle-streams";
@@ -322,6 +325,7 @@ export function SceneStudioEngine() {
   const [analysisText, setAnalysisText] = useState("");
   const [files, setFiles] = useState<ReadonlyMap<string, Uint8Array>>(() => new Map());
   const [projectName, setProjectName] = useState("my-scene");
+  const [assetQuery, setAssetQuery] = useState("");
   const [previewQuality, setPreviewQuality] = useState<Quality>("medium");
   const [message, setMessage] = useState<Message | null>(null);
   const [copied, setCopied] = useState<"ai" | "fix" | null>(null);
@@ -340,12 +344,42 @@ export function SceneStudioEngine() {
   }, [text]);
 
   const uploadNames = useMemo(() => new Set(files.keys()), [files]);
+  const assetResults = useMemo(() => searchSceneStudioAssets(assetQuery, 18), [assetQuery]);
   const analysis = useMemo(() => (analysisText.trim() === "" ? null : analyseScene(analysisText, { library, uploads: uploadNames })), [analysisText, uploadNames]);
   const empty: SceneAnalysis = useMemo(() => analyseScene("", { library, uploads: uploadNames }), [uploadNames]);
   const shown = analysis ?? empty;
   const simulation = useSimulation(shown.scene, shown.ok, files);
 
   const flash = (kind: Message["kind"], body: string) => setMessage({ kind, text: body });
+  const addLibraryAsset = (asset: SceneStudioAssetRecord) => {
+    const checked = parseScene(text);
+    if (!checked.ok || !checked.scene) {
+      flash("problem", "Validate the current scene before adding a model from the asset library.");
+      return;
+    }
+    if (checked.scene.objects.length >= 200) {
+      flash("problem", "This scene has reached its 200-object limit. Remove an object before adding another model.");
+      return;
+    }
+    try {
+      const source = JSON.parse(text) as Record<string, unknown>;
+      const objects = Array.isArray(source.objects) ? [...source.objects] as Record<string, unknown>[] : [];
+      const used = new Set(objects.map((object) => String(object.id ?? "")));
+      const baseId = asset.id.slice("library/".length);
+      let id = baseId;
+      for (let suffix = 2; used.has(id); suffix++) id = baseId + "_" + suffix;
+      const model: Record<string, unknown> = { id, type: "asset", asset: asset.id, position: [0, 0, 0] };
+      if (asset.group === "people") model.params = { fitHeight: 1.75 };
+      objects.push(model);
+      source.objects = objects;
+      const next = JSON.stringify(source, null, 2);
+      setText(next);
+      setAnalysisText(next);
+      flash("ok", "Added " + asset.id + " to the scene.");
+    } catch {
+      flash("problem", "The current scene could not be updated. Copy it somewhere safe and try again.");
+    }
+  };
 
   const copy = async (what: "ai" | "fix") => {
     const body = what === "ai" ? buildAiInstructions({ manifest, uploads: [...files.keys()] }) : buildFixRequest(shown.issues, text);
@@ -618,6 +652,37 @@ export function SceneStudioEngine() {
             </section>
           )}
 
+          <section className="space-y-3 rounded-xl border border-border bg-surface p-3 shadow-[var(--shadow-border)] sm:p-4" aria-label="3D asset library">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-semibold text-fg">3D asset library</h3>
+              <span className="text-xs text-muted">{SCENE_STUDIO_ASSET_COUNT.toLocaleString()} models</span>
+            </div>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+              <input
+                value={assetQuery}
+                onChange={(event) => setAssetQuery(event.target.value)}
+                placeholder="Search trees, people, buildings, props…"
+                aria-label="Search all Scene Studio models"
+                className="h-10 w-full rounded-md bg-surface-2 pl-9 pr-3 text-sm text-fg shadow-[var(--shadow-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              />
+            </div>
+            <ul className="max-h-72 space-y-1 overflow-auto" aria-label="Matching 3D models">
+              {assetResults.map((asset) => (
+                <li key={asset.id} className="flex items-center justify-between gap-2 rounded-md bg-surface-2 px-2.5 py-2">
+                  <span className="min-w-0">
+                    <span className="block truncate text-xs font-medium text-fg">{asset.id.slice("library/".length).replace(/_/g, " ")}</span>
+                    <span className="block text-[11px] text-muted">{asset.group} · {asset.pack.replace(/^env-assets-/, "").replace(/_/g, " ")}</span>
+                  </span>
+                  <Button size="sm" variant="outline" disabled={!shown.ok} onClick={() => addLibraryAsset(asset)}>
+                    Add
+                  </Button>
+                </li>
+              ))}
+              {assetResults.length === 0 && <li className="px-2.5 py-3 text-xs text-muted">No models match that search.</li>}
+            </ul>
+            <p className="text-[11px] text-muted">Only models used by the current scene are loaded. Loaded models stay in a small device cache.</p>
+          </section>
           <section className="space-y-3 rounded-xl border border-border bg-surface p-3 shadow-[var(--shadow-border)] sm:p-4" aria-label="Files and projects">
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => fileInput.current?.click()}>

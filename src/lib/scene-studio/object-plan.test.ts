@@ -14,16 +14,30 @@ const sceneOf = (objects: object[]) => {
   return r.scene!;
 };
 
-test("assetSource: none, library (planned → unavailable), upload present or missing", () => {
+test("assetSource: none, planned library IDs, catalogue IDs, and uploads", () => {
   const env = { library, uploads: new Set(["hero.glb"]) };
   assert.deepEqual(assetSource(undefined, env), { kind: "none" });
   assert.deepEqual(assetSource("hero.glb", env), { kind: "upload", name: "hero.glb", available: true });
   assert.deepEqual(assetSource("other.glb", env), { kind: "upload", name: "other.glb", available: false });
   assert.deepEqual(assetSource("library/character_casual", env), { kind: "library", name: "library/character_casual", available: false }); // planned, not bundled
+  assert.deepEqual(assetSource("library/nature_batch2_0001_birchtree_1", env), { kind: "library", name: "library/nature_batch2_0001_birchtree_1", available: true });
   assert.deepEqual(assetSource("library/does_not_exist", env), { kind: "library", name: "library/does_not_exist", available: false });
   assert.deepEqual(assetSource("library/x", { uploads: new Set() }), { kind: "library", name: "library/x", available: false });
 });
 
+test("catalogue models are available to scene objects instead of stand-ins", () => {
+  const plans = planObjects(
+    sceneOf([
+      { id: "birch", type: "asset", asset: "library/nature_batch2_0001_birchtree_1" },
+      { id: "person", type: "character", asset: "library/people_human_01" },
+    ]),
+    { library, uploads: new Set() },
+  );
+  assert.equal(plans[0].standIn, false);
+  assert.deepEqual(plans[0].asset, { kind: "library", name: "library/nature_batch2_0001_birchtree_1", available: true });
+  assert.equal(plans[1].standIn, false);
+  assert.deepEqual(plans[1].notes, []);
+});
 test("planObjects: known types are built as asked, with settings filled in and clamped", () => {
   const [tree, rain] = planObjects(sceneOf([{ id: "t", type: "tree", params: { height: 999 } }, { id: "r", type: "rain" }]), { uploads: new Set() });
   assert.equal(tree.type, "tree");

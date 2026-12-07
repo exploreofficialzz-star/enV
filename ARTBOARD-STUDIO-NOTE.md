@@ -1,6 +1,6 @@
 # Artboard Studio (still named "Scene Studio" in the code): hand-off and run-book
 
-Written 28 Nov 2026 by the agent that did the work so far, for the next agent and for the owner. **Updated 3 Dec 2026** (second round 29 Nov: section 4.4; third round 30 Nov, the training path: section 4.5; fourth round 1 to 3 Dec, a realistic person that the engine moves, every part simulated: section 4.6).
+Written 28 Nov 2026 by the agent that did the work so far, for the next agent and for the owner. **Updated 7 Dec 2026** (full 1,325-asset runtime integration; earlier rounds: second round 29 Nov: section 4.4; third round 30 Nov, the training path: section 4.5; fourth round 1 to 3 Dec, a realistic person that the engine moves, every part simulated: section 4.6).
 Read sections 0 to 3 first (10 minutes). Everything after that is reference and the ordered plan.
 
 > The project already had a `note.md` at the root (the World Lab hand-off). It is untouched. This file is **`ARTBOARD-STUDIO-NOTE.md`** so the two cannot collide on a case-insensitive disk.
@@ -151,6 +151,15 @@ The product target is **not** to load all 1,325 models into a phone. A scene JSO
 
 ---
 
+### 4.8 Full asset catalogue connected to scene generation (7 Dec 2026)
+The 1,325 converted GLBs already committed under `training/data/env-assets/converted/` are now connected to the web Scene Studio runtime:
+1. `asset-library.ts` reads the complete catalogue, supports exact-ID lookup and deterministic search, and maps only indexed IDs to a pinned GLB source path.
+2. `assets.ts` recognises catalogue IDs as runtime-available. The existing five planned starter manifest packs remain planned; the catalogue does not pretend those packs have passed the separate licence/provenance sign-off gate.
+3. The Scene Studio Asset library searches all 1,325 entries and inserts the selected model into the current validated scene. People models receive a 1.75 m fit-height default; nature models retain their source scale.
+4. The Babylon renderer resolves a referenced catalogue model when it is not already in the uploaded project files. Preview and MP4 export share `FramePainter`, and therefore share the same loader. Missing or unreadable models add a visible note rather than being silently omitted.
+5. Production serves individual GLBs through a same-origin Vercel rewrite to the pinned commit containing the converted files. This avoids uploading the 800 MB collection into the Vercel Hobby deployment. A bounded Cache Storage layer keeps recently used files on-device; the existing in-memory cache remains limited to 64 MB / 8 entries.
+6. The first request for an uncached model requires a connection. Once cached, that model can be reused offline until browser storage is cleared or evicted. Rendering, physics, voice processing and MP4 encoding remain on the device; this is static model delivery, not cloud scene generation.
+7. Regression coverage checks the 1,325 catalogue IDs, the 1,319/6 nature/people split, every committed GLB header and filename, lookup/search and the scene planner.
 ## 5. What is NOT done, with the blocker for each
 
 | # | Item | Status | Blocker / what is needed |
@@ -162,7 +171,7 @@ The product target is **not** to load all 1,325 models into a phone. A scene JSO
 | U5 | **No trained model.** Stage A pipeline written, with a one-click notebook (30 Nov) that has not yet run on a GPU; Stages B (asset retrieval), C (speech input), D (motion) not started | no GPU / data | section 7 phases 4 to 6 |
 | U6 | **Real writing for the Director**: no real people's sentences collected, so nobody knows how it does on real input | needs data | the owner or volunteers write examples (`training/director/extra/`) |
 | U7 | The Director and its own Viewer Check | **done 29 Nov** for flags (none on 162 prompts, guarded by `director-viewer.test.ts`); tips remain only where the words give nothing to work with or the person chose the camera or length (section 4.4) | the owner to confirm the shorter default lengths and the automatic cuts |
-| U8 | **Asset pool**: zero third-party packs bundled, 5 candidates marked planned; `training/manifest/` empty | needs the rights records | phase 5 |
+| U8 | **Asset pool**: all 1,325 converted GLBs are committed and connected to catalogue search, AI instructions, preview and MP4 asset resolution | final primary-source/legal sign-off remains separate from runtime availability | phase 5 |
 | U9 | **Schema is DRAFT** (`SCENE_SCHEMA_LOCKED` false) | owner approval | section 6 |
 | U10 | **No realistic person is bundled.** The retarget and the ragdoll exist and were run on a downloaded body, but that body's licence is unverified and it is not in the project (section 4.6 item 9) | a person verifies the licence at the primary source and signs | section 6.8 |
 | U11 | **The retarget's wiring in Babylon** (`humanoidDriver` in `babylon-builders.ts`) and the simulated body in the 3D view have never been run | needs a machine with the Babylon package | phase 1 |

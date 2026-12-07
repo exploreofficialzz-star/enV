@@ -1,0 +1,59 @@
+name: Scene Studio quality gates
+
+on:
+  pull_request:
+    paths:
+      - "src/lib/scene-studio/**"
+      - "src/components/engines/scene-studio-*.ts"
+      - "src/components/engines/scene-studio-*.tsx"
+      - "apps/shared/scene-studio/asset-library-index.json"
+      - "apps/shared/scene-studio/asset-manifest.json"
+      - "training/data/env-assets/converted/**"
+      - "vercel.json"
+      - ".github/workflows/scene-studio-quality.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/lib/scene-studio/**"
+      - "src/components/engines/scene-studio-*.ts"
+      - "src/components/engines/scene-studio-*.tsx"
+      - "apps/shared/scene-studio/asset-library-index.json"
+      - "apps/shared/scene-studio/asset-manifest.json"
+      - "training/data/env-assets/converted/**"
+      - "vercel.json"
+      - ".github/workflows/scene-studio-quality.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scene-studio-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web-scene-studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Set up Node.js 22
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install exact locked dependencies
+        run: npm ci
+      - name: Run Scene Studio unit tests and full asset integrity checks
+        run: npm run test:scene-studio
+      - name: Verify the original manifest licence and provenance gate
+        run: npm run check:scene-studio-assets
+      - name: Install Chromium for browser rendering and video export checks
+        run: npx playwright install --with-deps chromium
+      - name: Verify browser rendering and MP4 export
+        run: npm run check:scene-studio-browser
+      - name: Type-check the application
+        run: npm run typecheck
+      - name: Build the web application
+        run: node scripts/with-app-env.mjs vite build

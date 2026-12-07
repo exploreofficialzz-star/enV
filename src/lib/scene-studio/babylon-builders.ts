@@ -586,7 +586,10 @@ interface LoadedModel {
 async function loadModel(kit: Kit, o: SceneObject, p: ObjectPlan, fitHeight: number): Promise<LoadedModel | null> {
   if (p.asset.kind === "none" || !p.asset.available) return null;
   const bytes = await kit.ctx.assets.get(p.asset.name);
-  if (!bytes) return null;
+  if (!bytes) {
+    kit.ctx.notes.push(`The model "${p.asset.name}" is not available on this device yet. Connect to the asset library once, then try the preview or video export again.`);
+    return null;
+  }
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "model/gltf-binary" }));
   try {
     const result = await B.SceneLoader.ImportMeshAsync("", "", url, kit.ctx.scene, undefined, ".glb");
@@ -612,7 +615,8 @@ async function loadModel(kit: Kit, o: SceneObject, p: ObjectPlan, fitHeight: num
     }
     for (const g of result.animationGroups) g.stop();
     return { kit, groups: result.animationGroups, driven: result.animationGroups.length === 0 ? humanoidDriver(bytes, result.transformNodes) : undefined };
-  } catch {
+  } catch (error) {
+    kit.ctx.notes.push(`The model "${p.asset.name}" could not be imported (${error instanceof Error ? error.message : String(error)}), so the scene uses its normal fallback.`);
     return null;
   } finally {
     URL.revokeObjectURL(url);

@@ -82,6 +82,13 @@ test("asset manifest: the shipped manifest passes the license gate", () => {
   assert.deepEqual(checkManifest(manifest), []);
 });
 
+test("the complete model catalogue is runtime-available without changing manifest legal sign-off", () => {
+  const lookup = libraryLookup(manifest);
+  assert.equal(lookup.statusOf("library/nature_batch2_0001_birchtree_1"), "available");
+  assert.equal(lookup.statusOf("library/people_human_01"), "available");
+  assert.equal(lookup.statusOf("library/character_casual"), "planned");
+  assert.equal(lookup.statusOf("library/not-in-the-catalogue"), "unknown");
+});
 test("asset manifest gate rejects bad licenses, missing proof, bad hashes and unsafe paths", () => {
   const base = (patch: object, assetPatch: object = {}): AssetManifest => ({
     version: 1,

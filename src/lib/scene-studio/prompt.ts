@@ -201,7 +201,7 @@ OBJECT TYPES (use exactly these names in "type"; extra settings go in "params")`
   }
   if (drawnGenerators.length) out.push(`GENERATORS (for type "generator"; "generator" must be exactly one of these names, settings go in "params")\n${drawnGenerators.map((g) => [`- "${g.name}" (${g.dimensions.join(", ")}): ${g.description}`, ...g.params.map((p) => `    params.${fmtParam(p)}`)].join("\n")).join("\n")}\nA generator is drawn on a flat sheet standing in the world like a "plane": "size" is [width, height, 1] in metres (default [8, 4.5, 1]), "position" and "rotation" place it, and "color" tints it. Only these generators exist: never write code.`);
   out.push(`ASSETS YOU MAY USE (never invent names)
-Models:
+Models (all ${models.length} catalogue and bundled models; choose only the models that fit this scene):
   ${names(models)}
 Skies (environment "hdri"):
   ${names(hdris)}
