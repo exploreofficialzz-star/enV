@@ -81,7 +81,7 @@ def source_dependency_error(path: Path) -> str | None:
         document = read_json(path)
     except Exception:
         return None
-    for kind in ("buffers", "images"):
+    for kind in ("buffers",):
         for item in document.get(kind, []):
             if not isinstance(item, dict):
                 continue
@@ -97,6 +97,40 @@ def source_dependency_error(path: Path) -> str | None:
     return None
 
 
+def source_image_warnings(path: Path) -> list[str]:
+    """List missing image references without blocking geometry conversion."""
+    if path.suffix.lower() != ".gltf":
+        return []
+    try:
+        document = read_json(path)
+    except Exception:
+        return []
+    warnings = []
+    for item in document.get("images", []):
+        if not isinstance(item, dict):
+            continue
+        uri = item.get("uri")
+        if isinstance(uri, str) and not uri.startswith("data:") and not (path.parent / uri).is_file():
+            warnings.append(f"missing external image resource: {uri}")
+    return warnings
+
+
+def resolved_source(source_dir: Path, record: dict) -> tuple[Path | None, str | None]:
+    """Resolve the requested source, falling back only to an audited same-name OBJ/FBX."""
+    requested = source_path(source_dir, record)
+    if requested is None or not source_dependency_error(requested):
+        return requested, None
+    batch = int(record.get("batch", 0))
+    stem = requested.stem.lower()
+    alternates = sorted(
+        (p for p in (source_dir / f"batch{batch}").rglob("*") if p.is_file() and p.stem.lower() == stem and p.suffix.lower() in {".fbx", ".obj"}),
+        key=lambda p: (0 if p.suffix.lower() == ".fbx" else 1, str(p).lower()),
+    )
+    for alternate in alternates:
+        return alternate, f"requested glTF was incomplete; used audited same-name {alternate.suffix.lower()[1:].upper()} fallback"
+    return requested, None
+
+
 def records_from_source(source_dir: Path) -> list[dict]:
     master = read_json(source_dir / "MASTER-MANIFEST.json")
     by_id = {}
@@ -110,7 +144,10 @@ def records_from_source(source_dir: Path) -> list[dict]:
     records = []
     for record in master.get("records", []):
         item = {**record, **by_id.get(record["id"], {})}
-        item["sourcePath"] = str(source_path(source_dir, item) or "")
+        resolved, resolution_note = resolved_source(source_dir, item)
+        item["sourcePath"] = str(resolved or "")
+        if resolution_note:
+            item["sourceResolution"] = resolution_note
         records.append(item)
     return sorted(records, key=lambda item: item["id"])
 
@@ -215,12 +252,17 @@ def main():
             continue
         started = time.time()
         result = {"id": asset_id, "source": str(source) if source else None, "output": str(out), "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        if record.get("sourceResolution"):
+            result["sourceResolution"] = record["sourceResolution"]
         try:
             if source is None or not source.is_file():
                 raise FileNotFoundError("audited source file was not found")
             dependency_error = source_dependency_error(source)
             if dependency_error:
                 raise BlockedSourceError(dependency_error)
+            image_warnings = source_image_warnings(source)
+            if image_warnings:
+                result["warnings"] = image_warnings
             clear_scene()
             import_model(source)
             objects = [obj for obj in bpy.context.scene.objects if obj.type in {"MESH", "ARMATURE", "EMPTY"}]

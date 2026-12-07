@@ -34,6 +34,7 @@ const invalid = validation.filter((row) => row.status === "invalid");
 const summary = counts(records);
 const blocked = records.filter((row) => row.status === "blocked").map((row) => ({ id: row.id, batch: batchOf(row), format: formatOf(row), source: relativeSource(row), error: row.error }));
 const failed = records.filter((row) => row.status === "failed").map((row) => ({ id: row.id, batch: batchOf(row), format: formatOf(row), source: relativeSource(row), error: row.error }));
+const conversionWarnings = records.filter((row) => Array.isArray(row.warnings) && row.warnings.length > 0).map((row) => ({ id: row.id, source: relativeSource(row), warnings: row.warnings }));
 const report = {
   version: 1,
   source: "enV-assets assets-v1.0.0",
@@ -43,6 +44,7 @@ const report = {
   validation: { converted: validation.length, valid: validation.length - invalid.length, invalid: invalid.length, invalidRecords: invalid },
   blocked,
   failed,
+  conversionWarnings,
 };
 mkdirSync(dirname(jsonPath), { recursive: true });
 writeFileSync(jsonPath, `${JSON.stringify(report, null, 2)}\n`);
@@ -81,7 +83,10 @@ const lines = [
   "",
   invalid.length ? `Invalid outputs: ${invalid.map((row) => `\`${row.id}\``).join(", ")}` : "All produced GLBs passed the structural validator.",
   "",
+  "## Non-blocking source warnings",
+  "",
+  ...(conversionWarnings.length ? conversionWarnings.flatMap((row) => row.warnings.map((warning) => `- \`${row.id}\` — ${warning} (${row.source})`)) : ["None."]),
 ];
-writeFileSync(markdownPath, `${lines.join("\n")}\n`);
+writeFileSync(markdownPath, `${lines.join("\n").replace(/\n+$/u, "")}\n`);
 console.log(JSON.stringify({ jsonPath, markdownPath, counts: summary, validation: report.validation }, null, 2));
 if (invalid.length) process.exitCode = 1;
