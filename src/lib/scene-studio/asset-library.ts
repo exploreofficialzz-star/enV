@@ -1,5 +1,7 @@
 import assetLibraryIndexJson from "../../../apps/shared/scene-studio/asset-library-index.json" with { type: "json" };
 
+// JSON metadata is small; the referenced model binaries remain lazy-loaded per scene.
+
 export interface SceneStudioAssetRecord {
   id: string;
   group: string;
