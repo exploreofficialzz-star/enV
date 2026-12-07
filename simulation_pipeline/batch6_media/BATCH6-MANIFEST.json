@@ -1,0 +1,2418 @@
+{
+  "batch": "batch6",
+  "createdOn": "2026-12-06",
+  "sourcePool": "Poly Haven",
+  "counts": {
+    "hdris": 20,
+    "materialSets": 50
+  },
+  "records": [
+    {
+      "id": "media/sky_aarfontein_dawn",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Aarfontein Dawn",
+      "resolution": "1k",
+      "files": [
+        "skies/aarfontein_dawn/aarfontein_dawn_1k.hdr"
+      ],
+      "bytes": 1539622,
+      "sha256": "12b13e0427bde2999e0e2572466ec0c3c818891364a50bd6bf5ccd6221993da2",
+      "source": "https://polyhaven.com/a/aarfontein_dawn",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "hilltop",
+        "moon",
+        "dawn",
+        "twilight",
+        "blue hour",
+        "scrubland",
+        "boulders",
+        "arid",
+        "rocky plateau",
+        "grassland"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_aarfontein_dawn_2",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Aarfontein Dawn 2",
+      "resolution": "1k",
+      "files": [
+        "skies/aarfontein_dawn_2/aarfontein_dawn_2_1k.hdr"
+      ],
+      "bytes": 1486826,
+      "sha256": "79baa8cd25de9eec22981f0d4531dfae28fc005160e4ed21f732a592b2398cc8",
+      "source": "https://polyhaven.com/a/aarfontein_dawn_2",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "grass",
+        "hilltop",
+        "arid landscape",
+        "blue hour",
+        "mountain",
+        "view",
+        "horizon glow"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_aarfontein_dirt_road",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Aarfontein Dirt Road",
+      "resolution": "1k",
+      "files": [
+        "skies/aarfontein_dirt_road/aarfontein_dirt_road_1k.hdr"
+      ],
+      "bytes": 1475206,
+      "sha256": "15e569c025238bc007b683e06e4b3b5bc9fcab1545a0f9052c9d1b35a5275937",
+      "source": "https://polyhaven.com/a/aarfontein_dirt_road",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "sun",
+        "arid",
+        "gravel",
+        "dirt road",
+        "scrubland",
+        "tracks",
+        "erosion",
+        "backplates"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_aarfontein_dusk",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Aarfontein Dusk",
+      "resolution": "1k",
+      "files": [
+        "skies/aarfontein_dusk/aarfontein_dusk_1k.hdr"
+      ],
+      "bytes": 1597055,
+      "sha256": "934313b7ab01271542d51c6ed501d43f2c7b6f342e5e84dc5fbfb7b017b5a519",
+      "source": "https://polyhaven.com/a/aarfontein_dusk",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "rocky",
+        "arid",
+        "hilltop",
+        "scrubland"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_aarfontein_pan",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Aarfontein Pan",
+      "resolution": "1k",
+      "files": [
+        "skies/aarfontein_pan/aarfontein_pan_1k.hdr"
+      ],
+      "bytes": 1530066,
+      "sha256": "e82a92e5f1f4b93ced677f190aae4784d57032d956bc7e4605997215bcc038e7",
+      "source": "https://polyhaven.com/a/aarfontein_pan",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "arid",
+        "dry lakebed",
+        "cracked mud",
+        "bare ground",
+        "salt pan"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_aarfontein_sunrise",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Aarfontein Sunrise",
+      "resolution": "1k",
+      "files": [
+        "skies/aarfontein_sunrise/aarfontein_sunrise_1k.hdr"
+      ],
+      "bytes": 1586844,
+      "sha256": "f20d5d171ce61d87a95b0d7c2871aba96892d1d38c85a9a3b4a0df4eed5e7329",
+      "source": "https://polyhaven.com/a/aarfontein_sunrise",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "grass",
+        "hilltop",
+        "sun",
+        "arid landscape",
+        "mountain",
+        "view"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_abandoned_bakery",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Abandoned Bakery",
+      "resolution": "1k",
+      "files": [
+        "skies/abandoned_bakery/abandoned_bakery_1k.hdr"
+      ],
+      "bytes": 1730263,
+      "sha256": "e4cbde5721d3d4d6d76de5444a430f3bfaaa08a48044ce30e7c50d8cd1200d5b",
+      "source": "https://polyhaven.com/a/abandoned_bakery",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "abandoned",
+        "empty",
+        "industrial",
+        "windows",
+        "bare",
+        "rubble",
+        "brick",
+        "concrete",
+        "backplates"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_abandoned_church",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Abandoned Church",
+      "resolution": "1k",
+      "files": [
+        "skies/abandoned_church/abandoned_church_1k.hdr"
+      ],
+      "bytes": 1730881,
+      "sha256": "a0f8d17f4117533c466e3c4a937cf9ea131c0337ac57be7070844959ba060965",
+      "source": "https://polyhaven.com/a/abandoned_church",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "tree",
+        "autumn",
+        "church",
+        "abandoned",
+        "leaves"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_abandoned_construction",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Abandoned Construction",
+      "resolution": "1k",
+      "files": [
+        "skies/abandoned_construction/abandoned_construction_1k.hdr"
+      ],
+      "bytes": 1708048,
+      "sha256": "44eb0b4d765f18708b696459c1e2fcde620b2a468e78960efac6ebd6e71d3aa3",
+      "source": "https://polyhaven.com/a/abandoned_construction",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "brick",
+        "pillar",
+        "warehouse",
+        "rubble",
+        "abandoned",
+        "debris",
+        "desolate",
+        "empty",
+        "ruin",
+        "gloomy"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_abandoned_factory_canteen_01",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Abandoned Factory Canteen 01",
+      "resolution": "1k",
+      "files": [
+        "skies/abandoned_factory_canteen_01/abandoned_factory_canteen_01_1k.hdr"
+      ],
+      "bytes": 1653994,
+      "sha256": "73a29dbe6fe6e4e2ec26a430fa9e9f4b39c8b72a0990e9330381d20f68479f4c",
+      "source": "https://polyhaven.com/a/abandoned_factory_canteen_01",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "hall",
+        "abandoned",
+        "fluorescent",
+        "industrial",
+        "backplates",
+        "backplates"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_abandoned_factory_canteen_02",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Abandoned Factory Canteen 02",
+      "resolution": "1k",
+      "files": [
+        "skies/abandoned_factory_canteen_02/abandoned_factory_canteen_02_1k.hdr"
+      ],
+      "bytes": 1675278,
+      "sha256": "4257af72173b265db3cc5075812fe661f86174c6e5f5bdfc52913125f3a724b8",
+      "source": "https://polyhaven.com/a/abandoned_factory_canteen_02",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "hall",
+        "abandoned",
+        "industrial",
+        "boxes",
+        "backplates"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_abandoned_games_room_01",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Abandoned Games Room 01",
+      "resolution": "1k",
+      "files": [
+        "skies/abandoned_games_room_01/abandoned_games_room_01_1k.hdr"
+      ],
+      "bytes": 1650845,
+      "sha256": "a94c3bc4540e6ee4590a0480a6947ee9258572fc41e1f317f921618775998f24",
+      "source": "https://polyhaven.com/a/abandoned_games_room_01",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "abandoned",
+        "room",
+        "window",
+        "tile",
+        "rubble"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_abandoned_games_room_02",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Abandoned Games Room 02",
+      "resolution": "1k",
+      "files": [
+        "skies/abandoned_games_room_02/abandoned_games_room_02_1k.hdr"
+      ],
+      "bytes": 1647181,
+      "sha256": "30933f1acb31dce62d2977e6b55361d698fcdfbddc80ac03f2311543f7184046",
+      "source": "https://polyhaven.com/a/abandoned_games_room_02",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "abandoned",
+        "room",
+        "window",
+        "tile",
+        "arcade",
+        "rubble"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_abandoned_garage",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Abandoned Garage",
+      "resolution": "1k",
+      "files": [
+        "skies/abandoned_garage/abandoned_garage_1k.hdr"
+      ],
+      "bytes": 1718216,
+      "sha256": "ed3fb1003d981d4737299e38894f2ed50a585f265e664057cf3572618e6e96c7",
+      "source": "https://polyhaven.com/a/abandoned_garage",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "abandoned",
+        "graffiti",
+        "grunge",
+        "workshop",
+        "tire",
+        "debris",
+        "trash"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_abandoned_greenhouse",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Abandoned Greenhouse",
+      "resolution": "1k",
+      "files": [
+        "skies/abandoned_greenhouse/abandoned_greenhouse_1k.hdr"
+      ],
+      "bytes": 1739912,
+      "sha256": "d6c3d214ecbb76a1e132bc9b5afe7d1c98fdb5f106ff598077f23bd3e566b466",
+      "source": "https://polyhaven.com/a/abandoned_greenhouse",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "warehouse",
+        "concrete",
+        "greenhouse",
+        "abandoned",
+        "industrial",
+        "graffiti"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_abandoned_hall_01",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Abandoned Hall 01",
+      "resolution": "1k",
+      "files": [
+        "skies/abandoned_hall_01/abandoned_hall_01_1k.hdr"
+      ],
+      "bytes": 1636687,
+      "sha256": "f16c526542d633b2be92fcf14d3fe9edb757c99895d772c199b02031d28daa76",
+      "source": "https://polyhaven.com/a/abandoned_hall_01",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "hall",
+        "window",
+        "abandoned",
+        "empty",
+        "bare"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_abandoned_hopper_terminal_01",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Abandoned Hopper Terminal 01",
+      "resolution": "1k",
+      "files": [
+        "skies/abandoned_hopper_terminal_01/abandoned_hopper_terminal_01_1k.hdr"
+      ],
+      "bytes": 1640604,
+      "sha256": "461ee057ff980a83e70dc8a189254dc3a2ecd81f1cc0d8c4b75670da69b99ba8",
+      "source": "https://polyhaven.com/a/abandoned_hopper_terminal_01",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "tree",
+        "sun",
+        "winter",
+        "road",
+        "tracks",
+        "rail",
+        "industrial",
+        "backplates"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_abandoned_hopper_terminal_02",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Abandoned Hopper Terminal 02",
+      "resolution": "1k",
+      "files": [
+        "skies/abandoned_hopper_terminal_02/abandoned_hopper_terminal_02_1k.hdr"
+      ],
+      "bytes": 1755301,
+      "sha256": "0aa221014ad9000f227ab4970ac291b85af7e52d6ca025e30c504088c28fda82",
+      "source": "https://polyhaven.com/a/abandoned_hopper_terminal_02",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "sun",
+        "rail",
+        "tracks",
+        "tree",
+        "winter",
+        "birch",
+        "backplates"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_abandoned_hopper_terminal_03",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Abandoned Hopper Terminal 03",
+      "resolution": "1k",
+      "files": [
+        "skies/abandoned_hopper_terminal_03/abandoned_hopper_terminal_03_1k.hdr"
+      ],
+      "bytes": 1565055,
+      "sha256": "4681d1c69363a0185276f82357b669a15a1c5e3a6b1aae6b693b741e04f426ee",
+      "source": "https://polyhaven.com/a/abandoned_hopper_terminal_03",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "industrial",
+        "sun",
+        "tree",
+        "winter",
+        "field",
+        "backplates"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/sky_abandoned_hopper_terminal_04",
+      "kind": "hdri",
+      "category": "skies",
+      "name": "Abandoned Hopper Terminal 04",
+      "resolution": "1k",
+      "files": [
+        "skies/abandoned_hopper_terminal_04/abandoned_hopper_terminal_04_1k.hdr"
+      ],
+      "bytes": 1517504,
+      "sha256": "d86ab24d9492294c0db2a756cc366b076ec3525d7c16a820192eedd9eaf0736a",
+      "source": "https://polyhaven.com/a/abandoned_hopper_terminal_04",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "field",
+        "industrial",
+        "sun",
+        "tree",
+        "summer",
+        "backplates"
+      ],
+      "mapsVerified": [
+        "hdri"
+      ]
+    },
+    {
+      "id": "media/material_aerial_asphalt_01",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Aerial Asphalt 01",
+      "resolution": "1k",
+      "files": [
+        "materials/aerial_asphalt_01/aerial_asphalt_01_diffuse_1k.jpg",
+        "materials/aerial_asphalt_01/aerial_asphalt_01_normal_1k.jpg",
+        "materials/aerial_asphalt_01/aerial_asphalt_01_roughness_1k.jpg"
+      ],
+      "bytes": 1507815,
+      "sha256": {
+        "materials/aerial_asphalt_01/aerial_asphalt_01_diffuse_1k.jpg": "28bfd71288b364f825e0feb750e487410422d80bf3c31d32da01cae3bf085b58",
+        "materials/aerial_asphalt_01/aerial_asphalt_01_normal_1k.jpg": "7a58cb4460f75b66359b8e19bc92585554a79c2b0009e2b9e21eccac0a58d3f6",
+        "materials/aerial_asphalt_01/aerial_asphalt_01_roughness_1k.jpg": "19ca745417e36a1cd1114411801933b3144a351d1409d0d9caa1046b9a20c0ec"
+      },
+      "source": "https://polyhaven.com/a/aerial_asphalt_01",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "road",
+        "flat",
+        "cracked"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_aerial_beach_01",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Aerial Beach 01",
+      "resolution": "1k",
+      "files": [
+        "materials/aerial_beach_01/aerial_beach_01_diffuse_1k.jpg",
+        "materials/aerial_beach_01/aerial_beach_01_normal_1k.jpg",
+        "materials/aerial_beach_01/aerial_beach_01_roughness_1k.jpg"
+      ],
+      "bytes": 534034,
+      "sha256": {
+        "materials/aerial_beach_01/aerial_beach_01_diffuse_1k.jpg": "5b849983d08fda1c6d28b95b55851c2227697598721b25ff2b85e57cf8b04fc4",
+        "materials/aerial_beach_01/aerial_beach_01_normal_1k.jpg": "0133712fbe5de7389948150a6900a687707b93df4e6652b531b6e317b49737b3",
+        "materials/aerial_beach_01/aerial_beach_01_roughness_1k.jpg": "1c5ed28fc47821fea601da5f8793462fc1aebe009ea72c272b9c32ce5eb27ccf"
+      },
+      "source": "https://polyhaven.com/a/aerial_beach_01",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "beach",
+        "wavy",
+        "costal",
+        "ocean",
+        "seaside"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_aerial_beach_02",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Aerial Beach 02",
+      "resolution": "1k",
+      "files": [
+        "materials/aerial_beach_02/aerial_beach_02_diffuse_1k.jpg",
+        "materials/aerial_beach_02/aerial_beach_02_normal_1k.jpg",
+        "materials/aerial_beach_02/aerial_beach_02_roughness_1k.jpg"
+      ],
+      "bytes": 667991,
+      "sha256": {
+        "materials/aerial_beach_02/aerial_beach_02_diffuse_1k.jpg": "51a1a52942598a31156d671dc931d8c700d8a1fdfb462ee186699e8ee4ed0c15",
+        "materials/aerial_beach_02/aerial_beach_02_normal_1k.jpg": "149d36f120239215b7879deb3daa72f04baf605a45292c57aa5f5c26e26deebb",
+        "materials/aerial_beach_02/aerial_beach_02_roughness_1k.jpg": "49d6df84d7763b29d5a4a0268491fc3a01e7d27bceab7b5137a8519f394177cb"
+      },
+      "source": "https://polyhaven.com/a/aerial_beach_02",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "beach",
+        "flat",
+        "costal",
+        "ocean",
+        "seaside"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_aerial_beach_03",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Aerial Beach 03",
+      "resolution": "1k",
+      "files": [
+        "materials/aerial_beach_03/aerial_beach_03_diffuse_1k.jpg",
+        "materials/aerial_beach_03/aerial_beach_03_normal_1k.jpg",
+        "materials/aerial_beach_03/aerial_beach_03_roughness_1k.jpg"
+      ],
+      "bytes": 763369,
+      "sha256": {
+        "materials/aerial_beach_03/aerial_beach_03_diffuse_1k.jpg": "7d4ba66269add434f4cb77623ff2a55e13f894f560e95f3d2c9c8bd15b39645e",
+        "materials/aerial_beach_03/aerial_beach_03_normal_1k.jpg": "42c6b1eda3b686b76eb6880ea2f5813bbfa4eafd4f2229c832aeb9f6de165577",
+        "materials/aerial_beach_03/aerial_beach_03_roughness_1k.jpg": "ed009b814d99c569b0fcbf8e9d8e8c3b17604ee1e578dc983512ad896b220aa9"
+      },
+      "source": "https://polyhaven.com/a/aerial_beach_03",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "beach",
+        "seaside",
+        "sand",
+        "trampled",
+        "uneven",
+        "brown",
+        "footprints",
+        "costal",
+        "ocean"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_aerial_grass_rock",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Aerial Grass Rock",
+      "resolution": "1k",
+      "files": [
+        "materials/aerial_grass_rock/aerial_grass_rock_diffuse_1k.jpg",
+        "materials/aerial_grass_rock/aerial_grass_rock_normal_1k.jpg",
+        "materials/aerial_grass_rock/aerial_grass_rock_roughness_1k.jpg"
+      ],
+      "bytes": 1933825,
+      "sha256": {
+        "materials/aerial_grass_rock/aerial_grass_rock_diffuse_1k.jpg": "57b8041bfe0d0f01430e4dbaad45e7ddddf0a9fc97317f90dbc51f7b0d9e1b5d",
+        "materials/aerial_grass_rock/aerial_grass_rock_normal_1k.jpg": "1aa3e23bff453f152e089b9f83aa36b4901651e019f7e2ca01d5331a9bbbda78",
+        "materials/aerial_grass_rock/aerial_grass_rock_roughness_1k.jpg": "b9f3f76aba74007f708333c0dbe73c52eb83ea0c4187a13e2e994f888a25114a"
+      },
+      "source": "https://polyhaven.com/a/aerial_grass_rock",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "moss",
+        "grass",
+        "cliff",
+        "cave",
+        "rock face"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_aerial_ground_rock",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Aerial Ground Rock",
+      "resolution": "1k",
+      "files": [
+        "materials/aerial_ground_rock/aerial_ground_rock_diffuse_1k.jpg",
+        "materials/aerial_ground_rock/aerial_ground_rock_normal_1k.jpg",
+        "materials/aerial_ground_rock/aerial_ground_rock_roughness_1k.jpg"
+      ],
+      "bytes": 1590351,
+      "sha256": {
+        "materials/aerial_ground_rock/aerial_ground_rock_diffuse_1k.jpg": "c14761998b32630dd193b0fbfd31c8c6f5a144a701b84f87f9d7c33596cc554f",
+        "materials/aerial_ground_rock/aerial_ground_rock_normal_1k.jpg": "f2eb54b43510bb96391c690e40a7fb78f5c5d9dbbb0f00fd26e4cd9aff2aa4d9",
+        "materials/aerial_ground_rock/aerial_ground_rock_roughness_1k.jpg": "411d1fda581c4d824c8510c6a31eaad7c35dd3b6ea94f0227fe2c03dc0cc39cb"
+      },
+      "source": "https://polyhaven.com/a/aerial_ground_rock",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "mud",
+        "rocks",
+        "stones",
+        "dirt",
+        "dry"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_aerial_rocks_01",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Aerial Rocks 01",
+      "resolution": "1k",
+      "files": [
+        "materials/aerial_rocks_01/aerial_rocks_01_diffuse_1k.jpg",
+        "materials/aerial_rocks_01/aerial_rocks_01_normal_1k.jpg",
+        "materials/aerial_rocks_01/aerial_rocks_01_roughness_1k.jpg"
+      ],
+      "bytes": 2691198,
+      "sha256": {
+        "materials/aerial_rocks_01/aerial_rocks_01_diffuse_1k.jpg": "0f184f4a1da57342d240086b5abfb804bb129bc649024c9546b054bb918264b7",
+        "materials/aerial_rocks_01/aerial_rocks_01_normal_1k.jpg": "641120d07a70d7bb04032defae96e2b549edfa0e59d73c80a32668e432dc0beb",
+        "materials/aerial_rocks_01/aerial_rocks_01_roughness_1k.jpg": "165a51a04c35cef89151f1e5766615bf10cd4397eb46ff547868b5f3c2a3311f"
+      },
+      "source": "https://polyhaven.com/a/aerial_rocks_01",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "rocks",
+        "moss",
+        "cliff",
+        "rock face",
+        "cave"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_aerial_rocks_02",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Aerial Rocks 02",
+      "resolution": "1k",
+      "files": [
+        "materials/aerial_rocks_02/aerial_rocks_02_diffuse_1k.jpg",
+        "materials/aerial_rocks_02/aerial_rocks_02_normal_1k.jpg",
+        "materials/aerial_rocks_02/aerial_rocks_02_roughness_1k.jpg"
+      ],
+      "bytes": 2345600,
+      "sha256": {
+        "materials/aerial_rocks_02/aerial_rocks_02_diffuse_1k.jpg": "708373b2af7fd07ac8de1500556006aaf904c41a99985a849cacc78874f38eac",
+        "materials/aerial_rocks_02/aerial_rocks_02_normal_1k.jpg": "6df5263ba6c30e9343ee324d87078b926024d710b0b349025083600369df8d25",
+        "materials/aerial_rocks_02/aerial_rocks_02_roughness_1k.jpg": "07e842a9c9f128fb2afc2655cb09db914b5ec7c7657dcff4dcfce9c487ee0aae"
+      },
+      "source": "https://polyhaven.com/a/aerial_rocks_02",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "rocks",
+        "rough",
+        "moss",
+        "cliff",
+        "rock face",
+        "cave"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_aerial_rocks_04",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Aerial Rocks 04",
+      "resolution": "1k",
+      "files": [
+        "materials/aerial_rocks_04/aerial_rocks_04_diffuse_1k.jpg",
+        "materials/aerial_rocks_04/aerial_rocks_04_normal_1k.jpg",
+        "materials/aerial_rocks_04/aerial_rocks_04_roughness_1k.jpg"
+      ],
+      "bytes": 2533931,
+      "sha256": {
+        "materials/aerial_rocks_04/aerial_rocks_04_diffuse_1k.jpg": "5ac472016a6740bd3c62b1d719bf128e0659022fb35853f4e847737522337ffa",
+        "materials/aerial_rocks_04/aerial_rocks_04_normal_1k.jpg": "b4fe185783020d81b595397ef3b920475268a4873dc8b6efdd58f4312e07140b",
+        "materials/aerial_rocks_04/aerial_rocks_04_roughness_1k.jpg": "1188f103fb1e1b08793cbbe2da73440cbedfdf4eefc576429990da905964a573"
+      },
+      "source": "https://polyhaven.com/a/aerial_rocks_04",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "rough",
+        "rocks",
+        "moss",
+        "cliff",
+        "rock face",
+        "cave"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_aerial_sand",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Aerial Sand",
+      "resolution": "1k",
+      "files": [
+        "materials/aerial_sand/aerial_sand_diffuse_1k.jpg",
+        "materials/aerial_sand/aerial_sand_normal_1k.jpg",
+        "materials/aerial_sand/aerial_sand_roughness_1k.jpg"
+      ],
+      "bytes": 1361563,
+      "sha256": {
+        "materials/aerial_sand/aerial_sand_diffuse_1k.jpg": "d5195c44aec087d2a30d3ca3a3fa3458a1898986e0572e9a8043f8245598557a",
+        "materials/aerial_sand/aerial_sand_normal_1k.jpg": "cba74d670a681dfcdd72db72afbcb9879c7ec9f5854adae24cac8da2c432ad99",
+        "materials/aerial_sand/aerial_sand_roughness_1k.jpg": "7cccecb1d8d35a5404e1006688e3bd2b6675abe3c95ff26312a872a41d792897"
+      },
+      "source": "https://polyhaven.com/a/aerial_sand",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "sand",
+        "costal",
+        "seaside",
+        "ocean",
+        "sea"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_aerial_wood_snips",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Aerial Wood Snips",
+      "resolution": "1k",
+      "files": [
+        "materials/aerial_wood_snips/aerial_wood_snips_diffuse_1k.jpg",
+        "materials/aerial_wood_snips/aerial_wood_snips_normal_1k.jpg",
+        "materials/aerial_wood_snips/aerial_wood_snips_roughness_1k.jpg"
+      ],
+      "bytes": 2542455,
+      "sha256": {
+        "materials/aerial_wood_snips/aerial_wood_snips_diffuse_1k.jpg": "b2fb301f7205ce3d56b6a025dad797bb8cd8079c0fdabdfce9f9842291eb5c6a",
+        "materials/aerial_wood_snips/aerial_wood_snips_normal_1k.jpg": "574a41592b82b5c95b326913912df56f8a1213aac9d1e62896487613f32467c9",
+        "materials/aerial_wood_snips/aerial_wood_snips_roughness_1k.jpg": "b996c0f3f3e3a3c622dbf05b47765c541a10e7c9ad5f5f8e764af09df3bdd639"
+      },
+      "source": "https://polyhaven.com/a/aerial_wood_snips",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "rough",
+        "wood",
+        "mud",
+        "dirt",
+        "wood chips",
+        "wood splinters",
+        "tire tracks",
+        "organic debris",
+        "earth"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_american_walnut_veneer",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "American Walnut Veneer",
+      "resolution": "1k",
+      "files": [
+        "materials/american_walnut_veneer/american_walnut_veneer_diffuse_1k.jpg",
+        "materials/american_walnut_veneer/american_walnut_veneer_normal_1k.jpg",
+        "materials/american_walnut_veneer/american_walnut_veneer_roughness_1k.jpg"
+      ],
+      "bytes": 1685839,
+      "sha256": {
+        "materials/american_walnut_veneer/american_walnut_veneer_diffuse_1k.jpg": "10d983003bb686db4af3d35d91197fdb6144dcd15d3dcea2ef315600f51b1af5",
+        "materials/american_walnut_veneer/american_walnut_veneer_normal_1k.jpg": "f54890d8dd352c8668d643adaa0ad66bd5a3b62995198b7dfb518fa59efebca2",
+        "materials/american_walnut_veneer/american_walnut_veneer_roughness_1k.jpg": "a13cd23228a4cb1bf0e342b4602d636123699cde61a2ff16bec1ce45a33ac62e"
+      },
+      "source": "https://polyhaven.com/a/american_walnut_veneer",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "american walnut",
+        "natural grain",
+        "hardwood",
+        "grain",
+        "natural wood grain",
+        "natural wood",
+        "gray",
+        "wood grain",
+        "veneer",
+        "walnut",
+        "wood"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_angli_veneer",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Angli Veneer",
+      "resolution": "1k",
+      "files": [
+        "materials/angli_veneer/angli_veneer_diffuse_1k.jpg",
+        "materials/angli_veneer/angli_veneer_normal_1k.jpg",
+        "materials/angli_veneer/angli_veneer_roughness_1k.jpg"
+      ],
+      "bytes": 1720143,
+      "sha256": {
+        "materials/angli_veneer/angli_veneer_diffuse_1k.jpg": "1d2a8bfe09fe28a71dd4be8ca4429330ec73bed40431ef8a2be7c8a89a024fd3",
+        "materials/angli_veneer/angli_veneer_normal_1k.jpg": "a5b7717e3dd5c60a7338ada51a5370e6a0c8dfe5c9bdac1c30167163c66295c7",
+        "materials/angli_veneer/angli_veneer_roughness_1k.jpg": "573d81f914fe95318a4023e39daf5603cca5cb8d53a2e2ad09e1ea5fda26eac0"
+      },
+      "source": "https://polyhaven.com/a/angli_veneer",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "veneer",
+        "veneer wood",
+        "natural grain",
+        "grain",
+        "wood",
+        "natural wood grain",
+        "wood grain",
+        "angli",
+        "light wood",
+        "flat wood surface"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_anti_skid_tiles",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Anti Skid Tiles",
+      "resolution": "1k",
+      "files": [
+        "materials/anti_skid_tiles/anti_skid_tiles_diffuse_1k.jpg",
+        "materials/anti_skid_tiles/anti_skid_tiles_normal_1k.jpg",
+        "materials/anti_skid_tiles/anti_skid_tiles_roughness_1k.jpg"
+      ],
+      "bytes": 1943525,
+      "sha256": {
+        "materials/anti_skid_tiles/anti_skid_tiles_diffuse_1k.jpg": "c46ec19caf6c82d70b96603de7ff5ad7c244cf6df3bc178f320ed493e61ee752",
+        "materials/anti_skid_tiles/anti_skid_tiles_normal_1k.jpg": "e8f6c249e532cea8e68dd7838f8575252057a64a127baad7b915a318e2c98b7d",
+        "materials/anti_skid_tiles/anti_skid_tiles_roughness_1k.jpg": "4cbbdcfa2250d470673833466b6e5b0b8a44348aca285cf7ec8e78280d87f1e7"
+      },
+      "source": "https://polyhaven.com/a/anti_skid_tiles",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "antislip",
+        "antiskid",
+        "tiles",
+        "patio",
+        "nonslip",
+        "grip",
+        "slipresistant",
+        "durable"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_anti_slip_concrete",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Anti Slip Concrete",
+      "resolution": "1k",
+      "files": [
+        "materials/anti_slip_concrete/anti_slip_concrete_diffuse_1k.jpg",
+        "materials/anti_slip_concrete/anti_slip_concrete_normal_1k.jpg",
+        "materials/anti_slip_concrete/anti_slip_concrete_roughness_1k.jpg"
+      ],
+      "bytes": 2301326,
+      "sha256": {
+        "materials/anti_slip_concrete/anti_slip_concrete_diffuse_1k.jpg": "d3ec34d5eea2fe9cba9e9e11787488c49be6610dd8a07460ad310960eac60f24",
+        "materials/anti_slip_concrete/anti_slip_concrete_normal_1k.jpg": "ec6cf4d4535c873b549fd5ec501ac48bfab3dbb72cc4953ee8f134aa8f02c521",
+        "materials/anti_slip_concrete/anti_slip_concrete_roughness_1k.jpg": "9749bdf9f44c622df979a3ce13444dea04ee8fdcf8109651ac02843bf5297aab"
+      },
+      "source": "https://polyhaven.com/a/anti_slip_concrete",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "rough",
+        "concrete",
+        "antislip",
+        "outdoor",
+        "weathered",
+        "exterior",
+        "scuffed",
+        "chipped",
+        "scratched",
+        "nonslip",
+        "pavement",
+        "rough  ",
+        "coarse"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_ash_veneer",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Ash Veneer",
+      "resolution": "1k",
+      "files": [
+        "materials/ash_veneer/ash_veneer_diffuse_1k.jpg",
+        "materials/ash_veneer/ash_veneer_normal_1k.jpg",
+        "materials/ash_veneer/ash_veneer_roughness_1k.jpg"
+      ],
+      "bytes": 1787236,
+      "sha256": {
+        "materials/ash_veneer/ash_veneer_diffuse_1k.jpg": "13fd87c8b0a5cc1d4e408fb75b3eb629417ea6b1aaf1672b5adf993640486673",
+        "materials/ash_veneer/ash_veneer_normal_1k.jpg": "824898e187fb1d701b36a898ecd736a0464f49fa46233a35592e1ed9348e7fc4",
+        "materials/ash_veneer/ash_veneer_roughness_1k.jpg": "0857c5e1db0c265d1d04c9451041f55b78cc7613d44caf42c7c9cd449e72d835"
+      },
+      "source": "https://polyhaven.com/a/ash_veneer",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "ash wood",
+        "ash",
+        "wood",
+        "hardwood",
+        "veneer",
+        "veneer wood",
+        "natural grain",
+        "natural veneer",
+        "fine grain",
+        "natural wood"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_asphalt_01",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Asphalt 01",
+      "resolution": "1k",
+      "files": [
+        "materials/asphalt_01/asphalt_01_diffuse_1k.jpg",
+        "materials/asphalt_01/asphalt_01_normal_1k.jpg",
+        "materials/asphalt_01/asphalt_01_roughness_1k.jpg"
+      ],
+      "bytes": 2321536,
+      "sha256": {
+        "materials/asphalt_01/asphalt_01_diffuse_1k.jpg": "99b6f6bdfbd09279f3f550ac9593336df541aa2319537566eeb3e737d8512010",
+        "materials/asphalt_01/asphalt_01_normal_1k.jpg": "b745fd20cfb775ae907786ff0ffe200cedf73f3a6ef4e60c637b85b08e0a4f9a",
+        "materials/asphalt_01/asphalt_01_roughness_1k.jpg": "147891957807bb03cc565c9daa8a16a4af7713449a0f475c638f78f833ad0646"
+      },
+      "source": "https://polyhaven.com/a/asphalt_01",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "rough",
+        "dirty",
+        "asphalt",
+        "road",
+        "worn"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_asphalt_02",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Asphalt 02",
+      "resolution": "1k",
+      "files": [
+        "materials/asphalt_02/asphalt_02_diffuse_1k.jpg",
+        "materials/asphalt_02/asphalt_02_normal_1k.jpg",
+        "materials/asphalt_02/asphalt_02_roughness_1k.jpg"
+      ],
+      "bytes": 2515861,
+      "sha256": {
+        "materials/asphalt_02/asphalt_02_diffuse_1k.jpg": "1aa5ce99f58a625c71d48cfc3e68b65ca85ccb00f39e045c0a928608a0ea25ed",
+        "materials/asphalt_02/asphalt_02_normal_1k.jpg": "42a1c381b53204e83a982db2864479a30bc127bbdeebb1006f8ee51bff099df3",
+        "materials/asphalt_02/asphalt_02_roughness_1k.jpg": "70ba3edc65525eb4dc366cf010ca7ae0bd34e0251ff0225c2dad627a873d0712"
+      },
+      "source": "https://polyhaven.com/a/asphalt_02",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "asphalt",
+        "cracked",
+        "flat",
+        "road",
+        "asphalt road",
+        "tarmac road",
+        "gritty",
+        "weathered",
+        "grey",
+        "cracking",
+        "tar",
+        "cracks"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_asphalt_03",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Asphalt 03",
+      "resolution": "1k",
+      "files": [
+        "materials/asphalt_03/asphalt_03_diffuse_1k.jpg",
+        "materials/asphalt_03/asphalt_03_normal_1k.jpg",
+        "materials/asphalt_03/asphalt_03_roughness_1k.jpg"
+      ],
+      "bytes": 2353621,
+      "sha256": {
+        "materials/asphalt_03/asphalt_03_diffuse_1k.jpg": "95ad02e2631c41cf9fdd6a37596cf75adb4fb8a8b6880567cc78ed1c41dc5681",
+        "materials/asphalt_03/asphalt_03_normal_1k.jpg": "978de8349ce2e9989325099a6fd1f5ea6b2826528e1264606a5c51296b1e2888",
+        "materials/asphalt_03/asphalt_03_roughness_1k.jpg": "069b6ea342aaad04fd1582f59c16fbbe5c7a6f0f3a87bc9d57648ed53336fb3a"
+      },
+      "source": "https://polyhaven.com/a/asphalt_03",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "rough",
+        "worn",
+        "dirty",
+        "floor",
+        "road",
+        "asphalt",
+        "city",
+        "urban"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_asphalt_04",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Asphalt 04",
+      "resolution": "1k",
+      "files": [
+        "materials/asphalt_04/asphalt_04_diffuse_1k.jpg",
+        "materials/asphalt_04/asphalt_04_normal_1k.jpg",
+        "materials/asphalt_04/asphalt_04_roughness_1k.jpg"
+      ],
+      "bytes": 2349586,
+      "sha256": {
+        "materials/asphalt_04/asphalt_04_diffuse_1k.jpg": "837a78bb1e94864c221f847c85480484e953a9ee958772481dd2c501e18def2e",
+        "materials/asphalt_04/asphalt_04_normal_1k.jpg": "18b91c2a6d83a8fbaa8d7fe84e80a66bd6451e4ec2774a09bf4429498c8f3912",
+        "materials/asphalt_04/asphalt_04_roughness_1k.jpg": "0e91a8117a8ec8c89e210dcd680186e66058b92028e89a858cc2fbde4bbfe6da"
+      },
+      "source": "https://polyhaven.com/a/asphalt_04",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "rough",
+        "weathered",
+        "dry",
+        "cracked",
+        "discolored",
+        "asphalt",
+        "road",
+        "street"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_asphalt_05",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Asphalt 05",
+      "resolution": "1k",
+      "files": [
+        "materials/asphalt_05/asphalt_05_diffuse_1k.jpg",
+        "materials/asphalt_05/asphalt_05_normal_1k.jpg",
+        "materials/asphalt_05/asphalt_05_roughness_1k.jpg"
+      ],
+      "bytes": 2992758,
+      "sha256": {
+        "materials/asphalt_05/asphalt_05_diffuse_1k.jpg": "70a7dbe208f8872f6f38ae2e336823fe368688b2f63142584ef7805a3f29960c",
+        "materials/asphalt_05/asphalt_05_normal_1k.jpg": "88c0b046630b483b722974e7482e41cf70f1f33f50e6fb9d01a4043aff85357d",
+        "materials/asphalt_05/asphalt_05_roughness_1k.jpg": "ad857a6328056db64bec91bcb8690f5cba17a55dadc93b22fcdedd3775cab14a"
+      },
+      "source": "https://polyhaven.com/a/asphalt_05",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "rough",
+        "floor",
+        "road",
+        "asphalt",
+        "coarse",
+        "brown",
+        "street",
+        "roadway"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_asphalt_06",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Asphalt 06",
+      "resolution": "1k",
+      "files": [
+        "materials/asphalt_06/asphalt_06_diffuse_1k.jpg",
+        "materials/asphalt_06/asphalt_06_normal_1k.jpg",
+        "materials/asphalt_06/asphalt_06_roughness_1k.jpg"
+      ],
+      "bytes": 1942440,
+      "sha256": {
+        "materials/asphalt_06/asphalt_06_diffuse_1k.jpg": "eb513e6d769aa1b43850826b6eb75a4f361b80ce7694153beacc0ea1a0399c26",
+        "materials/asphalt_06/asphalt_06_normal_1k.jpg": "89fe919f479481becb32d011b5636892c030571d7f0964cc65ef5d21f563b800",
+        "materials/asphalt_06/asphalt_06_roughness_1k.jpg": "d08364cdb6c14e7cd0d0e8520ec91133c60994d6f9f3409b45280b80c219377b"
+      },
+      "source": "https://polyhaven.com/a/asphalt_06",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "rough",
+        "dirty",
+        "scuffed",
+        "driveway texture",
+        "sidewalk",
+        "hard surface",
+        "handmade",
+        "raw"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_asphalt_07",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Asphalt 07",
+      "resolution": "1k",
+      "files": [
+        "materials/asphalt_07/asphalt_07_diffuse_1k.jpg",
+        "materials/asphalt_07/asphalt_07_normal_1k.jpg",
+        "materials/asphalt_07/asphalt_07_roughness_1k.jpg"
+      ],
+      "bytes": 2384983,
+      "sha256": {
+        "materials/asphalt_07/asphalt_07_diffuse_1k.jpg": "ac1dd04834e969f76c63773fd3ce7fba75727e36abd4bddb2fbeb06098e0f810",
+        "materials/asphalt_07/asphalt_07_normal_1k.jpg": "63543f5c0cee136adfb748622227a11ce53d4de0bf65eb23098a0711de353893",
+        "materials/asphalt_07/asphalt_07_roughness_1k.jpg": "6030181a0b84cd405e88b1ae6d9e69b3fbc88c608633d79f5dd2000b9c55b6cc"
+      },
+      "source": "https://polyhaven.com/a/asphalt_07",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "rough",
+        "weathered",
+        "asphalt",
+        "chipped",
+        "granular",
+        "abrasive",
+        "road",
+        "paving"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_asphalt_floor",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Asphalt Floor",
+      "resolution": "1k",
+      "files": [
+        "materials/asphalt_floor/asphalt_floor_diffuse_1k.jpg",
+        "materials/asphalt_floor/asphalt_floor_normal_1k.jpg",
+        "materials/asphalt_floor/asphalt_floor_roughness_1k.jpg"
+      ],
+      "bytes": 3057095,
+      "sha256": {
+        "materials/asphalt_floor/asphalt_floor_diffuse_1k.jpg": "3c4b3ff069a45e3af920f179ab8446a24c9c5cba32c563c235301e638e0ffb55",
+        "materials/asphalt_floor/asphalt_floor_normal_1k.jpg": "726c4b2a4777a9f0ed2c7e174da12590dd135f476539dd61b642cb9af923d54f",
+        "materials/asphalt_floor/asphalt_floor_roughness_1k.jpg": "49c4d388e9c832501581c68d16a37b0742944e4007dfc9e5c3119c6fdd301368"
+      },
+      "source": "https://polyhaven.com/a/asphalt_floor",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "flat",
+        "asphalt",
+        "brown",
+        "even",
+        "dry",
+        "smooth",
+        "ground"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_asphalt_pit_lane",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Asphalt Pit Lane",
+      "resolution": "1k",
+      "files": [
+        "materials/asphalt_pit_lane/asphalt_pit_lane_diffuse_1k.jpg",
+        "materials/asphalt_pit_lane/asphalt_pit_lane_normal_1k.jpg",
+        "materials/asphalt_pit_lane/asphalt_pit_lane_roughness_1k.jpg"
+      ],
+      "bytes": 2525569,
+      "sha256": {
+        "materials/asphalt_pit_lane/asphalt_pit_lane_diffuse_1k.jpg": "8aad5097f6de913aebc33f2b9b9271834b55c6942359955722db3196a9ce9bca",
+        "materials/asphalt_pit_lane/asphalt_pit_lane_normal_1k.jpg": "a215356a1180664fbbf94076f3720a4620a1121e137780ce98059621bf8b444e",
+        "materials/asphalt_pit_lane/asphalt_pit_lane_roughness_1k.jpg": "c6341db99340082f93b5f5252e9b0d320379d48783984618812feb238b940b67"
+      },
+      "source": "https://polyhaven.com/a/asphalt_pit_lane",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "asphalt",
+        "asphalt road",
+        "road",
+        "roadway",
+        "tarmac road",
+        "race track",
+        "pit lane"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_asphalt_snow",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Asphalt Snow",
+      "resolution": "1k",
+      "files": [
+        "materials/asphalt_snow/asphalt_snow_diffuse_1k.jpg",
+        "materials/asphalt_snow/asphalt_snow_normal_1k.jpg",
+        "materials/asphalt_snow/asphalt_snow_roughness_1k.jpg"
+      ],
+      "bytes": 3242804,
+      "sha256": {
+        "materials/asphalt_snow/asphalt_snow_diffuse_1k.jpg": "07ca86302150f68f3cf72735fb3d0eb5657d180cc53cfaf48aae9c36305def84",
+        "materials/asphalt_snow/asphalt_snow_normal_1k.jpg": "0ad8a2f05611f68e78e9a3bc5f117b6998ee796867fef1b077f23bfb2069ebfa",
+        "materials/asphalt_snow/asphalt_snow_roughness_1k.jpg": "ab304ef1c5258a7063d345569eff447b370cfe83170340ef97bbf78504e89af6"
+      },
+      "source": "https://polyhaven.com/a/asphalt_snow",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "rough",
+        "asphalt",
+        "road",
+        "snow",
+        "urban",
+        "floor"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_asphalt_track",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Asphalt Track",
+      "resolution": "1k",
+      "files": [
+        "materials/asphalt_track/asphalt_track_diffuse_1k.jpg",
+        "materials/asphalt_track/asphalt_track_normal_1k.jpg",
+        "materials/asphalt_track/asphalt_track_roughness_1k.jpg"
+      ],
+      "bytes": 2150973,
+      "sha256": {
+        "materials/asphalt_track/asphalt_track_diffuse_1k.jpg": "05c4e79cd99160075969d37bfc6ef72be262153a410bb45510b2c23f7303894c",
+        "materials/asphalt_track/asphalt_track_normal_1k.jpg": "18caf02427a7cd9cd577ceae5aa9daa7bb3ffba60598e2df8aaf75d1925a8a94",
+        "materials/asphalt_track/asphalt_track_roughness_1k.jpg": "0646d0cfbe6bf9ea4a8a9e43aec826e7ec32a10b8aff61bf5a4ec02b1bc3c363"
+      },
+      "source": "https://polyhaven.com/a/asphalt_track",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "track",
+        "asphalt",
+        "racing",
+        "road",
+        "speedway",
+        "asphalt road",
+        "race track",
+        "tarmac road"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_bamboo_veneer",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Bamboo Veneer",
+      "resolution": "1k",
+      "files": [
+        "materials/bamboo_veneer/bamboo_veneer_diffuse_1k.jpg",
+        "materials/bamboo_veneer/bamboo_veneer_normal_1k.jpg",
+        "materials/bamboo_veneer/bamboo_veneer_roughness_1k.jpg"
+      ],
+      "bytes": 1377584,
+      "sha256": {
+        "materials/bamboo_veneer/bamboo_veneer_diffuse_1k.jpg": "903a46f3414355c62a6dab09d0c01b1d54cbefac09d6de1996030bc90f406115",
+        "materials/bamboo_veneer/bamboo_veneer_normal_1k.jpg": "8ff4be8cc818f151fdca4c27730dca24995cb8ad53688caa47792f464f42f281",
+        "materials/bamboo_veneer/bamboo_veneer_roughness_1k.jpg": "1d5efb306da62c3d7d44d2e8e0fb4af5499cd2358b72fde916c99166972e57e1"
+      },
+      "source": "https://polyhaven.com/a/bamboo_veneer",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "bamboo",
+        "bamboo texture",
+        "veneer",
+        "natural grain",
+        "grain",
+        "natural wood grain",
+        "wood grain",
+        "natural wood",
+        "veneer wood",
+        "flat wood surface",
+        "light wood",
+        "blonde"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_bamboo_wall",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Bamboo Wall",
+      "resolution": "1k",
+      "files": [
+        "materials/bamboo_wall/bamboo_wall_diffuse_1k.jpg",
+        "materials/bamboo_wall/bamboo_wall_normal_1k.jpg",
+        "materials/bamboo_wall/bamboo_wall_roughness_1k.jpg"
+      ],
+      "bytes": 1883768,
+      "sha256": {
+        "materials/bamboo_wall/bamboo_wall_diffuse_1k.jpg": "5321f063d8d03d8666202e6f0e10619598f4d2814712f1d08f28d11b689ee79a",
+        "materials/bamboo_wall/bamboo_wall_normal_1k.jpg": "817783d0ae812d1567839861b0b4c81c392fd2bb77806ce03cb86c44ba3933a2",
+        "materials/bamboo_wall/bamboo_wall_roughness_1k.jpg": "4e439cb9d2a684a188feca3da418464147ba4b4bda1e37418ad76879e620275b"
+      },
+      "source": "https://polyhaven.com/a/bamboo_wall",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "wood",
+        "raw",
+        "bamboo",
+        "wood wall",
+        "wooden",
+        "culm",
+        "bamboo culm",
+        "bamboo pole",
+        "bamboo texture",
+        "organic",
+        "paneling"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_bamboo_wall_02",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Bamboo Wall 02",
+      "resolution": "1k",
+      "files": [
+        "materials/bamboo_wall_02/bamboo_wall_02_diffuse_1k.jpg",
+        "materials/bamboo_wall_02/bamboo_wall_02_normal_1k.jpg",
+        "materials/bamboo_wall_02/bamboo_wall_02_roughness_1k.jpg"
+      ],
+      "bytes": 2421263,
+      "sha256": {
+        "materials/bamboo_wall_02/bamboo_wall_02_diffuse_1k.jpg": "a8475d8d68441e18418e6480fa6b5e70032f9509d0cdeb47b98373c37020bc80",
+        "materials/bamboo_wall_02/bamboo_wall_02_normal_1k.jpg": "0087470b853bdbd0fcc43062da3ec3bda20382cd924ff8e1bf0b88c529adad45",
+        "materials/bamboo_wall_02/bamboo_wall_02_roughness_1k.jpg": "ad78966b5e837f75e87bb057686b5b4273a874e68176830728c8bf2e0c02e276"
+      },
+      "source": "https://polyhaven.com/a/bamboo_wall_02",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "wood",
+        "raw",
+        "bamboo",
+        "wood wall",
+        "wooden",
+        "culm",
+        "bamboo culm",
+        "bamboo pole",
+        "bamboo texture",
+        "organic",
+        "paneling"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_bamboo_wall_03",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Bamboo Wall 03",
+      "resolution": "1k",
+      "files": [
+        "materials/bamboo_wall_03/bamboo_wall_03_diffuse_1k.jpg",
+        "materials/bamboo_wall_03/bamboo_wall_03_normal_1k.jpg",
+        "materials/bamboo_wall_03/bamboo_wall_03_roughness_1k.jpg"
+      ],
+      "bytes": 1986240,
+      "sha256": {
+        "materials/bamboo_wall_03/bamboo_wall_03_diffuse_1k.jpg": "407404b59ebfef54d976ca09c9986210d398e2e647c5829abdf475289d0c4e6d",
+        "materials/bamboo_wall_03/bamboo_wall_03_normal_1k.jpg": "2ac192a1291e4225a15d893ac8bf74e36ec908c906bbd74d85707c39b5bbff90",
+        "materials/bamboo_wall_03/bamboo_wall_03_roughness_1k.jpg": "8771e1c1fd0ba2cfe7857928d83e5ff0df2d798bba3b89a988ae4a696eb5eefc"
+      },
+      "source": "https://polyhaven.com/a/bamboo_wall_03",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "wood",
+        "raw",
+        "bamboo",
+        "wood wall",
+        "wooden",
+        "culm",
+        "bamboo culm",
+        "bamboo pole",
+        "bamboo texture",
+        "organic",
+        "paneling"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_bark_brown_01",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Bark Brown 01",
+      "resolution": "1k",
+      "files": [
+        "materials/bark_brown_01/bark_brown_01_diffuse_1k.jpg",
+        "materials/bark_brown_01/bark_brown_01_normal_1k.jpg",
+        "materials/bark_brown_01/bark_brown_01_roughness_1k.jpg"
+      ],
+      "bytes": 2157734,
+      "sha256": {
+        "materials/bark_brown_01/bark_brown_01_diffuse_1k.jpg": "4213441aebcb72b9911f5a860e9ce74a61a8f6ce3b9c23d1f204173e7e7f6066",
+        "materials/bark_brown_01/bark_brown_01_normal_1k.jpg": "9d1537b3429579436a62890bb7c5050a0172a15ce768787eacde81c5ccefc9cc",
+        "materials/bark_brown_01/bark_brown_01_roughness_1k.jpg": "4e7f62508cf77faebfeee15ffb571ff02c45c18d5174aa19fcb8b98506359c5c"
+      },
+      "source": "https://polyhaven.com/a/bark_brown_01",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "bark",
+        "tree",
+        "forest",
+        "knots",
+        "bark grooves",
+        "tree bark",
+        "tree trunk"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_bark_brown_02",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Bark Brown 02",
+      "resolution": "1k",
+      "files": [
+        "materials/bark_brown_02/bark_brown_02_diffuse_1k.jpg",
+        "materials/bark_brown_02/bark_brown_02_normal_1k.jpg",
+        "materials/bark_brown_02/bark_brown_02_roughness_1k.jpg"
+      ],
+      "bytes": 2013161,
+      "sha256": {
+        "materials/bark_brown_02/bark_brown_02_diffuse_1k.jpg": "920fa0bed0c9d78c1d530e99795113afd532d7db746de440f4a85d7c83ed0f1a",
+        "materials/bark_brown_02/bark_brown_02_normal_1k.jpg": "0d5e691e8ad8bcd093a3587887fda2a6b4a948b5708a4f256f7919584c6eb857",
+        "materials/bark_brown_02/bark_brown_02_roughness_1k.jpg": "68125592de36e15bae7aa6db85c4d135aeb7e5653199ba226483a70f6d69837d"
+      },
+      "source": "https://polyhaven.com/a/bark_brown_02",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "bark",
+        "tree",
+        "forest",
+        "knots",
+        "wooden knots",
+        "tree trunk"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_bark_willow",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Bark Willow",
+      "resolution": "1k",
+      "files": [
+        "materials/bark_willow/bark_willow_diffuse_1k.jpg",
+        "materials/bark_willow/bark_willow_normal_1k.jpg",
+        "materials/bark_willow/bark_willow_roughness_1k.jpg"
+      ],
+      "bytes": 2590339,
+      "sha256": {
+        "materials/bark_willow/bark_willow_diffuse_1k.jpg": "c7de3072c2320934a3d9f5bc6c9cb58819952c0b3bd04f4e71b24cf89dbb6ad6",
+        "materials/bark_willow/bark_willow_normal_1k.jpg": "9d5a771315a85c2d890526af9826843e7967ed3330da49bef7e86c3e5a6c0b6a",
+        "materials/bark_willow/bark_willow_roughness_1k.jpg": "4de7f44cbd2c787555a8504ca35fe2f036a33e4d180d0ee9b17d3c20380ac965"
+      },
+      "source": "https://polyhaven.com/a/bark_willow",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "willow",
+        "bark",
+        "tree",
+        "forest",
+        "nature",
+        "brown",
+        "uneven",
+        "sallow",
+        "osier",
+        "old",
+        "wood",
+        "woodland"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_bark_willow_02",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Bark Willow 02",
+      "resolution": "1k",
+      "files": [
+        "materials/bark_willow_02/bark_willow_02_diffuse_1k.jpg",
+        "materials/bark_willow_02/bark_willow_02_normal_1k.jpg",
+        "materials/bark_willow_02/bark_willow_02_roughness_1k.jpg"
+      ],
+      "bytes": 2855982,
+      "sha256": {
+        "materials/bark_willow_02/bark_willow_02_diffuse_1k.jpg": "95e1380566834aab220bd8ea9a5287f3bfff46910c18017fcb46ebbbe832024f",
+        "materials/bark_willow_02/bark_willow_02_normal_1k.jpg": "7d6f905fe7225d96741d191f6ee61c0681603570d28f14e7678df6a3019bc48d",
+        "materials/bark_willow_02/bark_willow_02_roughness_1k.jpg": "b9d690f5a5fc411b89c6301273ac03ab0a5910c8a16a96839df223aff4bf794d"
+      },
+      "source": "https://polyhaven.com/a/bark_willow_02",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "rough",
+        "dry",
+        "nature",
+        "tree",
+        "bark",
+        "wood",
+        "forest"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_baseball_playground",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Baseball Playground",
+      "resolution": "1k",
+      "files": [
+        "materials/baseball_playground/baseball_playground_diffuse_1k.jpg",
+        "materials/baseball_playground/baseball_playground_normal_1k.jpg",
+        "materials/baseball_playground/baseball_playground_roughness_1k.jpg"
+      ],
+      "bytes": 2304212,
+      "sha256": {
+        "materials/baseball_playground/baseball_playground_diffuse_1k.jpg": "eaf182b4f4b5925e9752addfb66358cd64b6c7d0dc0f9152d2bfed7e89fb87f8",
+        "materials/baseball_playground/baseball_playground_normal_1k.jpg": "82e9051143c47771874d47e7514531d81404e3e92daefecd4529885a8baf6976",
+        "materials/baseball_playground/baseball_playground_roughness_1k.jpg": "bf589dcdcf8b44df662a607661431290e9dfc3088e57795933156f0551ddbdef"
+      },
+      "source": "https://polyhaven.com/a/baseball_playground",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "dirt",
+        "playground",
+        "sand",
+        "baseball",
+        "ground",
+        "brown",
+        "dry",
+        "trampled",
+        "footprints"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_beam_wall_01",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Beam Wall 01",
+      "resolution": "1k",
+      "files": [
+        "materials/beam_wall_01/beam_wall_01_diffuse_1k.jpg",
+        "materials/beam_wall_01/beam_wall_01_normal_1k.jpg",
+        "materials/beam_wall_01/beam_wall_01_roughness_1k.jpg"
+      ],
+      "bytes": 432941,
+      "sha256": {
+        "materials/beam_wall_01/beam_wall_01_diffuse_1k.jpg": "fab43f5027460a750ba82d1abc8e714f1c6eb9b55259bd6385fc233fdb12fd30",
+        "materials/beam_wall_01/beam_wall_01_normal_1k.jpg": "d11c601da2c4b1ceb79fbe4fbf10b0187d3def5c79d5018d92396407d630d5d3",
+        "materials/beam_wall_01/beam_wall_01_roughness_1k.jpg": "079d412c9be31a5ab00e9af8c800e7db59b4885479a4dc969b1bee2fa80777cc"
+      },
+      "source": "https://polyhaven.com/a/beam_wall_01",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "wall",
+        "stacked",
+        "cabin",
+        "house",
+        "hut",
+        "forest"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_beige_wall_001",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Beige Wall 001",
+      "resolution": "1k",
+      "files": [
+        "materials/beige_wall_001/beige_wall_001_diffuse_1k.jpg",
+        "materials/beige_wall_001/beige_wall_001_normal_1k.jpg",
+        "materials/beige_wall_001/beige_wall_001_roughness_1k.jpg"
+      ],
+      "bytes": 337764,
+      "sha256": {
+        "materials/beige_wall_001/beige_wall_001_diffuse_1k.jpg": "72104704d0b9bd3713c5f6238971252b63eccf6e61263059c674caa8f3d0fa6d",
+        "materials/beige_wall_001/beige_wall_001_normal_1k.jpg": "cec747be50f91da0693986080b6f59ef868d53cb2ab7d577982165ece63ed75e",
+        "materials/beige_wall_001/beige_wall_001_roughness_1k.jpg": "fc8328f47f4d2d82d5311a75bcb5c8cd8979d171a0ee097ad9e44ca9c5a00d60"
+      },
+      "source": "https://polyhaven.com/a/beige_wall_001",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "beige",
+        "painted",
+        "smooth",
+        "suburb",
+        "house",
+        "home"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_beige_wall_002",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Beige Wall 002",
+      "resolution": "1k",
+      "files": [
+        "materials/beige_wall_002/beige_wall_002_diffuse_1k.jpg",
+        "materials/beige_wall_002/beige_wall_002_normal_1k.jpg",
+        "materials/beige_wall_002/beige_wall_002_roughness_1k.jpg"
+      ],
+      "bytes": 136341,
+      "sha256": {
+        "materials/beige_wall_002/beige_wall_002_diffuse_1k.jpg": "03d91dba9aa743c19effefa0d21ba76709d4a899662495dea84762fcf452e8b9",
+        "materials/beige_wall_002/beige_wall_002_normal_1k.jpg": "d8203ab93b36673ae1f8490e75fb2891965e3b99340dc9141bfcf83c490175c0",
+        "materials/beige_wall_002/beige_wall_002_roughness_1k.jpg": "d8ab0a230bc5aa89cc2c3b35765d974fe200661a8e8455e3678322ea743dc813"
+      },
+      "source": "https://polyhaven.com/a/beige_wall_002",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "beige",
+        "painted",
+        "suburb",
+        "house",
+        "spikey",
+        "textured",
+        "home"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_bi_stretch",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Bi Stretch",
+      "resolution": "1k",
+      "files": [
+        "materials/bi_stretch/bi_stretch_diffuse_1k.jpg",
+        "materials/bi_stretch/bi_stretch_normal_1k.jpg",
+        "materials/bi_stretch/bi_stretch_roughness_1k.jpg"
+      ],
+      "bytes": 1968972,
+      "sha256": {
+        "materials/bi_stretch/bi_stretch_diffuse_1k.jpg": "435dbe90312a9666bdacd37a564c8f6938c3a0f2b31288d4ad2581c2aa1304c1",
+        "materials/bi_stretch/bi_stretch_normal_1k.jpg": "b282a065f0fc027e375c2cfe35a6344b18d9e7154f3f7b3604ab9c7fdf6e6b1a",
+        "materials/bi_stretch/bi_stretch_roughness_1k.jpg": "06ade3abeb3c08c6dd96c396757ca18d2e0cd1e5d6819ae4a585dc265ae9f3ee"
+      },
+      "source": "https://polyhaven.com/a/bi_stretch",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "yellow",
+        "fine",
+        "flexible",
+        "bi-stretch",
+        "polyester",
+        "textile ",
+        "woven"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_bicolour_gravel",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Bicolour Gravel",
+      "resolution": "1k",
+      "files": [
+        "materials/bicolour_gravel/bicolour_gravel_diffuse_1k.jpg",
+        "materials/bicolour_gravel/bicolour_gravel_normal_1k.jpg",
+        "materials/bicolour_gravel/bicolour_gravel_roughness_1k.jpg"
+      ],
+      "bytes": 3519333,
+      "sha256": {
+        "materials/bicolour_gravel/bicolour_gravel_diffuse_1k.jpg": "95301f134ad5dcc51442d23f901220743bba63d17e306b5c4131668d4d87d82f",
+        "materials/bicolour_gravel/bicolour_gravel_normal_1k.jpg": "09c04d9625c5dcf2debde0412c26784593ba863f58cde14ac5a186e6f411b034",
+        "materials/bicolour_gravel/bicolour_gravel_roughness_1k.jpg": "7f9c1d311ab723a9c0024e7eceeb2ad29d33eaf89c08fcabf29f0539683bc11c"
+      },
+      "source": "https://polyhaven.com/a/bicolour_gravel",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "gravel",
+        "gravelly",
+        "driveway gravel",
+        "driveway stones",
+        "driveway",
+        "garden walkway",
+        "stones",
+        "garden path gravel"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_bitumen",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Bitumen",
+      "resolution": "1k",
+      "files": [
+        "materials/bitumen/bitumen_diffuse_1k.jpg",
+        "materials/bitumen/bitumen_normal_1k.jpg",
+        "materials/bitumen/bitumen_roughness_1k.jpg"
+      ],
+      "bytes": 1414799,
+      "sha256": {
+        "materials/bitumen/bitumen_diffuse_1k.jpg": "fa09ed33d59c3bb90ef70d36352207e2e1ca5564cfc61295c0124d1a7d785808",
+        "materials/bitumen/bitumen_normal_1k.jpg": "a584bd64cac6ce37153b48a481612bc20be5d5f1d36cac572119560f67c1c756",
+        "materials/bitumen/bitumen_roughness_1k.jpg": "ae78d0e22b3c771d8ae8fd392c721daf545bbc24f137aad978ddd899dd376b39"
+      },
+      "source": "https://polyhaven.com/a/bitumen",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "rough",
+        "cracked",
+        "cracks",
+        "dirty",
+        "bitumen",
+        "asphalt",
+        "roofing material",
+        "tar",
+        "gritty",
+        "rough  "
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_black_oak_veneer",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Black Oak Veneer",
+      "resolution": "1k",
+      "files": [
+        "materials/black_oak_veneer/black_oak_veneer_diffuse_1k.jpg",
+        "materials/black_oak_veneer/black_oak_veneer_normal_1k.jpg",
+        "materials/black_oak_veneer/black_oak_veneer_roughness_1k.jpg"
+      ],
+      "bytes": 1535959,
+      "sha256": {
+        "materials/black_oak_veneer/black_oak_veneer_diffuse_1k.jpg": "7893f9bfeda626364f0a803dea6327c9f3a7b2f2fe330f6b4f326f6b06c0c265",
+        "materials/black_oak_veneer/black_oak_veneer_normal_1k.jpg": "3073677e6adba6ac9e205d2b1eebdb0e2153a119c0a358b30bc5dcbb0ecfd7ec",
+        "materials/black_oak_veneer/black_oak_veneer_roughness_1k.jpg": "c2b17b90ebc600d5d2512437d8506028306ba37c5785ab09031058f7208e2306"
+      },
+      "source": "https://polyhaven.com/a/black_oak_veneer",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "raw",
+        "wood",
+        "oak",
+        "natural wood grain",
+        "natural grain",
+        "grain",
+        "gray",
+        "wood grain",
+        "veneer",
+        "veneer wood",
+        "flat wood surface"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_black_painted_planks",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Black Painted Planks",
+      "resolution": "1k",
+      "files": [
+        "materials/black_painted_planks/black_painted_planks_diffuse_1k.jpg",
+        "materials/black_painted_planks/black_painted_planks_normal_1k.jpg",
+        "materials/black_painted_planks/black_painted_planks_roughness_1k.jpg"
+      ],
+      "bytes": 1665132,
+      "sha256": {
+        "materials/black_painted_planks/black_painted_planks_diffuse_1k.jpg": "47ce0f57b7ae902f4eb194e70569a0da34523f1df57ba2c4116216f403c301d2",
+        "materials/black_painted_planks/black_painted_planks_normal_1k.jpg": "3ea2d1add30314e45036fa8dc5f0f862588e9b260c45592ab332240b4e25a337",
+        "materials/black_painted_planks/black_painted_planks_roughness_1k.jpg": "2a7a0922fae95dd8e5af8a1183d014a769353fc6788d17c40f8c2fb19b61800f"
+      },
+      "source": "https://polyhaven.com/a/black_painted_planks",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "painted",
+        "painted wood",
+        "wood",
+        "wooden planks",
+        "weathered",
+        "scratched",
+        "worn",
+        "grain",
+        "wood grain",
+        "distressed wood",
+        "timber",
+        "plank"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_black_walnut_veneer_01",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Black Walnut Veneer 01",
+      "resolution": "1k",
+      "files": [
+        "materials/black_walnut_veneer_01/black_walnut_veneer_01_diffuse_1k.jpg",
+        "materials/black_walnut_veneer_01/black_walnut_veneer_01_normal_1k.jpg",
+        "materials/black_walnut_veneer_01/black_walnut_veneer_01_roughness_1k.jpg"
+      ],
+      "bytes": 1720189,
+      "sha256": {
+        "materials/black_walnut_veneer_01/black_walnut_veneer_01_diffuse_1k.jpg": "2598699fd562bb83e2fad1b2d4e02b5d93b29a90f9bec8157b9d6008af2c5cfb",
+        "materials/black_walnut_veneer_01/black_walnut_veneer_01_normal_1k.jpg": "0f5645dc6d17b98cc7b7ed7a2348bed47faf950b79be0f6431d8bec1cfb31a93",
+        "materials/black_walnut_veneer_01/black_walnut_veneer_01_roughness_1k.jpg": "a9bd52c6e71910b2e96b290a43797c3839144e391c77406d163e8fedae539cac"
+      },
+      "source": "https://polyhaven.com/a/black_walnut_veneer_01",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "natural grain",
+        "grain",
+        "natural wood grain",
+        "wood grain",
+        "natural wood",
+        "fine grain",
+        "natural veneer",
+        "natural",
+        "veneer",
+        "veneer wood",
+        "brown",
+        "light wood",
+        "walnut"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_black_walnut_veneer_02",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Black Walnut Veneer 02",
+      "resolution": "1k",
+      "files": [
+        "materials/black_walnut_veneer_02/black_walnut_veneer_02_diffuse_1k.jpg",
+        "materials/black_walnut_veneer_02/black_walnut_veneer_02_normal_1k.jpg",
+        "materials/black_walnut_veneer_02/black_walnut_veneer_02_roughness_1k.jpg"
+      ],
+      "bytes": 1627575,
+      "sha256": {
+        "materials/black_walnut_veneer_02/black_walnut_veneer_02_diffuse_1k.jpg": "fb123dbccd477791ff911511f1483d0fa87b424f05da852d4c75b3dc19c92b45",
+        "materials/black_walnut_veneer_02/black_walnut_veneer_02_normal_1k.jpg": "34c8eb00bfbe8fcac0535f20c0150165be0212bb08715e9f556aec9f34795e1e",
+        "materials/black_walnut_veneer_02/black_walnut_veneer_02_roughness_1k.jpg": "ca3ee4961085c842250600b1a13978f2537d3410f00f1ff44e8523c419422fb6"
+      },
+      "source": "https://polyhaven.com/a/black_walnut_veneer_02",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "walnut",
+        "walnut wood",
+        "wood",
+        "veneer",
+        "natural grain",
+        "grain",
+        "natural wood",
+        "natural wood grain",
+        "wood grain"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_black_walnut_veneer_03",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Black Walnut Veneer 03",
+      "resolution": "1k",
+      "files": [
+        "materials/black_walnut_veneer_03/black_walnut_veneer_03_diffuse_1k.jpg",
+        "materials/black_walnut_veneer_03/black_walnut_veneer_03_normal_1k.jpg",
+        "materials/black_walnut_veneer_03/black_walnut_veneer_03_roughness_1k.jpg"
+      ],
+      "bytes": 1648526,
+      "sha256": {
+        "materials/black_walnut_veneer_03/black_walnut_veneer_03_diffuse_1k.jpg": "6f5b70082a9c478ad4f74eedf9058abd04cf027e1868cd3d748d6e53d051674d",
+        "materials/black_walnut_veneer_03/black_walnut_veneer_03_normal_1k.jpg": "c957a776a5400a2683d2bff8ea51ae51be10e88f1fd55c04af1fa3669d8e4f9e",
+        "materials/black_walnut_veneer_03/black_walnut_veneer_03_roughness_1k.jpg": "3311ac52527d40ec29015fbb2a8f8855c2497c8d3b8897088e60b9f634c443b7"
+      },
+      "source": "https://polyhaven.com/a/black_walnut_veneer_03",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "walnut",
+        "walnut wood",
+        "natural grain",
+        "grain",
+        "wood",
+        "hardwood",
+        "veneer",
+        "natural veneer"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_blue_floor_tiles_01",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Blue Floor Tiles 01",
+      "resolution": "1k",
+      "files": [
+        "materials/blue_floor_tiles_01/blue_floor_tiles_01_diffuse_1k.jpg",
+        "materials/blue_floor_tiles_01/blue_floor_tiles_01_normal_1k.jpg",
+        "materials/blue_floor_tiles_01/blue_floor_tiles_01_roughness_1k.jpg"
+      ],
+      "bytes": 1511727,
+      "sha256": {
+        "materials/blue_floor_tiles_01/blue_floor_tiles_01_diffuse_1k.jpg": "aed68dd650f97d0f98220e40524dceac34cc259f712f224f099365f643610b58",
+        "materials/blue_floor_tiles_01/blue_floor_tiles_01_normal_1k.jpg": "f8c7e639189bb69e0c0a99eeac462753d80a8b76243bf3a78982ccf204bf62c9",
+        "materials/blue_floor_tiles_01/blue_floor_tiles_01_roughness_1k.jpg": "0064bd6b7d014b64a9f9e1d3c214154ad60c8236c684f29766571ffd4b9e88a0"
+      },
+      "source": "https://polyhaven.com/a/blue_floor_tiles_01",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "floor",
+        "moss",
+        "damp",
+        "wet",
+        "bright",
+        "walkway",
+        "pavement"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_blue_metal_plate",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Blue Metal Plate",
+      "resolution": "1k",
+      "files": [
+        "materials/blue_metal_plate/blue_metal_plate_diffuse_1k.jpg",
+        "materials/blue_metal_plate/blue_metal_plate_normal_1k.jpg",
+        "materials/blue_metal_plate/blue_metal_plate_roughness_1k.jpg"
+      ],
+      "bytes": 1036398,
+      "sha256": {
+        "materials/blue_metal_plate/blue_metal_plate_diffuse_1k.jpg": "a0162bffce47d4a35613a12af22571b28c18412dc5805cbb69eac343554ef750",
+        "materials/blue_metal_plate/blue_metal_plate_normal_1k.jpg": "970f0273c9e2e3b4fc8338bfd58a28c413b70ac4d1734d9dc8a136724bde56e6",
+        "materials/blue_metal_plate/blue_metal_plate_roughness_1k.jpg": "37168cf57144db28dd0743dab47fbebc09147fac919d5e2b5610b069c0b13a46"
+      },
+      "source": "https://polyhaven.com/a/blue_metal_plate",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "scratched",
+        "metal sheet",
+        "metal",
+        "painted",
+        "industrial",
+        "scratches",
+        "scuffed",
+        "steel panel",
+        "abrasion marks",
+        "blue",
+        "metal plate"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    },
+    {
+      "id": "media/material_blue_painted_planks",
+      "kind": "material_set",
+      "category": "materials",
+      "name": "Blue Painted Planks",
+      "resolution": "1k",
+      "files": [
+        "materials/blue_painted_planks/blue_painted_planks_diffuse_1k.jpg",
+        "materials/blue_painted_planks/blue_painted_planks_normal_1k.jpg",
+        "materials/blue_painted_planks/blue_painted_planks_roughness_1k.jpg"
+      ],
+      "bytes": 1446678,
+      "sha256": {
+        "materials/blue_painted_planks/blue_painted_planks_diffuse_1k.jpg": "31bab926cd4fb1f1df9e863af6bbf49e678a0e3b960cbc543e6a36000aaa6b13",
+        "materials/blue_painted_planks/blue_painted_planks_normal_1k.jpg": "f5649969385a67d9c0f89ab376fbb8c2e21d6ddc85ee906f645d574c5540e596",
+        "materials/blue_painted_planks/blue_painted_planks_roughness_1k.jpg": "0863461eb7921b30a514c5e89e2a3f2aaf5971e30bb94f21f70b419f45df74c9"
+      },
+      "source": "https://polyhaven.com/a/blue_painted_planks",
+      "sourcePool": "Poly Haven",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "tags": [
+        "planks",
+        "painted",
+        "house",
+        "wooden",
+        "peeling"
+      ],
+      "mapsVerified": [
+        "diffuse",
+        "normal",
+        "roughness"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4255 @@
+{
+  "batch": "batch8",
+  "createdOn": "2026-12-06",
+  "requestedCount": 75,
+  "stagedCount": 75,
+  "skippedCandidates": 0,
+  "records": [
+    {
+      "id": "rigidbody/adjustable_wrench",
+      "kind": "interactive_prop",
+      "name": "Adjustable Wrench",
+      "category": [
+        "collection: project_lighthouse",
+        "props",
+        "industrial",
+        "tools"
+      ],
+      "files": [
+        "assets/adjustable_wrench/adjustable_wrench_1k.gltf",
+        "assets/adjustable_wrench/textures/adjustable_wrench_nor_gl_1k.jpg",
+        "assets/adjustable_wrench/textures/adjustable_wrench_diff_1k.jpg",
+        "assets/adjustable_wrench/textures/adjustable_wrench_arm_1k.jpg",
+        "assets/adjustable_wrench/adjustable_wrench.bin"
+      ],
+      "bytes": 2642182,
+      "sha256": {
+        "assets/adjustable_wrench/adjustable_wrench_1k.gltf": "1fc7df249bd4aa5f8cad48eb0b23381bad305b17a3095d06758d76ac1605fea1",
+        "assets/adjustable_wrench/textures/adjustable_wrench_nor_gl_1k.jpg": "68eb00858eefe4d80a75640c81dc4b202a3b946fd5800d7d2ea3cad29d8e0120",
+        "assets/adjustable_wrench/textures/adjustable_wrench_diff_1k.jpg": "d4725eb3c741e337c28c0ed57712ecdfb5f3ee34f130907e34cea0b8e7809595",
+        "assets/adjustable_wrench/textures/adjustable_wrench_arm_1k.jpg": "0fe9de7c2fce586621364cc02549d524e31b99831d93b330a51175b42e4a276a",
+        "assets/adjustable_wrench/adjustable_wrench.bin": "6a61050c0eb32f4139c49168fe403f04d255e9ca9255bc293e4cd4f503bd5883"
+      },
+      "source": "https://polyhaven.com/a/adjustable_wrench",
+      "sourcePool": "Poly Haven",
+      "author": "Mateusz Sadek",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "static_prop",
+        "collider": "convex_hull",
+        "gravity": false,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "vintage",
+        "worn",
+        "antique",
+        "aged",
+        "shed",
+        "garage",
+        "hand tool",
+        "rustic",
+        "pipe wrench",
+        "monkey wrench"
+      ]
+    },
+    {
+      "id": "rigidbody/alarm_clock_01",
+      "kind": "interactive_prop",
+      "name": "Alarm Clock 01",
+      "category": [
+        "props",
+        "decorative",
+        "rigged"
+      ],
+      "files": [
+        "assets/alarm_clock_01/alarm_clock_01_1k.gltf",
+        "assets/alarm_clock_01/textures/alarm_clock_01_diff_1k.jpg",
+        "assets/alarm_clock_01/textures/alarm_clock_01_nor_gl_1k.jpg",
+        "assets/alarm_clock_01/alarm_clock_01.bin",
+        "assets/alarm_clock_01/textures/alarm_clock_01_arm_1k.jpg"
+      ],
+      "bytes": 1657651,
+      "sha256": {
+        "assets/alarm_clock_01/alarm_clock_01_1k.gltf": "ca16e83e334e28f8eaf2bf1fbf8ce043b7e4fe5d0e171d01a264b12f5f42a78c",
+        "assets/alarm_clock_01/textures/alarm_clock_01_diff_1k.jpg": "deb82094c2c1aa8cda0a0ce7192b193a81c5376743344503764abbcd2db19ac1",
+        "assets/alarm_clock_01/textures/alarm_clock_01_nor_gl_1k.jpg": "a0a7b35de5712e23d06832e49516ec0e1170aa159eb60ec9b2af0b0df2102fa4",
+        "assets/alarm_clock_01/alarm_clock_01.bin": "74b589dc31596fe9350e8ef6d123571955d58cee9955060d831fa0f3055758c6",
+        "assets/alarm_clock_01/textures/alarm_clock_01_arm_1k.jpg": "99727eb8908dfea5aac2a2353af7ff60857e40c50b396d7efbe15df685fe4918"
+      },
+      "source": "https://polyhaven.com/a/alarm_clock_01",
+      "sourcePool": "Poly Haven",
+      "author": "Yann Kervran; James Ray Cock",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "clock",
+        "time",
+        "alarm",
+        "bedside",
+        "old",
+        "90s",
+        "watch",
+        "blue",
+        "aqua"
+      ]
+    },
+    {
+      "id": "rigidbody/all_purpose_cleaner",
+      "kind": "interactive_prop",
+      "name": "All Purpose Cleaner",
+      "category": [
+        "props",
+        "containers",
+        "collection: the_shed"
+      ],
+      "files": [
+        "assets/all_purpose_cleaner/all_purpose_cleaner_1k.gltf",
+        "assets/all_purpose_cleaner/textures/all_purpose_cleaner_diff_1k.jpg",
+        "assets/all_purpose_cleaner/textures/all_purpose_cleaner_arm_1k.jpg",
+        "assets/all_purpose_cleaner/textures/all_purpose_cleaner_nor_gl_1k.jpg",
+        "assets/all_purpose_cleaner/all_purpose_cleaner.bin"
+      ],
+      "bytes": 1055135,
+      "sha256": {
+        "assets/all_purpose_cleaner/all_purpose_cleaner_1k.gltf": "935c5a4ea198cb5d2731a211e483c27fc21fe213f8f7f1421521e7d6cc012535",
+        "assets/all_purpose_cleaner/textures/all_purpose_cleaner_diff_1k.jpg": "6b65e99cc43028a69de9f0825f44f0584f7e0bb7126e9cbfe74fc28dbf4c452c",
+        "assets/all_purpose_cleaner/textures/all_purpose_cleaner_arm_1k.jpg": "dfa102c5c0a5124e3079275f9c87c039d27e7543383b61b1f686693b0fd4cc55",
+        "assets/all_purpose_cleaner/textures/all_purpose_cleaner_nor_gl_1k.jpg": "d7a1d07a94b2ddf987c614c690e649d1848549578b1be7d06083aab9e4380221",
+        "assets/all_purpose_cleaner/all_purpose_cleaner.bin": "d6778f2b88314bce956824f419a31a3333b988ddf6a0360b5045a06c6c20c3a2"
+      },
+      "source": "https://polyhaven.com/a/all_purpose_cleaner",
+      "sourcePool": "Poly Haven",
+      "author": "Kuutti Siitonen",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "shed",
+        "cleaning",
+        "home",
+        "garage",
+        "chemicals",
+        "household",
+        "janitorial",
+        "cleaning supplies",
+        "sanitation",
+        "bottle",
+        "cleaner",
+        "multipurpose",
+        "allpurpose",
+        "plastic containers",
+        "clutter"
+      ]
+    },
+    {
+      "id": "rigidbody/american_football",
+      "kind": "interactive_prop",
+      "name": "American Football",
+      "category": [
+        "props"
+      ],
+      "files": [
+        "assets/american_football/american_football_1k.gltf",
+        "assets/american_football/textures/american_football_arm_1k.jpg",
+        "assets/american_football/textures/american_football_diff_1k.jpg",
+        "assets/american_football/american_football.bin",
+        "assets/american_football/textures/american_football_nor_gl_1k.jpg"
+      ],
+      "bytes": 2670255,
+      "sha256": {
+        "assets/american_football/american_football_1k.gltf": "3e46d1e182416704612060a965fbadefe17addcbb6c177ba559f84ecfb86892a",
+        "assets/american_football/textures/american_football_arm_1k.jpg": "4af7414d3d06267f6d4e368cfeee43f9d61ec9e59526d436a8dd983294ed0172",
+        "assets/american_football/textures/american_football_diff_1k.jpg": "58a79ffb4a5b22506c1f4c37d8f81d065d820174c977b6ce628f5768636c45d8",
+        "assets/american_football/american_football.bin": "1c1cade78cbb0c857fb8bae9a5d773c6c868a72b36af9f65ffc5c80aa9b9606a",
+        "assets/american_football/textures/american_football_nor_gl_1k.jpg": "f6df95836dfcac084d5d72b84313524cbb43a9bd9260915a91768fdc69828488"
+      },
+      "source": "https://polyhaven.com/a/american_football",
+      "sourcePool": "Poly Haven",
+      "author": "Riley Queen",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "game",
+        "sports",
+        "sport",
+        "toy",
+        "ball",
+        "soccer",
+        "football",
+        "american"
+      ]
+    },
+    {
+      "id": "rigidbody/ammo_box",
+      "kind": "interactive_prop",
+      "name": "Ammo Box",
+      "category": [
+        "industrial",
+        "tools",
+        "collection: project_lighthouse"
+      ],
+      "files": [
+        "assets/ammo_box/ammo_box_1k.gltf",
+        "assets/ammo_box/textures/ammo_box_nor_gl_1k.jpg",
+        "assets/ammo_box/textures/ammo_box_diff_1k.jpg",
+        "assets/ammo_box/textures/ammo_box_arm_1k.jpg",
+        "assets/ammo_box/ammo_box.bin"
+      ],
+      "bytes": 1472675,
+      "sha256": {
+        "assets/ammo_box/ammo_box_1k.gltf": "05dd0a1f2a09d170c1274e7d28d001177920d5c325de6c7460f10d4f314b5638",
+        "assets/ammo_box/textures/ammo_box_nor_gl_1k.jpg": "5fc921d93f97646944b4bacae9e8eed1325091103766a8e6477c54bf199e5579",
+        "assets/ammo_box/textures/ammo_box_diff_1k.jpg": "6a21a1ca96526f97bd05b52808986152d3266a056d1dbe90204bf191697f0f56",
+        "assets/ammo_box/textures/ammo_box_arm_1k.jpg": "fc4ce56bc139d7482ea6e59e5410a19f58af07631d02840a6f0bbf08a1b33189",
+        "assets/ammo_box/ammo_box.bin": "7f7211c643fe5fc4e7ec033e644e4fdea18188e15bc55a27972b72e6ff7e1d03"
+      },
+      "source": "https://polyhaven.com/a/ammo_box",
+      "sourcePool": "Poly Haven",
+      "author": "DanKit",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "old",
+        "vintage",
+        "antique",
+        "metal",
+        "rusted",
+        "army",
+        "military",
+        "box",
+        "cartridge",
+        "storage",
+        "machinegun",
+        "crate"
+      ]
+    },
+    {
+      "id": "rigidbody/antique_ceramic_vase_01",
+      "kind": "interactive_prop",
+      "name": "Antique Ceramic Vase 01",
+      "category": [
+        "decorative",
+        "containers",
+        "vases"
+      ],
+      "files": [
+        "assets/antique_ceramic_vase_01/antique_ceramic_vase_01_1k.gltf",
+        "assets/antique_ceramic_vase_01/textures/antique_ceramic_vase_01_nor_gl_1k.jpg",
+        "assets/antique_ceramic_vase_01/antique_ceramic_vase_01.bin",
+        "assets/antique_ceramic_vase_01/textures/antique_ceramic_vase_01_diff_1k.jpg",
+        "assets/antique_ceramic_vase_01/textures/antique_ceramic_vase_01_arm_1k.jpg"
+      ],
+      "bytes": 525941,
+      "sha256": {
+        "assets/antique_ceramic_vase_01/antique_ceramic_vase_01_1k.gltf": "c99f063c1ba4e649e87218265b5ca34f89e3c288ff6560c76b7d9d2dd46aa8cd",
+        "assets/antique_ceramic_vase_01/textures/antique_ceramic_vase_01_nor_gl_1k.jpg": "98cf0dceb4a95b73f41cb63f26ad6c26cf84ff6ff642bd216f4ce5343cb66cf7",
+        "assets/antique_ceramic_vase_01/antique_ceramic_vase_01.bin": "ff3224b67b0a20e5033e651c405382fbfcc26ceb034f8dc59065ea0e0b6b708e",
+        "assets/antique_ceramic_vase_01/textures/antique_ceramic_vase_01_diff_1k.jpg": "8ee51247bf13d76d3d4da3b99ca7d58bc9b14476250800d98385718887dd58de",
+        "assets/antique_ceramic_vase_01/textures/antique_ceramic_vase_01_arm_1k.jpg": "d4315346ead607ee6dada9e8e3710c0d804f47942056a2548e083133c0f8b5ce"
+      },
+      "source": "https://polyhaven.com/a/antique_ceramic_vase_01",
+      "sourcePool": "Poly Haven",
+      "author": "James Ray Cock",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "vintage",
+        "antique",
+        "pot",
+        "fancy",
+        "pattern",
+        "vase"
+      ]
+    },
+    {
+      "id": "rigidbody/antique_estoc",
+      "kind": "interactive_prop",
+      "name": "Antique Estoc",
+      "category": [
+        "props"
+      ],
+      "files": [
+        "assets/antique_estoc/antique_estoc_1k.gltf",
+        "assets/antique_estoc/textures/antique_estoc_arm_1k.jpg",
+        "assets/antique_estoc/textures/antique_estoc_nor_gl_1k.jpg",
+        "assets/antique_estoc/textures/antique_estoc_diff_1k.jpg",
+        "assets/antique_estoc/antique_estoc.bin"
+      ],
+      "bytes": 2528092,
+      "sha256": {
+        "assets/antique_estoc/antique_estoc_1k.gltf": "8b89790cb865aade4992cafc6310292318528a6bad6b2445b194733a1ba924e8",
+        "assets/antique_estoc/textures/antique_estoc_arm_1k.jpg": "f8b8b340672af212d019c49e51dcd7a0f1ebac1db361f0a64b363352038e7dc9",
+        "assets/antique_estoc/textures/antique_estoc_nor_gl_1k.jpg": "0f8bbbcc2ab273d87d66711c65bd61cb44de654543db8576c5fcb2139ae51df2",
+        "assets/antique_estoc/textures/antique_estoc_diff_1k.jpg": "a67b7f734e8eaaed7584fb35f55166209e2df4d62e349c379309b44def844dd4",
+        "assets/antique_estoc/antique_estoc.bin": "ef986112b317dd667f0bc8ca80647621572e82b04dacddbe4eed078121af89d7"
+      },
+      "source": "https://polyhaven.com/a/antique_estoc",
+      "sourcePool": "Poly Haven",
+      "author": "James Ray Cock; Ulan Cabanilla",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "antique",
+        "vintage",
+        "old",
+        "sword",
+        "historic",
+        "traditional",
+        "ornamental",
+        "weapon"
+      ]
+    },
+    {
+      "id": "rigidbody/antique_katana_01",
+      "kind": "interactive_prop",
+      "name": "Antique Katana 01",
+      "category": [
+        "props"
+      ],
+      "files": [
+        "assets/antique_katana_01/antique_katana_01_1k.gltf",
+        "assets/antique_katana_01/antique_katana_01.bin",
+        "assets/antique_katana_01/textures/antique_katana_01_diff_1k.jpg",
+        "assets/antique_katana_01/textures/antique_katana_01_arm_1k.jpg",
+        "assets/antique_katana_01/textures/antique_katana_01_nor_gl_1k.jpg"
+      ],
+      "bytes": 647055,
+      "sha256": {
+        "assets/antique_katana_01/antique_katana_01_1k.gltf": "e54b4d289b86c8f61b13bd5ea64da0d8ef9a5f6a8225726ea0777832a49ef881",
+        "assets/antique_katana_01/antique_katana_01.bin": "8ad394f302068d4d639bc611335e396f97e2cc551beb42c7ab004b79d19b8a6c",
+        "assets/antique_katana_01/textures/antique_katana_01_diff_1k.jpg": "f6d7662ee955b27376f6f34954d289da477618d20ba8d1d6316656272463717a",
+        "assets/antique_katana_01/textures/antique_katana_01_arm_1k.jpg": "41cae90b51960c1f576a78cc84477192ef13e743ca0a2df6e72f8c29d958cb48",
+        "assets/antique_katana_01/textures/antique_katana_01_nor_gl_1k.jpg": "154aa175d29b93030b3a0c5e810195d5ef0c00f055b1c28a3769b72c5b1ad521"
+      },
+      "source": "https://polyhaven.com/a/antique_katana_01",
+      "sourcePool": "Poly Haven",
+      "author": "Tal Swicegood",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "antique",
+        "ninja",
+        "katana",
+        "sword",
+        "sharp",
+        "blade",
+        "japanese",
+        "weapon"
+      ]
+    },
+    {
+      "id": "rigidbody/ArmChair_01",
+      "kind": "interactive_prop",
+      "name": "Arm Chair 01",
+      "category": [
+        "furniture",
+        "seating"
+      ],
+      "files": [
+        "assets/ArmChair_01/ArmChair_01_1k.gltf",
+        "assets/ArmChair_01/textures/Armchair_01_diff_1k.jpg",
+        "assets/ArmChair_01/ArmChair_01.bin",
+        "assets/ArmChair_01/textures/Armchair_01_nor_gl_1k.jpg",
+        "assets/ArmChair_01/textures/Armchair_01_arm_1k.jpg"
+      ],
+      "bytes": 769144,
+      "sha256": {
+        "assets/ArmChair_01/ArmChair_01_1k.gltf": "91e39d5b35f36c8074b7b6432f6fd77f5f1a257c4d6af3924c0b263eb674286b",
+        "assets/ArmChair_01/textures/Armchair_01_diff_1k.jpg": "db30fc9ab61ac50c91ab7573583d2855a2910df1ecade02b89e3e8ab8d4e4c2d",
+        "assets/ArmChair_01/ArmChair_01.bin": "42a4206ea8bb3f7c3c1500ca3e408e084e8687cd3cc9cbf095b3344e215e0db6",
+        "assets/ArmChair_01/textures/Armchair_01_nor_gl_1k.jpg": "f5e4a43a12e79537e53e27c2bd4c5296b3e191cd6b301afce9fafd9d38238dde",
+        "assets/ArmChair_01/textures/Armchair_01_arm_1k.jpg": "d272c68e8180f2a381314ac0cef5a9165d15d951a0558cb40a17af71cf6a51c6"
+      },
+      "source": "https://polyhaven.com/a/ArmChair_01",
+      "sourcePool": "Poly Haven",
+      "author": "Kirill Sannikov",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "gothic",
+        "vintage",
+        "chair",
+        "furniture",
+        "victorian",
+        "couch",
+        "wood",
+        "varnished",
+        "classic"
+      ]
+    },
+    {
+      "id": "rigidbody/bar_chair_round_01",
+      "kind": "interactive_prop",
+      "name": "Bar Chair Round 01",
+      "category": [
+        "seating",
+        "furniture"
+      ],
+      "files": [
+        "assets/bar_chair_round_01/bar_chair_round_01_1k.gltf",
+        "assets/bar_chair_round_01/textures/bar_chair_round_01_arm_1k.jpg",
+        "assets/bar_chair_round_01/bar_chair_round_01.bin",
+        "assets/bar_chair_round_01/textures/bar_chair_round_01_diff_1k.jpg",
+        "assets/bar_chair_round_01/textures/bar_chair_round_01_nor_gl_1k.jpg"
+      ],
+      "bytes": 2812333,
+      "sha256": {
+        "assets/bar_chair_round_01/bar_chair_round_01_1k.gltf": "6a8f92123245268cbb69fc96f305ee710b32a7a06761b143d3049eaabfcbdd32",
+        "assets/bar_chair_round_01/textures/bar_chair_round_01_arm_1k.jpg": "9f34b279bdd1527ec19fc3a3bb0ce374f0c0ba2dc05dfbd58f561bc317bd36c7",
+        "assets/bar_chair_round_01/bar_chair_round_01.bin": "2bda85d89beb91097998b25293f10e72686b972aecffd2c14d1b5412cc1da276",
+        "assets/bar_chair_round_01/textures/bar_chair_round_01_diff_1k.jpg": "1b3912fe1102b4082d7421aeb2e2717d3ebe914d261700f8710c0fdb7d7463bb",
+        "assets/bar_chair_round_01/textures/bar_chair_round_01_nor_gl_1k.jpg": "91e4310863002228003d100be83e0524832e532d05f27ef8ed62675b116f0bd1"
+      },
+      "source": "https://polyhaven.com/a/bar_chair_round_01",
+      "sourcePool": "Poly Haven",
+      "author": "Dairon Sanchez",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "bar",
+        "pub",
+        "stool",
+        "tall",
+        "wooden",
+        "classical",
+        "old",
+        "vintage",
+        "cigar"
+      ]
+    },
+    {
+      "id": "rigidbody/BarberShopChair_01",
+      "kind": "interactive_prop",
+      "name": "Barber Shop Chair 01",
+      "category": [
+        "furniture",
+        "seating"
+      ],
+      "files": [
+        "assets/BarberShopChair_01/BarberShopChair_01_1k.gltf",
+        "assets/BarberShopChair_01/textures/BarberShopChair_01_arm_1k.jpg",
+        "assets/BarberShopChair_01/BarberShopChair_01.bin",
+        "assets/BarberShopChair_01/textures/BarberShopChair_01_nor_gl_1k.jpg",
+        "assets/BarberShopChair_01/textures/BarberShopChair_01_diff_1k.jpg"
+      ],
+      "bytes": 879179,
+      "sha256": {
+        "assets/BarberShopChair_01/BarberShopChair_01_1k.gltf": "801bed991ab1d3f110ff8e7958fcfe8e60a96582cadb55dbada28e292a111f20",
+        "assets/BarberShopChair_01/textures/BarberShopChair_01_arm_1k.jpg": "502ecae4a2f7b09b79f03317f1fe6c141c8f2c753b77e639395e3aea3de46eba",
+        "assets/BarberShopChair_01/BarberShopChair_01.bin": "39ecebfef975af4e812134b7f056e243f6404ce60c4dc2e9dec30930802ea24b",
+        "assets/BarberShopChair_01/textures/BarberShopChair_01_nor_gl_1k.jpg": "3f51a8f05b38a547db52e10e6e2bec48a10fbeff5d04efc66b82a5b3d026b0fb",
+        "assets/BarberShopChair_01/textures/BarberShopChair_01_diff_1k.jpg": "9d1054e6fe12e8397cbca6f1a50ecd2b4d880d8d355cb66e982abc752bf24d22"
+      },
+      "source": "https://polyhaven.com/a/BarberShopChair_01",
+      "sourcePool": "Poly Haven",
+      "author": "Fernando Quinn",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "chair",
+        "vintage",
+        "wood",
+        "leather",
+        "fancy",
+        "upholstery",
+        "barber",
+        "salon"
+      ]
+    },
+    {
+      "id": "rigidbody/Barrel_01",
+      "kind": "interactive_prop",
+      "name": "Barrel_01",
+      "category": [
+        "industrial",
+        "containers"
+      ],
+      "files": [
+        "assets/Barrel_01/Barrel_01_1k.gltf",
+        "assets/Barrel_01/Barrel_01.bin",
+        "assets/Barrel_01/textures/Barrel_01_explosive_diff_1k.jpg",
+        "assets/Barrel_01/textures/Barrel_01_explosive_nor_gl_1k.jpg",
+        "assets/Barrel_01/textures/Barrel_01_explosive_arm_1k.jpg"
+      ],
+      "bytes": 692947,
+      "sha256": {
+        "assets/Barrel_01/Barrel_01_1k.gltf": "e084945dedd6a3379c6f3e97842cac89df7169797707e123a5e5b42c135d6888",
+        "assets/Barrel_01/Barrel_01.bin": "fe8369c1ac796059b62a091c0db7367dc420aa2cee212672e48f991f4208da98",
+        "assets/Barrel_01/textures/Barrel_01_explosive_diff_1k.jpg": "a7e5a7b03bbe0c9c56bf1ac09b24121a5d19148428e9e6eac326c803fc297098",
+        "assets/Barrel_01/textures/Barrel_01_explosive_nor_gl_1k.jpg": "fa4750d64c6f568c8de3e36bc631348710329cf2d6d9c8c87bd2e47a96bc4fcb",
+        "assets/Barrel_01/textures/Barrel_01_explosive_arm_1k.jpg": "eab507df7719f0e7a3615bd22bb7bc0c09fed83bfc44e72a51451f8069c2d374"
+      },
+      "source": "https://polyhaven.com/a/Barrel_01",
+      "sourcePool": "Poly Haven",
+      "author": "Jorge Camacho",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "barrel",
+        "oil",
+        "explosive",
+        "radioactive",
+        "metal",
+        "red barrel",
+        "oil barrel",
+        "drums",
+        "fuel barrel",
+        "explosive barrel",
+        "industrial"
+      ]
+    },
+    {
+      "id": "rigidbody/Barrel_02",
+      "kind": "interactive_prop",
+      "name": "Barrel 02",
+      "category": [
+        "industrial",
+        "containers",
+        "collection: the_shed"
+      ],
+      "files": [
+        "assets/Barrel_02/Barrel_02_1k.gltf",
+        "assets/Barrel_02/textures/Barrel_02_arm_1k.jpg",
+        "assets/Barrel_02/Barrel_02.bin",
+        "assets/Barrel_02/textures/Barrel_02_diff_1k.jpg",
+        "assets/Barrel_02/textures/Barrel_02_nor_gl_1k.jpg"
+      ],
+      "bytes": 421518,
+      "sha256": {
+        "assets/Barrel_02/Barrel_02_1k.gltf": "82204368af4d7211c440e7ebcd30979f48ba349d4439f3bf0212f86d4ba5d9d8",
+        "assets/Barrel_02/textures/Barrel_02_arm_1k.jpg": "bd69aa2c5c069482cb48a14aed1f3a1d079bd868d865247206427df5a53202e3",
+        "assets/Barrel_02/Barrel_02.bin": "a9a848743a7616710e2b3aee0b61c6fb69abc3910a150856ad21776a6089f29a",
+        "assets/Barrel_02/textures/Barrel_02_diff_1k.jpg": "2dd828ce25b5b6b0ffc9b7901d1778767f1897be1c8004f4ec047fc91742cf12",
+        "assets/Barrel_02/textures/Barrel_02_nor_gl_1k.jpg": "f7029669d04979d20bbe1a80d34e689aff4b1ebe1bcc37a3ee62c8e384229a77"
+      },
+      "source": "https://polyhaven.com/a/Barrel_02",
+      "sourcePool": "Poly Haven",
+      "author": "Jorge Camacho",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "barrel",
+        "water",
+        "plastic",
+        "garage",
+        "warehouse",
+        "industrial",
+        "storage",
+        "drums",
+        "cylindrical"
+      ]
+    },
+    {
+      "id": "rigidbody/barrel_03",
+      "kind": "interactive_prop",
+      "name": "Barrel 03",
+      "category": [
+        "industrial",
+        "containers"
+      ],
+      "files": [
+        "assets/barrel_03/barrel_03_1k.gltf",
+        "assets/barrel_03/textures/barrel_03_diff_1k.jpg",
+        "assets/barrel_03/barrel_03.bin",
+        "assets/barrel_03/textures/barrel_03_nor_gl_1k.jpg",
+        "assets/barrel_03/textures/barrel_03_arm_1k.jpg"
+      ],
+      "bytes": 574136,
+      "sha256": {
+        "assets/barrel_03/barrel_03_1k.gltf": "80e2faf48b7423bb522b573e459d99c5656a16763285ec8268e957fc7d41f9b8",
+        "assets/barrel_03/textures/barrel_03_diff_1k.jpg": "62feb27dfa9a0daf3f323fdc1ddc2d8e4a5996cf2c72fe50197b55c2b9cba7f3",
+        "assets/barrel_03/barrel_03.bin": "10f3202e9ac9acf8dd896f1562c64db58311ffef89efb402d8433e03ad486427",
+        "assets/barrel_03/textures/barrel_03_nor_gl_1k.jpg": "ade97c52985047858a4f38226a9b8a888e3a766ba0434700b4618fb25424c4b6",
+        "assets/barrel_03/textures/barrel_03_arm_1k.jpg": "2cec2338b36d7322bef55e6a1d0884b223c5ed383cf986a58bfa461478c64c7e"
+      },
+      "source": "https://polyhaven.com/a/barrel_03",
+      "sourcePool": "Poly Haven",
+      "author": "Serhii Khromov",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "industrial",
+        "barrel",
+        "oil",
+        "fuel",
+        "truck",
+        "painted",
+        "blue"
+      ]
+    },
+    {
+      "id": "rigidbody/barrel_stove",
+      "kind": "interactive_prop",
+      "name": "Barrel Stove",
+      "category": [
+        "industrial",
+        "containers",
+        "collection: hidden_alley"
+      ],
+      "files": [
+        "assets/barrel_stove/barrel_stove_1k.gltf",
+        "assets/barrel_stove/textures/barrel_stove_diff_1k.jpg",
+        "assets/barrel_stove/textures/barrel_stove_nor_gl_1k.jpg",
+        "assets/barrel_stove/textures/barrel_stove_arm_1k.jpg",
+        "assets/barrel_stove/barrel_stove.bin"
+      ],
+      "bytes": 2146911,
+      "sha256": {
+        "assets/barrel_stove/barrel_stove_1k.gltf": "33006d0166cda06b377b749553571220c9dcbb6f89d42d123d74d0308cf4df32",
+        "assets/barrel_stove/textures/barrel_stove_diff_1k.jpg": "7661395a02b37db8dde222dd16947e41fa3b06d2ee9a198c57b6d015222afaeb",
+        "assets/barrel_stove/textures/barrel_stove_nor_gl_1k.jpg": "533b75cb95ae236aab74c3a5b8ccbeff567b4a402c5bc3373c20c9afea48d680",
+        "assets/barrel_stove/textures/barrel_stove_arm_1k.jpg": "f0ec5ddee6660953cad654e883e641f60e0c814afcbab2fa7c90a75843790145",
+        "assets/barrel_stove/barrel_stove.bin": "09d7eb63b75a4a214fdb9f03349e5ddf990ea9865b3fbfb3fede6e5ccfa19e68"
+      },
+      "source": "https://polyhaven.com/a/barrel_stove",
+      "sourcePool": "Poly Haven",
+      "author": "MP",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "compound",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [
+          "door"
+        ],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "urban",
+        "city",
+        "night",
+        "fire",
+        "heating",
+        "outdoor",
+        "barrel"
+      ]
+    },
+    {
+      "id": "rigidbody/baseball_01",
+      "kind": "interactive_prop",
+      "name": "Baseball 01",
+      "category": [
+        "props"
+      ],
+      "files": [
+        "assets/baseball_01/baseball_01_1k.gltf",
+        "assets/baseball_01/textures/baseball_01_rough_1k.jpg",
+        "assets/baseball_01/baseball_01.bin",
+        "assets/baseball_01/textures/baseball_01_nor_gl_1k.jpg",
+        "assets/baseball_01/textures/baseball_01_diff_1k.jpg"
+      ],
+      "bytes": 1079490,
+      "sha256": {
+        "assets/baseball_01/baseball_01_1k.gltf": "5a68d6a9655e83c7ce9a8fe0b60998cee87a4e1ccbc7f13afcb4f2c8a7637b8e",
+        "assets/baseball_01/textures/baseball_01_rough_1k.jpg": "c211b633904c21dfd2e8d52ec19708062250dbc9a347293f9a6fccee1fab2458",
+        "assets/baseball_01/baseball_01.bin": "14967a62aabf57152ff58f9a3f56daa758e749e4ff8f4a75637265f162062c7c",
+        "assets/baseball_01/textures/baseball_01_nor_gl_1k.jpg": "99f4d683dc58fdc74e19ea1c87be028241645eef97c8f9f3daf0aad2385d5733",
+        "assets/baseball_01/textures/baseball_01_diff_1k.jpg": "0d6a5ffc3327df2e62fdfa35b37ef81134fef493576ddd7acfda34f39b4f0df7"
+      },
+      "source": "https://polyhaven.com/a/baseball_01",
+      "sourcePool": "Poly Haven",
+      "author": "Rico Cilliers",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "ball",
+        "baseball",
+        "toy",
+        "kids",
+        "child",
+        "sport",
+        "stitches",
+        "round"
+      ]
+    },
+    {
+      "id": "rigidbody/baseball_bat",
+      "kind": "interactive_prop",
+      "name": "Baseball Bat",
+      "category": [
+        "props",
+        "collection: hidden_alley"
+      ],
+      "files": [
+        "assets/baseball_bat/baseball_bat_1k.gltf",
+        "assets/baseball_bat/textures/baseball_bat_nor_gl_1k.jpg",
+        "assets/baseball_bat/textures/baseball_bat_arm_1k.jpg",
+        "assets/baseball_bat/textures/baseball_bat_diff_1k.jpg",
+        "assets/baseball_bat/baseball_bat.bin"
+      ],
+      "bytes": 1673447,
+      "sha256": {
+        "assets/baseball_bat/baseball_bat_1k.gltf": "a55e57c03f986a82713c4751e6e6372d39b5f25eee9bbd31576b62bbebe0fa59",
+        "assets/baseball_bat/textures/baseball_bat_nor_gl_1k.jpg": "1fc254147dc4caca617e7d92b526820b5cb4a299e9d4f254e71565814cc44337",
+        "assets/baseball_bat/textures/baseball_bat_arm_1k.jpg": "717489c7ca0fd799e87964ac685f43e94bc790199251f83b1ebb421b81531f08",
+        "assets/baseball_bat/textures/baseball_bat_diff_1k.jpg": "b542dc267c1b6abf8fcc3e864976be0269baaff2c00d1c98e58a60631ab6559a",
+        "assets/baseball_bat/baseball_bat.bin": "884a4120d81c38e9370861f21c36a6fb3e53ad0d72eb0833ce9f9b9853e5199b"
+      },
+      "source": "https://polyhaven.com/a/baseball_bat",
+      "sourcePool": "Poly Haven",
+      "author": "Enrique Mart\u00edn",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "compound",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [
+          "door"
+        ],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "game",
+        "sports",
+        "baseball",
+        "toy",
+        "activities",
+        "bat",
+        "outdoor sports",
+        "competition",
+        "outdoor games"
+      ]
+    },
+    {
+      "id": "rigidbody/bench_vice_01",
+      "kind": "interactive_prop",
+      "name": "Bench Vice 01",
+      "category": [
+        "tools",
+        "industrial",
+        "rigged",
+        "collection: the_shed"
+      ],
+      "files": [
+        "assets/bench_vice_01/bench_vice_01_1k.gltf",
+        "assets/bench_vice_01/textures/bench_vice_01_diff_1k.jpg",
+        "assets/bench_vice_01/bench_vice_01.bin",
+        "assets/bench_vice_01/textures/bench_vice_01_arm_1k.jpg",
+        "assets/bench_vice_01/textures/bench_vice_01_nor_gl_1k.jpg"
+      ],
+      "bytes": 2439636,
+      "sha256": {
+        "assets/bench_vice_01/bench_vice_01_1k.gltf": "52e61b473f1a7840ddbdabf024cca8dd32e07f694bd247e3a74e8ef5d9a101e2",
+        "assets/bench_vice_01/textures/bench_vice_01_diff_1k.jpg": "e453c1bc7c283fb6a9c8da0638173809dfafb8310f5e81112705f5ecf88b5ab7",
+        "assets/bench_vice_01/bench_vice_01.bin": "47b80c649a7791a7f3ea95d3dca929506a8c2e89506d3982a1a3380dcd3333ee",
+        "assets/bench_vice_01/textures/bench_vice_01_arm_1k.jpg": "49d396c052622c12864e3cbfa7dc982e0bb4117bc37fccc15703a97af1b9f24c",
+        "assets/bench_vice_01/textures/bench_vice_01_nor_gl_1k.jpg": "691b3a3888e689785bdd792522769839cd662d841071e2ea11184b70c012a65e"
+      },
+      "source": "https://polyhaven.com/a/bench_vice_01",
+      "sourcePool": "Poly Haven",
+      "author": "Yann Kervran; Antanas Kep",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "static_prop",
+        "collider": "convex_hull",
+        "gravity": false,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "workshop",
+        "garage",
+        "used",
+        "metal",
+        "old",
+        "shed",
+        "woodwork"
+      ]
+    },
+    {
+      "id": "rigidbody/binder_notebook",
+      "kind": "interactive_prop",
+      "name": "Binder Notebook",
+      "category": [
+        "collection: project_lighthouse",
+        "books",
+        "props"
+      ],
+      "files": [
+        "assets/binder_notebook/binder_notebook_1k.gltf",
+        "assets/binder_notebook/textures/binder_notebook_nor_gl_1k.jpg",
+        "assets/binder_notebook/textures/binder_notebook_diff_1k.jpg",
+        "assets/binder_notebook/textures/binder_notebook_arm_1k.jpg",
+        "assets/binder_notebook/binder_notebook.bin"
+      ],
+      "bytes": 1889775,
+      "sha256": {
+        "assets/binder_notebook/binder_notebook_1k.gltf": "714596552fad383ae3ca76d42038b03a20b6864d6ef5bc6d12620ac21fef1b1e",
+        "assets/binder_notebook/textures/binder_notebook_nor_gl_1k.jpg": "24b18d9792c3816337d7d09b30aed400a887747ea6beb04b23612b6e1210a29e",
+        "assets/binder_notebook/textures/binder_notebook_diff_1k.jpg": "8591cce815138bd737c252dc12a4d9bf41bceb499ace7dbfef0725e64dadda2d",
+        "assets/binder_notebook/textures/binder_notebook_arm_1k.jpg": "c0bc38cd13e5ada9552c3a9b60f88c36acf9e672011d97d066a6c0148f01898a",
+        "assets/binder_notebook/binder_notebook.bin": "68e28e6fac708a6e172230c42debd990e48819566fa07f222415467b1034b9c0"
+      },
+      "source": "https://polyhaven.com/a/binder_notebook",
+      "sourcePool": "Poly Haven",
+      "author": "DaDrood",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "old",
+        "leather",
+        "vintage",
+        "worn",
+        "paper",
+        "pencil",
+        "pen",
+        "journal"
+      ]
+    },
+    {
+      "id": "rigidbody/binoculars",
+      "kind": "interactive_prop",
+      "name": "Binoculars",
+      "category": [
+        "collection: project_lighthouse",
+        "props",
+        "tools"
+      ],
+      "files": [
+        "assets/binoculars/binoculars_1k.gltf",
+        "assets/binoculars/textures/binoculars_nor_gl_1k.jpg",
+        "assets/binoculars/textures/binoculars_diff_1k.jpg",
+        "assets/binoculars/textures/binoculars_arm_1k.jpg",
+        "assets/binoculars/binoculars.bin"
+      ],
+      "bytes": 1950923,
+      "sha256": {
+        "assets/binoculars/binoculars_1k.gltf": "57ef2cf82052bd919f932cfa36fc51b10e81ae0f02b3f65ee5bc9706ef2fb3bd",
+        "assets/binoculars/textures/binoculars_nor_gl_1k.jpg": "285e7e4e424a0ace4e394687044b1a7fa7cfe53ae9cab4cf7a0ef276c66dfbc5",
+        "assets/binoculars/textures/binoculars_diff_1k.jpg": "a17d09d2a70d05efb9a7b5367e8d6e0672bf35fe0698617a59dfbf54f782da92",
+        "assets/binoculars/textures/binoculars_arm_1k.jpg": "ec3c49b2ed8dbdf5a37f8a887100a6cd4ea7230042c4dc68535e3678215b572c",
+        "assets/binoculars/binoculars.bin": "79e17906e47ef698c39448769113ecce3a6fc825c44364e0e5eb9f3a6dd0c19c"
+      },
+      "source": "https://polyhaven.com/a/binoculars",
+      "sourcePool": "Poly Haven",
+      "author": "Derek Wight",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "leather",
+        "strap",
+        "vintage",
+        "antique",
+        "optical"
+      ]
+    },
+    {
+      "id": "rigidbody/bleach_bottle",
+      "kind": "interactive_prop",
+      "name": "Bleach Bottle",
+      "category": [
+        "props",
+        "containers",
+        "collection: the_shed"
+      ],
+      "files": [
+        "assets/bleach_bottle/bleach_bottle_1k.gltf",
+        "assets/bleach_bottle/textures/bleach_bottle_01_nor_gl_1k.jpg",
+        "assets/bleach_bottle/bleach_bottle.bin",
+        "assets/bleach_bottle/textures/bleach_bottle_01_diff_1k.jpg",
+        "assets/bleach_bottle/textures/bleach_bottle_01_arm_1k.jpg"
+      ],
+      "bytes": 1268616,
+      "sha256": {
+        "assets/bleach_bottle/bleach_bottle_1k.gltf": "0a0dc6e370afd86f5fc1b2c3fded4edf8e4b0fc8ab1947e0454752fb3e62c80f",
+        "assets/bleach_bottle/textures/bleach_bottle_01_nor_gl_1k.jpg": "cc16f4c13f17c7f511e36a614a91b2e932cdf85263788bba9ea58d2a94e049bf",
+        "assets/bleach_bottle/bleach_bottle.bin": "2b223425b640f6da3924698a5b94ed4ad31e7fef08fa9cfa0004a096b0b5727e",
+        "assets/bleach_bottle/textures/bleach_bottle_01_diff_1k.jpg": "340329a562c3b5a1d5441577cb9ecbb4e1bbbd3e5221439681a392db566b08a1",
+        "assets/bleach_bottle/textures/bleach_bottle_01_arm_1k.jpg": "7aec58d92d982aaeb8a23b6ebc3486aa959641badf848eaf2893c271ec767112"
+      },
+      "source": "https://polyhaven.com/a/bleach_bottle",
+      "sourcePool": "Poly Haven",
+      "author": "James Ray Cock",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "shed",
+        "cleaning",
+        "garage",
+        "plastic",
+        "storage",
+        "clutter",
+        "workshop",
+        "household",
+        "janitorial",
+        "sanitation",
+        "plastic containers",
+        "supplies"
+      ]
+    },
+    {
+      "id": "rigidbody/bolt_cutters_01",
+      "kind": "interactive_prop",
+      "name": "Bolt Cutters 01",
+      "category": [
+        "tools",
+        "industrial",
+        "props",
+        "rigged",
+        "collection: the_shed"
+      ],
+      "files": [
+        "assets/bolt_cutters_01/bolt_cutters_01_1k.gltf",
+        "assets/bolt_cutters_01/textures/bolt_cutters_01_diff_1k.jpg",
+        "assets/bolt_cutters_01/textures/bolt_cutters_01_arm_1k.jpg",
+        "assets/bolt_cutters_01/bolt_cutters_01.bin",
+        "assets/bolt_cutters_01/textures/bolt_cutters_01_nor_gl_1k.jpg"
+      ],
+      "bytes": 2497631,
+      "sha256": {
+        "assets/bolt_cutters_01/bolt_cutters_01_1k.gltf": "eedd7c98341e85013c753af0406bac3b58d4e485a2730e611c08dcb4cc2f3a81",
+        "assets/bolt_cutters_01/textures/bolt_cutters_01_diff_1k.jpg": "e525175e4e94d2e7800dd24e8f1005ae0b34b06572cd71ef144b5fabe245fb24",
+        "assets/bolt_cutters_01/textures/bolt_cutters_01_arm_1k.jpg": "1335d3c5e266be103dcf983c34450213d23796d66b1c7ba0bfc1026ee77041b2",
+        "assets/bolt_cutters_01/bolt_cutters_01.bin": "ca59727481d2edca3a3177966d816c2e074f7ee182cef94b7fc4b67d6ded8aa2",
+        "assets/bolt_cutters_01/textures/bolt_cutters_01_nor_gl_1k.jpg": "49228dda2096f76534907f3b93b632a5129eda96d48e4102565fdb84ca74a5f1"
+      },
+      "source": "https://polyhaven.com/a/bolt_cutters_01",
+      "sourcePool": "Poly Haven",
+      "author": "Yann Kervran; Antanas Kep",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "metal",
+        "worn",
+        "used",
+        "large",
+        "workshop",
+        "shed",
+        "garage"
+      ]
+    },
+    {
+      "id": "rigidbody/book_encyclopedia_set_01",
+      "kind": "interactive_prop",
+      "name": "Book Encyclopedia Set 01",
+      "category": [
+        "props",
+        "decorative",
+        "books"
+      ],
+      "files": [
+        "assets/book_encyclopedia_set_01/book_encyclopedia_set_01_1k.gltf",
+        "assets/book_encyclopedia_set_01/textures/book_encyclopedia_set_01_cover_diff_1k.jpg",
+        "assets/book_encyclopedia_set_01/book_encyclopedia_set_01.bin",
+        "assets/book_encyclopedia_set_01/textures/book_encyclopedia_set_01_paper_nor_gl_1k.jpg",
+        "assets/book_encyclopedia_set_01/textures/book_encyclopedia_set_01_cover_arm_1k.jpg",
+        "assets/book_encyclopedia_set_01/textures/book_encyclopedia_set_01_cover_nor_gl_1k.jpg",
+        "assets/book_encyclopedia_set_01/textures/book_encyclopedia_set_01_paper_diff_1k.jpg",
+        "assets/book_encyclopedia_set_01/textures/book_encyclopedia_set_01_paper_roughness_1k.jpg"
+      ],
+      "bytes": 3261046,
+      "sha256": {
+        "assets/book_encyclopedia_set_01/book_encyclopedia_set_01_1k.gltf": "89eb80fffd619ebbe5043d632bd8cf25b2d68a3614aee2f356e850c69ae498ba",
+        "assets/book_encyclopedia_set_01/textures/book_encyclopedia_set_01_cover_diff_1k.jpg": "a456aae6ef0ab24769527cccac5313a802ad253584c49fc10a377ce75969d382",
+        "assets/book_encyclopedia_set_01/book_encyclopedia_set_01.bin": "bbc726698b6e40ab5537b73e082f7bb4db97b9e6f978f52cdaf763dddc85d9ba",
+        "assets/book_encyclopedia_set_01/textures/book_encyclopedia_set_01_paper_nor_gl_1k.jpg": "705f4380c654c44d086ceb120595078e562438c6e4ba01458d2d23fd61483d9d",
+        "assets/book_encyclopedia_set_01/textures/book_encyclopedia_set_01_cover_arm_1k.jpg": "ab19b627092da77770de2212a04785940feb2df0957cab8993742a6b8b3f7bff",
+        "assets/book_encyclopedia_set_01/textures/book_encyclopedia_set_01_cover_nor_gl_1k.jpg": "17ad410f2d1aab487e47c729a5b988ea4e4d196679c8696331b7960e77a91c17",
+        "assets/book_encyclopedia_set_01/textures/book_encyclopedia_set_01_paper_diff_1k.jpg": "b552d6829b75db7a75012bb761068c63507b69e8e944597ea53f6d1a70efa36c",
+        "assets/book_encyclopedia_set_01/textures/book_encyclopedia_set_01_paper_roughness_1k.jpg": "62d875e9427f5d71f1bb4d9dc9569e34465bfd3067b8b13f5644b73e23a09fa3"
+      },
+      "source": "https://polyhaven.com/a/book_encyclopedia_set_01",
+      "sourcePool": "Poly Haven",
+      "author": "John Malcolm",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "static_prop",
+        "collider": "convex_hull",
+        "gravity": false,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "bookshelf",
+        "books",
+        "library",
+        "reading",
+        "encyclopedia",
+        "set"
+      ]
+    },
+    {
+      "id": "rigidbody/boombox",
+      "kind": "interactive_prop",
+      "name": "Boombox",
+      "category": [
+        "appliances",
+        "electronics",
+        "collection: hidden_alley"
+      ],
+      "files": [
+        "assets/boombox/boombox_1k.gltf",
+        "assets/boombox/textures/boombox_nor_gl_1k.jpg",
+        "assets/boombox/textures/boombox_speakers_arm_1k.jpg",
+        "assets/boombox/textures/boombox_diff_1k.jpg",
+        "assets/boombox/boombox.bin",
+        "assets/boombox/textures/boombox_speakers_diff_1k.jpg",
+        "assets/boombox/textures/boombox_arm_1k.jpg"
+      ],
+      "bytes": 3068296,
+      "sha256": {
+        "assets/boombox/boombox_1k.gltf": "8f5851b81d0d0b16fadf9ca89133b59ee48718ed8d9f8244b87e4d293755d2d3",
+        "assets/boombox/textures/boombox_nor_gl_1k.jpg": "684211254308ea8c8235852dc93b5c22dc80f62f2acfa83f71cf083076ab00cd",
+        "assets/boombox/textures/boombox_speakers_arm_1k.jpg": "00d7de33b77f5c8f7386679dfcc9daad3f5ca124ced0021f641ecb6739364443",
+        "assets/boombox/textures/boombox_diff_1k.jpg": "8ad03125524ecc218810f2b100dc047958184b3e98c6c2d89854fd7ec88be981",
+        "assets/boombox/boombox.bin": "2579a18ff22b3c3466cd557ce3e4bbe517091bb7158172bdf9371ca993f9c49f",
+        "assets/boombox/textures/boombox_speakers_diff_1k.jpg": "4240a5bbbed85dab19e10c753aa6022a9d5e8d3d1c3ff05620b8e62459dcd1b3",
+        "assets/boombox/textures/boombox_arm_1k.jpg": "8fa0c9a71c2606a9acea192763adc733298267243a3abae75c75a2477f42cbf6"
+      },
+      "source": "https://polyhaven.com/a/boombox",
+      "sourcePool": "Poly Haven",
+      "author": "Thomas Paul Mouilleron",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "static_prop",
+        "collider": "convex_hull",
+        "gravity": false,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "loudspeaker",
+        "radio",
+        "cd player",
+        "stereo",
+        "80's",
+        "sound system",
+        "portable"
+      ]
+    },
+    {
+      "id": "rigidbody/brass_blowtorch",
+      "kind": "interactive_prop",
+      "name": "Brass Blowtorch",
+      "category": [
+        "props",
+        "tools"
+      ],
+      "files": [
+        "assets/brass_blowtorch/brass_blowtorch_1k.gltf",
+        "assets/brass_blowtorch/textures/brass_blowtorch_nor_gl_1k.jpg",
+        "assets/brass_blowtorch/textures/brass_blowtorch_diff_1k.jpg",
+        "assets/brass_blowtorch/textures/brass_blowtorch_arm_1k.jpg",
+        "assets/brass_blowtorch/brass_blowtorch.bin"
+      ],
+      "bytes": 2328425,
+      "sha256": {
+        "assets/brass_blowtorch/brass_blowtorch_1k.gltf": "0803abca52c936635f3719da5608ca63113c62b4919f533d85ecc99b7ab6bce6",
+        "assets/brass_blowtorch/textures/brass_blowtorch_nor_gl_1k.jpg": "ca22543ea7c9aee66a4ea48dfcdaa80df0f0c542cede427c31e9ead70bb0cc3e",
+        "assets/brass_blowtorch/textures/brass_blowtorch_diff_1k.jpg": "028b6cda7dc2c32d120eb25ac95bc30575d72a3ee575a61db2cf548c6513be94",
+        "assets/brass_blowtorch/textures/brass_blowtorch_arm_1k.jpg": "56e29e1880bc49b18b92242e0f62b7e9ff798a3dc7615d27e22cf53d308e0130",
+        "assets/brass_blowtorch/brass_blowtorch.bin": "c788d94d011abafba648d5a92fe57652f2f8d166f2bfb4f9bbba7f25db9145ad"
+      },
+      "source": "https://polyhaven.com/a/brass_blowtorch",
+      "sourcePool": "Poly Haven",
+      "author": "Ulan Cabanilla",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "blowtorch",
+        "industrial",
+        "workshop",
+        "garage",
+        "weld",
+        "welding",
+        "automotive",
+        "repair shop"
+      ]
+    },
+    {
+      "id": "rigidbody/brass_candleholders",
+      "kind": "interactive_prop",
+      "name": "Brass Candleholders",
+      "category": [
+        "decorative",
+        "lighting"
+      ],
+      "files": [
+        "assets/brass_candleholders/brass_candleholders_1k.gltf",
+        "assets/brass_candleholders/textures/brass_candleholders_03_arm_1k.jpg",
+        "assets/brass_candleholders/textures/brass_candleholders_03_nor_gl_1k.jpg",
+        "assets/brass_candleholders/textures/brass_candleholders_flame_diff_1k.jpg",
+        "assets/brass_candleholders/textures/brass_candleholders_candles_nor_gl_1k.jpg",
+        "assets/brass_candleholders/textures/brass_candleholders_candles_arm_1k.jpg",
+        "assets/brass_candleholders/textures/brass_candleholders_02_arm_1k.jpg",
+        "assets/brass_candleholders/textures/brass_candleholders_01_diff_1k.jpg",
+        "assets/brass_candleholders/textures/brass_candleholders_03_diff_1k.jpg",
+        "assets/brass_candleholders/textures/brass_candleholders_01_nor_gl_1k.jpg",
+        "assets/brass_candleholders/textures/brass_candleholders_02_nor_gl_1k.jpg",
+        "assets/brass_candleholders/textures/brass_candleholders_02_diff_1k.jpg",
+        "assets/brass_candleholders/textures/brass_candleholders_candles_diff_1k.jpg",
+        "assets/brass_candleholders/textures/brass_candleholders_01_arm_1k.jpg",
+        "assets/brass_candleholders/brass_candleholders.bin"
+      ],
+      "bytes": 9502440,
+      "sha256": {
+        "assets/brass_candleholders/brass_candleholders_1k.gltf": "a1de928d1c7d2241f0727dbad2c9b52d49c3245e1f7dd0c45a9a6482bc5c9101",
+        "assets/brass_candleholders/textures/brass_candleholders_03_arm_1k.jpg": "943b1e42d92ac9ed67f24c8c49d55172829ca35fcb98f8289cf266bae854f7a0",
+        "assets/brass_candleholders/textures/brass_candleholders_03_nor_gl_1k.jpg": "6213bf43d69f3344091262608d90729e182bfc6c558fd7bd58fec2f3942c3f13",
+        "assets/brass_candleholders/textures/brass_candleholders_flame_diff_1k.jpg": "72b1ef8a6ef2b37148cd9fceb9a239748a87b6866a833c9ae3ac98e1ca81f024",
+        "assets/brass_candleholders/textures/brass_candleholders_candles_nor_gl_1k.jpg": "4655772521d11f205be8101293be6d8ab07177c6eb00a745a2eb8f5760781e9d",
+        "assets/brass_candleholders/textures/brass_candleholders_candles_arm_1k.jpg": "c2d4f750067b56cb0cef19b8899e9194e9fc59ebafb7c5e6ae86712baa9da78a",
+        "assets/brass_candleholders/textures/brass_candleholders_02_arm_1k.jpg": "dce7d69149c18c148b9fccc37708d498e8c087e838653ee8745e6d627c005d0b",
+        "assets/brass_candleholders/textures/brass_candleholders_01_diff_1k.jpg": "f6d8ae2f8d565cddcdab836bf4d7c6210abd7fbd1a6896381dc182a926e9e9a4",
+        "assets/brass_candleholders/textures/brass_candleholders_03_diff_1k.jpg": "e30b198ae61e8620aec45faf9181dc19d3ef1b852a52170d9e9fc5d8151aee1a",
+        "assets/brass_candleholders/textures/brass_candleholders_01_nor_gl_1k.jpg": "57639408a3f29aae15381f605210b89cef60d3e69b2577252abd23e0a44e6488",
+        "assets/brass_candleholders/textures/brass_candleholders_02_nor_gl_1k.jpg": "fbf36bfcc4c75d54f4b3b3603682dda8efee299604b5c1daec25bdad7a032c8e",
+        "assets/brass_candleholders/textures/brass_candleholders_02_diff_1k.jpg": "3a8a7b81af977141549ed032b6a2d0a919d0478f225f4dbcd39ddb640cac1203",
+        "assets/brass_candleholders/textures/brass_candleholders_candles_diff_1k.jpg": "4a044a1c4b79173edd19dbd2b0c503f1d5a3cb9431801f89aaaf00c41b5a43bd",
+        "assets/brass_candleholders/textures/brass_candleholders_01_arm_1k.jpg": "32e6de735b85ae2e1e800dac0b25e31a89bb37adff28303929ca90c40357352d",
+        "assets/brass_candleholders/brass_candleholders.bin": "a2f406ea19e6e606ba6b618958cb496b2c18a41fa580409512afd6e644878d51"
+      },
+      "source": "https://polyhaven.com/a/brass_candleholders",
+      "sourcePool": "Poly Haven",
+      "author": "Tina",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "vintage",
+        "antique",
+        "ornate",
+        "fancy",
+        "brass",
+        "pattern",
+        "candleholders",
+        "elegant",
+        "classic",
+        "ornamental"
+      ]
+    },
+    {
+      "id": "rigidbody/brass_diya_lantern",
+      "kind": "interactive_prop",
+      "name": "Brass Diya Lantern",
+      "category": [
+        "decorative",
+        "lighting"
+      ],
+      "files": [
+        "assets/brass_diya_lantern/brass_diya_lantern_1k.gltf",
+        "assets/brass_diya_lantern/textures/brass_diya_lantern_nor_gl_1k.jpg",
+        "assets/brass_diya_lantern/textures/brass_diya_lantern_arm_1k.jpg",
+        "assets/brass_diya_lantern/brass_diya_lantern.bin",
+        "assets/brass_diya_lantern/textures/brass_diya_lantern_diff_1k.jpg"
+      ],
+      "bytes": 1969803,
+      "sha256": {
+        "assets/brass_diya_lantern/brass_diya_lantern_1k.gltf": "6b908c48f0f5300ba561cbcfe38e938863e8d1d33569e9a1fab6c7e9c16f8e95",
+        "assets/brass_diya_lantern/textures/brass_diya_lantern_nor_gl_1k.jpg": "a618606a35c73adc13bee3b807502063ba7319517c5616b4728db3729ba65437",
+        "assets/brass_diya_lantern/textures/brass_diya_lantern_arm_1k.jpg": "e69d8679e7515c3e65126d93c2d8abc20f5bf3c0a3ad143a640f09d5f5375a66",
+        "assets/brass_diya_lantern/brass_diya_lantern.bin": "7060383d23c5ef19eed274ff70ead72001be1c8397c39ba924c35bbeca4795dc",
+        "assets/brass_diya_lantern/textures/brass_diya_lantern_diff_1k.jpg": "b7d308d1950640e5d0160df5c948e44b3367f7f916922c27715b2a3fb2d19a54"
+      },
+      "source": "https://polyhaven.com/a/brass_diya_lantern",
+      "sourcePool": "Poly Haven",
+      "author": "Bhargav Kubal",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "static_prop",
+        "collider": "convex_hull",
+        "gravity": false,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "lighting",
+        "brass",
+        "metal",
+        "lamp",
+        "candle",
+        "light",
+        "cultural",
+        "hanging"
+      ]
+    },
+    {
+      "id": "rigidbody/brass_goblets",
+      "kind": "interactive_prop",
+      "name": "Brass Goblets",
+      "category": [
+        "props",
+        "dishes",
+        "decorative",
+        "containers"
+      ],
+      "files": [
+        "assets/brass_goblets/brass_goblets_1k.gltf",
+        "assets/brass_goblets/textures/brass_goblet_03_nor_gl_1k.jpg",
+        "assets/brass_goblets/textures/brass_goblet_01_arm_1k.jpg",
+        "assets/brass_goblets/textures/brass_goblet_01_nor_gl_1k.jpg",
+        "assets/brass_goblets/textures/brass_goblet_02_diff_1k.jpg",
+        "assets/brass_goblets/brass_goblets.bin",
+        "assets/brass_goblets/textures/brass_goblet_01_diff_1k.jpg",
+        "assets/brass_goblets/textures/brass_goblet_03_arm_1k.jpg",
+        "assets/brass_goblets/textures/brass_goblet_02_arm_1k.jpg",
+        "assets/brass_goblets/textures/brass_goblet_02_nor_gl_1k.jpg",
+        "assets/brass_goblets/textures/brass_goblet_03_diff_1k.jpg"
+      ],
+      "bytes": 4776478,
+      "sha256": {
+        "assets/brass_goblets/brass_goblets_1k.gltf": "f78416e66ef2dc2de3aadfbd3bcd5da78902bc129764bc92bf62436cea6c4c65",
+        "assets/brass_goblets/textures/brass_goblet_03_nor_gl_1k.jpg": "60cf06c6d80de97ef36741bbfe077dc8a6f1f624622defc92dd06307301e8a45",
+        "assets/brass_goblets/textures/brass_goblet_01_arm_1k.jpg": "d0a038e368f11a819229c5cd81ef3e9a932b141fe55468b14734437bb7876c8b",
+        "assets/brass_goblets/textures/brass_goblet_01_nor_gl_1k.jpg": "d61c14515de7937b8503011597134196e783ee6f919b833ec881f4304ad1763c",
+        "assets/brass_goblets/textures/brass_goblet_02_diff_1k.jpg": "4908e0e92bdbfa931337101d9c1d43b0da881d62ec3333f25a60b7a3a3a41c19",
+        "assets/brass_goblets/brass_goblets.bin": "a9f5a889632e96a78cf2491b28a9947eff05a7d0507329d20a757dfab1a3c7cd",
+        "assets/brass_goblets/textures/brass_goblet_01_diff_1k.jpg": "fdc7000d8e83490e345ccf952f219aa47460b631d74018f0c12864c660d901ba",
+        "assets/brass_goblets/textures/brass_goblet_03_arm_1k.jpg": "f583aaf07f5d8e36570e87599d8aa7b71db44e8483f5fd5c0a42a9ac4b3c3aef",
+        "assets/brass_goblets/textures/brass_goblet_02_arm_1k.jpg": "8ed09a195d37d6bf9b21f8a99cb0e4fa7aad894d7fa3908555c6d698e3f75483",
+        "assets/brass_goblets/textures/brass_goblet_02_nor_gl_1k.jpg": "8a2b13183431b80060e46ee6a7a753f2b0ec92c5d2c1c22a0a2f81fee84be8cf",
+        "assets/brass_goblets/textures/brass_goblet_03_diff_1k.jpg": "fe02509e3954d97d1e487c2e072238ffe1365a280837a6c85c9ab901ec13f690"
+      },
+      "source": "https://polyhaven.com/a/brass_goblets",
+      "sourcePool": "Poly Haven",
+      "author": "Tina",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "vintage",
+        "old",
+        "antique",
+        "fancy",
+        "brass",
+        "cup",
+        "chalice",
+        "goblet",
+        "engraved",
+        "ornate",
+        "container"
+      ]
+    },
+    {
+      "id": "rigidbody/brass_pan_01",
+      "kind": "interactive_prop",
+      "name": "Brass Pan 01",
+      "category": [
+        "props",
+        "containers",
+        "decorative",
+        "dishes"
+      ],
+      "files": [
+        "assets/brass_pan_01/brass_pan_01_1k.gltf",
+        "assets/brass_pan_01/textures/brass_pan_01_diff_1k.jpg",
+        "assets/brass_pan_01/textures/brass_pan_01_nor_gl_1k.jpg",
+        "assets/brass_pan_01/textures/brass_pan_01_arm_1k.jpg",
+        "assets/brass_pan_01/brass_pan_01.bin"
+      ],
+      "bytes": 1615932,
+      "sha256": {
+        "assets/brass_pan_01/brass_pan_01_1k.gltf": "9860e0d10e9ef94c2b02e120f38f28a177af473759e4da05c74a564cfb0da5e1",
+        "assets/brass_pan_01/textures/brass_pan_01_diff_1k.jpg": "e8beb65e8a9e52207934d63a684d5104322238e2693e0f0447bd298c14bc3418",
+        "assets/brass_pan_01/textures/brass_pan_01_nor_gl_1k.jpg": "d391d6970b7b2ede721a52d60953eac15afe96504c2316edee2a758f9bd8e2c1",
+        "assets/brass_pan_01/textures/brass_pan_01_arm_1k.jpg": "6ffa6a7690e2b3a302bff6f354763ebf3a6deae00b22f815223be4229abe5e60",
+        "assets/brass_pan_01/brass_pan_01.bin": "8ece55dcbde3a1f81b9221b4fb0344a802117fa89c39b4ec9718bb1d9cba253f"
+      },
+      "source": "https://polyhaven.com/a/brass_pan_01",
+      "sourcePool": "Poly Haven",
+      "author": "Rico Cilliers",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "brass",
+        "pan",
+        "copper",
+        "old",
+        "metal",
+        "prop",
+        "container",
+        "cooking",
+        "pot",
+        "cookware",
+        "decorative",
+        "fancy",
+        "gold"
+      ]
+    },
+    {
+      "id": "rigidbody/brass_pot_01",
+      "kind": "interactive_prop",
+      "name": "Brass Pot 01",
+      "category": [
+        "props",
+        "containers",
+        "decorative"
+      ],
+      "files": [
+        "assets/brass_pot_01/brass_pot_01_1k.gltf",
+        "assets/brass_pot_01/textures/brass_pot_01_nor_gl_1k.jpg",
+        "assets/brass_pot_01/brass_pot_01.bin",
+        "assets/brass_pot_01/textures/brass_pot_01_diff_1k.jpg",
+        "assets/brass_pot_01/textures/brass_pot_01_arm_1k.jpg"
+      ],
+      "bytes": 1523474,
+      "sha256": {
+        "assets/brass_pot_01/brass_pot_01_1k.gltf": "972fa20a81e322159a79cadf3812e1513a0001424198c7d9b423ced4cbf84473",
+        "assets/brass_pot_01/textures/brass_pot_01_nor_gl_1k.jpg": "1de8554794d82812bd35b68655c38d81bea1554736d3cba4b1b28bdd911c6c5f",
+        "assets/brass_pot_01/brass_pot_01.bin": "ffa78e52e5138d37b3184ceb5b2f95459f7a7a251bb645b12f935715fa58c654",
+        "assets/brass_pot_01/textures/brass_pot_01_diff_1k.jpg": "6694da42ed8df023265a8245e125fb5048ea6ff998fdc8fc0ece6d61ca359780",
+        "assets/brass_pot_01/textures/brass_pot_01_arm_1k.jpg": "c99e0f27b65919eb1f378bcbce897114f3907d2f6175a120466b119bfa3825e6"
+      },
+      "source": "https://polyhaven.com/a/brass_pot_01",
+      "sourcePool": "Poly Haven",
+      "author": "Rico Cilliers",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "brass",
+        "metal",
+        "prop",
+        "pot",
+        "cooking",
+        "container",
+        "pattern",
+        "decorative",
+        "copper",
+        "old",
+        "fancy",
+        "cookware"
+      ]
+    },
+    {
+      "id": "rigidbody/brass_pot_02",
+      "kind": "interactive_prop",
+      "name": "Brass Pot 02",
+      "category": [
+        "props",
+        "dishes",
+        "containers",
+        "decorative"
+      ],
+      "files": [
+        "assets/brass_pot_02/brass_pot_02_1k.gltf",
+        "assets/brass_pot_02/textures/brass_pot_02_diff_1k.jpg",
+        "assets/brass_pot_02/textures/brass_pot_02_nor_gl_1k.jpg",
+        "assets/brass_pot_02/brass_pot_02.bin",
+        "assets/brass_pot_02/textures/brass_pot_02_arm_1k.jpg"
+      ],
+      "bytes": 1412482,
+      "sha256": {
+        "assets/brass_pot_02/brass_pot_02_1k.gltf": "cde8f5999217e71fa6153a7ace0f2c17fb485b9b2b6787993b003b1cc722c06d",
+        "assets/brass_pot_02/textures/brass_pot_02_diff_1k.jpg": "723ec51238cc800cf18bb85a91c406600ea5e9a91ec4a2af2bc1d7ba73bd2634",
+        "assets/brass_pot_02/textures/brass_pot_02_nor_gl_1k.jpg": "8eb46dc1588ffbe0a2d535aa15a33f8dc366a1006a7401120af1f510eb14e5b1",
+        "assets/brass_pot_02/brass_pot_02.bin": "11f32d175485d541850f96e7a84fedd057ba564bfbf7c25d471b67db0a7b85d9",
+        "assets/brass_pot_02/textures/brass_pot_02_arm_1k.jpg": "6ff681c075ce8b5c597f987e214939c2da0b4b1b8321a60dc60bcff45ff78c27"
+      },
+      "source": "https://polyhaven.com/a/brass_pot_02",
+      "sourcePool": "Poly Haven",
+      "author": "Rico Cilliers",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "brass",
+        "metal",
+        "prop",
+        "cooking",
+        "container",
+        "pot",
+        "cookware",
+        "pan",
+        "gold",
+        "copper"
+      ]
+    },
+    {
+      "id": "rigidbody/brass_vase_01",
+      "kind": "interactive_prop",
+      "name": "Brass Vase 01",
+      "category": [
+        "decorative",
+        "vases"
+      ],
+      "files": [
+        "assets/brass_vase_01/brass_vase_01_1k.gltf",
+        "assets/brass_vase_01/brass_vase_01.bin",
+        "assets/brass_vase_01/textures/brass_vase_01_arm_1k.jpg",
+        "assets/brass_vase_01/textures/brass_vase_01_diff_1k.jpg",
+        "assets/brass_vase_01/textures/brass_vase_01_nor_gl_1k.jpg"
+      ],
+      "bytes": 842226,
+      "sha256": {
+        "assets/brass_vase_01/brass_vase_01_1k.gltf": "becf6d52678c63d7321c8ab51fb1a03a80d8dd61feb183977867069cdd470f9d",
+        "assets/brass_vase_01/brass_vase_01.bin": "acc32719ee7c42c5b5fd07507a3dd7779e95445754759876bdbc133cebefa8ff",
+        "assets/brass_vase_01/textures/brass_vase_01_arm_1k.jpg": "b17e947af6e5d2b1f62a3e4953f075ddd6a48f1c11596811fb55ff6b3aab2855",
+        "assets/brass_vase_01/textures/brass_vase_01_diff_1k.jpg": "346bb95aeb7aaac89ff368c050e511f2e444d7636d1e135f8433a012423474dd",
+        "assets/brass_vase_01/textures/brass_vase_01_nor_gl_1k.jpg": "dac5267183a708234e2640f89cde45df76c3927bbd5d2b280cb61fd7a4bd63ea"
+      },
+      "source": "https://polyhaven.com/a/brass_vase_01",
+      "sourcePool": "Poly Haven",
+      "author": "Rico Cilliers",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "brass",
+        "antique",
+        "metal",
+        "ancient",
+        "artifact",
+        "vase",
+        "old",
+        "clean"
+      ]
+    },
+    {
+      "id": "rigidbody/brass_vase_02",
+      "kind": "interactive_prop",
+      "name": "Brass Vase 02",
+      "category": [
+        "decorative",
+        "vases"
+      ],
+      "files": [
+        "assets/brass_vase_02/brass_vase_02_1k.gltf",
+        "assets/brass_vase_02/brass_vase_02.bin",
+        "assets/brass_vase_02/textures/brass_vase_02_diff_1k.jpg",
+        "assets/brass_vase_02/textures/brass_vase_02_nor_gl_1k.jpg",
+        "assets/brass_vase_02/textures/brass_vase_02_arm_1k.jpg"
+      ],
+      "bytes": 1830716,
+      "sha256": {
+        "assets/brass_vase_02/brass_vase_02_1k.gltf": "4680277fd44664e1d60b1cf5f26965c8837d9912f776a083187a35eb883fb3a1",
+        "assets/brass_vase_02/brass_vase_02.bin": "9b922c73a5bc3012f904f6236fecf99ac5e9c71e0645dab0fdad5943cdf2ae35",
+        "assets/brass_vase_02/textures/brass_vase_02_diff_1k.jpg": "d8f9edad2915c3988d6c2d094d581f3b9c72f4f81b81678038d52c856515041e",
+        "assets/brass_vase_02/textures/brass_vase_02_nor_gl_1k.jpg": "5961c39266636828c0917e518cac001e6b0fd4c5d73bceb142d062b8e60b21a3",
+        "assets/brass_vase_02/textures/brass_vase_02_arm_1k.jpg": "c510b5b2a114d0f46ab525004450c195b52c45aeff01c7989b32fe4960053a9a"
+      },
+      "source": "https://polyhaven.com/a/brass_vase_02",
+      "sourcePool": "Poly Haven",
+      "author": "Rico Cilliers",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "brass",
+        "antique",
+        "metal",
+        "ancient",
+        "old",
+        "gold",
+        "container",
+        "vase",
+        "clean",
+        "ornate",
+        "decorative",
+        "pattern"
+      ]
+    },
+    {
+      "id": "rigidbody/brass_vase_03",
+      "kind": "interactive_prop",
+      "name": "Brass Vase 03",
+      "category": [
+        "containers",
+        "props",
+        "decorative",
+        "vases"
+      ],
+      "files": [
+        "assets/brass_vase_03/brass_vase_03_1k.gltf",
+        "assets/brass_vase_03/textures/brass_vase_03_nor_gl_1k.jpg",
+        "assets/brass_vase_03/textures/brass_vase_03_diff_1k.jpg",
+        "assets/brass_vase_03/brass_vase_03.bin",
+        "assets/brass_vase_03/textures/brass_vase_03_arm_1k.jpg"
+      ],
+      "bytes": 1581617,
+      "sha256": {
+        "assets/brass_vase_03/brass_vase_03_1k.gltf": "b65379454ee1c8a608e757b513dc72013cfc5b4156deaf33a46e4f58338b5e8c",
+        "assets/brass_vase_03/textures/brass_vase_03_nor_gl_1k.jpg": "a1d46771607c6cfd4a33326d1f4365baf695e3ee29c56e8013dd3e41769a1d19",
+        "assets/brass_vase_03/textures/brass_vase_03_diff_1k.jpg": "88d6e93a1bc7db023aa4321c3315de3625261bb903d84dc3da60a2147a87a58a",
+        "assets/brass_vase_03/brass_vase_03.bin": "55332659811893d1903cbff6aebee7ea4b2824d330171bd9cb20f80f305c4aeb",
+        "assets/brass_vase_03/textures/brass_vase_03_arm_1k.jpg": "06780d103fe90af5bcd2b12b9ae5c1f8c744a29b8f584eed24fb67cf092678b1"
+      },
+      "source": "https://polyhaven.com/a/brass_vase_03",
+      "sourcePool": "Poly Haven",
+      "author": "Rico Cilliers",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "metal",
+        "prop",
+        "brass",
+        "decorative",
+        "ornate",
+        "vase",
+        "gold",
+        "pitcher",
+        "copper",
+        "container",
+        "pattern",
+        "old",
+        "antique",
+        "fancy",
+        "decor"
+      ]
+    },
+    {
+      "id": "rigidbody/brass_vase_04",
+      "kind": "interactive_prop",
+      "name": "Brass Vase 04",
+      "category": [
+        "containers",
+        "props",
+        "vases",
+        "dishes"
+      ],
+      "files": [
+        "assets/brass_vase_04/brass_vase_04_1k.gltf",
+        "assets/brass_vase_04/textures/brass_vase_04_nor_gl_1k.jpg",
+        "assets/brass_vase_04/brass_vase_04.bin",
+        "assets/brass_vase_04/textures/brass_vase_04_diff_1k.jpg",
+        "assets/brass_vase_04/textures/brass_vase_04_arm_1k.jpg"
+      ],
+      "bytes": 394381,
+      "sha256": {
+        "assets/brass_vase_04/brass_vase_04_1k.gltf": "62d32bf08cac959ef4b07d3c36261ec34ec73a48fd635360f9fc2d2076728204",
+        "assets/brass_vase_04/textures/brass_vase_04_nor_gl_1k.jpg": "500450d66a6e0447c61bcf240904284b63117e039af0c36c2978e66db3ab9f3b",
+        "assets/brass_vase_04/brass_vase_04.bin": "d28d50c37cf772eca34c76359bb8a092b4a2cf407be9f9e4951a9ce15ee4184f",
+        "assets/brass_vase_04/textures/brass_vase_04_diff_1k.jpg": "4bc3c13e68318532e57ed0924f875c62fd3dd39aa480520377b4a2012697b963",
+        "assets/brass_vase_04/textures/brass_vase_04_arm_1k.jpg": "f446f64424d098df2f578506573577b46a3fad0065729104d5a0b07e35218035"
+      },
+      "source": "https://polyhaven.com/a/brass_vase_04",
+      "sourcePool": "Poly Haven",
+      "author": "Rico Cilliers",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "vintage",
+        "fancy",
+        "metal",
+        "brass",
+        "copper",
+        "old",
+        "vase",
+        "pitcher",
+        "ornate",
+        "pattern"
+      ]
+    },
+    {
+      "id": "rigidbody/bronze_ray_statue",
+      "kind": "interactive_prop",
+      "name": "Bronze Ray Statue",
+      "category": [
+        "decorative",
+        "collection: project_lighthouse"
+      ],
+      "files": [
+        "assets/bronze_ray_statue/bronze_ray_statue_1k.gltf",
+        "assets/bronze_ray_statue/textures/bronze_ray_statue_nor_gl_1k.jpg",
+        "assets/bronze_ray_statue/textures/bronze_ray_statue_diff_1k.jpg",
+        "assets/bronze_ray_statue/textures/bronze_ray_statue_arm_1k.jpg",
+        "assets/bronze_ray_statue/bronze_ray_statue.bin"
+      ],
+      "bytes": 2017578,
+      "sha256": {
+        "assets/bronze_ray_statue/bronze_ray_statue_1k.gltf": "bb2cab3316b05935fd311e132298d15076af9d6ddd88980abca1dea790c6305e",
+        "assets/bronze_ray_statue/textures/bronze_ray_statue_nor_gl_1k.jpg": "f232c13302f332e7f4a2e9c9dbe8676283fec1fcdbebf0a720a397edbed78914",
+        "assets/bronze_ray_statue/textures/bronze_ray_statue_diff_1k.jpg": "8cf13cff2c8d01dc4c38db221f7a4a847ea15b68ca4aaa31f66000b5723ce880",
+        "assets/bronze_ray_statue/textures/bronze_ray_statue_arm_1k.jpg": "ad7ebcfc95ffc24b3fba2a039dde29ecbbb59a22cd804247f436b45107aff3f9",
+        "assets/bronze_ray_statue/bronze_ray_statue.bin": "205a534ad4505442c95221e524b9cde889a715adc52c410d4140ded92ff1cb35"
+      },
+      "source": "https://polyhaven.com/a/bronze_ray_statue",
+      "sourcePool": "Poly Haven",
+      "author": "Tina",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "sculpture",
+        "ornate",
+        "artwork",
+        "art",
+        "statue",
+        "ornamental",
+        "manta ray",
+        "stingray",
+        "underwater"
+      ]
+    },
+    {
+      "id": "rigidbody/bronze_shark_statue",
+      "kind": "interactive_prop",
+      "name": "Bronze Shark Statue",
+      "category": [
+        "decorative",
+        "collection: project_lighthouse"
+      ],
+      "files": [
+        "assets/bronze_shark_statue/bronze_shark_statue_1k.gltf",
+        "assets/bronze_shark_statue/textures/bronze_shark_statue_nor_gl_1k.jpg",
+        "assets/bronze_shark_statue/textures/bronze_shark_statue_diff_1k.jpg",
+        "assets/bronze_shark_statue/textures/bronze_shark_statue_arm_1k.jpg",
+        "assets/bronze_shark_statue/bronze_shark_statue.bin"
+      ],
+      "bytes": 2070550,
+      "sha256": {
+        "assets/bronze_shark_statue/bronze_shark_statue_1k.gltf": "c7b5b5bd094518489e7eed022006ce2901ec8799397eafd37f6ffd5562187ca0",
+        "assets/bronze_shark_statue/textures/bronze_shark_statue_nor_gl_1k.jpg": "00b5e59f5b1ff3b707eb240b5ca8966b246b00f107a9beea31a1efaa386c1dba",
+        "assets/bronze_shark_statue/textures/bronze_shark_statue_diff_1k.jpg": "fe6c69896cb48d5601ccf46e4aafcfa6949cc0fc8a8fcf897efe2e61efb2b458",
+        "assets/bronze_shark_statue/textures/bronze_shark_statue_arm_1k.jpg": "a40c450a4df9e27dd0cde28bebe3238c4400a73ea1a03cd6a8b9d631e7239134",
+        "assets/bronze_shark_statue/bronze_shark_statue.bin": "2b92ba47ee8ccd926c1c0f648911c6bc547b1fac7e2515503c591613685336af"
+      },
+      "source": "https://polyhaven.com/a/bronze_shark_statue",
+      "sourcePool": "Poly Haven",
+      "author": "Tina",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "sculpture",
+        "ornate",
+        "artwork",
+        "art",
+        "statue",
+        "ornamental",
+        "underwater",
+        "shark",
+        "fish"
+      ]
+    },
+    {
+      "id": "rigidbody/bronze_whale_statue",
+      "kind": "interactive_prop",
+      "name": "Bronze Whale Statue",
+      "category": [
+        "decorative",
+        "collection: project_lighthouse"
+      ],
+      "files": [
+        "assets/bronze_whale_statue/bronze_whale_statue_1k.gltf",
+        "assets/bronze_whale_statue/textures/bronze_whale_statue_nor_gl_1k.jpg",
+        "assets/bronze_whale_statue/textures/bronze_whale_statue_diff_1k.jpg",
+        "assets/bronze_whale_statue/textures/bronze_whale_statue_arm_1k.jpg",
+        "assets/bronze_whale_statue/bronze_whale_statue.bin"
+      ],
+      "bytes": 2190241,
+      "sha256": {
+        "assets/bronze_whale_statue/bronze_whale_statue_1k.gltf": "97ff882e047f3415601437d6db43a7326a3fa1ac5bddb86ae119b74717888d18",
+        "assets/bronze_whale_statue/textures/bronze_whale_statue_nor_gl_1k.jpg": "2ecf3a3065ff56da0924ebd2f1e712c49d5f8e06823839a898857141e858cc92",
+        "assets/bronze_whale_statue/textures/bronze_whale_statue_diff_1k.jpg": "b7cc4ec674f2c49d09eb66bca291104a10c79a9b384faacb031b49df74c82655",
+        "assets/bronze_whale_statue/textures/bronze_whale_statue_arm_1k.jpg": "76ffa3b4f0e81208ddd23a13d0605a225d82b6502f5c847c270490ab96717a81",
+        "assets/bronze_whale_statue/bronze_whale_statue.bin": "675ec5711b4d7653a1bdfd4c25a7ca33652eb173eae1869de8e4759090a1fa21"
+      },
+      "source": "https://polyhaven.com/a/bronze_whale_statue",
+      "sourcePool": "Poly Haven",
+      "author": "Tina",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "sculpture",
+        "ornate",
+        "artwork",
+        "art",
+        "statue",
+        "ornamental",
+        "underwater",
+        "whale",
+        "fish"
+      ]
+    },
+    {
+      "id": "rigidbody/bull_head",
+      "kind": "interactive_prop",
+      "name": "Bull Head",
+      "category": [
+        "decorative"
+      ],
+      "files": [
+        "assets/bull_head/bull_head_1k.gltf",
+        "assets/bull_head/textures/bull_head_nor_gl_1k.jpg",
+        "assets/bull_head/textures/bull_head_diff_1k.jpg",
+        "assets/bull_head/textures/bull_head_arm_1k.jpg",
+        "assets/bull_head/bull_head.bin"
+      ],
+      "bytes": 2021370,
+      "sha256": {
+        "assets/bull_head/bull_head_1k.gltf": "02385d6be1cee95c1ee614cb01b619d3aeb9ea5e90504562ce4eb57f06e75947",
+        "assets/bull_head/textures/bull_head_nor_gl_1k.jpg": "060746ec7956cc454de3234450c4a7fc581c1641e47498449c0a8a4361f703df",
+        "assets/bull_head/textures/bull_head_diff_1k.jpg": "890beefd7bbd1ff32f7bbd5d2485d44324a90a4d9bcc4b713832509aa329d2c5",
+        "assets/bull_head/textures/bull_head_arm_1k.jpg": "554b78c5400c2770bc5a1487f0c2e2b254d9d5dec632607fa66e737f8fdb3100",
+        "assets/bull_head/bull_head.bin": "935f767641f7f0ac80aba121746db7d1f51fce475817e208ce6a51f5768e5ec3"
+      },
+      "source": "https://polyhaven.com/a/bull_head",
+      "sourcePool": "Poly Haven",
+      "author": "Tina",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "antique",
+        "vintage",
+        "old",
+        "ornate",
+        "statue",
+        "sculpture",
+        "animal",
+        "art",
+        "wildlife"
+      ]
+    },
+    {
+      "id": "rigidbody/bunsen_burner",
+      "kind": "interactive_prop",
+      "name": "Bunsen Burner",
+      "category": [
+        "collection: project_lighthouse",
+        "props",
+        "industrial",
+        "tools"
+      ],
+      "files": [
+        "assets/bunsen_burner/bunsen_burner_1k.gltf",
+        "assets/bunsen_burner/textures/bunsen_burner_nor_gl_1k.jpg",
+        "assets/bunsen_burner/textures/bunsen_burner_diff_1k.jpg",
+        "assets/bunsen_burner/textures/bunsen_burner_arm_1k.jpg",
+        "assets/bunsen_burner/bunsen_burner.bin"
+      ],
+      "bytes": 2133510,
+      "sha256": {
+        "assets/bunsen_burner/bunsen_burner_1k.gltf": "7c65775950cc7070513c4ce96d3d5f0035a3be5086f83cdba651a0ffc03b8a73",
+        "assets/bunsen_burner/textures/bunsen_burner_nor_gl_1k.jpg": "2b02cefc52e30c8f6d946f9f804e87d2b33dbb4a42499f22956f48283491a5f8",
+        "assets/bunsen_burner/textures/bunsen_burner_diff_1k.jpg": "fd12b3ef7c6904b1675e26f15bb06acddefb8aa380a0a151f59cf1b1f6f3a474",
+        "assets/bunsen_burner/textures/bunsen_burner_arm_1k.jpg": "5d6cb8b08cefa4588f778fd843ad7cfd97246d3919e447b6213f9356f59dfa4c",
+        "assets/bunsen_burner/bunsen_burner.bin": "088fb944f12617341aa521359e1655df10d07643b584ee6dc808eb3df01a6e06"
+      },
+      "source": "https://polyhaven.com/a/bunsen_burner",
+      "sourcePool": "Poly Haven",
+      "author": "BKS",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "chemistry",
+        "lab",
+        "equipment",
+        "gas",
+        "science",
+        "testing",
+        "laboratory"
+      ]
+    },
+    {
+      "id": "rigidbody/caged_hanging_light",
+      "kind": "interactive_prop",
+      "name": "Caged Hanging Light",
+      "category": [
+        "collection: project_lighthouse",
+        "lighting",
+        "industrial"
+      ],
+      "files": [
+        "assets/caged_hanging_light/caged_hanging_light_1k.gltf",
+        "assets/caged_hanging_light/textures/caged_hanging_light_emissive_1k.jpg",
+        "assets/caged_hanging_light/textures/caged_hanging_light_nor_gl_1k.jpg",
+        "assets/caged_hanging_light/textures/caged_hanging_light_diff_1k.jpg",
+        "assets/caged_hanging_light/textures/caged_hanging_light_arm_1k.jpg",
+        "assets/caged_hanging_light/caged_hanging_light.bin"
+      ],
+      "bytes": 3066504,
+      "sha256": {
+        "assets/caged_hanging_light/caged_hanging_light_1k.gltf": "4d809194606f0862a08147df6408f2124ed7a5dbc90e4090c82a332efb3aa50d",
+        "assets/caged_hanging_light/textures/caged_hanging_light_emissive_1k.jpg": "c5a92e064faaf0af837fc1ff30ccda06f801e763954b06c55c54c2fb609dea86",
+        "assets/caged_hanging_light/textures/caged_hanging_light_nor_gl_1k.jpg": "f4dae767633530b6480933907b86bc4b6023c67fdd11e8e1d7f3ff4e81bc5c1b",
+        "assets/caged_hanging_light/textures/caged_hanging_light_diff_1k.jpg": "45fb98ca86eab8bac7cd8a53a29b87c8e2893ed30e95f267ca5ec574cf74c6cb",
+        "assets/caged_hanging_light/textures/caged_hanging_light_arm_1k.jpg": "130a460656edf97de6250b3758ea1893168d5b5656f2f878bf040814b3847681",
+        "assets/caged_hanging_light/caged_hanging_light.bin": "061a05a47a794fdcb43d032e512291369b5b9cd4db3c4d4975c23431b0c6a0c6"
+      },
+      "source": "https://polyhaven.com/a/caged_hanging_light",
+      "sourcePool": "Poly Haven",
+      "author": "Ulan Cabanilla",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "static_prop",
+        "collider": "convex_hull",
+        "gravity": false,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "industrial",
+        "warehouse",
+        "ceiling-mounted",
+        "fluorescent",
+        "chain",
+        "utility",
+        "infrastructure",
+        "electrical",
+        "bunker"
+      ]
+    },
+    {
+      "id": "rigidbody/Camera_01",
+      "kind": "interactive_prop",
+      "name": "Camera 01",
+      "category": [
+        "props",
+        "electronics"
+      ],
+      "files": [
+        "assets/Camera_01/Camera_01_1k.gltf",
+        "assets/Camera_01/textures/Camera_01_lens_body_arm_1k.jpg",
+        "assets/Camera_01/textures/Camera_01_body_diff_1k.jpg",
+        "assets/Camera_01/textures/Camera_01_strap_arm_1k.jpg",
+        "assets/Camera_01/textures/Camera_01_lens_body_nor_gl_1k.jpg",
+        "assets/Camera_01/Camera_01.bin",
+        "assets/Camera_01/textures/Camera_01_lens_body_diff_1k.jpg",
+        "assets/Camera_01/textures/Camera_01_body_nor_gl_1k.jpg",
+        "assets/Camera_01/textures/Camera_01_body_arm_1k.jpg",
+        "assets/Camera_01/textures/Camera_01_strap_diff_1k.jpg",
+        "assets/Camera_01/textures/Camera_01_strap_nor_gl_1k.jpg"
+      ],
+      "bytes": 2439882,
+      "sha256": {
+        "assets/Camera_01/Camera_01_1k.gltf": "9c5ca3104579c84ffcebdee5c6e5e09821fe8d4a5cd9ce95ed32d81507450ee3",
+        "assets/Camera_01/textures/Camera_01_lens_body_arm_1k.jpg": "6fef8a44334428a8f095315fa8043678994abcc671473cf43f7ca63ec10eb98f",
+        "assets/Camera_01/textures/Camera_01_body_diff_1k.jpg": "89b77ec525e933f9f2702e2ccb0c8ba32ecef31dac241bc034e3eddc9481f4f7",
+        "assets/Camera_01/textures/Camera_01_strap_arm_1k.jpg": "17beca6e0542a1a28146b52cff06aad2e404541359e452deca83b74d01505c50",
+        "assets/Camera_01/textures/Camera_01_lens_body_nor_gl_1k.jpg": "3d5e695a57ce38f0e35558f43f30497fff2f8cc844c903c95462d105b58cb333",
+        "assets/Camera_01/Camera_01.bin": "d3d2c78458a4823bc9821c2ba3994c95d15b044c7a1444ba089b163f74c3fcf2",
+        "assets/Camera_01/textures/Camera_01_lens_body_diff_1k.jpg": "aafa05c5b106b960b21547ef9d4662083dfc7138261cbab1f10e143afe046b68",
+        "assets/Camera_01/textures/Camera_01_body_nor_gl_1k.jpg": "c7ec0d96ae9b5f16559069f1a4c9a006f3ec1d49a7707269a280fe23786db144",
+        "assets/Camera_01/textures/Camera_01_body_arm_1k.jpg": "a3b1928d258fdb23687fb005a3d764b008475abb13b47a2bb87ed81200274635",
+        "assets/Camera_01/textures/Camera_01_strap_diff_1k.jpg": "3d4c9cb463b330b7ea4fc713f6dc90a0c5e6d9d3ba707b6921fe0a2d1f9ab146",
+        "assets/Camera_01/textures/Camera_01_strap_nor_gl_1k.jpg": "5d4d99d5b1640d5a4d3c2227c264c232279773b5c92e4a6c50d2f34217880202"
+      },
+      "source": "https://polyhaven.com/a/Camera_01",
+      "sourcePool": "Poly Haven",
+      "author": "Rajil Jose Macatangay",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "vintage",
+        "camera",
+        "antique",
+        "ornate",
+        "photography",
+        "photography",
+        "retro",
+        "lens",
+        "classic",
+        "classic",
+        "analog"
+      ]
+    },
+    {
+      "id": "rigidbody/can_rusted",
+      "kind": "interactive_prop",
+      "name": "Can Rusted",
+      "category": [
+        "containers",
+        "collection: the_shed"
+      ],
+      "files": [
+        "assets/can_rusted/can_rusted_1k.gltf",
+        "assets/can_rusted/textures/can_rusted_diff_1k.jpg",
+        "assets/can_rusted/textures/can_rusted_nor_gl_1k.jpg",
+        "assets/can_rusted/can_rusted.bin",
+        "assets/can_rusted/textures/can_rusted_arm_1k.jpg"
+      ],
+      "bytes": 2113689,
+      "sha256": {
+        "assets/can_rusted/can_rusted_1k.gltf": "0014435958bacf2744a4a8e1d6aa180fbd4411533db59e5f80bc7c13bbd235c2",
+        "assets/can_rusted/textures/can_rusted_diff_1k.jpg": "ed838bd8c1f0bd73d5a2914cebb68b394d97b18e191785f214b919a233b4b246",
+        "assets/can_rusted/textures/can_rusted_nor_gl_1k.jpg": "f4f049846ec80e39d65b29dee588ea643643e0e3ca12b56d6f6374acffefd366",
+        "assets/can_rusted/can_rusted.bin": "169b333e0cbbb987f2874fa4d4af1b0d9bc710a39156e0e9b11b3b2283b2ccae",
+        "assets/can_rusted/textures/can_rusted_arm_1k.jpg": "d1eb839ad1f4c3eca3032de0298176ce5ef7ae49e10cd0c13dd789945ce36849"
+      },
+      "source": "https://polyhaven.com/a/can_rusted",
+      "sourcePool": "Poly Haven",
+      "author": "Rahul Chaudhary",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "compound",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [
+          "door"
+        ],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "shed",
+        "rubbish",
+        "dirty",
+        "outdoor",
+        "clutter",
+        "garage",
+        "used",
+        "old"
+      ]
+    },
+    {
+      "id": "rigidbody/cannon_01",
+      "kind": "interactive_prop",
+      "name": "Cannon 01",
+      "category": [
+        "props",
+        "rigged",
+        "collection: smugglers_cove"
+      ],
+      "files": [
+        "assets/cannon_01/cannon_01_1k.gltf",
+        "assets/cannon_01/textures/cannon_01_nor_gl_1k.jpg",
+        "assets/cannon_01/textures/cannon_01_diff_1k.jpg",
+        "assets/cannon_01/textures/cannon_01_arm_1k.jpg",
+        "assets/cannon_01/cannon_01.bin"
+      ],
+      "bytes": 4061647,
+      "sha256": {
+        "assets/cannon_01/cannon_01_1k.gltf": "b845b146081eb70083365e39a42bdd5c24ebc42206263df94e9eabc336adfe22",
+        "assets/cannon_01/textures/cannon_01_nor_gl_1k.jpg": "f041013490c5549c797485abf8479adbd8f4977438daa75eb42ff234c0175b4c",
+        "assets/cannon_01/textures/cannon_01_diff_1k.jpg": "5ea48e1e18f8a9156b9f6464d8a8679db169d6aa07e479cec54e3b61bb015fac",
+        "assets/cannon_01/textures/cannon_01_arm_1k.jpg": "7a7afd1a036964272219b514f9deaa29e512e9792ac6df9d33dcfd9ea909a881",
+        "assets/cannon_01/cannon_01.bin": "8bdfd7a7b7801e0eced16205efc8673f8aadb838522e47ee1ff16b9deef7c255"
+      },
+      "source": "https://polyhaven.com/a/cannon_01",
+      "sourcePool": "Poly Haven",
+      "author": "Yann Kervran; James Ray Cock",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "cannon",
+        "gun",
+        "gunpowder",
+        "pirates",
+        "cove",
+        "barrel",
+        "old",
+        "wooden",
+        "prop",
+        "cast iron",
+        "cast",
+        "iron",
+        "metal",
+        "colonial",
+        "maritime",
+        "ship",
+        "weapon"
+      ]
+    },
+    {
+      "id": "rigidbody/cardboard_box_01",
+      "kind": "interactive_prop",
+      "name": "Cardboard Box 01",
+      "category": [
+        "industrial",
+        "containers",
+        "collection: the_shed"
+      ],
+      "files": [
+        "assets/cardboard_box_01/cardboard_box_01_1k.gltf",
+        "assets/cardboard_box_01/textures/cardboard_box_01_arm_1k.jpg",
+        "assets/cardboard_box_01/cardboard_box_01.bin",
+        "assets/cardboard_box_01/textures/cardboard_box_01_diff_1k.jpg",
+        "assets/cardboard_box_01/textures/cardboard_box_01_nor_gl_1k.jpg"
+      ],
+      "bytes": 2168437,
+      "sha256": {
+        "assets/cardboard_box_01/cardboard_box_01_1k.gltf": "6038bcc5bba5a08a5f6643a265977e37e3d14553e62981e144c33a89f10b78e1",
+        "assets/cardboard_box_01/textures/cardboard_box_01_arm_1k.jpg": "5db63828d0f904c6a8d9c83afc912260b2a27261c15a28d06360519384574d2b",
+        "assets/cardboard_box_01/cardboard_box_01.bin": "7212d43b4cb56459e46d31ab34dc7c310fcfbe170f4a588416dea07ae5628a4b",
+        "assets/cardboard_box_01/textures/cardboard_box_01_diff_1k.jpg": "122c7ba8c5935e289804a730b480677a4bffdf74a45c91970cba682df92e171c",
+        "assets/cardboard_box_01/textures/cardboard_box_01_nor_gl_1k.jpg": "d2d1f529a851966b65411b5094510dd9eba03cd5c0a89921f79325c377a8e8eb"
+      },
+      "source": "https://polyhaven.com/a/cardboard_box_01",
+      "sourcePool": "Poly Haven",
+      "author": "Rahul Chaudhary",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "warehouse",
+        "shed",
+        "storage",
+        "box",
+        "paper",
+        "worn",
+        "old",
+        "broken",
+        "damaged",
+        "garage"
+      ]
+    },
+    {
+      "id": "rigidbody/carrot_cake",
+      "kind": "interactive_prop",
+      "name": "Carrot Cake",
+      "category": [
+        "food",
+        "props"
+      ],
+      "files": [
+        "assets/carrot_cake/carrot_cake_1k.gltf",
+        "assets/carrot_cake/textures/carrot_cake_nor_gl_1k.jpg",
+        "assets/carrot_cake/textures/carrot_cake_diff_1k.jpg",
+        "assets/carrot_cake/carrot_cake.bin",
+        "assets/carrot_cake/textures/carrot_cake_arm_1k.jpg"
+      ],
+      "bytes": 3362843,
+      "sha256": {
+        "assets/carrot_cake/carrot_cake_1k.gltf": "b0a743a0283bb2aea67d6d88bfb92b0afc5a2b5199f48ca4b9240330a28a87f6",
+        "assets/carrot_cake/textures/carrot_cake_nor_gl_1k.jpg": "f85528c98f07a3270f0eccabca5ebc0e3b74e7d02e1d2d262d270baaf1888c80",
+        "assets/carrot_cake/textures/carrot_cake_diff_1k.jpg": "1a1b7d88eb89f7243e605760fcbb53c6aa3d1e19d3b28049bb7b8e43158ca667",
+        "assets/carrot_cake/carrot_cake.bin": "4390df681a8e7d1c1ec8640addb94e422073ccb88d0b1e73971e13cd48bb12cb",
+        "assets/carrot_cake/textures/carrot_cake_arm_1k.jpg": "26405096b38d90dca735cf4e0f2ee39a337100a887e3d819804d19e86c92e7f7"
+      },
+      "source": "https://polyhaven.com/a/carrot_cake",
+      "sourcePool": "Poly Haven",
+      "author": "Greg Zaal; James Ray Cock",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "baked goods",
+        "cake",
+        "carrot",
+        "food",
+        "bakery",
+        "dish",
+        "cooking",
+        "dessert"
+      ]
+    },
+    {
+      "id": "rigidbody/carved_wooden_elephant",
+      "kind": "interactive_prop",
+      "name": "Carved Wooden Elephant",
+      "category": [
+        "props",
+        "decorative"
+      ],
+      "files": [
+        "assets/carved_wooden_elephant/carved_wooden_elephant_1k.gltf",
+        "assets/carved_wooden_elephant/textures/carved_wooden_elephant_nor_gl_1k.jpg",
+        "assets/carved_wooden_elephant/textures/carved_wooden_elephant_rough_1k.jpg",
+        "assets/carved_wooden_elephant/textures/carved_wooden_elephant_diff_1k.jpg",
+        "assets/carved_wooden_elephant/carved_wooden_elephant.bin"
+      ],
+      "bytes": 1863924,
+      "sha256": {
+        "assets/carved_wooden_elephant/carved_wooden_elephant_1k.gltf": "c2378354ecd283c5c8d9459b6829ef7e61bdefd6d0f7a6b2d628362bd9bbef25",
+        "assets/carved_wooden_elephant/textures/carved_wooden_elephant_nor_gl_1k.jpg": "df066417c37f224d8d0acef8f221cc243ffcf4d8a4501aa0b8c0b82b4054c996",
+        "assets/carved_wooden_elephant/textures/carved_wooden_elephant_rough_1k.jpg": "b9d04ca7311882c05c4f1f5a94cbaacd1e0b935d844de7acd56d845d4331370b",
+        "assets/carved_wooden_elephant/textures/carved_wooden_elephant_diff_1k.jpg": "420392c3087c709a7f1e0dd09042f1f194eb7edcb7551d124d6464f572d7f610",
+        "assets/carved_wooden_elephant/carved_wooden_elephant.bin": "b732bc38c4e57c8630acfe8c9f1bd7623e1ba49b0c488863e13546171f283618"
+      },
+      "source": "https://polyhaven.com/a/carved_wooden_elephant",
+      "sourcePool": "Poly Haven",
+      "author": "Greg Zaal",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "wood",
+        "wooden",
+        "woodwork",
+        "statue",
+        "carved",
+        "animal"
+      ]
+    },
+    {
+      "id": "rigidbody/carved_wooden_plate",
+      "kind": "interactive_prop",
+      "name": "Carved Wooden Plate",
+      "category": [
+        "props",
+        "decorative",
+        "dishes"
+      ],
+      "files": [
+        "assets/carved_wooden_plate/carved_wooden_plate_1k.gltf",
+        "assets/carved_wooden_plate/textures/carved_wooden_plate_diff_1k.jpg",
+        "assets/carved_wooden_plate/textures/carved_wooden_plate_arm_1k.jpg",
+        "assets/carved_wooden_plate/textures/carved_wooden_plate_nor_gl_1k.jpg",
+        "assets/carved_wooden_plate/carved_wooden_plate.bin"
+      ],
+      "bytes": 1564238,
+      "sha256": {
+        "assets/carved_wooden_plate/carved_wooden_plate_1k.gltf": "90ec83004a3fd256fb846c7b04fbf0b2514f0e99b2bb7aeb586f62b844ed9219",
+        "assets/carved_wooden_plate/textures/carved_wooden_plate_diff_1k.jpg": "ae95d5de9e1dc18e5102d648b589f2043b1c712ac4103f624e1a9c5c5f05a7da",
+        "assets/carved_wooden_plate/textures/carved_wooden_plate_arm_1k.jpg": "54f106d208fd68e93d8f0f8da30284189bf0796e9e04425296719a9dc71dd6e8",
+        "assets/carved_wooden_plate/textures/carved_wooden_plate_nor_gl_1k.jpg": "3a6c6dc2f9a7def9e6a02847743f448bd855d47dbbc36cc0b80a557faf633b61",
+        "assets/carved_wooden_plate/carved_wooden_plate.bin": "4a605b576b1e79968f668c8624733e2e0fff073ae9fc1107b55ad4d976b99787"
+      },
+      "source": "https://polyhaven.com/a/carved_wooden_plate",
+      "sourcePool": "Poly Haven",
+      "author": "Jan Martens",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "vintage",
+        "wood",
+        "antique",
+        "carved",
+        "hand made",
+        "crafted",
+        "fruitbowl",
+        "plate"
+      ]
+    },
+    {
+      "id": "rigidbody/CashRegister_01",
+      "kind": "interactive_prop",
+      "name": "Cash Register 01",
+      "category": [
+        "appliances",
+        "props"
+      ],
+      "files": [
+        "assets/CashRegister_01/CashRegister_01_1k.gltf",
+        "assets/CashRegister_01/textures/CashRegister_01_arm_1k.jpg",
+        "assets/CashRegister_01/textures/CashRegister_01_nor_gl_1k.jpg",
+        "assets/CashRegister_01/textures/CashRegister_01_diff_1k.jpg",
+        "assets/CashRegister_01/textures/CashRegister_01_glass_arm_1k.jpg",
+        "assets/CashRegister_01/CashRegister_01.bin",
+        "assets/CashRegister_01/textures/CashRegister_01_glass_nor_gl_1k.jpg",
+        "assets/CashRegister_01/textures/CashRegister_01_glass_diff_1k.jpg"
+      ],
+      "bytes": 1039472,
+      "sha256": {
+        "assets/CashRegister_01/CashRegister_01_1k.gltf": "323992ca49ac5527e62029ec8e554d2bd74b618784209b5abdf2abf50b941559",
+        "assets/CashRegister_01/textures/CashRegister_01_arm_1k.jpg": "b2d66b5fcb70ebba6803265936302889fe9d952dca904fb4a8dcd8d884af6d53",
+        "assets/CashRegister_01/textures/CashRegister_01_nor_gl_1k.jpg": "80e75c35d47e2eb4910932866e66e921d38cd8fc88753eaca4b70f86252c8638",
+        "assets/CashRegister_01/textures/CashRegister_01_diff_1k.jpg": "0f048e68054f480d773a6d997a5a853610fde80ecb5bae1c3994ed434c02ce84",
+        "assets/CashRegister_01/textures/CashRegister_01_glass_arm_1k.jpg": "bba4ed60cc9cf3df8862fc4ce6ed18d911013545b0928f3f8c20319819c14497",
+        "assets/CashRegister_01/CashRegister_01.bin": "51cfd1329ae1700faaf4d1ce6116f73e795b6a31af7e86fbbb1047b57aa0fe3f",
+        "assets/CashRegister_01/textures/CashRegister_01_glass_nor_gl_1k.jpg": "312e24f0f5d025a82bfb2fbc989ac239099ff8b4c46d3cd0125f07da18bd228a",
+        "assets/CashRegister_01/textures/CashRegister_01_glass_diff_1k.jpg": "25607764f4956a2c59657b0eb4384a1623040ff7fa55acf18d69b2d6facfc1ec"
+      },
+      "source": "https://polyhaven.com/a/CashRegister_01",
+      "sourcePool": "Poly Haven",
+      "author": "Joe Seabuhr",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "commercial",
+        "store",
+        "vintage",
+        "cash",
+        "transaction",
+        "register",
+        "money",
+        "sales",
+        "convenience store",
+        "cashier",
+        "retail",
+        "business"
+      ]
+    },
+    {
+      "id": "rigidbody/cassette_player",
+      "kind": "interactive_prop",
+      "name": "Cassette Player",
+      "category": [
+        "props",
+        "electronics"
+      ],
+      "files": [
+        "assets/cassette_player/cassette_player_1k.gltf",
+        "assets/cassette_player/textures/cassette_player_tape_orangeblue_diff_1k.jpg",
+        "assets/cassette_player/cassette_player.bin",
+        "assets/cassette_player/textures/cassette_player_body_nor_gl_1k.jpg",
+        "assets/cassette_player/textures/cassette_player_tape_arm_1k.jpg",
+        "assets/cassette_player/textures/cassette_player_body_arm_1k.jpg",
+        "assets/cassette_player/textures/cassette_player_body_diff_1k.jpg",
+        "assets/cassette_player/textures/cassette_player_tape_nor_gl_1k.jpg"
+      ],
+      "bytes": 944682,
+      "sha256": {
+        "assets/cassette_player/cassette_player_1k.gltf": "3501d41d15249c78d0dec2adf6518b3bdfe691ca24b16d0f0c1f0f0ca57824e8",
+        "assets/cassette_player/textures/cassette_player_tape_orangeblue_diff_1k.jpg": "17dc2f98a700e2e2e6e753c148aff10d5e7ec792fbc5b75aaeaab8a55810b5ae",
+        "assets/cassette_player/cassette_player.bin": "5ebf8d2361d54fa9640b50c28f38a516135a39e0030e513a8cd3fd3096b335f8",
+        "assets/cassette_player/textures/cassette_player_body_nor_gl_1k.jpg": "1fad4388095f157a57f47b02788f24e75bd7eef236ffb3c8d07632e073079d63",
+        "assets/cassette_player/textures/cassette_player_tape_arm_1k.jpg": "ac1c67cc2871ff3ffb3d31d673dc2707723822674fd587f48070c5536dca66e3",
+        "assets/cassette_player/textures/cassette_player_body_arm_1k.jpg": "2bfc0ee4521354c8bb8ea6a132dec90d6e4ff2425c7a6ac71d6ecfe24ac6a941",
+        "assets/cassette_player/textures/cassette_player_body_diff_1k.jpg": "2ba804ff09613f4e4fda13e0c5fa0aba6bb0d771febe093c60623f53149c4061",
+        "assets/cassette_player/textures/cassette_player_tape_nor_gl_1k.jpg": "99a5c90fdc8d3bfa8c73f506d51a2ed047bc12322f2e3239b8bf33a261007d6f"
+      },
+      "source": "https://polyhaven.com/a/cassette_player",
+      "sourcePool": "Poly Haven",
+      "author": "Oday Abuzaeed",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "static_prop",
+        "collider": "convex_hull",
+        "gravity": false,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "walkman",
+        "vintage",
+        "device",
+        "audio",
+        "retro",
+        "music",
+        "gadget",
+        "nostalgia",
+        "portable",
+        "cassette tape",
+        "analog",
+        "old school",
+        "classic"
+      ]
+    },
+    {
+      "id": "rigidbody/ceiling_fan",
+      "kind": "interactive_prop",
+      "name": "Ceiling Fan",
+      "category": [
+        "appliances",
+        "electronics"
+      ],
+      "files": [
+        "assets/ceiling_fan/ceiling_fan_1k.gltf",
+        "assets/ceiling_fan/textures/ceiling_fan_emissive_1k.jpg",
+        "assets/ceiling_fan/textures/ceiling_fan_spec_1k.jpg",
+        "assets/ceiling_fan/textures/ceiling_fan_nor_gl_1k.jpg",
+        "assets/ceiling_fan/textures/ceiling_fan_diff_1k.jpg",
+        "assets/ceiling_fan/textures/ceiling_fan_arm_1k.jpg",
+        "assets/ceiling_fan/ceiling_fan.bin"
+      ],
+      "bytes": 1872498,
+      "sha256": {
+        "assets/ceiling_fan/ceiling_fan_1k.gltf": "be84d4ce1cbbbee21c5f588d5dfde41297f4ecbddedbb0f05e5cb01ddb8ede1b",
+        "assets/ceiling_fan/textures/ceiling_fan_emissive_1k.jpg": "460d12108893202bfa8261dcfcf521e1bf5063ff12b189939f34b5e1032a3ede",
+        "assets/ceiling_fan/textures/ceiling_fan_spec_1k.jpg": "a8ab87ed40265af3ea4cdd3b941251fef0912cf48cb490db93ba7c653e520b1f",
+        "assets/ceiling_fan/textures/ceiling_fan_nor_gl_1k.jpg": "debd38190fdcd65687c5b3752a4f7ba5db30d1e1ac4d59afc05c3f0c93d27c1f",
+        "assets/ceiling_fan/textures/ceiling_fan_diff_1k.jpg": "a9fb7032da0ce9fac50de7fe02ca2644ae3d925a5e4a73f006fb4902fd5db27b",
+        "assets/ceiling_fan/textures/ceiling_fan_arm_1k.jpg": "af123055dc185abd34342cfe58df87cc1bf61144831157181c9af03c542339c5",
+        "assets/ceiling_fan/ceiling_fan.bin": "06ad4d0cfc71b92e3a8c3fb6540b58ad41c389bb7baae82f9fa21a9286040b28"
+      },
+      "source": "https://polyhaven.com/a/ceiling_fan",
+      "sourcePool": "Poly Haven",
+      "author": "Ulan Cabanilla",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "utility",
+        "ceiling",
+        "air circulation",
+        "ventilation",
+        "fixture",
+        "cooling",
+        "fan",
+        "interior"
+      ]
+    },
+    {
+      "id": "rigidbody/cement_bag",
+      "kind": "interactive_prop",
+      "name": "Cement Bag",
+      "category": [
+        "props",
+        "collection: project_lighthouse"
+      ],
+      "files": [
+        "assets/cement_bag/cement_bag_1k.gltf",
+        "assets/cement_bag/textures/cement_bag_nor_gl_1k.jpg",
+        "assets/cement_bag/textures/cement_bag_diff_1k.jpg",
+        "assets/cement_bag/textures/cement_bag_arm_1k.jpg",
+        "assets/cement_bag/cement_bag.bin"
+      ],
+      "bytes": 1448049,
+      "sha256": {
+        "assets/cement_bag/cement_bag_1k.gltf": "60749af5830f8df1bc1388b177763b1ab09b9f40de3577d21a8c88659f6562a7",
+        "assets/cement_bag/textures/cement_bag_nor_gl_1k.jpg": "4f9b5ff34b029b47744dca27b864d35c167472792073a2141a5f69fc4cb39ddd",
+        "assets/cement_bag/textures/cement_bag_diff_1k.jpg": "0f1a45ba37e569b744325976b0a4514bc9e0b073bc12f1adb4d3232f6e90ed3e",
+        "assets/cement_bag/textures/cement_bag_arm_1k.jpg": "ab39330e5c00b8d8c3febc58076717394d261daea50faba1c9fa90d8c51f06a4",
+        "assets/cement_bag/cement_bag.bin": "6f5bb09b0a706d330b208c5a820b23b03d1ddf535fea8c459de398b55bb9e3b0"
+      },
+      "source": "https://polyhaven.com/a/cement_bag",
+      "sourcePool": "Poly Haven",
+      "author": "PierreB3D",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "static_prop",
+        "collider": "convex_hull",
+        "gravity": false,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "industrial",
+        "warehouse",
+        "factory",
+        "building",
+        "construction",
+        "cement",
+        "cement bag",
+        "building material",
+        "building supply",
+        "construction supply"
+      ]
+    },
+    {
+      "id": "rigidbody/ceramic_pot",
+      "kind": "interactive_prop",
+      "name": "Ceramic Pot",
+      "category": [
+        "containers",
+        "props",
+        "decorative",
+        "dishes",
+        "collection: project_lighthouse"
+      ],
+      "files": [
+        "assets/ceramic_pot/ceramic_pot_1k.gltf",
+        "assets/ceramic_pot/textures/ceramic_pot_nor_gl_1k.jpg",
+        "assets/ceramic_pot/textures/ceramic_pot_diff_1k.jpg",
+        "assets/ceramic_pot/textures/ceramic_pot_arm_1k.jpg",
+        "assets/ceramic_pot/ceramic_pot.bin"
+      ],
+      "bytes": 1641542,
+      "sha256": {
+        "assets/ceramic_pot/ceramic_pot_1k.gltf": "7d8c28f171f701a422341c82322d439ea5041a6edd4443a85e3c8f88ce12ab0e",
+        "assets/ceramic_pot/textures/ceramic_pot_nor_gl_1k.jpg": "2102b4345882c9648de7ee3b3e547bf7a2a3c9fd35db0ded322df60df16a5c57",
+        "assets/ceramic_pot/textures/ceramic_pot_diff_1k.jpg": "583e49e8be2ba460700f2dcd6466ab347f5285ccc651dd9054b59ef6a78d812b",
+        "assets/ceramic_pot/textures/ceramic_pot_arm_1k.jpg": "b688549e4defe29de262ccba81278360cd2f42037a40b70f8f4693a96c14bc45",
+        "assets/ceramic_pot/ceramic_pot.bin": "f47636aa57f9a258c0ae6874763b9fe5dc87943ea932367e9d5526cdf914ff04"
+      },
+      "source": "https://polyhaven.com/a/ceramic_pot",
+      "sourcePool": "Poly Haven",
+      "author": "Aron \u0141yczek",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "earthenware",
+        "glazed",
+        "aged",
+        "weathered",
+        "ceramic"
+      ]
+    },
+    {
+      "id": "rigidbody/ceramic_vase_01",
+      "kind": "interactive_prop",
+      "name": "Ceramic Vase 01",
+      "category": [
+        "vases",
+        "containers",
+        "decorative"
+      ],
+      "files": [
+        "assets/ceramic_vase_01/ceramic_vase_01_1k.gltf",
+        "assets/ceramic_vase_01/textures/ceramic_vase_01_nor_gl_1k.jpg",
+        "assets/ceramic_vase_01/textures/ceramic_vase_01_diff_1k.jpg",
+        "assets/ceramic_vase_01/textures/ceramic_vase_01_arm_1k.jpg",
+        "assets/ceramic_vase_01/ceramic_vase_01.bin"
+      ],
+      "bytes": 418457,
+      "sha256": {
+        "assets/ceramic_vase_01/ceramic_vase_01_1k.gltf": "4e2c69eb5bbccf86e9fbf92af438464669d804c1f0eae041ee28651a5b57d91e",
+        "assets/ceramic_vase_01/textures/ceramic_vase_01_nor_gl_1k.jpg": "c35b59d15e0f08db44b0bc8a5870bc65ae781819e5abf0447996d0faf05b7722",
+        "assets/ceramic_vase_01/textures/ceramic_vase_01_diff_1k.jpg": "5f7d22178b74a59fe92aa0ccc958b897e2fb80df514eb28b97000097c0e71beb",
+        "assets/ceramic_vase_01/textures/ceramic_vase_01_arm_1k.jpg": "121469880a7900513717685e9035dfc1b04613f85c778ab4e9dba98c1675d660",
+        "assets/ceramic_vase_01/ceramic_vase_01.bin": "56ffadcafff3f56538d04b0b43c06c9704baeec2ac3ec286ef01c313c82906f0"
+      },
+      "source": "https://polyhaven.com/a/ceramic_vase_01",
+      "sourcePool": "Poly Haven",
+      "author": "James Ray Cock",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "pot",
+        "clean",
+        "tall",
+        "modern",
+        "fancy",
+        "decor"
+      ]
+    },
+    {
+      "id": "rigidbody/ceramic_vase_02",
+      "kind": "interactive_prop",
+      "name": "Ceramic Vase 02",
+      "category": [
+        "decorative",
+        "containers",
+        "vases"
+      ],
+      "files": [
+        "assets/ceramic_vase_02/ceramic_vase_02_1k.gltf",
+        "assets/ceramic_vase_02/textures/ceramic_vase_02_nor_gl_1k.jpg",
+        "assets/ceramic_vase_02/textures/ceramic_vase_02_diff_1k.jpg",
+        "assets/ceramic_vase_02/ceramic_vase_02.bin",
+        "assets/ceramic_vase_02/textures/ceramic_vase_02_rough_1k.jpg"
+      ],
+      "bytes": 750161,
+      "sha256": {
+        "assets/ceramic_vase_02/ceramic_vase_02_1k.gltf": "1bda047833b68c2c1b190ee53a55b1aa42d30748c84739909b6ca65b2f2d76c9",
+        "assets/ceramic_vase_02/textures/ceramic_vase_02_nor_gl_1k.jpg": "29fc2dc6f236d29d403367517249a32c87eb7ce4b70d79ba9ee22d7571eb153f",
+        "assets/ceramic_vase_02/textures/ceramic_vase_02_diff_1k.jpg": "12320e404c744095945b164293e522baadb6a0b393648f5908bfea2903f7fcc0",
+        "assets/ceramic_vase_02/ceramic_vase_02.bin": "b8e13a9fc140b563526afd11bb233d3a838f03abc779824504d89186dfaacd3a",
+        "assets/ceramic_vase_02/textures/ceramic_vase_02_rough_1k.jpg": "137ffbd61551654d94aebfd5f0b18fe9d85ed5c1515d32cca65c9db62fccd01b"
+      },
+      "source": "https://polyhaven.com/a/ceramic_vase_02",
+      "sourcePool": "Poly Haven",
+      "author": "James Ray Cock",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "fancy",
+        "modern",
+        "vase",
+        "decor",
+        "clay",
+        "pot",
+        "painted"
+      ]
+    },
+    {
+      "id": "rigidbody/ceramic_vase_03",
+      "kind": "interactive_prop",
+      "name": "Ceramic Vase 03",
+      "category": [
+        "containers",
+        "decorative",
+        "vases"
+      ],
+      "files": [
+        "assets/ceramic_vase_03/ceramic_vase_03_1k.gltf",
+        "assets/ceramic_vase_03/textures/ceramic_vase_03_rough_1k.jpg",
+        "assets/ceramic_vase_03/textures/ceramic_vase_03_nor_gl_1k.jpg",
+        "assets/ceramic_vase_03/ceramic_vase_03.bin",
+        "assets/ceramic_vase_03/textures/ceramic_vase_03_diff_1k.jpg"
+      ],
+      "bytes": 765159,
+      "sha256": {
+        "assets/ceramic_vase_03/ceramic_vase_03_1k.gltf": "72ea418ae3a761a651ea6bc4ce6daced649a2bd6c1c570227ba73af9e25d07f4",
+        "assets/ceramic_vase_03/textures/ceramic_vase_03_rough_1k.jpg": "5db8b7b46da1c0354aec3ace7c3c0234c35211614d4cc82b5d1dd6257d11ada3",
+        "assets/ceramic_vase_03/textures/ceramic_vase_03_nor_gl_1k.jpg": "bf5afd92bcf977af46f2f279d8fc025ce1dd5f69f4205dc6ac2a97df1759d426",
+        "assets/ceramic_vase_03/ceramic_vase_03.bin": "19ced3c9a4231e0e0f0d2693661e40db15590ad99b3c84feecaa19067311fa6b",
+        "assets/ceramic_vase_03/textures/ceramic_vase_03_diff_1k.jpg": "a939cd965fa2a3b5240e2c2a3cecdd404ae66542abb967d1ebcbdfa9657a0212"
+      },
+      "source": "https://polyhaven.com/a/ceramic_vase_03",
+      "sourcePool": "Poly Haven",
+      "author": "James Ray Cock",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "clay",
+        "pot",
+        "exterior",
+        "decor",
+        "painted",
+        "vase",
+        "tall",
+        "modern",
+        "fancy"
+      ]
+    },
+    {
+      "id": "rigidbody/ceramic_vase_04",
+      "kind": "interactive_prop",
+      "name": "Ceramic Vase 04",
+      "category": [
+        "containers",
+        "decorative",
+        "vases"
+      ],
+      "files": [
+        "assets/ceramic_vase_04/ceramic_vase_04_1k.gltf",
+        "assets/ceramic_vase_04/ceramic_vase_04.bin",
+        "assets/ceramic_vase_04/textures/ceramic_vase_04_rough_1k.jpg",
+        "assets/ceramic_vase_04/textures/ceramic_vase_04_diff_1k.jpg",
+        "assets/ceramic_vase_04/textures/ceramic_vase_04_nor_gl_1k.jpg"
+      ],
+      "bytes": 596053,
+      "sha256": {
+        "assets/ceramic_vase_04/ceramic_vase_04_1k.gltf": "ca6461229bd6379b621396581e32400f93884fe77f7fa8abe6ddbeb64d57421b",
+        "assets/ceramic_vase_04/ceramic_vase_04.bin": "00d6b5743358cba4bc78d25010b1bfc262d6cb313de8cbeffa570bb95387dfc7",
+        "assets/ceramic_vase_04/textures/ceramic_vase_04_rough_1k.jpg": "56186ba6e1980655ff8284a59b2bf04588c047fe61d69d09b98dde40a85f503e",
+        "assets/ceramic_vase_04/textures/ceramic_vase_04_diff_1k.jpg": "b8682d194184e15b97b3e8547ebb92e96101d16260412528f37e3096b3844b67",
+        "assets/ceramic_vase_04/textures/ceramic_vase_04_nor_gl_1k.jpg": "a1c1cc5eda4157a17ba104387d9898362f2731632b840af62f76c2d00c751bd3"
+      },
+      "source": "https://polyhaven.com/a/ceramic_vase_04",
+      "sourcePool": "Poly Haven",
+      "author": "James Ray Cock",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "fancy",
+        "modern",
+        "vase",
+        "decor",
+        "painted",
+        "jug",
+        "clay",
+        "pot"
+      ]
+    },
+    {
+      "id": "rigidbody/Chandelier_01",
+      "kind": "interactive_prop",
+      "name": "Chandelier 01",
+      "category": [
+        "lighting",
+        "decorative"
+      ],
+      "files": [
+        "assets/Chandelier_01/Chandelier_01_1k.gltf",
+        "assets/Chandelier_01/textures/Chandelier_01_nor_gl_1k.jpg",
+        "assets/Chandelier_01/Chandelier_01.bin",
+        "assets/Chandelier_01/textures/Chandelier_01_arm_1k.jpg",
+        "assets/Chandelier_01/textures/Chandelier_01_diff_1k.jpg"
+      ],
+      "bytes": 1306295,
+      "sha256": {
+        "assets/Chandelier_01/Chandelier_01_1k.gltf": "19a63453965dde6ace3159e2059c30adee81905e95a6beaf62b7f47d9283e724",
+        "assets/Chandelier_01/textures/Chandelier_01_nor_gl_1k.jpg": "0830646c51d8d7a8af90b716768052aba973f9b2e43ac40fdaf7e5aeacbe0244",
+        "assets/Chandelier_01/Chandelier_01.bin": "f476cc0c0eed8ccc31c49fc797e00ac6a0c8666c345aa933a9accd5762c06cd1",
+        "assets/Chandelier_01/textures/Chandelier_01_arm_1k.jpg": "f557f4872ed9a586728df285b5ee7d1e4a48aef81d8040d1e423a7fc02602e4e",
+        "assets/Chandelier_01/textures/Chandelier_01_diff_1k.jpg": "b52eaa35e990d61842006ee8c4a24e08c82e36d87e9ff7a751a6400547a0eba2"
+      },
+      "source": "https://polyhaven.com/a/Chandelier_01",
+      "sourcePool": "Poly Haven",
+      "author": "Kirill Sannikov",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "lighting",
+        "ceiling",
+        "hanging",
+        "fixture",
+        "chandelier",
+        "ornate",
+        "vintage"
+      ]
+    },
+    {
+      "id": "rigidbody/Chandelier_02",
+      "kind": "interactive_prop",
+      "name": "Chandelier 02",
+      "category": [
+        "lighting"
+      ],
+      "files": [
+        "assets/Chandelier_02/Chandelier_02_1k.gltf",
+        "assets/Chandelier_02/Chandelier_02.bin",
+        "assets/Chandelier_02/textures/Chandelier_02_nor_gl_1k.jpg",
+        "assets/Chandelier_02/textures/Chandelier_02_diff_1k.jpg",
+        "assets/Chandelier_02/textures/Chandelier_02_arm_1k.jpg"
+      ],
+      "bytes": 1182054,
+      "sha256": {
+        "assets/Chandelier_02/Chandelier_02_1k.gltf": "d52ea299a0831a6851d50901d6719367454ffc61c1fed871cdcfc7db6b775dfd",
+        "assets/Chandelier_02/Chandelier_02.bin": "54190a815836aa2c9883c607372b37400ba8a6ef8449634973eeb370a511e4d9",
+        "assets/Chandelier_02/textures/Chandelier_02_nor_gl_1k.jpg": "cf33462f36f9abbbcf3d9962bbae6a72f6e21faa4d12e358feffab1e88cdcd7f",
+        "assets/Chandelier_02/textures/Chandelier_02_diff_1k.jpg": "c9db61618859d9ff3ae34a2dfa66ff781981fed75f6b485add075395533ca791",
+        "assets/Chandelier_02/textures/Chandelier_02_arm_1k.jpg": "77236142800bba6203fca273ff6164d6bfc5548470883c33e043ab97589eb515"
+      },
+      "source": "https://polyhaven.com/a/Chandelier_02",
+      "sourcePool": "Poly Haven",
+      "author": "Kirill Sannikov",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "lighting",
+        "ceiling",
+        "decorative",
+        "chandelier",
+        "elegant",
+        "hanging",
+        "ornate",
+        "vintage"
+      ]
+    },
+    {
+      "id": "rigidbody/Chandelier_03",
+      "kind": "interactive_prop",
+      "name": "Chandelier 03",
+      "category": [
+        "lighting",
+        "decorative"
+      ],
+      "files": [
+        "assets/Chandelier_03/Chandelier_03_1k.gltf",
+        "assets/Chandelier_03/textures/Chandelier_03_diff_1k.jpg",
+        "assets/Chandelier_03/Chandelier_03.bin",
+        "assets/Chandelier_03/textures/Chandelier_03_nor_gl_1k.jpg",
+        "assets/Chandelier_03/textures/Chandelier_03_arm_1k.jpg",
+        "assets/Chandelier_03/textures/Chandelier_03_opacity_1k.jpg"
+      ],
+      "bytes": 1364013,
+      "sha256": {
+        "assets/Chandelier_03/Chandelier_03_1k.gltf": "ab3c57ada6a22e472778b4c7f7e7d5e9b3b10fe91d4566de95e89497f282e00f",
+        "assets/Chandelier_03/textures/Chandelier_03_diff_1k.jpg": "fbedb3f4c3273fccf3a697d0a002e2d60677cb76a33e5a19797bc7ca69b6bb1e",
+        "assets/Chandelier_03/Chandelier_03.bin": "b7085e20c530331e71a6934604f77ba90acef175e78b75a28ded775a28d1a26e",
+        "assets/Chandelier_03/textures/Chandelier_03_nor_gl_1k.jpg": "35bf7ca66786a9368064801853191e9d4cf24bcdfb07f84647f86bb498a9d5ec",
+        "assets/Chandelier_03/textures/Chandelier_03_arm_1k.jpg": "9db2d632be31dbf86b17d4722f495f6e44231a94c0540c015d07539056476f9e",
+        "assets/Chandelier_03/textures/Chandelier_03_opacity_1k.jpg": "708ec4bb612ef2086f93c203b40d05e9e40c441178d000d02a52ffdf524ccbc9"
+      },
+      "source": "https://polyhaven.com/a/Chandelier_03",
+      "sourcePool": "Poly Haven",
+      "author": "Kirill Sannikov",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "lighting",
+        "ceiling",
+        "hanging",
+        "fixture",
+        "chandelier",
+        "ornate",
+        "decor",
+        "elegant"
+      ]
+    },
+    {
+      "id": "rigidbody/CheeseBox_01",
+      "kind": "interactive_prop",
+      "name": "CheeseBox_01",
+      "category": [
+        "props",
+        "containers",
+        "collection: the_shed"
+      ],
+      "files": [
+        "assets/CheeseBox_01/CheeseBox_01_1k.gltf",
+        "assets/CheeseBox_01/textures/CheeseBox_01_diff_1k.jpg",
+        "assets/CheeseBox_01/CheeseBox_01.bin",
+        "assets/CheeseBox_01/textures/CheeseBox_01_arm_1k.jpg",
+        "assets/CheeseBox_01/textures/CheeseBox_01_nor_gl_1k.jpg"
+      ],
+      "bytes": 493852,
+      "sha256": {
+        "assets/CheeseBox_01/CheeseBox_01_1k.gltf": "2d6fe3d6034f41fb724c6d4ef3016e0c9a8c6fc6d250aea1e2ce2e1317b32d45",
+        "assets/CheeseBox_01/textures/CheeseBox_01_diff_1k.jpg": "716ebe4968254942aff4d60390ea405f0ea1d427bf43564745371739cbd6556c",
+        "assets/CheeseBox_01/CheeseBox_01.bin": "a5bc913c3aee6f922a59723596994e4a69fe44be756d7198513cae797eaa9a7e",
+        "assets/CheeseBox_01/textures/CheeseBox_01_arm_1k.jpg": "cb82aa0b4061ef61738fcf59dc8d927e0af3e2db3d6d98fed099b03e7bb330b7",
+        "assets/CheeseBox_01/textures/CheeseBox_01_nor_gl_1k.jpg": "43a940349f2008c0b86aa081fa4c88ed039029731da78789d0f3529cc1389d47"
+      },
+      "source": "https://polyhaven.com/a/CheeseBox_01",
+      "sourcePool": "Poly Haven",
+      "author": "Gabriel Radi\u0107",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "box",
+        "wood",
+        "storage",
+        "crate",
+        "wooden",
+        "vintage",
+        "farmhouse",
+        "aged",
+        "distressed",
+        "weathered",
+        "carpentry"
+      ]
+    },
+    {
+      "id": "rigidbody/chemistry_set",
+      "kind": "interactive_prop",
+      "name": "Chemistry Set",
+      "category": [
+        "collection: project_lighthouse",
+        "industrial",
+        "props",
+        "tools"
+      ],
+      "files": [
+        "assets/chemistry_set/chemistry_set_1k.gltf",
+        "assets/chemistry_set/textures/chemistry_set_nor_gl_1k.jpg",
+        "assets/chemistry_set/textures/chemistry_set_diff_1k.jpg",
+        "assets/chemistry_set/textures/chemistry_set_arm_1k.jpg",
+        "assets/chemistry_set/chemistry_set.bin"
+      ],
+      "bytes": 3206159,
+      "sha256": {
+        "assets/chemistry_set/chemistry_set_1k.gltf": "e02dd6433880fd3dfab82b254a6fe909c38d5a8be184b5b21004d231c11991b6",
+        "assets/chemistry_set/textures/chemistry_set_nor_gl_1k.jpg": "8bccb3f526b30a60e46981ed8ea8cf40b6af40b0fde1f3c9b3f5a7e36579e0e8",
+        "assets/chemistry_set/textures/chemistry_set_diff_1k.jpg": "cf013f7898f70e1479b1b0fe774668b24cc7718983a9c7bb5eaa1670b0088b4b",
+        "assets/chemistry_set/textures/chemistry_set_arm_1k.jpg": "cca7d3b4c30e8d0563934b59e0600e9659ce6c546b77705ca87c7ae5ffd3fd7a",
+        "assets/chemistry_set/chemistry_set.bin": "59c3a8adb8b77f7ecb1ce001f7d7663e5fd0f567d9fcec9006a68a56fce4cf2a"
+      },
+      "source": "https://polyhaven.com/a/chemistry_set",
+      "sourcePool": "Poly Haven",
+      "author": "Ji\u0159\u00ed Pt\u00e1\u010dek",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "static_prop",
+        "collider": "convex_hull",
+        "gravity": false,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "laboratory",
+        "science",
+        "chemistry",
+        "glassware",
+        "equipment",
+        "testing",
+        "lab",
+        "retort stand",
+        "test tubes",
+        "burette clamp",
+        "graduated cylinder",
+        "beaker"
+      ]
+    },
+    {
+      "id": "rigidbody/chess_set",
+      "kind": "interactive_prop",
+      "name": "Chess Set",
+      "category": [
+        "decorative",
+        "props"
+      ],
+      "files": [
+        "assets/chess_set/chess_set_1k.gltf",
+        "assets/chess_set/textures/chess_set_pieces_white_nor_gl_1k.jpg",
+        "assets/chess_set/textures/chess_set_pieces_black_nor_gl_1k.jpg",
+        "assets/chess_set/textures/chess_set_pieces_black_arm_1k.jpg",
+        "assets/chess_set/textures/chess_set_board_diff_1k.jpg",
+        "assets/chess_set/textures/chess_set_board_nor_gl_1k.jpg",
+        "assets/chess_set/textures/chess_set_board_arm_1k.jpg",
+        "assets/chess_set/chess_set.bin",
+        "assets/chess_set/textures/chess_set_pieces_white_arm_1k.jpg",
+        "assets/chess_set/textures/chess_set_pieces_black_diff_1k.jpg",
+        "assets/chess_set/textures/chess_set_pieces_white_diff_1k.jpg"
+      ],
+      "bytes": 6983829,
+      "sha256": {
+        "assets/chess_set/chess_set_1k.gltf": "3e21ecd0c2ffb703dfdb3f3ea7a379c1dbd4ec513ba2cb8e6cb1e5f276d7eb91",
+        "assets/chess_set/textures/chess_set_pieces_white_nor_gl_1k.jpg": "51c31dc44d1d0f01c10b759be7903bea9d5b04781b63dc45738dd70a6e31dd6c",
+        "assets/chess_set/textures/chess_set_pieces_black_nor_gl_1k.jpg": "b92343bba552e82f271f86def504e806e73c6f5dfc4469a90fa5b4f66013bfcd",
+        "assets/chess_set/textures/chess_set_pieces_black_arm_1k.jpg": "e0413b36e970c645bd9b6192bfe788b318d9bd9f4f3746cf137552bfee118982",
+        "assets/chess_set/textures/chess_set_board_diff_1k.jpg": "cca44d214f48ebe2205362a3996265d1fed727e094835bec2c873e91c653eaa5",
+        "assets/chess_set/textures/chess_set_board_nor_gl_1k.jpg": "bc5657ec58e0e04a2e8fa6d50ec0f6e3009b1c22b8391ccdde1a4d5d9db30d4d",
+        "assets/chess_set/textures/chess_set_board_arm_1k.jpg": "67387308ce3a6424a1666e742c6556853344c01fbfcda8453b6e2e2f62bc6d30",
+        "assets/chess_set/chess_set.bin": "c73476fd032a2cb4a9c256f70573eed260708132fdc42fec161c6216711560b3",
+        "assets/chess_set/textures/chess_set_pieces_white_arm_1k.jpg": "9604c461ee6d5d4f5937891b0468ff7efd354299074b139d04029b03c326e434",
+        "assets/chess_set/textures/chess_set_pieces_black_diff_1k.jpg": "74471018f96f197c963cc89e7dae19960b03bc2e4bf448e4b0beb51bfee5b85d",
+        "assets/chess_set/textures/chess_set_pieces_white_diff_1k.jpg": "d9e06002509d73c3f343e1643f0c89ef84e24602f1f6858b5628e8f3e55ae77d"
+      },
+      "source": "https://polyhaven.com/a/chess_set",
+      "sourcePool": "Poly Haven",
+      "author": "Riley Queen",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "static_prop",
+        "collider": "convex_hull",
+        "gravity": false,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "boardgame",
+        "game",
+        "old",
+        "decor",
+        "home",
+        "vintage",
+        "antique",
+        "tabletop",
+        "display piece",
+        "ornamental",
+        "elegant"
+      ]
+    },
+    {
+      "id": "rigidbody/chinese_armchair",
+      "kind": "interactive_prop",
+      "name": "Chinese Armchair",
+      "category": [
+        "furniture",
+        "seating"
+      ],
+      "files": [
+        "assets/chinese_armchair/chinese_armchair_1k.gltf",
+        "assets/chinese_armchair/textures/chinese_armchair_arm_1k.jpg",
+        "assets/chinese_armchair/textures/chinese_armchair_nor_gl_1k.jpg",
+        "assets/chinese_armchair/chinese_armchair.bin",
+        "assets/chinese_armchair/textures/chinese_armchair_diff_1k.jpg"
+      ],
+      "bytes": 1703306,
+      "sha256": {
+        "assets/chinese_armchair/chinese_armchair_1k.gltf": "e0649ac9e63135627b824035e9a45a7c06411062589b971e633e5ab5f9e17f04",
+        "assets/chinese_armchair/textures/chinese_armchair_arm_1k.jpg": "5daef0846dd4f4a32a50106ee12930e547c8a577d60687e6e88b370f0ed84d28",
+        "assets/chinese_armchair/textures/chinese_armchair_nor_gl_1k.jpg": "8599f79dcd01b20ba4916a959a2e0dcf4beaa21597356acc6abe0c13cb330eff",
+        "assets/chinese_armchair/chinese_armchair.bin": "7e72b5360513057bdc453d6c03d5a837d32a8c9a2e6185f1b016c1bc62dc5b27",
+        "assets/chinese_armchair/textures/chinese_armchair_diff_1k.jpg": "41332d6df2c5abad15ba227382bda160e55e9c75f2b4ecc079f8171aecd8d689"
+      },
+      "source": "https://polyhaven.com/a/chinese_armchair",
+      "sourcePool": "Poly Haven",
+      "author": "Kirill Sannikov",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "vintage",
+        "antique",
+        "ornate",
+        "chinese",
+        "asian",
+        "varnished",
+        "elegant",
+        "wooden",
+        "traditional"
+      ]
+    },
+    {
+      "id": "rigidbody/chinese_cabinet",
+      "kind": "interactive_prop",
+      "name": "Chinese Cabinet",
+      "category": [
+        "shelves",
+        "furniture"
+      ],
+      "files": [
+        "assets/chinese_cabinet/chinese_cabinet_1k.gltf",
+        "assets/chinese_cabinet/textures/chinese_cabinet_diff_1k.jpg",
+        "assets/chinese_cabinet/textures/chinese_cabinet_nor_gl_1k.jpg",
+        "assets/chinese_cabinet/textures/chinese_cabinet_arm_1k.jpg",
+        "assets/chinese_cabinet/chinese_cabinet.bin"
+      ],
+      "bytes": 2341063,
+      "sha256": {
+        "assets/chinese_cabinet/chinese_cabinet_1k.gltf": "f7875e583eb73798eed01e1b466bb4c3bc76a46c6bbade39091a01e5ba561293",
+        "assets/chinese_cabinet/textures/chinese_cabinet_diff_1k.jpg": "7552eb37f049d86d0ae210c43da5639265614466d3636682eb9d9b103e5fe07b",
+        "assets/chinese_cabinet/textures/chinese_cabinet_nor_gl_1k.jpg": "6c583a8eaf4d78561bbbb0107a85231173eb9290cc6c233dcf9877e3175017c2",
+        "assets/chinese_cabinet/textures/chinese_cabinet_arm_1k.jpg": "c017dcd80a4a25535ac96c2f8a115a87be3f6b89d5ad153bd72e3a705f96107d",
+        "assets/chinese_cabinet/chinese_cabinet.bin": "e0fa721a1536b426e70d2427f5068cd6b7467aac77cea92617862d05d981918f"
+      },
+      "source": "https://polyhaven.com/a/chinese_cabinet",
+      "sourcePool": "Poly Haven",
+      "author": "Kirill Sannikov",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "compound",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [
+          "cabinet"
+        ],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "old",
+        "wooden",
+        "vintage",
+        "antique",
+        "ornate",
+        "traditional",
+        "asian",
+        "elegant",
+        "ornamental"
+      ]
+    },
+    {
+      "id": "rigidbody/chinese_chandelier",
+      "kind": "interactive_prop",
+      "name": "Chinese Chandelier",
+      "category": [
+        "lighting",
+        "decorative"
+      ],
+      "files": [
+        "assets/chinese_chandelier/chinese_chandelier_1k.gltf",
+        "assets/chinese_chandelier/textures/chinese_chandelier_arm_1k.jpg",
+        "assets/chinese_chandelier/chinese_chandelier.bin",
+        "assets/chinese_chandelier/textures/chinese_chandelier_nor_gl_1k.jpg",
+        "assets/chinese_chandelier/textures/chinese_chandelier_diff_1k.jpg"
+      ],
+      "bytes": 2159286,
+      "sha256": {
+        "assets/chinese_chandelier/chinese_chandelier_1k.gltf": "0300d412628b0faffccf05e8ac7caad0e3e9b3b15bbbb0c14ce6f5c9e4e4eff8",
+        "assets/chinese_chandelier/textures/chinese_chandelier_arm_1k.jpg": "8d4cbdbe1d69e8d2ed6c81315e1551acf33078c7f2f4b8126f49c0d2b4208b36",
+        "assets/chinese_chandelier/chinese_chandelier.bin": "e0212905755edbe70777747ff3fd0bae9aec591a775e6ad505c239c713e57467",
+        "assets/chinese_chandelier/textures/chinese_chandelier_nor_gl_1k.jpg": "d0560b3f50cefff904759cc75a47ea31c15f7c4e2ec97a98b37960178629b779",
+        "assets/chinese_chandelier/textures/chinese_chandelier_diff_1k.jpg": "439a768d90e36e5d64701d50da1152da4da06df9593cf2c7ce44b1a57c3859a0"
+      },
+      "source": "https://polyhaven.com/a/chinese_chandelier",
+      "sourcePool": "Poly Haven",
+      "author": "Kirill Sannikov",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "vintage",
+        "antique",
+        "old",
+        "wooden",
+        "ornate",
+        "traditional",
+        "asian"
+      ]
+    },
+    {
+      "id": "rigidbody/chinese_commode",
+      "kind": "interactive_prop",
+      "name": "Chinese Commode",
+      "category": [
+        "furniture",
+        "shelves"
+      ],
+      "files": [
+        "assets/chinese_commode/chinese_commode_1k.gltf",
+        "assets/chinese_commode/textures/chinese_commode_diff_1k.jpg",
+        "assets/chinese_commode/textures/chinese_commode_nor_gl_1k.jpg",
+        "assets/chinese_commode/chinese_commode.bin",
+        "assets/chinese_commode/textures/chinese_commode_arm_1k.jpg"
+      ],
+      "bytes": 1910253,
+      "sha256": {
+        "assets/chinese_commode/chinese_commode_1k.gltf": "40319d26c1bde03d4f3cd42908541aee9cfc3b918a2e74609d0ce9d523e23a16",
+        "assets/chinese_commode/textures/chinese_commode_diff_1k.jpg": "82470211ad5479cd4a8950962752e41910bff8b37c3f1525d5b75cafe9970131",
+        "assets/chinese_commode/textures/chinese_commode_nor_gl_1k.jpg": "961b96433dac5be681358f987c8097612cbe9743d38b361b8cfcfff6283a338d",
+        "assets/chinese_commode/chinese_commode.bin": "90d1bd352c559418fc070546d02dafeee9f14889bc7538abbfd517ab28b81b9a",
+        "assets/chinese_commode/textures/chinese_commode_arm_1k.jpg": "fb8989f9949b0dd3dc965f7bec92b37606b08f630807ba18ea10d7682733eef0"
+      },
+      "source": "https://polyhaven.com/a/chinese_commode",
+      "sourcePool": "Poly Haven",
+      "author": "Kirill Sannikov",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "compound",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [
+          "cabinet"
+        ],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "vintage",
+        "antique",
+        "wooden",
+        "ornate",
+        "asian",
+        "traditional",
+        "cabinet"
+      ]
+    },
+    {
+      "id": "rigidbody/chinese_console_table",
+      "kind": "interactive_prop",
+      "name": "Chinese Console Table",
+      "category": [
+        "table",
+        "furniture"
+      ],
+      "files": [
+        "assets/chinese_console_table/chinese_console_table_1k.gltf",
+        "assets/chinese_console_table/textures/chinese_console_table_arm_1k.jpg",
+        "assets/chinese_console_table/textures/chinese_console_table_diff_1k.jpg",
+        "assets/chinese_console_table/textures/chinese_console_table_nor_gl_1k.jpg",
+        "assets/chinese_console_table/chinese_console_table.bin"
+      ],
+      "bytes": 2792195,
+      "sha256": {
+        "assets/chinese_console_table/chinese_console_table_1k.gltf": "d028085b14277ce3772445d5991572c95e8c80630bcb401f90129d3c972c5425",
+        "assets/chinese_console_table/textures/chinese_console_table_arm_1k.jpg": "c819a43214165b1241392a599f5f3076263569e1aaad54ef92a57ba52e34e47e",
+        "assets/chinese_console_table/textures/chinese_console_table_diff_1k.jpg": "82ecf04fa7793ffa6a5b11993944bf9a8f9a7179777ffaa63ef70295b044d4a4",
+        "assets/chinese_console_table/textures/chinese_console_table_nor_gl_1k.jpg": "d07e9efc41896c4a77bc91f003341c4e0a64be05320862bf2457817220c3f86b",
+        "assets/chinese_console_table/chinese_console_table.bin": "70be61585b2b44f8496116cb3665a0f2d121dd2dddac6778aec1c01d2ca9d338"
+      },
+      "source": "https://polyhaven.com/a/chinese_console_table",
+      "sourcePool": "Poly Haven",
+      "author": "Kirill Sannikov",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "static_prop",
+        "collider": "convex_hull",
+        "gravity": false,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "vintage",
+        "antique",
+        "wooden",
+        "ornate",
+        "traditional",
+        "asian"
+      ]
+    },
+    {
+      "id": "rigidbody/chinese_screen_panels",
+      "kind": "interactive_prop",
+      "name": "Chinese Screen Panels",
+      "category": [
+        "furniture"
+      ],
+      "files": [
+        "assets/chinese_screen_panels/chinese_screen_panels_1k.gltf",
+        "assets/chinese_screen_panels/textures/chinese_screen_panels_arm_1k.jpg",
+        "assets/chinese_screen_panels/textures/chinese_screen_panels_diff_1k.jpg",
+        "assets/chinese_screen_panels/chinese_screen_panels.bin",
+        "assets/chinese_screen_panels/textures/chinese_screen_panels_nor_gl_1k.jpg"
+      ],
+      "bytes": 1692932,
+      "sha256": {
+        "assets/chinese_screen_panels/chinese_screen_panels_1k.gltf": "80eea5b87ed1355f4628c791dc14d7c45ce77888ee9314aa97d92438d43b61a2",
+        "assets/chinese_screen_panels/textures/chinese_screen_panels_arm_1k.jpg": "fec093ccc5d21ed333c3ef489c0b71cc067359a6fbda62146fb39826425d5f93",
+        "assets/chinese_screen_panels/textures/chinese_screen_panels_diff_1k.jpg": "2240dd186b02a778871cc55348e392f05f9bc451882896ec7457895cf7cbcb9d",
+        "assets/chinese_screen_panels/chinese_screen_panels.bin": "34a2f03180313ed4dbf6ac8dd6c0277b1b873929daf6bf8f06a209af6c9b2fc3",
+        "assets/chinese_screen_panels/textures/chinese_screen_panels_nor_gl_1k.jpg": "e887b7e2ce2483fe835ddc8978dd42704505d110ec72e07c84bfef916205ef80"
+      },
+      "source": "https://polyhaven.com/a/chinese_screen_panels",
+      "sourcePool": "Poly Haven",
+      "author": "Kirill Sannikov",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "static_prop",
+        "collider": "convex_hull",
+        "gravity": false,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "vintage",
+        "antique",
+        "old",
+        "wooden",
+        "ornate",
+        "asian",
+        "divider",
+        "wall"
+      ]
+    },
+    {
+      "id": "rigidbody/chinese_sofa",
+      "kind": "interactive_prop",
+      "name": "Chinese Sofa",
+      "category": [
+        "furniture",
+        "seating"
+      ],
+      "files": [
+        "assets/chinese_sofa/chinese_sofa_1k.gltf",
+        "assets/chinese_sofa/textures/chinese_sofa_diff_1k.jpg",
+        "assets/chinese_sofa/textures/chinese_sofa_arm_1k.jpg",
+        "assets/chinese_sofa/chinese_sofa.bin",
+        "assets/chinese_sofa/textures/chinese_sofa_nor_gl_1k.jpg"
+      ],
+      "bytes": 1572057,
+      "sha256": {
+        "assets/chinese_sofa/chinese_sofa_1k.gltf": "33f9f1bf014bea843f24944ed5ed2b0de0ba0ba1728ddac85fc79eb5aa2e6dce",
+        "assets/chinese_sofa/textures/chinese_sofa_diff_1k.jpg": "fb512b25971ff1fa17d8049e9687fb232195b73fcf98ebf55e277df2d2d6bca3",
+        "assets/chinese_sofa/textures/chinese_sofa_arm_1k.jpg": "d0aabd7f28848c3f1189f768a50a29bc32ccdef2f557f91160080a47890be0f7",
+        "assets/chinese_sofa/chinese_sofa.bin": "5e91e3bc0d8bed2c7260501feca7d24eb355f2477a3ad2ca5e782351616cca4f",
+        "assets/chinese_sofa/textures/chinese_sofa_nor_gl_1k.jpg": "6c7b73f4c1b38d8e26d35df1deb8f38af2f74fd08597a3a52645a41c6a417735"
+      },
+      "source": "https://polyhaven.com/a/chinese_sofa",
+      "sourcePool": "Poly Haven",
+      "author": "Kirill Sannikov",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "vintage",
+        "antique",
+        "wooden",
+        "ornate",
+        "traditional",
+        "fancy"
+      ]
+    },
+    {
+      "id": "rigidbody/chinese_stool",
+      "kind": "interactive_prop",
+      "name": "Chinese Stool",
+      "category": [
+        "seating",
+        "furniture"
+      ],
+      "files": [
+        "assets/chinese_stool/chinese_stool_1k.gltf",
+        "assets/chinese_stool/textures/chinese_stool_diff_1k.jpg",
+        "assets/chinese_stool/textures/chinese_stool_arm_1k.jpg",
+        "assets/chinese_stool/chinese_stool.bin",
+        "assets/chinese_stool/textures/chinese_stool_nor_gl_1k.jpg"
+      ],
+      "bytes": 1793116,
+      "sha256": {
+        "assets/chinese_stool/chinese_stool_1k.gltf": "6db83b16076496830f956780890480d3cb1e34c80359b5ea8cb0e7afd42572c6",
+        "assets/chinese_stool/textures/chinese_stool_diff_1k.jpg": "a7f84ff302df80b079b47a268ecaea6e9f072b51d7e5dcebdeb7ee6278595e85",
+        "assets/chinese_stool/textures/chinese_stool_arm_1k.jpg": "59fb42eb0c3c1684905d94bbf11fd640921325e19dfe8b46cae04ac5b7be36d5",
+        "assets/chinese_stool/chinese_stool.bin": "e35c9440fc0751aa9346e6edbfe0bf948f0f7dd1b40be2ef57d0b6debec5b8af",
+        "assets/chinese_stool/textures/chinese_stool_nor_gl_1k.jpg": "a44344f2d8ea289ec7642272de42d449059f2f2b175cf64d5db5d2447c56f7aa"
+      },
+      "source": "https://polyhaven.com/a/chinese_stool",
+      "sourcePool": "Poly Haven",
+      "author": "Kirill Sannikov",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "vintage",
+        "antique",
+        "wooden",
+        "ornate",
+        "traditional",
+        "asian"
+      ]
+    },
+    {
+      "id": "rigidbody/chinese_tea_table",
+      "kind": "interactive_prop",
+      "name": "Chinese Tea Table",
+      "category": [
+        "table",
+        "furniture"
+      ],
+      "files": [
+        "assets/chinese_tea_table/chinese_tea_table_1k.gltf",
+        "assets/chinese_tea_table/textures/chinese_tea_table_arm_1k.jpg",
+        "assets/chinese_tea_table/chinese_tea_table.bin",
+        "assets/chinese_tea_table/textures/chinese_tea_table_nor_gl_1k.jpg",
+        "assets/chinese_tea_table/textures/chinese_tea_table_diff_1k.jpg"
+      ],
+      "bytes": 1581290,
+      "sha256": {
+        "assets/chinese_tea_table/chinese_tea_table_1k.gltf": "4c1987aa1978c4fe1dfd0f5f10739df399346fc4c9373315d8d4b0cc798d8b01",
+        "assets/chinese_tea_table/textures/chinese_tea_table_arm_1k.jpg": "5d93474de9d0560d8a9a46a498fc6f64fb030f9cec6e6eb8f95c36dfc8e09e94",
+        "assets/chinese_tea_table/chinese_tea_table.bin": "e584dbcf8d654c662ef849ef6111b11dc9f87e9a7ea8dc98c7d32dbfe10b7e52",
+        "assets/chinese_tea_table/textures/chinese_tea_table_nor_gl_1k.jpg": "4b6eea9bbf344912313a1046fd3e5183970a907b6dbd55d1ef465e27dd2d0859",
+        "assets/chinese_tea_table/textures/chinese_tea_table_diff_1k.jpg": "beaff8984d8fd498b7cfecc2e5decd4db3ba6c87583acc41d18767326cb3ae3c"
+      },
+      "source": "https://polyhaven.com/a/chinese_tea_table",
+      "sourcePool": "Poly Haven",
+      "author": "Kirill Sannikov",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "static_prop",
+        "collider": "convex_hull",
+        "gravity": false,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "vintage",
+        "antique",
+        "old",
+        "wooden",
+        "ornate",
+        "traditional"
+      ]
+    },
+    {
+      "id": "rigidbody/cigarette_case",
+      "kind": "interactive_prop",
+      "name": "Cigarette Case",
+      "category": [
+        "collection: project_lighthouse",
+        "props"
+      ],
+      "files": [
+        "assets/cigarette_case/cigarette_case_1k.gltf",
+        "assets/cigarette_case/textures/cigarette_case_nor_gl_1k.jpg",
+        "assets/cigarette_case/textures/cigarette_case_diff_1k.jpg",
+        "assets/cigarette_case/textures/cigarette_case_arm_1k.jpg",
+        "assets/cigarette_case/cigarette_case.bin"
+      ],
+      "bytes": 2073679,
+      "sha256": {
+        "assets/cigarette_case/cigarette_case_1k.gltf": "cf77746ef8a45c0a654d02b022cf240448c95c5a93a1da135493bc3d7ee1736a",
+        "assets/cigarette_case/textures/cigarette_case_nor_gl_1k.jpg": "c85b5104c511e3f137a947c4ec3185b23c0dfb270d79b51cd2a0a5d3ae382afa",
+        "assets/cigarette_case/textures/cigarette_case_diff_1k.jpg": "25399fd7eaee14417fb50319d36ce600809b451d0610e2815942867c42a997ed",
+        "assets/cigarette_case/textures/cigarette_case_arm_1k.jpg": "86f0e56a57195edd207fbb88d5e42de10d4b7f56ad3450fab52372bf47b02a60",
+        "assets/cigarette_case/cigarette_case.bin": "03051f3445ee06c144d791189fa8903beb3a05b4499558ab0bd4a6d17572125f"
+      },
+      "source": "https://polyhaven.com/a/cigarette_case",
+      "sourcePool": "Poly Haven",
+      "author": "Micha\u0142 Wi\u015bniewski",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "cigarette pack",
+        "cigarette holder",
+        "metal tin",
+        "smoking",
+        "accessories"
+      ]
+    },
+    {
+      "id": "rigidbody/cigarette_pack",
+      "kind": "interactive_prop",
+      "name": "Cigarette Pack",
+      "category": [
+        "containers",
+        "props",
+        "collection: project_lighthouse"
+      ],
+      "files": [
+        "assets/cigarette_pack/cigarette_pack_1k.gltf",
+        "assets/cigarette_pack/textures/cigarette_pack_nor_gl_1k.jpg",
+        "assets/cigarette_pack/textures/cigarette_pack_diff_1k.jpg",
+        "assets/cigarette_pack/textures/cigarette_pack_arm_1k.jpg",
+        "assets/cigarette_pack/cigarette_pack.bin"
+      ],
+      "bytes": 1362397,
+      "sha256": {
+        "assets/cigarette_pack/cigarette_pack_1k.gltf": "ca9fb0aa5f42dfbfec88c2a4bd1ed1a85a1aa6884044f2117569909cd7d05f42",
+        "assets/cigarette_pack/textures/cigarette_pack_nor_gl_1k.jpg": "e708479a1ffa7ef2b0654e39f3c791dab1cd75f2417b93e65d294c676e51a5e4",
+        "assets/cigarette_pack/textures/cigarette_pack_diff_1k.jpg": "267d0f02b2c65eafc889c5391e35854b77fa811b5532129741b28da36df8d3d1",
+        "assets/cigarette_pack/textures/cigarette_pack_arm_1k.jpg": "3fd0a2e85db837485ccebb32cea24685511e6cc558d07f278d5779a2604b8bca",
+        "assets/cigarette_pack/cigarette_pack.bin": "81cc5555f7d81aa1271a84dce3e94ff666b947e34b9b515c5e751946c901b00c"
+      },
+      "source": "https://polyhaven.com/a/cigarette_pack",
+      "sourcePool": "Poly Haven",
+      "author": "Ulrich B\u00fcch",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "smoking",
+        "tabacco",
+        "cigarette pack",
+        "flip-top box"
+      ]
+    },
+    {
+      "id": "rigidbody/circuit_board",
+      "kind": "interactive_prop",
+      "name": "Circuit Board",
+      "category": [
+        "collection: project_lighthouse",
+        "electronics"
+      ],
+      "files": [
+        "assets/circuit_board/circuit_board_1k.gltf",
+        "assets/circuit_board/textures/circuit_board_nor_gl_1k.jpg",
+        "assets/circuit_board/textures/circuit_board_diff_1k.jpg",
+        "assets/circuit_board/textures/circuit_board_arm_1k.jpg",
+        "assets/circuit_board/circuit_board.bin"
+      ],
+      "bytes": 3288693,
+      "sha256": {
+        "assets/circuit_board/circuit_board_1k.gltf": "ecba88dcee1fbb42564b5f5fd6a1924af3c9fa7e6bf4f4d1c22dd2fa593b71eb",
+        "assets/circuit_board/textures/circuit_board_nor_gl_1k.jpg": "eeb181c69783c68e255f13294a98f63f720b43a10ca5065fc476491363057831",
+        "assets/circuit_board/textures/circuit_board_diff_1k.jpg": "c0481417d7cb35b5d6f2376a93ec8c7b609499b5f57a34d28e090e3ab9094544",
+        "assets/circuit_board/textures/circuit_board_arm_1k.jpg": "f6f1b9136f52dd83e37632b5458649766f7ad4b3ff4e968f70ed26361af01dc5",
+        "assets/circuit_board/circuit_board.bin": "66b45f7311906705cef1625085fa8413818e145773be3560bf8cee26cb5d4108"
+      },
+      "source": "https://polyhaven.com/a/circuit_board",
+      "sourcePool": "Poly Haven",
+      "author": "Benny Weimer",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://polyhaven.com/license",
+      "resolution": "1k",
+      "physics": {
+        "bodyType": "dynamic_prop",
+        "collider": "convex_hull",
+        "gravity": true,
+        "massKg": "not verified",
+        "friction": "engine default",
+        "restitution": "engine default",
+        "jointCandidates": [],
+        "interactionPoints": [
+          "origin",
+          "center_of_mass_candidate"
+        ],
+        "destruction": "not verified"
+      },
+      "tags": [
+        "computer",
+        "components",
+        "chip",
+        "motherboard",
+        "pc hardware",
+        "connectors",
+        "wiring",
+        "power supply",
+        "circuit",
+        "power",
+        "electrical"
+      ]
+    }
+  ]
+}

@@ -6,6 +6,10 @@
 
 The **AI Music Data Sandbox** is enV’s single music dataset preparation workspace across Web, Android and iOS. It provides persistent folders, drafts, editable tags and lyrics, bounded local audio measurements, and structured dataset exports. Existing song/audio analyzer URLs resolve to this sandbox. See the [sandbox guide](docs/ai-music-data-sandbox.md).
 
+## Audited Scene Studio asset library
+
+The complete tracked metadata and individually stored media from the audited `chastechnologiesllc/enV-assets.` repository are mirrored in `metadata/` and `simulation_pipeline/`. The source repository README is preserved at [docs/scene-studio/enV-assets-README.md](docs/scene-studio/enV-assets-README.md). The Scene Studio runtime catalogue and converted preview assets remain under `apps/shared/scene-studio/` and `training/data/env-assets/converted/`; the generated catalogue records 1,325 audited assets. The large release archive is intentionally not duplicated into normal Git history.
+
 ## Requirements
 
 - Node.js 22

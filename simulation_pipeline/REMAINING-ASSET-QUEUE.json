@@ -1,0 +1,63 @@
+{
+  "batch": "batch5",
+  "status": "queued",
+  "remainingNonModelWork": [
+    {
+      "category": "HDRIs",
+      "target": 100,
+      "sourcePool": "Poly Haven",
+      "source": "https://api.polyhaven.com/assets?type=hdris",
+      "licence": "CC0-1.0",
+      "output": "skies-a/ and skies-b/"
+    },
+    {
+      "category": "material texture sets",
+      "target": 250,
+      "sourcePool": "Poly Haven / ambientCG",
+      "source": "https://api.polyhaven.com/assets?type=textures",
+      "licence": "CC0-1.0",
+      "output": "materials-1k-a/ through materials-1k-c/"
+    },
+    {
+      "category": "paper brush ink textures",
+      "target": 20,
+      "sourcePool": "Poly Haven / ambientCG",
+      "licence": "CC0-1.0",
+      "output": "paper-brush/"
+    },
+    {
+      "category": "cloud pictures",
+      "target": 20,
+      "sourcePool": "Kenney / OpenGameArt",
+      "licence": "CC0-1.0 only",
+      "output": "space/clouds/"
+    },
+    {
+      "category": "human and animal animation clips",
+      "target": 150,
+      "sourcePool": "Quaternius Universal Animation Library / OpenGameArt",
+      "source": "https://quaternius.itch.io/universal-animation-library",
+      "licence": "CC0-1.0 only",
+      "output": "clips-human/ and clips-animals/"
+    },
+    {
+      "category": "sound effects",
+      "target": 150,
+      "sourcePool": "Kenney / Freesound",
+      "licence": "CC0-1.0 only",
+      "output": "sounds/"
+    },
+    {
+      "category": "fonts",
+      "target": 3,
+      "sourcePool": "OFL-1.1 font sources",
+      "licence": "OFL-1.1 only",
+      "output": "fonts/"
+    }
+  ],
+  "rules": [
+    "Do not claim a clip or simulation until file evidence is present.",
+    "Only accept the licence labels permitted by the source brief.",
+    "Keep every download resumable with original and final checksums."
+  ]
+}

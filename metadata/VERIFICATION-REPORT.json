@@ -1,0 +1,51 @@
+{
+  "auditDate": "2026-12-06",
+  "totalAssets": 1325,
+  "verificationStatusCounts": {
+    "verified": 747,
+    "checksum_verified_structure_limited": 578
+  },
+  "formatCounts": {
+    "gltf": 302,
+    "fbx": 578,
+    "obj": 445
+  },
+  "batchCounts": {
+    "batch1": 100,
+    "batch2": 500,
+    "batch3": 500,
+    "batch4": 225
+  },
+  "notes": [
+    "Labels marked as inferred are taxonomy suggestions, not proof of contents.",
+    "Animation and physics capabilities are verified only when readable from the file; FBX/OBJ records remain structurally limited unless a full DCC import is available.",
+    "Human body morphs, age variants, clothing fit, and actions are not claimed unless directly evidenced."
+  ],
+  "actionVocabulary": [
+    "idle",
+    "walk",
+    "run",
+    "dance",
+    "clap",
+    "talk",
+    "wave",
+    "jump",
+    "swim",
+    "fall",
+    "sit",
+    "attack",
+    "die",
+    "fly",
+    "eat",
+    "sleep"
+  ],
+  "physicsVocabulary": [
+    "rigidBody",
+    "characterController",
+    "collider",
+    "cloth",
+    "softBody",
+    "fluid",
+    "ragdoll"
+  ]
+}

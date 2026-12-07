@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0.0",
+  "required": [
+    "assetId",
+    "displayName",
+    "taxonomy",
+    "sourceFiles",
+    "relationships",
+    "simulation",
+    "actions",
+    "integrationStatus"
+  ],
+  "simulationFields": {
+    "bodyType": [
+      "static",
+      "dynamic_candidate",
+      "kinematic_character"
+    ],
+    "collider": [
+      "capsule",
+      "capsule_or_convex",
+      "convex_hull",
+      "compound_or_mesh",
+      "mesh_or_heightfield"
+    ],
+    "controller": [
+      "humanoid_controller",
+      "animal_controller",
+      null
+    ]
+  },
+  "actionStatuses": [
+    "verified",
+    "inferred"
+  ]
+}

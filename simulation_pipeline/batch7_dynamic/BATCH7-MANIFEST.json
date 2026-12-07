@@ -1,0 +1,953 @@
+{
+  "batch": "batch7",
+  "createdOn": "2026-12-06",
+  "requestedCount": 200,
+  "stagedCount": 31,
+  "counts": {
+    "clips": 2,
+    "characters": 16,
+    "animals": 13
+  },
+  "records": [
+    {
+      "id": "simulation/clips/batch7_0001_ual1_standard",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "clips",
+      "name": "UAL1 Standard",
+      "file": "assets/clips/0001_ual1_standard/UAL1_Standard.fbx",
+      "format": "fbx",
+      "bytes": 23754684,
+      "sha256": "21b32d912da3cb93426d974fb945e86f5b2e86970acd2ce89905e0fbf9f1dcc2",
+      "source": "https://quaternius.itch.io/universal-animation-library",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/universal-animation-library",
+      "rigExpected": false,
+      "sourceDeclaredActions": [
+        "idle",
+        "walk",
+        "run",
+        "jump",
+        "fall",
+        "sit",
+        "dance",
+        "talk",
+        "wave",
+        "clap",
+        "attack",
+        "roll",
+        "swim"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "universal humanoid rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/clips/batch7_0002_ual1_standard_rm",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "clips",
+      "name": "UAL1 Standard RM",
+      "file": "assets/clips/0002_ual1_standard_rm/UAL1_Standard_RM.fbx",
+      "format": "fbx",
+      "bytes": 23767852,
+      "sha256": "5a5f5de6f18e9c91cdbc40eb26319ec85cc45070bc00965bc2737beb4b2984ea",
+      "source": "https://quaternius.itch.io/universal-animation-library",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/universal-animation-library",
+      "rigExpected": false,
+      "sourceDeclaredActions": [
+        "idle",
+        "walk",
+        "run",
+        "jump",
+        "fall",
+        "sit",
+        "dance",
+        "talk",
+        "wave",
+        "clap",
+        "attack",
+        "roll",
+        "swim"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "universal humanoid rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/characters/batch7_0003_club",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "characters",
+      "name": "Club",
+      "file": "assets/characters/0003_club/Club.fbx",
+      "format": "fbx",
+      "bytes": 24492,
+      "sha256": "e8b2d200cfa2d1f5a595dde71132b26df6478d01ce55bcd748e0862389418fbc",
+      "source": "https://quaternius.itch.io/lowpoly-animated-knight",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/lowpoly-animated-knight",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "idle",
+        "death",
+        "jump",
+        "roll",
+        "run",
+        "walk",
+        "attack"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/characters/batch7_0004_sword",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "characters",
+      "name": "Sword",
+      "file": "assets/characters/0004_sword/Sword.fbx",
+      "format": "fbx",
+      "bytes": 30540,
+      "sha256": "6318f52dd847cc9c5ca4136a92acc08fe38276261a0ade8a1ada42d9ba88f0ea",
+      "source": "https://quaternius.itch.io/lowpoly-animated-knight",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/lowpoly-animated-knight",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "idle",
+        "death",
+        "jump",
+        "roll",
+        "run",
+        "walk",
+        "attack"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/characters/batch7_0005_katana",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "characters",
+      "name": "Katana",
+      "file": "assets/characters/0005_katana/Katana.fbx",
+      "format": "fbx",
+      "bytes": 26428,
+      "sha256": "5f1180443a16023b41b26ffae9d10eda2b603cc22cbfe891c0cda27d79899d64",
+      "source": "https://quaternius.itch.io/lowpoly-animated-knight",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/lowpoly-animated-knight",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "idle",
+        "death",
+        "jump",
+        "roll",
+        "run",
+        "walk",
+        "attack"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/characters/batch7_0006_helmet1",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "characters",
+      "name": "Helmet1",
+      "file": "assets/characters/0006_helmet1/Helmet1.fbx",
+      "format": "fbx",
+      "bytes": 37724,
+      "sha256": "7f1f247b0f596d3673a9c1db46ee25c4700659cc3d938bf0f1e0741889543372",
+      "source": "https://quaternius.itch.io/lowpoly-animated-knight",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/lowpoly-animated-knight",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "idle",
+        "death",
+        "jump",
+        "roll",
+        "run",
+        "walk",
+        "attack"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/characters/batch7_0007_helmet2",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "characters",
+      "name": "Helmet2",
+      "file": "assets/characters/0007_helmet2/Helmet2.fbx",
+      "format": "fbx",
+      "bytes": 28204,
+      "sha256": "17fb40ea30b40d39646672ef895d0a383e976ba9d6f9eb730c50906029338ef7",
+      "source": "https://quaternius.itch.io/lowpoly-animated-knight",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/lowpoly-animated-knight",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "idle",
+        "death",
+        "jump",
+        "roll",
+        "run",
+        "walk",
+        "attack"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/characters/batch7_0008_helmet3",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "characters",
+      "name": "Helmet3",
+      "file": "assets/characters/0008_helmet3/Helmet3.fbx",
+      "format": "fbx",
+      "bytes": 42844,
+      "sha256": "e79673f0a94875dd9b1c2fb3103470921c2a916b7cba0929a43f094947e01898",
+      "source": "https://quaternius.itch.io/lowpoly-animated-knight",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/lowpoly-animated-knight",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "idle",
+        "death",
+        "jump",
+        "roll",
+        "run",
+        "walk",
+        "attack"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/characters/batch7_0009_shortsword",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "characters",
+      "name": "ShortSword",
+      "file": "assets/characters/0009_shortsword/ShortSword.fbx",
+      "format": "fbx",
+      "bytes": 28940,
+      "sha256": "72381f05f2be9020cd64abadf36f604306b47a40c85928daba2084c5948e315b",
+      "source": "https://quaternius.itch.io/lowpoly-animated-knight",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/lowpoly-animated-knight",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "idle",
+        "death",
+        "jump",
+        "roll",
+        "run",
+        "walk",
+        "attack"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/characters/batch7_0010_shoulderpads",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "characters",
+      "name": "ShoulderPads",
+      "file": "assets/characters/0010_shoulderpads/ShoulderPads.fbx",
+      "format": "fbx",
+      "bytes": 16876,
+      "sha256": "e294173f3598e9e909b4cf0ec816021e5f434aea5717ec5ad194a06a661650a1",
+      "source": "https://quaternius.itch.io/lowpoly-animated-knight",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/lowpoly-animated-knight",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "idle",
+        "death",
+        "jump",
+        "roll",
+        "run",
+        "walk",
+        "attack"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/characters/batch7_0011_knightcharacter",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "characters",
+      "name": "KnightCharacter",
+      "file": "assets/characters/0011_knightcharacter/KnightCharacter.fbx",
+      "format": "fbx",
+      "bytes": 2092236,
+      "sha256": "41f2616fb4a42f9d35e242bbed1450ededc7537def4bf38cbb11b4e54ff2bf21",
+      "source": "https://quaternius.itch.io/lowpoly-animated-knight",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/lowpoly-animated-knight",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "idle",
+        "death",
+        "jump",
+        "roll",
+        "run",
+        "walk",
+        "attack"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/animals/batch7_0012_trex",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "animals",
+      "name": "Trex",
+      "file": "assets/animals/0012_trex/Trex.fbx",
+      "format": "fbx",
+      "bytes": 1074060,
+      "sha256": "db4ae6f657f32ce2253851c3eeca70602be2572b7f5e7fdda3c4c6e7132dea8c",
+      "source": "https://quaternius.itch.io/animated-lowpoly-dinosaurs",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/animated-lowpoly-dinosaurs",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "idle",
+        "death",
+        "walk",
+        "run",
+        "attack",
+        "jump"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/animals/batch7_0013_apatosaurus",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "animals",
+      "name": "Apatosaurus",
+      "file": "assets/animals/0013_apatosaurus/Apatosaurus.fbx",
+      "format": "fbx",
+      "bytes": 1142508,
+      "sha256": "e09a1c62f282cf5470d297c6a67f5acb51b09edd1a26af35d2f7fa30fedda2b4",
+      "source": "https://quaternius.itch.io/animated-lowpoly-dinosaurs",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/animated-lowpoly-dinosaurs",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "idle",
+        "death",
+        "walk",
+        "run",
+        "attack",
+        "jump"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/animals/batch7_0014_stegosaurus",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "animals",
+      "name": "Stegosaurus",
+      "file": "assets/animals/0014_stegosaurus/Stegosaurus.fbx",
+      "format": "fbx",
+      "bytes": 1133964,
+      "sha256": "944a457338731a544a904a7c60d85d67c8f034c77e0205aae0ca3efc5711a002",
+      "source": "https://quaternius.itch.io/animated-lowpoly-dinosaurs",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/animated-lowpoly-dinosaurs",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "idle",
+        "death",
+        "walk",
+        "run",
+        "attack",
+        "jump"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/animals/batch7_0015_triceratops",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "animals",
+      "name": "Triceratops",
+      "file": "assets/animals/0015_triceratops/Triceratops.fbx",
+      "format": "fbx",
+      "bytes": 1087452,
+      "sha256": "ad66b51cc5fc44c9a3429a5b1b98a61621af08d58d102d8a817499bd6a7f5b5a",
+      "source": "https://quaternius.itch.io/animated-lowpoly-dinosaurs",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/animated-lowpoly-dinosaurs",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "idle",
+        "death",
+        "walk",
+        "run",
+        "attack",
+        "jump"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/animals/batch7_0016_velociraptor",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "animals",
+      "name": "Velociraptor",
+      "file": "assets/animals/0016_velociraptor/Velociraptor.fbx",
+      "format": "fbx",
+      "bytes": 1047948,
+      "sha256": "d66ef78fd0d9cb32ff5a1d15f0c06e837a4681be110988f280b69f50e175f11a",
+      "source": "https://quaternius.itch.io/animated-lowpoly-dinosaurs",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/animated-lowpoly-dinosaurs",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "idle",
+        "death",
+        "walk",
+        "run",
+        "attack",
+        "jump"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/animals/batch7_0017_parasaurolophus",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "animals",
+      "name": "Parasaurolophus",
+      "file": "assets/animals/0017_parasaurolophus/Parasaurolophus.fbx",
+      "format": "fbx",
+      "bytes": 1054828,
+      "sha256": "ad36fd5ba88ee96600fd7c286c8d9e7cb8810a408336fda4995b0caacb4e7f16",
+      "source": "https://quaternius.itch.io/animated-lowpoly-dinosaurs",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/animated-lowpoly-dinosaurs",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "idle",
+        "death",
+        "walk",
+        "run",
+        "attack",
+        "jump"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/animals/batch7_0018_fish1",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "animals",
+      "name": "Fish1",
+      "file": "assets/animals/0018_fish1/Fish1.fbx",
+      "format": "fbx",
+      "bytes": 98108,
+      "sha256": "fb617d3e5da49bfc5e0327a17b59935bb210092235a49b095191b99c48fccdfd",
+      "source": "https://quaternius.itch.io/lowpoly-animated-fish",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/lowpoly-animated-fish",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "swim"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/animals/batch7_0019_fish2",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "animals",
+      "name": "Fish2",
+      "file": "assets/animals/0019_fish2/Fish2.fbx",
+      "format": "fbx",
+      "bytes": 97948,
+      "sha256": "e3defb846b9016db09c08e0b78d7be9561ca38883d2be5f5842ca738e4cd61c9",
+      "source": "https://quaternius.itch.io/lowpoly-animated-fish",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/lowpoly-animated-fish",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "swim"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/animals/batch7_0020_fish3",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "animals",
+      "name": "Fish3",
+      "file": "assets/animals/0020_fish3/Fish3.fbx",
+      "format": "fbx",
+      "bytes": 87468,
+      "sha256": "9e299961674d76d7c89d16f18982f0712b58e978637dc9d6399cb63edbb04c46",
+      "source": "https://quaternius.itch.io/lowpoly-animated-fish",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/lowpoly-animated-fish",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "swim"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/animals/batch7_0021_shark",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "animals",
+      "name": "Shark",
+      "file": "assets/animals/0021_shark/Shark.fbx",
+      "format": "fbx",
+      "bytes": 101804,
+      "sha256": "6aa1a38b95b11bd1fdc7ae59c267bb52ca0034f4160899e3e4322e1865635552",
+      "source": "https://quaternius.itch.io/lowpoly-animated-fish",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/lowpoly-animated-fish",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "swim"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/animals/batch7_0022_whale",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "animals",
+      "name": "Whale",
+      "file": "assets/animals/0022_whale/Whale.fbx",
+      "format": "fbx",
+      "bytes": 137996,
+      "sha256": "447d132dd37483b44e9bb8c18c3f84371e0e0537b6ffd42f9ed9cb4b272ebd70",
+      "source": "https://quaternius.itch.io/lowpoly-animated-fish",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/lowpoly-animated-fish",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "swim"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/animals/batch7_0023_dolphin",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "animals",
+      "name": "Dolphin",
+      "file": "assets/animals/0023_dolphin/Dolphin.fbx",
+      "format": "fbx",
+      "bytes": 130796,
+      "sha256": "4b6f1ff9487bf25bd3dd7e3397723a356579ee9e3d62e915f978c003ee41644f",
+      "source": "https://quaternius.itch.io/lowpoly-animated-fish",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/lowpoly-animated-fish",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "swim"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/animals/batch7_0024_manta_ray",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "animals",
+      "name": "Manta ray",
+      "file": "assets/animals/0024_manta_ray/Manta ray.fbx",
+      "format": "fbx",
+      "bytes": 155244,
+      "sha256": "bde315d4f35205215e1c0a2443f8256e7f5b3641c765686c941040530aaa81ec",
+      "source": "https://quaternius.itch.io/lowpoly-animated-fish",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/lowpoly-animated-fish",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "swim"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/characters/batch7_0025_robot",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "characters",
+      "name": "Robot",
+      "file": "assets/characters/0025_robot/Robot.fbx",
+      "format": "fbx",
+      "bytes": 3297804,
+      "sha256": "38afb56db7fb17a74d30f0afc8adb5f00441a94e65d6b8ac1958732480f79eb8",
+      "source": "https://quaternius.itch.io/lowpoly-robot",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/lowpoly-robot",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "idle",
+        "jump",
+        "dance",
+        "punch",
+        "run",
+        "death",
+        "sit",
+        "stand",
+        "wave"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/characters/batch7_0026_rat",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "characters",
+      "name": "Rat",
+      "file": "assets/characters/0026_rat/Rat.fbx",
+      "format": "fbx",
+      "bytes": 1180684,
+      "sha256": "e903809d017f2878043eb89cc98f2b18b7033a7f97e94a3da5a834b70d1bda6d",
+      "source": "https://quaternius.itch.io/animated-easy-enemies",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/animated-easy-enemies",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "move",
+        "attack",
+        "jump",
+        "death"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/characters/batch7_0027_frog",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "characters",
+      "name": "Frog",
+      "file": "assets/characters/0027_frog/Frog.fbx",
+      "format": "fbx",
+      "bytes": 805692,
+      "sha256": "76a40fb7400d43386e9a62c4af85e0a212d61a07aea4b34ccd6ad6d6943205f0",
+      "source": "https://quaternius.itch.io/animated-easy-enemies",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/animated-easy-enemies",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "move",
+        "attack",
+        "jump",
+        "death"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/characters/batch7_0028_wasp",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "characters",
+      "name": "Wasp",
+      "file": "assets/characters/0028_wasp/Wasp.fbx",
+      "format": "fbx",
+      "bytes": 633836,
+      "sha256": "ba312b82400745237d5cb638cc265214f87a7b2cf05eb03190ced7118d95847a",
+      "source": "https://quaternius.itch.io/animated-easy-enemies",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/animated-easy-enemies",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "move",
+        "attack",
+        "jump",
+        "death"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/characters/batch7_0029_snake",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "characters",
+      "name": "Snake",
+      "file": "assets/characters/0029_snake/Snake.fbx",
+      "format": "fbx",
+      "bytes": 422252,
+      "sha256": "36bb0a014f38530a751738d8c6acc95ac6454a639939209c94738ffd98af56d0",
+      "source": "https://quaternius.itch.io/animated-easy-enemies",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/animated-easy-enemies",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "move",
+        "attack",
+        "jump",
+        "death"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/characters/batch7_0030_spider",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "characters",
+      "name": "Spider",
+      "file": "assets/characters/0030_spider/Spider.fbx",
+      "format": "fbx",
+      "bytes": 1233452,
+      "sha256": "4337f167f59ad5cf590e38c76176210f96a2c7eab62f743110f783694ee0d2c0",
+      "source": "https://quaternius.itch.io/animated-easy-enemies",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/animated-easy-enemies",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "move",
+        "attack",
+        "jump",
+        "death"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    },
+    {
+      "id": "simulation/characters/batch7_0031_snake_angry",
+      "kind": "animation_clip_or_rigged_model",
+      "category": "characters",
+      "name": "Snake angry",
+      "file": "assets/characters/0031_snake_angry/Snake_angry.fbx",
+      "format": "fbx",
+      "bytes": 423964,
+      "sha256": "2a5d91cd08a1f6940b4ebb9123e6c307e4ee48d4131f82c9d128f9027aad3a3b",
+      "source": "https://quaternius.itch.io/animated-easy-enemies",
+      "sourcePool": "Quaternius",
+      "author": "Quaternius",
+      "licence": "CC0-1.0",
+      "licenceReadFrom": "https://quaternius.itch.io/animated-easy-enemies",
+      "rigExpected": true,
+      "sourceDeclaredActions": [
+        "move",
+        "attack",
+        "jump",
+        "death"
+      ],
+      "fileVerifiedAnimations": [],
+      "skeletonCount": null,
+      "rootMotion": "unknown",
+      "retargeting": "source-pack rig expected",
+      "warnings": [
+        "FBX binary was not fully imported; action and joint evidence remain source-declared unless parsed."
+      ]
+    }
+  ]
+}
