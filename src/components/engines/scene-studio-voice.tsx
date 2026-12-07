@@ -49,6 +49,8 @@ export function useVoiceController(): VoiceController | null {
 export function VoiceControls({ controller }: { controller: VoiceController | null }) {
   const [state, setState] = useState<VoiceState | null>(null);
   const [preference, setPreference] = useState<VoicePreference | null>(null);
+  const [testing, setTesting] = useState(false);
+  const [testMessage, setTestMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!controller) return;
@@ -63,6 +65,52 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
   if (!controller || !state || !preference) return null;
   const unsupported = state.status === "unsupported";
   const busy = state.status === "installing";
+
+  const playVoiceSample = async () => {
+    let audioContext: AudioContext | null = null;
+    let source: AudioBufferSourceNode | null = null;
+    setTesting(true);
+    setTestMessage("Generating a voice sample…");
+    try {
+      const AudioContextConstructor = window.AudioContext;
+      if (typeof AudioContextConstructor !== "function") throw new Error("This browser cannot play generated audio.");
+      // Create/resume the audio context inside the button gesture so mobile browsers allow playback.
+      audioContext = new AudioContextConstructor();
+      await audioContext.resume();
+      const engine = controller.engine();
+      if (!engine) throw new Error("The voice engine is not ready yet.");
+      const spoken = await engine.speak({
+        text: "This is a test of the Scene Studio voice.",
+        voice: preference.voice === "auto" ? "default" : preference.voice,
+        speed: 1,
+        sampleRate: 24000,
+        speaker: "Scene Studio sample",
+      });
+      if (!spoken || spoken.samples.length === 0) throw new Error(engine.report?.()[0] ?? "The voice did not return any audio.");
+      let peak = 0;
+      for (const sample of spoken.samples) peak = Math.max(peak, Math.abs(sample));
+      if (peak < 0.00001) throw new Error("The voice returned silence.");
+      const buffer = audioContext.createBuffer(1, spoken.samples.length, spoken.sampleRate);
+      buffer.copyToChannel(spoken.samples, 0);
+      source = audioContext.createBufferSource();
+      source.buffer = buffer;
+      source.connect(audioContext.destination);
+      const ended = new Promise<void>((resolve) => {
+        source!.onended = () => resolve();
+      });
+      source.start();
+      setTestMessage("Playing voice sample…");
+      await ended;
+      setTestMessage("Voice test played successfully.");
+    } catch (error) {
+      setTestMessage(error instanceof Error ? error.message : String(error));
+    } finally {
+      source?.disconnect();
+      if (audioContext && audioContext.state !== "closed") await audioContext.close().catch(() => undefined);
+      setTesting(false);
+    }
+  };
+
   return (
     <div className="space-y-2 rounded-lg bg-surface-2 p-3">
       <label className="flex items-start gap-2 text-sm text-fg">
@@ -102,6 +150,16 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
       <p role="status" aria-live="polite" className="text-xs text-muted">
         {state.message}
       </p>
+      {state.status === "ready" && (
+        <Button size="sm" variant="outline" disabled={testing} onClick={() => void playVoiceSample()}>
+          {testing ? "Testing voice…" : "Play voice sample"}
+        </Button>
+      )}
+      {testMessage && (
+        <p role="status" aria-live="polite" className="text-xs text-muted">
+          {testMessage}
+        </p>
+      )}
       {state.status === "failed" && (
         <Button size="sm" variant="outline" onClick={() => controller.install().catch(() => undefined)}>
           Try again
