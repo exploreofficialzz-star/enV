@@ -2,7 +2,7 @@
 /**
  * End-to-end Scene Studio check against the running enV app.
  * It exercises the actual Director form, catalogue GLB requests, Babylon WebGL
- * preview, and the exported MP4 rather than testing the scene data in isolation.
+ * preview, browser TTS playback, and the exported MP4 rather than testing scene data in isolation.
  */
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -12,7 +12,7 @@ import { chromium } from "playwright";
 const origin = (process.env.EN_V_BROWSER_AUDIT_BASE_URL || "http://127.0.0.1:8080").replace(/\/$/, "");
 const output = resolve(process.env.ENV_SCENE_STUDIO_AUDIT_DIR || "artifacts/scene-studio-browser-audit");
 const route = "/tools/video/scene-studio";
-const prompt = "A girl walks past a tree in a 3D realistic scene, 2 seconds.";
+const prompt = 'A girl walks past a tree. The girl says "Hello there." Make it a 3D realistic scene, 2 seconds.';
 const report = {
   runAt: new Date().toISOString(),
   origin,
@@ -128,7 +128,9 @@ try {
   const tree = scene.objects.find((object) => object.id === "tree");
   assert.ok(girl?.asset?.startsWith("library/people_human_"), "the girl must resolve to a downloaded human GLB");
   assert.ok(tree?.asset?.startsWith("library/"), "the tree must resolve to a catalogue GLB");
-  record("Director prompt mapping", "3D realistic scene contains catalogue-backed girl and tree subjects");
+  assert.equal(scene.dialogue?.length, 1, "the Director must preserve the spoken line");
+  assert.match(scene.dialogue[0].text, /hello there/i);
+  record("Director prompt mapping", "3D realistic scene contains catalogue-backed girl and tree subjects plus dialogue");
 
   const preview = page.locator('canvas[aria-label="Scene preview"]');
   await preview.waitFor({ state: "visible", timeout: 180000 });
@@ -166,6 +168,15 @@ try {
   await page.screenshot({ path: previewScreenshot, fullPage: true, animations: "disabled" });
   record("Preview screenshot", previewScreenshot);
 
+  const voiceToggle = page.getByRole("checkbox", { name: /Speak the dialogue with a voice/ });
+  await voiceToggle.waitFor({ state: "visible", timeout: 30000 });
+  await voiceToggle.check();
+  const voiceSampleButton = page.getByRole("button", { name: "Play voice sample", exact: true });
+  await voiceSampleButton.waitFor({ state: "visible", timeout: 600000 });
+  await voiceSampleButton.click();
+  await page.getByText("Voice test played successfully.", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
+  record("Browser Kokoro voice", "the pinned HeadTTS runner loaded, synthesized speech, returned non-silent samples and played them");
+
   const exportPanel = page.locator('section[aria-label="Make the video"]');
   await exportPanel.getByRole("button", { name: "Make MP4", exact: true }).click();
   const video = exportPanel.locator("video");
@@ -191,6 +202,7 @@ try {
   assert.equal(videoInfo.container, "ftyp", "the exported file must be an MP4 container");
   const exportText = await exportPanel.innerText();
   assert.doesNotMatch(exportText, /could not be downloaded or imported|could not be drawn|stand-in box is shown|WebGL is switched off/i, "MP4 export must not replace the requested GLBs with stand-ins");
+  assert.doesNotMatch(exportText, /This video has no sound|voice was left out|No speech could be made/i, "MP4 export must contain the synthesized dialogue audio");
   record("MP4 video export", JSON.stringify(videoInfo));
 
   const downloadPromise = page.waitForEvent("download", { timeout: 60000 });
