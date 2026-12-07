@@ -98,7 +98,7 @@ The earlier rendered guide index displayed **9,979 searchable guide entries**. A
 
 The PR remains open and draft, with `mergeable=false`. No current-head CI, current-head Vercel deployment, production release, Search Console/Bing verification, indexing result, AI citation or live social-preview validation is claimed.
 
-## 2.3 Current inventory and verification snapshot — 16 November 2026
+## 2.3 Historical inventory and verification snapshot — 16 November 2026
 
 This snapshot supersedes the 14 November historical notes above. The tested source revision for the latest generated per-tool ledger was merge ref 5190a486788ee1a9ec6ac25db4aa1fed8df3da86, built from the PR #154 branch. The branch itself was at b7fa5879d2b2fabdf91932b7d6a28b3c26aa8dc0 when the ledger was generated.
 
@@ -116,6 +116,32 @@ This snapshot supersedes the 14 November historical notes above. The tested sour
 | Historical evidence | Six evidence groups tested at an older source commit | Retained separately and excluded from current browser/unit/native pass counts |
 
 The ZIP, File Workspace and File-to-TXT browser scripts write a structured report per tool with the full tested commit SHA, workflow run ID and job ID. The QR/barcode reader audit also records its three exact tools and is run independently before Studio responsive checks so a later Studio failure cannot suppress QR evidence; the ledger requires all expected IDs and exact commit/run/job provenance. The ledger validates IDs, statuses, check names, workflow provenance and commit equality before counting a test. Missing or historical evidence is not promoted to a current pass. The ledger currently reports 10,013 tools at STATIC_CHECKED or a higher browser-evidence stage, but STATIC_CHECKED means only stable identity, runtime registration, category, declared engine and route-resolver checks. It does not mean that source code for every individual engine has been traced or that the page and all controls have been exercised.
+
+
+## 2.4 Runtime inventory and per-tool audit snapshot — 7 December 2026
+
+A newer artifact generated at 17:01 UTC records source commit `22fc3307cb9d09cc6f22bfb898291adf68bac25b` and Production Check run `47866233241`. This is a commit-pinned snapshot; its counts must be regenerated after the next main-branch merge rather than assumed current indefinitely. The complete audit record is `audit/discovery/TOOL-FUNCTIONAL-AUDIT-SNAPSHOT-2026-12-07.md`.
+
+| Gate | 7 December snapshot | Interpretation |
+|---|---|---|
+| Runtime registry | 10,014 unique IDs | One additional runtime extension compared with the 16 November snapshot |
+| Source catalogue | 10,001 unique IDs | No source-only IDs missing from runtime |
+| Runtime extensions | 13 | Registered beyond the raw source catalogue |
+| Searchable registry | 9,979 unique IDs | 9,965 runtime/search overlap plus 14 virtual Developer Studio entries |
+| Runtime records excluded from search | 49 | 48 Accessibility action variants are consolidated into eight Studios; the old `audio-analyze-studio` route resolves to AI Music Data Sandbox |
+| Category routes | 43 definitions; 42 populated | `generators` remains empty; no duplicate IDs/routes or undefined runtime categories |
+| Static identity/route checks | 10,014 reached | Stable ID, registration, category, engine declaration and route-resolver checks only |
+| Highest per-tool stage | 9,502 STATIC_CHECKED; 512 BROWSER_TESTED | Browser audits are unevenly distributed and do not mean every control/boundary has passed |
+| Unit/native/verified | 0 UNIT_TESTED; 0 NATIVE_TESTED; 0 VERIFIED | No tool has complete end-to-end acceptance evidence |
+| Remaining short of full verification | 10,014 | Full per-tool audit still outstanding |
+
+Current browser-tested evidence is concentrated in Calculators (253), Converters (142), Celebrations (93), Files (16), QR & barcodes (3), Productivity (3), Developer (1) and Audio (1). Major professional/product areas with no per-tool browser status in this snapshot include Business (104), Creators & music (130), E-commerce (72), Video (138), Image (185), Design (122), Marketing (114), Social media (125), Web Design (96), PDF & documents (82) and Streaming (60).
+
+The native coverage manifests list 7,933 IDs on each of Android and iOS (7,067 local and 24 backend entries in each manifest family), with all 10,014 runtime IDs represented in the native execution matrix and no missing/extra matrix IDs. These are manifest and routing records, not functional device tests: the ledger still reports zero per-tool Android and iOS functional-test rows.
+
+The audit source records 17 source-inspected tools, 7 source-inspection evidence records and 18 source files reviewed. Those source-file reviews do not change the zero full-verification count. `STATIC_CHECKED` still does not imply that a tool's page rendered, its controls executed, its output was validated, or its failure/accessibility/offline/native paths were exercised.
+
+**Next audit priority:** continue from specialist workspaces and complex product areas—Developer, Business, Creators, E-commerce, Audio/Video/Image, Files/PDF, Design/Web Design, Marketing and Social—before spending the bulk of the next pass on the very large generated Calculator catalogue. Keep calculator/converter browser coverage and the full ledger intact; prioritize by product complexity and user impact, not by simply taking the largest category first. Per-tool evidence must pin the exact source SHA, test script, workflow run/job, stable tool ID and each applicable control/edge-case check.
 
 ### CI and merge blockers observed on the current PR run
 
