@@ -909,7 +909,7 @@ private struct WebHomeFooter: View {
     private var brandBlock: some View {
         VStack(alignment: .leading, spacing: 12) {
             EnVLogo().frame(width: 84, height: 56)
-            enVCharacterSpacedText("Useful tools. One place. \(activeCount) browser tools for everyday tasks.")
+            enVCharacterSpacedText("Useful tools. One place. \(activeCount) browser tools across professional, creative, business and everyday workflows.")
                 .font(.envScaled(size: 14, weight: .regular))
                 .foregroundStyle(Color.envMuted)
                 .lineSpacing(4)
@@ -3169,9 +3169,9 @@ private struct NativeAboutInformationPage: View {
                 .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.envBorder, lineWidth: 1))
 
-            NativeInfoSectionView(title: "Tools for everyday work", paragraphs: [
-                "enV brings together tools for calculations, conversions, design, development, media, files and everyday tasks. Browse by category or search for the task you need to complete.",
-                "Use enV on the web, Android, or iOS. Many tools run directly on your device; for connected features, review the tool-specific guidance and our Privacy page before proceeding.",
+            NativeInfoSectionView(title: "A platform for tools of every scale", paragraphs: [
+                "enV's wider platform brings together professional workspaces, software development and design, business and commerce, creative and media production, productivity, communication, documents, files, data workflows and focused everyday tools.",
+                "The Web, Android and iOS products expose the capabilities supported on each platform. The native apps run their implemented native workflows; Web-only tools open as separate pages in the system browser. Each tool explains its processing requirements and whether an enV service or external provider is involved.",
             ], titleSize: 20)
 
             VStack(alignment: .leading, spacing: 10) {
@@ -3468,7 +3468,7 @@ private struct NativeTermsInformationPage: View {
             NativeInfoSectionView(title: "Eligibility", paragraphs: ["You must be at least 13 years old to use enV. If you are under the age of majority where you live, use enV only with any parent or guardian permission required by local law and follow any applicable local restrictions."])
             NativeInfoSectionView(title: "Governing Law and Venue", paragraphs: ["These Terms are governed by the laws of the State of Delaware, United States, without regard to conflict-of-law principles. Subject to non-waivable consumer rights and mandatory laws that apply where you live, disputes arising from or relating to these Terms will be brought in the state or federal courts located in Delaware, and the parties consent to those courts’ jurisdiction and venue. Nothing in this section limits a right or remedy that cannot lawfully be waived."])
             NativeInfoSectionView(title: "Using enV", paragraphs: [
-                "enV provides practical tools, calculators, generators, converters, and optional connected features. You are responsible for the information you submit, the permissions you grant, and how you use any output. Do not use enV in a way that violates law, another person’s rights, or a third-party service’s terms.",
+                "enV is a cross-platform tools ecosystem spanning professional workspaces, software development and design, business and commerce, creative and media production, productivity and communication, documents and data workflows, and focused everyday tools. The native apps run their supported native workflows; Web-only tools open separately in the system browser. You are responsible for the information you submit, the permissions you grant, and how you use any output. Do not use enV in a way that violates law, another person’s rights, or a third-party service’s terms.",
                 "Some features work on your device; others may require a network connection or send the information needed for the task to enV’s configured service providers. Availability and capabilities may differ by platform and deployment.",
             ])
             NativeInfoSectionView(title: "Accounts and contact exchange", paragraphs: ["An account is not required for ordinary toolkit use. Where sign-in is enabled, you are responsible for protecting access to your account and for activity under it. Contact Exchange is optional: when you activate it, selected contact fields are shared with nearby participants. You are responsible for choosing what to share and for having permission to share it."])
