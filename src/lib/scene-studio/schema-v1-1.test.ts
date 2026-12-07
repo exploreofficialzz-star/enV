@@ -66,14 +66,15 @@ test("a look can override any default", () => {
   assert.deepEqual(look, { preset: "ink", dimension: "3d", lineWeight: 7, paper: "kraft", wobble: 0, onTwos: false });
 });
 
-test("a dimension the look cannot be drawn in is replaced with a warning, never an error", () => {
-  const r = ok({ version: "1.1", look: { preset: "flat", dimension: "3d" } });
-  assert.equal(r.scene.look.dimension, "2d");
-  assert.deepEqual(codes(r.issues), ["look-dimension-adjusted@$.look.dimension"]);
-  assert.match(r.issues[0].message, /"flat" look is drawn in "2d"/);
-  assert.equal(ok({ version: "1.1", look: { preset: "line", dimension: "2d" } }).scene.look.dimension, "1d");
-  assert.equal(ok({ version: "1.1", look: { preset: "realistic", dimension: "1d" } }).scene.look.dimension, "3d");
-  assert.deepEqual(ok({ version: "1.1", look: { preset: "cartoon", dimension: "2d" } }).issues, []);
+test("every art preset accepts every scene dimension without replacing the user's choice", () => {
+  for (const preset of LOOK_PRESETS) {
+    for (const dimension of LOOK_DIMENSIONS) {
+      const result = ok({ version: "1.1", look: { preset, dimension } });
+      assert.equal(result.scene.look.preset, preset);
+      assert.equal(result.scene.look.dimension, dimension);
+      assert.deepEqual(result.issues, [], `${preset}/${dimension}`);
+    }
+  }
 });
 
 test("bad look values are refused with the path and an option list", () => {
@@ -293,8 +294,9 @@ test("the 1.1 example scenes load, and say what they are for", () => {
 const CASES: { name: string; scene: object }[] = [
   { name: "a 1.0 scene with no look block", scene: { version: "1.0" } },
   ...LOOK_PRESETS.map((preset) => ({ name: `look preset ${preset} with nothing else`, scene: { version: "1.1", look: { preset } } })),
-  { name: "flat asked for 3d is adjusted to 2d", scene: { version: "1.1", look: { preset: "flat", dimension: "3d" } } },
-  { name: "line asked for 2d is adjusted to 1d", scene: { version: "1.1", look: { preset: "line", dimension: "2d" } } },
+  { name: "flat art keeps an explicitly requested 3d scene", scene: { version: "1.1", look: { preset: "flat", dimension: "3d" } } },
+  { name: "line art keeps an explicitly requested 2d scene", scene: { version: "1.1", look: { preset: "line", dimension: "2d" } } },
+  { name: "pencil art can be used on a 1d graph", scene: { version: "1.1", look: { preset: "pencil", dimension: "1d" } } },
   { name: "ink with every look field set", scene: { version: "1.1", look: { preset: "ink", dimension: "3d", lineWeight: 7, paper: "kraft", wobble: 0, onTwos: false } } },
   { name: "generator, motion and physics objects", scene: { version: "1.1", objects: [{ id: "plot", type: "generator", generator: "numberLine", params: { from: -5, marks: [-2, "x"] } }, { id: "ball", type: "sphere", motion: "squash", physics: { material: "WOOD" } }, { id: "wall", type: "box", physics: { body: "static", velocity: [1, 2, 3] } }] } },
   { name: "a sim reference with an upper-case hash", scene: { version: "1.1", sim: { file: "scene.sim", sha256: HASH.toUpperCase() } } },

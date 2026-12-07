@@ -104,6 +104,16 @@ test("2d and 1d use an orthographic view that frames the scene like the perspect
   assert.equal(lookIsOrthographic({ dimension: "3d" }), false);
   assert.equal(lookIsOrthographic({ dimension: "2d" }), true);
   assert.equal(lookIsOrthographic({ dimension: "1d" }), true);
+  for (const preset of LOOK_PRESETS) {
+    for (const dimension of ["1d", "2d", "3d"] as const) {
+      const plan = planLook(lookOf(preset, { dimension }), FRAME, "#ffffff");
+      assert.equal(plan.orthographic, dimension !== "3d", `${preset}/${dimension}`);
+      if (dimension === "1d") {
+        assert.deepEqual([plan.shading, plan.bands, plan.tone, plan.hatch.strength], ["none", 0, "none", 0], `${preset}/1d must be line-only`);
+        assert.deepEqual([plan.lines.silhouette, plan.lines.creases], [true, true], `${preset}/1d must preserve contours`);
+      }
+    }
+  }
   near(orthoHeightFor(90, 5), 10); // tan(45°) = 1
   near(orthoHeightFor(60, 4), 2 * 4 * Math.tan(Math.PI / 6));
   near(orthoHeightFor(45, 0), 0);

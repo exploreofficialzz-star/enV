@@ -134,8 +134,9 @@ export function planLook(look: SceneLook, frame: { width: number; height: number
   const ground = paper ? PAPER_COLOURS[look.paper as keyof typeof PAPER_COLOURS] : background;
   const notes: string[] = [];
 
-  let creases = style.creases;
-  let hatch = style.hatch;
+  const oneDimensional = look.dimension === "1d";
+  let creases = oneDimensional || style.creases;
+  let hatch = oneDimensional ? 0 : style.hatch;
   if (quality === "low" && (creases || hatch > 0)) {
     // the two heaviest passes: kept for medium and high
     if (creases) notes.push("Low quality leaves out the inner edges to keep the preview quick.");
@@ -147,11 +148,11 @@ export function planLook(look: SceneLook, frame: { width: number; height: number
   return {
     preset: look.preset,
     dimension: look.dimension,
-    shading: style.shading,
-    bands: style.bands,
-    tone: style.tone,
+    shading: oneDimensional ? "none" : style.shading,
+    bands: oneDimensional ? 0 : style.bands,
+    tone: oneDimensional ? "none" : style.tone,
     lines: {
-      silhouette: style.silhouette,
+      silhouette: oneDimensional || style.silhouette,
       creases,
       widthPx: Math.max(1, look.lineWeight * scale),
       colour: lineColourFor(style.lineColour, ground),

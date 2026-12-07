@@ -39,6 +39,32 @@ test("look words: the explicit look wins over a hint, wherever it is written", (
   assert.equal(parseBrief("a maths lesson: graph of y = x^2").look, "flat");
   assert.equal(parseBrief("a girl walks").look, "realistic");
   assert.equal(parseBrief("a stick figure waves, line drawing").look, "line");
+  assert.equal(parseBrief("a pencil art portrait").look, "pencil");
+  assert.equal(parseBrief("a cross-hatched ink drawing").look, "ink");
+  assert.equal(parseBrief("a 2D anime illustration").look, "cartoon");
+  assert.equal(parseBrief("a watercolor landscape").look, "flat");
+  assert.equal(parseBrief("a watercolor landscape").notes.some((n) => n.includes("dedicated watercolor")), true);
+});
+
+test("dimension phrases are read independently from artistic style", () => {
+  const cases: [string, string, string][] = [
+    ["a 1D graph of y = x^2 in pencil", "1d", "pencil"],
+    ["a one-dimensional ink number line", "1d", "ink"],
+    ["a single-axis cartoon diagram", "1d", "cartoon"],
+    ["a 2D pencil sketch of a girl", "2d", "pencil"],
+    ["a two-dimensional ink comic scene", "2d", "ink"],
+    ["a flat-canvas realistic illustration", "2d", "realistic"],
+    ["a 3D ink drawing of a house", "3d", "ink"],
+    ["a three-dimensional pencil animation", "3d", "pencil"],
+    ["a volumetric flat illustration", "3d", "flat"],
+    ["a 2D scene with 3D-looking lighting", "2d", "realistic"],
+    ["a 3D scene with a 2D title overlay", "3d", "realistic"],
+  ];
+  for (const [prompt, dimension, look] of cases) {
+    const brief = parseBrief(prompt);
+    assert.equal(brief.dimension, dimension, prompt);
+    assert.equal(brief.look, look, prompt);
+  }
 });
 
 test("charts stop where the numbers stop, so the style and length words after them still count", () => {

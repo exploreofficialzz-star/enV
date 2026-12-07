@@ -1,9 +1,11 @@
 {
-  "description": "Version 1.1 reading rules: look defaults per preset, adjusted dimensions, new object fields, the sim reference, speech timing, and what is refused. Kotlin and Swift readers must give the same result for every input. Regenerate with UPDATE_SCENE_STUDIO_VECTORS=1 only when a rule deliberately changes.",
+  "description": "Version 1.1 reading rules: artistic look presets are independent from spatial dimension; explicit dimensions are always preserved; new object fields, the sim reference, speech timing, and refused inputs. Kotlin and Swift readers must give the same result for every input. Regenerate with UPDATE_SCENE_STUDIO_VECTORS=1 only when a rule deliberately changes.",
   "lookDefaults": {
     "realistic": {
       "dimension": "3d",
       "allowed": [
+        "1d",
+        "2d",
         "3d"
       ],
       "lineWeight": 2,
@@ -14,6 +16,7 @@
     "cartoon": {
       "dimension": "3d",
       "allowed": [
+        "1d",
         "2d",
         "3d"
       ],
@@ -25,6 +28,7 @@
     "pencil": {
       "dimension": "2d",
       "allowed": [
+        "1d",
         "2d",
         "3d"
       ],
@@ -36,6 +40,7 @@
     "ink": {
       "dimension": "2d",
       "allowed": [
+        "1d",
         "2d",
         "3d"
       ],
@@ -47,7 +52,9 @@
     "flat": {
       "dimension": "2d",
       "allowed": [
-        "2d"
+        "1d",
+        "2d",
+        "3d"
       ],
       "lineWeight": 2,
       "paper": "none",
@@ -57,7 +64,9 @@
     "line": {
       "dimension": "1d",
       "allowed": [
-        "1d"
+        "1d",
+        "2d",
+        "3d"
       ],
       "lineWeight": 3,
       "paper": "none",
@@ -232,7 +241,7 @@
       }
     },
     {
-      "name": "flat asked for 3d is adjusted to 2d",
+      "name": "flat art keeps an explicitly requested 3d scene",
       "scene": {
         "version": "1.1",
         "look": {
@@ -242,12 +251,10 @@
       },
       "expect": {
         "ok": true,
-        "issues": [
-          "warning:look-dimension-adjusted@$.look.dimension"
-        ],
+        "issues": [],
         "look": {
           "preset": "flat",
-          "dimension": "2d",
+          "dimension": "3d",
           "lineWeight": 2,
           "paper": "none",
           "wobble": 0,
@@ -259,7 +266,7 @@
       }
     },
     {
-      "name": "line asked for 2d is adjusted to 1d",
+      "name": "line art keeps an explicitly requested 2d scene",
       "scene": {
         "version": "1.1",
         "look": {
@@ -269,16 +276,39 @@
       },
       "expect": {
         "ok": true,
-        "issues": [
-          "warning:look-dimension-adjusted@$.look.dimension"
-        ],
+        "issues": [],
         "look": {
           "preset": "line",
-          "dimension": "1d",
+          "dimension": "2d",
           "lineWeight": 3,
           "paper": "none",
           "wobble": 0,
           "onTwos": false
+        },
+        "sim": null,
+        "objects": [],
+        "dialogue": []
+      }
+    },
+    {
+      "name": "pencil art can be used on a 1d graph",
+      "scene": {
+        "version": "1.1",
+        "look": {
+          "preset": "pencil",
+          "dimension": "1d"
+        }
+      },
+      "expect": {
+        "ok": true,
+        "issues": [],
+        "look": {
+          "preset": "pencil",
+          "dimension": "1d",
+          "lineWeight": 2,
+          "paper": "cream",
+          "wobble": 0.4,
+          "onTwos": true
         },
         "sim": null,
         "objects": [],

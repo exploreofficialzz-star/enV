@@ -27,8 +27,14 @@ test("a generator's picture is sharper on higher quality and keeps the shape of 
   assert.deepEqual(generatorPixelSize([4, 2, 1], "low"), { width: 4 * GENERATOR_PIXELS_PER_METRE.low, height: 2 * GENERATOR_PIXELS_PER_METRE.low });
 });
 
-test("the line look draws outlines only; the others fill shapes", () => {
-  for (const preset of LOOK_PRESETS) assert.equal(renderGenerator("chart", {}, input(preset)).style.outlineOnly, preset === "line", preset);
+test("the line look and every 1D scene draw outlines only, regardless of art preset", () => {
+  for (const preset of LOOK_PRESETS) {
+    assert.equal(renderGenerator("chart", {}, input(preset)).style.outlineOnly, preset === "line", preset);
+    for (const dimension of ["1d", "2d", "3d"] as const) {
+      const expected = preset === "line" || dimension === "1d";
+      assert.equal(renderGenerator("chart", {}, input(preset, {}, { dimension })).style.outlineOnly, expected, `${preset}/${dimension}`);
+    }
+  }
 });
 
 test("pencil and ink wobble, redrawn on twos; realistic, cartoon and flat draw straight lines", () => {

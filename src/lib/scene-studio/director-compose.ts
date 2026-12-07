@@ -62,10 +62,7 @@ interface Inst {
   obj: Json;
 }
 
-const dimensionOf = (brief: Brief): LookDimensionName => {
-  const d = LOOK_PRESET_DEFAULTS[brief.look];
-  return brief.dimension && d.allowed.includes(brief.dimension) ? brief.dimension : d.dimension;
-};
+const dimensionOf = (brief: Brief): LookDimensionName => brief.dimension ?? LOOK_PRESET_DEFAULTS[brief.look].dimension;
 
 /** The words an instance should be spoken as: its given name, or its noun. */
 const speakerName = (s: BriefSubject): string => s.name ?? s.noun;
@@ -441,9 +438,15 @@ export function composeScene(brief: Brief, options: { seed?: number } = {}): Com
     else if (w === "dust") objects.push({ id: "weather-dust", type: "dust", position: vec(0, 0.2, -1), params: { area, intensity: 0.4 } });
   }
 
-  // drawings
+  // World-space generators stay in the scene; titles and lower-thirds are true 2D front-plane overlays.
   const camera: Json = {};
-  const generatorObjects = brief.generators.length > 0 ? layoutGenerators(brief.generators, { aspect, ortho: ortho || subjects.length === 0, fov, halfW, drawStarts, duration, mixed: subjects.length > 0 }) : { objects: [] as Json[], notes: [] as string[] };
+  const worldGenerators = brief.generators.map((g, index) => ({ g, start: drawStarts[index] ?? 0.4 }))
+    .filter(({ g }) => g.kind !== "title" && g.kind !== "lowerThird");
+  const generatorObjects = worldGenerators.length > 0
+    ? layoutGenerators(worldGenerators.map((item) => item.g), { aspect, ortho: ortho || subjects.length === 0, fov, halfW, drawStarts: worldGenerators.map((item) => item.start), duration, mixed: subjects.length > 0 })
+    : { objects: [] as Json[], notes: [] as string[] };
+  const overlay = layoutOverlayLayers(brief.generators, width, height, duration);
+  animations.push(...overlay.animations);
   const lessonOnly = drawn && subjects.length === 0;
   objects.push(...generatorObjects.objects);
   notes.push(...generatorObjects.notes);
@@ -542,6 +545,7 @@ export function composeScene(brief: Brief, options: { seed?: number } = {}): Com
     environment: { preset: brief.sky, intensity: 1, skybox: !ortho && !lessonOnly, ...(brief.weather.includes("fog") ? { fog: { color: brief.sky === "night" ? "#202a3a" : "#c9ced6", density: 0.04 } } : {}) },
     ...(brief.look === "realistic" && !lessonOnly ? { post: { bloom: 0.15, vignette: 0.2 } } : {}),
     objects,
+    ...(overlay.layers.length > 0 ? { layers: overlay.layers } : {}),
     animations,
   };
   if (dialogue.length > 0) {
@@ -559,6 +563,53 @@ export function composeScene(brief: Brief, options: { seed?: number } = {}): Com
 }
 
 // ---- drawings on the page ---------------------------------------------------------------------------------------------------------------------------------
+
+function layoutOverlayLayers(generators: readonly BriefGenerator[], width: number, height: number, duration: number): { layers: Json[]; animations: Json[] } {
+  const layers: Json[] = [];
+  const animations: Json[] = [];
+  const fade = (id: string, start: number): void => {
+    animations.push({
+      target: id, property: "opacity", easing: "easeOut",
+      keyframes: [{ time: r3(start), value: 0 }, { time: r3(Math.min(duration, start + 0.45)), value: 1 }],
+    });
+  };
+  for (const generator of generators) {
+    if (generator.kind === "title") {
+      const id = "director-title";
+      layers.push({
+        id, type: "text", plane: "front",
+        position: [width / 2, height * 0.115], size: [width * 0.9, height * 0.18],
+        anchor: [0.5, 0.5], scale: [1, 1], rotation: 0, opacity: 1,
+        start: 0, end: duration, visible: true,
+        color: "#ffffff", text: [generator.text, generator.subtitle].filter(Boolean).join("\n"),
+        font: "display", fontSize: Math.round(height * 0.064), strokeColor: "#111827", strokeWidth: Math.max(2, height * 0.0025),
+      });
+      fade(id, 0);
+    } else if (generator.kind === "lowerThird") {
+      const start = Math.min(1.2, duration * 0.15);
+      const y = height * 0.865;
+      const bg = "director-lower-third-bg";
+      const id = "director-lower-third";
+      layers.push({
+        id: bg, type: "rect", plane: "front",
+        position: [width / 2, y], size: [width * 0.82, height * 0.105],
+        anchor: [0.5, 0.5], scale: [1, 1], rotation: 0, opacity: 0.9,
+        start, end: duration, visible: true, color: "#111827",
+      });
+      layers.push({
+        id, type: "text", plane: "front",
+        position: [width / 2, y], size: [width * 0.78, height * 0.095],
+        anchor: [0.5, 0.5], scale: [1, 1], rotation: 0, opacity: 1,
+        start, end: duration, visible: true,
+        color: "#ffffff", text: [generator.name, generator.subtitle].filter(Boolean).join("\n"),
+        font: "sans", fontSize: Math.round(height * 0.038), strokeWidth: 0,
+      });
+      fade(bg, start);
+      fade(id, start);
+    }
+  }
+  return { layers, animations };
+}
 
 function nice(range: number, parts: number): number {
   const raw = Math.max(range, 1e-6) / parts;

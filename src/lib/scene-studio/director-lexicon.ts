@@ -7,7 +7,7 @@
  * Nothing here is a neural network: it is the rule-based baseline the on-device model (director.ts, `DirectorModel`) has to beat.
  */
 import type { EnvironmentPresetName } from "./constants.ts";
-import type { LookPresetName } from "./constants.ts";
+import type { LookDimensionName, LookPresetName } from "./constants.ts";
 import type { Vec3 } from "./types.ts";
 import { sceneStudioPromptNouns } from "./asset-catalog.ts";
 
@@ -135,12 +135,55 @@ export const IGNORED_WORDS: ReadonlySet<string> = new Set(["the", "a", "an", "of
 
 /** Words and phrases that name a look. Longer phrases are matched first. */
 export const LOOK_WORDS: Readonly<Record<LookPresetName, readonly string[]>> = {
-  pencil: ["pencil", "pencil sketch", "sketch", "sketchy", "sketched", "hand-drawn", "hand drawn", "graphite", "drawn by hand", "doodle", "storyboard"],
-  ink: ["ink", "inked", "black ink", "black-and-white", "black and white", "comic", "comic book", "manga", "woodcut", "noir", "lino"],
-  cartoon: ["cartoon", "cartoony", "cartoons", "funny", "toon", "animated cartoon", "silly", "comedy", "kids' show", "kids show"],
-  flat: ["flat", "flat illustration", "illustration", "infographic", "explainer", "lesson", "tutorial", "slide", "slides", "whiteboard lesson", "vector"],
-  line: ["line drawing", "line art", "outline", "outlines", "stick figure", "stick figures", "wireframe", "blueprint", "technical drawing"],
-  realistic: ["realistic", "photorealistic", "photo-realistic", "cinematic", "film", "movie", "lifelike", "real life", "documentary"],
+  pencil: [
+    "pencil", "pencil sketch", "pencil drawing", "pencil art", "colored pencil", "colour pencil",
+    "sketch", "sketchy", "sketched", "rough sketch", "hand-drawn", "hand drawn", "hand drawn animation",
+    "graphite", "charcoal", "crayon", "pastel drawing", "chalk drawing", "drawn by hand", "doodle", "storyboard",
+  ],
+  ink: [
+    "ink", "inked", "ink drawing", "ink art", "pen and ink", "pen-and-ink", "black ink",
+    "black-and-white", "black and white", "monochrome", "comic", "comic book", "manga",
+    "woodcut", "noir", "lino", "linocut", "etching", "engraving", "stipple", "stippled",
+    "crosshatch", "cross-hatching", "cross hatching", "stark black outlines",
+  ],
+  cartoon: [
+    "cartoon", "cartoony", "cartoons", "funny", "toon", "toony", "animated cartoon",
+    "silly", "comedy", "kids' show", "kids show", "anime", "anime style", "chibi",
+    "cel shaded", "cel-shaded", "toon shaded",
+  ],
+  flat: [
+    "flat", "flat illustration", "flat art", "flat design", "illustration", "illustrated",
+    "infographic", "explainer", "lesson", "tutorial", "slide", "slides", "whiteboard lesson",
+    "vector", "vector art", "minimalist illustration", "geometric illustration",
+  ],
+  line: [
+    "line drawing", "line art", "outline", "outlines", "outline drawing", "stick figure",
+    "stick figures", "wireframe", "blueprint", "technical drawing", "technical illustration",
+    "contour drawing", "contour lines",
+  ],
+  realistic: [
+    "realistic", "photorealistic", "photo-realistic", "photographic", "cinematic",
+    "film", "movie", "lifelike", "life-like", "real life", "documentary", "naturalistic",
+  ],
+};
+
+/** Dimensional words describe the scene's spatial structure, never its art treatment. */
+export const DIMENSION_WORDS: Readonly<Record<LookDimensionName, readonly string[]>> = {
+  "1d": [
+    "1d", "1-d", "one dimensional", "one-dimensional", "1 dimensional", "1-dimensional",
+    "one dimension", "1 dimension", "single dimension", "single-axis", "single axis",
+    "one-axis", "one axis", "along one axis", "line-based scene", "line based scene",
+  ],
+  "2d": [
+    "2d", "2-d", "two dimensional", "two-dimensional", "2 dimensional", "2-dimensional",
+    "two dimensions", "2 dimensions", "flat canvas", "on a flat plane", "orthographic view",
+    "without perspective", "no perspective",
+  ],
+  "3d": [
+    "3d", "3-d", "three dimensional", "three-dimensional", "3 dimensional", "3-dimensional",
+    "three dimensions", "3 dimensions", "volumetric", "spatial scene", "perspective scene",
+    "with depth and volume", "full 3d",
+  ],
 };
 
 /** Words for a time of day or sky. */

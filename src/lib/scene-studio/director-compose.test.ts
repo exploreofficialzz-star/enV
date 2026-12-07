@@ -180,12 +180,31 @@ test("an unknown noun in a Brief is skipped, not a crash", () => {
   assert.deepEqual(idsOf(scene).filter((id) => id !== "ground"), ["girl"]);
 });
 
-test("every look and format makes a valid scene", () => {
+test("every artistic look composes in every dimension and video format", () => {
   for (const look of ["realistic", "cartoon", "pencil", "ink", "flat", "line"] as const) {
-    for (const format of ["vertical", "landscape", "square"] as const) {
-      const brief: Brief = { ...parseBrief("a girl walks past a tree and a ball falls"), look, format };
-      const a = analyseScene(JSON.stringify(composeScene(brief).scene), none);
-      assert.ok(a.ok, `${look}/${format}: ${JSON.stringify(a.issues)}`);
+    for (const dimension of ["1d", "2d", "3d"] as const) {
+      for (const format of ["vertical", "landscape", "square"] as const) {
+        const brief: Brief = { ...parseBrief("a girl walks past a tree and a ball falls"), look, dimension, format };
+        const { scene } = composeScene(brief);
+        assert.deepEqual([(scene.look as any)?.preset, (scene.look as any)?.dimension], [look, dimension], `${look}/${dimension}/${format}`);
+        assert.equal((scene.camera as any).type, dimension === "3d" ? "perspective" : "orthographic", `${look}/${dimension}/${format}`);
+        const a = analyseScene(JSON.stringify(scene), none);
+        assert.ok(a.ok, `${look}/${dimension}/${format}: ${JSON.stringify(a.issues)}`);
+      }
     }
   }
+});
+
+test("Director titles and name tags become true front-plane 2D overlays in a 3D scene", () => {
+  const { scene } = make('a 3D ink scene of a girl walking, titled "The Journey", name tag saying "Mia"');
+  assert.equal((scene.look as any).preset, "ink");
+  assert.equal((scene.look as any).dimension, "3d");
+  assert.deepEqual((scene.layers as any[]).map((layer) => [layer.id, layer.type, layer.plane]), [
+    ["director-title", "text", "front"],
+    ["director-lower-third-bg", "rect", "front"],
+    ["director-lower-third", "text", "front"],
+  ]);
+  assert.ok((scene.animations as any[]).some((track) => track.target === "director-title" && track.property === "opacity"));
+  assert.ok((scene.animations as any[]).some((track) => track.target === "director-lower-third" && track.property === "opacity"));
+  assert.equal(analyseScene(JSON.stringify(scene), none).ok, true);
 });

@@ -7,7 +7,7 @@
 import { MAX_GENERATORS, MAX_ITEM_CHARS, MAX_SPEECH, MAX_SPEECH_CHARS, MAX_SUBJECTS, emptyBrief, nameToId } from "./director-brief.ts";
 import type { Brief, BriefGenerator, BriefSubject } from "./director-brief.ts";
 import {
-  CAMERA_WORDS, CHART_WORDS, COLOURS, FORMAT_WORDS, IGNORED_WORDS, LOOK_WORDS, MAX_COUNT, NOUNS, NUMBER_WORDS, PLACES, SIZE_WORDS, SKY_WORDS, WEATHER_WORDS, nounIndex, verbIndex,
+  CAMERA_WORDS, CHART_WORDS, COLOURS, DIMENSION_WORDS, FORMAT_WORDS, IGNORED_WORDS, LOOK_WORDS, MAX_COUNT, NOUNS, NUMBER_WORDS, PLACES, SIZE_WORDS, SKY_WORDS, WEATHER_WORDS, nounIndex, verbIndex,
 } from "./director-lexicon.ts";
 import type { Behaviour, CameraName, FormatName, NounEntry, WeatherName } from "./director-lexicon.ts";
 import { parseFormula } from "./generator-expr.ts";
@@ -62,13 +62,41 @@ function pick<K extends string>(low: string, groups: Readonly<Record<K, readonly
 /** Look words that only hint at a look ("a lesson", "a movie"): an explicit one ("pencil", "cartoon") wins over them wherever it is written. */
 const WEAK_LOOK_WORDS: ReadonlySet<string> = new Set(["lesson", "tutorial", "slide", "slides", "whiteboard lesson", "explainer", "infographic", "illustration", "film", "movie", "funny", "silly", "comedy", "documentary", "real life"]);
 
-function pickLook(low: string): { key: LookPresetName | null; low: string } {
+const APPROXIMATE_LOOK_WORDS: Readonly<Record<string, { preset: LookPresetName; note: string }>> = {
+  watercolor: { preset: "flat", note: "There is no dedicated watercolor renderer yet, so I used the closest supported flat-colour illustration look." },
+  watercolour: { preset: "flat", note: "There is no dedicated watercolour renderer yet, so I used the closest supported flat-colour illustration look." },
+  gouache: { preset: "flat", note: "There is no dedicated gouache renderer yet, so I used the closest supported flat-colour illustration look." },
+  "oil painting": { preset: "realistic", note: "There is no dedicated oil-painting renderer yet, so I used the realistic look." },
+  "pixel art": { preset: "flat", note: "There is no dedicated pixel-grid renderer yet, so I used the supported flat-colour look." },
+  claymation: { preset: "cartoon", note: "There is no dedicated clay-surface renderer yet, so I used the supported cartoon look." },
+  "stop motion": { preset: "cartoon", note: "There is no dedicated stop-motion renderer yet, so I used the supported cartoon look." },
+};
+
+function pickLook(low: string): { key: LookPresetName | null; low: string; note?: string } {
   const hits = findPhrases(low, LOOK_WORDS);
+  if (hits.length > 0) {
+    let out = low;
+    for (const h of hits) out = blank(out, h.index, h.index + h.phrase.length);
+    const best = hits.find((h) => !WEAK_LOOK_WORDS.has(h.phrase)) ?? hits[0];
+    return { key: best.key as LookPresetName, low: out };
+  }
+  const approximateHits: PhraseHit[] = [];
+  for (const [word, value] of Object.entries(APPROXIMATE_LOOK_WORDS)) {
+    for (const m of low.matchAll(phraseRegex(word))) approximateHits.push({ key: value.preset, phrase: word, index: m.index ?? 0 });
+  }
+  approximateHits.sort((a, b) => b.phrase.length - a.phrase.length || a.index - b.index);
+  const best = approximateHits[0];
+  if (!best) return { key: null, low };
+  const mapped = APPROXIMATE_LOOK_WORDS[best.phrase];
+  return { key: mapped.preset, low: blank(low, best.index, best.index + best.phrase.length), note: mapped.note };
+}
+
+function pickDimension(low: string): { key: LookDimensionName | null; low: string } {
+  const hits = findPhrases(low, DIMENSION_WORDS).sort((a, b) => a.index - b.index || b.phrase.length - a.phrase.length);
   if (hits.length === 0) return { key: null, low };
   let out = low;
-  for (const h of hits) out = blank(out, h.index, h.index + h.phrase.length);
-  const best = hits.find((h) => !WEAK_LOOK_WORDS.has(h.phrase)) ?? hits[0];
-  return { key: best.key as LookPresetName, low: out };
+  for (const hit of hits) out = blank(out, hit.index, hit.index + hit.phrase.length);
+  return { key: hits[0].key as LookDimensionName, low: out };
 }
 
 const num = (s: string): number => Number(s.replace(/,/g, ""));
@@ -282,15 +310,14 @@ export function parseBrief(prompt: string): Brief {
   }
 
   // 3. look, format, camera, sky, weather, place, length
+  // Resolve dimension first so phrases such as "flat canvas" are not consumed as artistic-look words.
+  const dimension = pickDimension(low);
+  low = dimension.low;
+  if (dimension.key) brief.dimension = dimension.key;
   const look = pickLook(low);
   low = look.low;
   if (look.key) brief.look = look.key;
-  const dim = /(?<![a-z0-9])([123])\s*-?\s*d(?![a-z0-9])|\b(one|two|three)[\s-]dimensional\b/.exec(low);
-  if (dim) {
-    const n = dim[1] ?? String({ one: 1, two: 2, three: 3 }[dim[2] as "one" | "two" | "three"]);
-    brief.dimension = `${n}d` as LookDimensionName;
-    low = blank(low, dim.index, dim.index + dim[0].length);
-  }
+  if (look.note) brief.notes.push(look.note);
   const format = pick<FormatName>(low, FORMAT_WORDS);
   low = format.low;
   if (format.key) brief.format = format.key;

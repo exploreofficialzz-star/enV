@@ -74,7 +74,7 @@ export const ID_PATTERN = /^[A-Za-z][A-Za-z0-9_-]*$/;
 
 /** How a scene is drawn (the scene-level `look` block). A look is a way of drawing the same scene, not a different scene. */
 export const LOOK_PRESETS = ["realistic", "cartoon", "pencil", "ink", "flat", "line"] as const;
-/** 1d keeps only line geometry, 2d flattens to an orthographic view with filled shapes, 3d is the perspective camera with solids. */
+/** Scene dimension is independent of artistic look: 1d is line-only, 2d is orthographic, 3d is perspective. */
 export const LOOK_DIMENSIONS = ["1d", "2d", "3d"] as const;
 export const PAPER_PRESETS = ["none", "white", "cream", "grey", "kraft"] as const;
 
@@ -82,18 +82,18 @@ export type LookPresetName = (typeof LOOK_PRESETS)[number];
 export type LookDimensionName = (typeof LOOK_DIMENSIONS)[number];
 
 /**
- * What each look means when a scene leaves a field out, and which dimensions it can be drawn in (build plan, "Styles and
- * rendering"). A scene asking for a dimension the look cannot draw gets the look's own dimension, with a warning.
+ * Default artistic treatment for each look. The look and scene dimension are independent: every look is supported in
+ * 1d, 2d and 3d. Dimension controls spatial presentation; the preset controls mark-making and shading.
  * `lineWeight` is in pixels at a frame height of 1080 and scales with the frame. These values are design choices, not
  * measurements; Kotlin and Swift must give the same numbers (apps/shared/scene-studio/v1-1-vectors.json).
  */
 export const LOOK_PRESET_DEFAULTS: Record<LookPresetName, { dimension: LookDimensionName; allowed: readonly LookDimensionName[]; lineWeight: number; paper: (typeof PAPER_PRESETS)[number]; wobble: number; onTwos: boolean }> = {
-  realistic: { dimension: "3d", allowed: ["3d"], lineWeight: 2, paper: "none", wobble: 0, onTwos: false },
-  cartoon: { dimension: "3d", allowed: ["2d", "3d"], lineWeight: 4, paper: "none", wobble: 0, onTwos: false },
-  pencil: { dimension: "2d", allowed: ["2d", "3d"], lineWeight: 2, paper: "cream", wobble: 0.4, onTwos: true },
-  ink: { dimension: "2d", allowed: ["2d", "3d"], lineWeight: 4, paper: "white", wobble: 0.25, onTwos: true },
-  flat: { dimension: "2d", allowed: ["2d"], lineWeight: 2, paper: "none", wobble: 0, onTwos: false },
-  line: { dimension: "1d", allowed: ["1d"], lineWeight: 3, paper: "none", wobble: 0, onTwos: false },
+  realistic: { dimension: "3d", allowed: ["1d", "2d", "3d"], lineWeight: 2, paper: "none", wobble: 0, onTwos: false },
+  cartoon: { dimension: "3d", allowed: ["1d", "2d", "3d"], lineWeight: 4, paper: "none", wobble: 0, onTwos: false },
+  pencil: { dimension: "2d", allowed: ["1d", "2d", "3d"], lineWeight: 2, paper: "cream", wobble: 0.4, onTwos: true },
+  ink: { dimension: "2d", allowed: ["1d", "2d", "3d"], lineWeight: 4, paper: "white", wobble: 0.25, onTwos: true },
+  flat: { dimension: "2d", allowed: ["1d", "2d", "3d"], lineWeight: 2, paper: "none", wobble: 0, onTwos: false },
+  line: { dimension: "1d", allowed: ["1d", "2d", "3d"], lineWeight: 3, paper: "none", wobble: 0, onTwos: false },
 };
 export const LOOK_LINE_WEIGHT = { min: 0.5, max: 12 } as const;
 

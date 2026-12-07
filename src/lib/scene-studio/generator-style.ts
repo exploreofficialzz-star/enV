@@ -49,7 +49,7 @@ export function renderGenerator(name: string, params: Record<string, ParamValue>
   const frame = Math.round(input.time * input.fps);
   const amplitude = look.wobble.amplitudePx * toCanvas;
   const style: DrawStyle = {
-    outlineOnly: look.preset === "line",
+    outlineOnly: look.dimension === "1d" || look.preset === "line",
     wobble: amplitude > 0 ? { seed: wobbleSeed(input.sceneSeed, frame, look.wobble.onTwos), amplitudePx: amplitude, wavelengthPx: Math.max(8, look.wobble.wavelengthPx * toCanvas) } : null,
   };
   const out = drawGenerator(name, params, {

@@ -13,6 +13,7 @@ import type { SceneIssue } from "./types.ts";
 export const EXAMPLE_3D = {
   version: SCENE_FORMAT_VERSION,
   settings: { width: 1080, height: 1920, fps: 30, duration: 8 },
+  look: { preset: "realistic", dimension: "3d" },
   camera: { position: [0, 2, 8], lookAt: [0, 1, 0], fov: 45 },
   environment: { preset: "sunset", intensity: 1 },
   post: { bloom: 0.3, vignette: 0.25 },
@@ -30,6 +31,7 @@ export const EXAMPLE_3D = {
 export const EXAMPLE_2D = {
   version: SCENE_FORMAT_VERSION,
   settings: { width: 1080, height: 1920, fps: 30, duration: 5, background: "#101a3a" },
+  look: { preset: "flat", dimension: "2d" },
   layers: [
     { id: "title", type: "text", text: "Grand Opening", position: [540, 960], font: "display", fontSize: 120, color: "#ffffff", strokeColor: "#d90429", strokeWidth: 8 },
   ],
@@ -37,11 +39,24 @@ export const EXAMPLE_2D = {
   captions: { enabled: false },
 } as const;
 
+/** A 1D mathematical scene: line-only axes, a function trace and a number line. */
+export const EXAMPLE_1D = {
+  version: SCENE_FORMAT_VERSION,
+  settings: { width: 1920, height: 1080, fps: 30, duration: 6, background: "#ffffff" },
+  look: { preset: "ink", dimension: "1d", paper: "white" },
+  camera: { type: "orthographic", position: [0, 0, 10], lookAt: [0, 0, 0], fov: 40 },
+  objects: [
+    { id: "axis", type: "generator", generator: "axis", position: [0, 0, 0], size: [15, 7, 1], params: { xMin: -5, xMax: 5, yMin: -1, yMax: 1, xStep: 1, yStep: 1, grid: false } },
+    { id: "number-line", type: "generator", generator: "numberLine", position: [0, -2.5, 0], size: [15, 1.4, 1], params: { from: -5, to: 5, marks: [-2, 0, 3], numbers: true } },
+  ],
+  captions: { enabled: false },
+} as const;
+
 /** A hand-drawn pencil animation: a ball that bounces across a sheet of paper. */
 export const EXAMPLE_PENCIL = {
   version: SCENE_FORMAT_VERSION,
   settings: { width: 1920, height: 1080, fps: 24, duration: 4 },
-  look: { preset: "pencil" },
+  look: { preset: "pencil", dimension: "2d" },
   camera: { position: [0, 1.5, 7], lookAt: [0, 1, 0], fov: 40 },
   objects: [
     { id: "ground", type: "plane", color: "#d8d8d4", size: [30, 30, 1], rotation: [-90, 0, 0] },
@@ -67,12 +82,18 @@ export const EXAMPLE_LESSON = {
 } as const;
 
 const LOOK_WORDS: Record<LookPresetName, string> = {
-  realistic: "real lighting and materials, like a film (the default: leave \"look\" out for it)",
-  cartoon: "bold outlines and the light in 3 flat steps: a funny, bouncy cartoon",
-  pencil: "grey pencil on paper: the shade is drawn as hatching and the lines are a little shaky, redrawn every second frame like hand-drawn animation",
-  ink: "solid black ink on white paper with thick lines, like a comic or a woodcut",
-  flat: "plain flat colours with thin outlines, like a flat illustration or a lesson slide",
-  line: "only thin lines and no fill, like a technical line drawing or a graph on a board",
+  realistic: "natural materials, believable lighting and solid depth; a photographic or cinematic art treatment",
+  cartoon: "expressive shapes, bold outlines, simplified colours and stepped toon shading",
+  pencil: "graphite or coloured-pencil marks, paper texture, soft hatching and controlled hand-drawn wobble",
+  ink: "strong black-ink contours, crisp silhouettes, deliberate cross-hatching and comic/woodcut contrast",
+  flat: "clean vector-like colour areas, simplified shapes and minimal shading",
+  line: "unfilled contour and technical linework, with no interior colour fills",
+};
+
+const DIMENSION_GUIDE: Record<(typeof LOOK_DIMENSIONS)[number], string> = {
+  "1d": "a line-based visual: number lines, axes, curves, traces and outline-only forms; no filled surfaces or perspective depth",
+  "2d": "a flat picture plane: layers and filled shapes viewed orthographically, with no perspective convergence",
+  "3d": "a spatial world: objects with width, height and depth, perspective camera, real geometry, lighting and spatial staging",
 };
 
 const MOTION_WORDS: Record<(typeof MOTION_PRESETS)[number], string> = {
@@ -130,11 +151,14 @@ HOW TO ANSWER
 - Stay inside the limits: at most ${LIMITS.maxObjects} objects, ${LIMITS.maxLayers} layers, ${LIMITS.maxShots} shots, ${LIMITS.maxDialogueLines} dialogue lines, ${LIMITS.maxDurationSeconds} seconds, ${LIMITS.maxFps} fps, ${LIMITS.maxKeyframesPerTrack} keyframes per animation, text up to ${LIMITS.maxTextLength} characters.
 - Every field except "version" is optional and has a default, so leave out what you do not need.
 
-ONE FORMAT FOR THREE KINDS OF CONTENT
-- 3D: "objects" placed in a world, lit by "environment", filmed by "camera" and "shots".
-- 2D: "layers" (text, shapes, images) on a flat canvas, like a motion-graphics timeline.
-- 1D: content made of lines: a number line, a 1D graph, a line drawing or an outline. Use "look": { "preset": "line" } and generators such as "numberLine". (Sound and speech, "audio" and "dialogue", work in every kind of scene.)
-They can be mixed in one scene (for example a 3D scene with 2D title layers on top).
+THREE INDEPENDENT SPATIAL MODES
+The "dimension" chooses the structure of the scene. The "look.preset" independently chooses its artistic treatment. Never infer one from the other when the person has specified both.
+- 1D: \${DIMENSION_GUIDE["1d"]}. Use line-compatible generators such as "numberLine", "axis" and "graph"; fills are suppressed even when the chosen art look is pencil, ink, cartoon or realistic.
+- 2D: \${DIMENSION_GUIDE["2d"]}. Use 2D "layers" for text, shapes and images, and 2D generators for charts and diagrams.
+- 3D: \${DIMENSION_GUIDE["3d"]}. Use "objects", catalogue GLBs, materials, physics, lights and a perspective "camera".
+- A 3D scene may also use front-plane 2D "layers" for titles, subtitles, labels and lower-thirds. Keep those as screen-space overlays, not panels placed behind the actors.
+- Audio, dialogue and captions can accompany all three dimensions.
+- "line art", "line drawing" and "wireframe" are artistic looks, not automatic requests for a 1D scene. "Pencil" and "ink" are artistic looks too, not dimension choices.
 
 TOP-LEVEL FIELDS
 "version": "${SCENE_FORMAT_VERSION}" (required)
@@ -181,12 +205,14 @@ PHYSICS (things that fall, bounce, slide, float or get pushed; it is worked out 
 - A "water" object makes dynamic things float or sink by their material: wood, pine, foam and ice float; iron, steel, stone and lead sink.
 - Do not write a "sim" field: Scene Studio works the motion out itself.
 
-LOOK (how the WHOLE scene is drawn. It is a way of drawing the same scene, so leave "look" out for a normal realistic picture)
-"look": { "preset": one of ${list(LOOK_PRESETS)}, "dimension": one of ${list(LOOK_DIMENSIONS)}, "lineWeight": ${LOOK_LINE_WEIGHT.min} to ${LOOK_LINE_WEIGHT.max}, "paper": one of ${list(PAPER_PRESETS)}, "wobble": 0 to 1, "onTwos": true or false }
-${LOOK_PRESETS.map((p) => `- "${p}": ${LOOK_WORDS[p]}. Drawn in ${list(LOOK_PRESET_DEFAULTS[p].allowed)} (default "${LOOK_PRESET_DEFAULTS[p].dimension}"), lineWeight ${LOOK_PRESET_DEFAULTS[p].lineWeight}, paper "${LOOK_PRESET_DEFAULTS[p].paper}", wobble ${LOOK_PRESET_DEFAULTS[p].wobble}.`).join("\n")}
-- Only "preset" is needed: everything else you leave out comes from the preset. Use "dimension" only to pick something the preset also allows ("2d" is a flat view with no perspective, "3d" keeps the perspective camera).
-- "paper" is the colour the picture is drawn on. With paper, the sky is not drawn, and glow, background blur, dark corners and film grain are turned off. "wobble" makes lines shaky like a hand; "onTwos" redraws the wobble every second frame.
-- The same objects, animations and dialogue work in every look. Do not change positions or sizes to suit a look.
+LOOK (art treatment, separate from dimension)
+"look": { "preset": one of \${list(LOOK_PRESETS)}, "dimension": one of \${list(LOOK_DIMENSIONS)}, "lineWeight": \${LOOK_LINE_WEIGHT.min} to \${LOOK_LINE_WEIGHT.max}, "paper": one of \${list(PAPER_PRESETS)}, "wobble": 0 to 1, "onTwos": true or false }
+\${LOOK_PRESETS.map((p) => \`- "\${p}": \${LOOK_WORDS[p]}. Default dimension "\${LOOK_PRESET_DEFAULTS[p].dimension}", lineWeight \${LOOK_PRESET_DEFAULTS[p].lineWeight}, paper "\${LOOK_PRESET_DEFAULTS[p].paper}", wobble \${LOOK_PRESET_DEFAULTS[p].wobble}.\`).join("\n")}
+- Every art look is supported in 1D, 2D and 3D. "dimension" is never changed because of the chosen art preset.
+- "paper" selects the drawing surface. "wobble" controls hand-drawn line movement; "onTwos" redraws the wobble every second frame.
+- In 1D, only linework is drawn and fills are suppressed. In 2D, the camera is orthographic. In 3D, perspective and solid depth remain.
+- "line" is the line-art treatment; choosing it does not prevent a 2D or 3D scene. Conversely, dimension "1d" makes output line-only even with pencil, ink or cartoon styling.
+- Preserve the user's subjects, movement, colours and timing. Do not change the scene merely to satisfy an art preset.
 
 MOTION (a one-word animation principle on an object; never write keyframes for these)
 "motion": one of ${list(MOTION_PRESETS)}, on any object.
