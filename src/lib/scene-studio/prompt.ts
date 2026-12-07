@@ -1,4 +1,5 @@
 import { bundledAssets } from "./assets.ts";
+import { SCENE_STUDIO_ASSET_COUNT, searchSceneStudioAssets, sceneStudioAssetLabel } from "./asset-catalog.ts";
 import type { AssetManifest } from "./assets.ts";
 import { CAMERA_PROPERTIES, CAPTION_PLACEMENTS, CAPTION_STYLES, EASINGS, ENVIRONMENT_PRESETS, FONTS, LAYER_PROPERTIES, LAYER_TYPES, LIMITS, LOOK_DIMENSIONS, LOOK_LINE_WEIGHT, LOOK_PRESET_DEFAULTS, LOOK_PRESETS, MOTION_PRESETS, OBJECT_PROPERTIES, PAPER_PRESETS, PHYSICS_BODIES, ROTATION_ORDERS, SCENE_FORMAT_VERSION, TONE_MAPPINGS } from "./constants.ts";
 import type { LookPresetName } from "./constants.ts";
@@ -104,6 +105,8 @@ export interface InstructionOptions {
   manifest?: AssetManifest;
   /** Names of files the user has uploaded to this project, so the chatbot can use them. */
   uploads?: readonly string[];
+  /** Scene description words used to select matching models from the on-demand catalogue. */
+  assetQuery?: string;
 }
 
 /**
@@ -112,6 +115,7 @@ export interface InstructionOptions {
  */
 export function buildAiInstructions(options: InstructionOptions = {}): string {
   const models = options.manifest ? bundledAssets(options.manifest, "model") : [];
+  const catalogueModels = searchSceneStudioAssets(options.assetQuery?.trim() || "human tree animal", 20);
   const hdris = options.manifest ? bundledAssets(options.manifest, "hdri") : [];
   const audio = options.manifest ? bundledAssets(options.manifest, "audio") : [];
   const names = (xs: { id: string; clips?: string[] }[]) => (xs.length ? xs.map((a) => (a.clips?.length ? `${a.id} (clips: ${a.clips.join(", ")})` : a.id)).join("\n  ") : "none are bundled yet");
@@ -201,15 +205,19 @@ OBJECT TYPES (use exactly these names in "type"; extra settings go in "params")`
   }
   if (drawnGenerators.length) out.push(`GENERATORS (for type "generator"; "generator" must be exactly one of these names, settings go in "params")\n${drawnGenerators.map((g) => [`- "${g.name}" (${g.dimensions.join(", ")}): ${g.description}`, ...g.params.map((p) => `    params.${fmtParam(p)}`)].join("\n")).join("\n")}\nA generator is drawn on a flat sheet standing in the world like a "plane": "size" is [width, height, 1] in metres (default [8, 4.5, 1]), "position" and "rotation" place it, and "color" tints it. Only these generators exist: never write code.`);
   out.push(`ASSETS YOU MAY USE (never invent names)
-Models:
+Bundled manifest models:
   ${names(models)}
+On-demand 3D model catalogue (${SCENE_STUDIO_ASSET_COUNT} models; exact ids relevant to this description):
+  ${catalogueModels.map((asset) => asset.id + " — " + sceneStudioAssetLabel(asset) + " (" + asset.group + ")").join("\n  ") || "no catalogue match; use the Scene Studio asset picker"}
+- Use a catalogue id in the "asset" field of an object of type "asset" or "tree". The model file is fetched only when preview or MP4 export needs it.
+- Do not assume a model has a rig or a named animation clip unless verified; root movement can still animate a static model.
 Skies (environment "hdri"):
   ${names(hdris)}
 Sounds (for "audio"):
   ${names(audio)}
 Uploaded by the person:
   ${options.uploads?.length ? options.uploads.join("\n  ") : "none"}
-If a name you need is not listed, do not use an asset: use a built-in type instead.
+If no listed model matches, use a built-in type or an uploaded asset instead.
 
 MAKING IT LOOK GOOD
 - Cinematic night scene: environment "night", fog density 0.03 to 0.06, post bloom 0.5 to 0.9, vignette 0.3 to 0.5, grain 0.15 to 0.3, contrast about 1.15, saturation about 0.85, camera shake amount 0.2 to 0.4.

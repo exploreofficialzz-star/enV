@@ -9,6 +9,7 @@
 import { LOOK_PRESET_DEFAULTS, SCENE_FORMAT_VERSION } from "./constants.ts";
 import type { LookDimensionName } from "./constants.ts";
 import { nameToId } from "./director-brief.ts";
+import { searchSceneStudioAssets } from "./asset-catalog.ts";
 import type { Brief, BriefGenerator, BriefSubject } from "./director-brief.ts";
 import { FORMAT_SIZES, NOUNS, PLACES } from "./director-lexicon.ts";
 import type { Behaviour, GroundName, NounEntry } from "./director-lexicon.ts";
@@ -25,6 +26,7 @@ export interface Composed {
 
 export const MAX_OBJECTS = 160;
 const NOUN_BY_ID = new Map<string, NounEntry>(NOUNS.map((n) => [n.id, n]));
+const TREE_MODEL_IDS = searchSceneStudioAssets("tree", 16).map((asset) => asset.id);
 
 /** "tree" → "trees", "bush" → "bushes". */
 const plural = (noun: string): string => (/(s|x|ch|sh)$/.test(noun) ? `${noun}es` : `${noun}s`);
@@ -223,6 +225,7 @@ export function composeScene(brief: Brief, options: { seed?: number } = {}): Com
       o.clip = "Idle";
     } else if (e.type === "tree") {
       o.params = { ...e.params, height: r3(clamp(Number(e.params?.height ?? 5) * s * (0.8 + 0.5 * rand()), 1, 30)) };
+      if (TREE_MODEL_IDS.length > 0) o.asset = TREE_MODEL_IDS[i.index % TREE_MODEL_IDS.length];
       if (i.subject.colour) o.color = i.subject.colour;
     } else if (e.type === "house") {
       o.size = [r3((e.size?.[0] ?? 6) * s), r3((e.size?.[1] ?? 5) * s), r3((e.size?.[2] ?? 6) * s)];
