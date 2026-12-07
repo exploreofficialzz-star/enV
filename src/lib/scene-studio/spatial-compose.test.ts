@@ -26,7 +26,8 @@ test("2D constrains assets, animation and physics to the picture plane and frame
   const tree = scene.objects.find((o: any) => o.id === "tree");
   assert.deepEqual(tree.position, [4, 5, 0]);
   const ground = scene.objects.find((o: any) => o.id === "ground");
-  assert.deepEqual(ground.size, [scene.camera.position[0] === undefined ? 0 : ground.size[0], 0.12, 0.08]);
+  assert.equal(ground.size[1], 0.12);
+  assert.equal(ground.size[2], 0.08);
   assert.deepEqual(ground.rotation, [0, 0, 0]);
   const water = scene.objects.find((o: any) => o.id === "water");
   assert.equal(water.rotation[0], 90);
