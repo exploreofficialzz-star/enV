@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Captions, Check, Copy, Download, FolderOpen, Info, Pause, Play, Save, Sparkles, Trash2, TriangleAlert, Upload, X } from "lucide-react";
+import { Captions, Check, Copy, Download, FolderOpen, Info, Pause, Play, Save, Search, Sparkles, Trash2, TriangleAlert, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { libraryLookup } from "@/lib/scene-studio/assets";
+import { SCENE_STUDIO_ASSET_COUNT, sceneStudioAssetLabel, searchSceneStudioAssets } from "@/lib/scene-studio/asset-catalog";
+import type { SceneStudioAssetEntry } from "@/lib/scene-studio/asset-catalog";
 import type { AssetManifest } from "@/lib/scene-studio/assets";
 import { BUNDLE_LIMITS, checkLooseFile } from "@/lib/scene-studio/bundle";
 import { deflateRaw, inflateRaw } from "@/lib/scene-studio/bundle-streams";
@@ -15,7 +17,7 @@ import { buildAiInstructions, buildFixRequest } from "@/lib/scene-studio/prompt"
 import { analyseScene, downloadName, EXAMPLE_SCENES, extraNotes, fileSizeLabel, frameAtElapsed, issueSummary, previewSize, timeLabel } from "@/lib/scene-studio/studio-session";
 import type { SceneAnalysis } from "@/lib/scene-studio/studio-session";
 import type { SimPlayback } from "@/lib/scene-studio/sim-file";
-import type { Quality } from "@/lib/scene-studio/types";
+import type { Quality, Scene } from "@/lib/scene-studio/types";
 import { viewerCheck, viewerSummary } from "@/lib/scene-studio/viewer-lint";
 import assetManifestJson from "../../../apps/shared/scene-studio/asset-manifest.json";
 import type { VoiceController } from "@/lib/scene-studio/voice-controller";
@@ -329,6 +331,7 @@ export function SceneStudioEngine() {
   const [words, setWords] = useState("");
   const [made, setMade] = useState<{ summary: string; notes: string[] } | null>(null);
   const [replaced, setReplaced] = useState<string | null>(null);
+  const [assetSearch, setAssetSearch] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
   const voiceController = useVoiceController();
 
@@ -343,17 +346,42 @@ export function SceneStudioEngine() {
   const analysis = useMemo(() => (analysisText.trim() === "" ? null : analyseScene(analysisText, { library, uploads: uploadNames })), [analysisText, uploadNames]);
   const empty: SceneAnalysis = useMemo(() => analyseScene("", { library, uploads: uploadNames }), [uploadNames]);
   const shown = analysis ?? empty;
+  const assetResults = useMemo(() => searchSceneStudioAssets(assetSearch, 12), [assetSearch]);
   const simulation = useSimulation(shown.scene, shown.ok, files);
 
   const flash = (kind: Message["kind"], body: string) => setMessage({ kind, text: body });
 
   const copy = async (what: "ai" | "fix") => {
-    const body = what === "ai" ? buildAiInstructions({ manifest, uploads: [...files.keys()] }) : buildFixRequest(shown.issues, text);
+    const body = what === "ai" ? buildAiInstructions({ manifest, uploads: [...files.keys()], assetQuery: words }) : buildFixRequest(shown.issues, text);
     const ok = await copyText(body);
     if (ok) {
       setCopied(what);
       setTimeout(() => setCopied((c) => (c === what ? null : c)), 2500);
     } else flash("problem", "Your browser blocked copying. Allow clipboard access for this site and try again.");
+  };
+
+  const addLibraryAsset = (asset: SceneStudioAssetEntry) => {
+    if (!shown.scene || !shown.ok) {
+      flash("problem", "Create or paste a valid scene before adding a model.");
+      return;
+    }
+    const next = JSON.parse(JSON.stringify(shown.scene)) as Scene;
+    const slug = asset.id.replace(/^library\\//, "").replace(/^nature_batch\\d+_\\d+_/, "").replace(/[^a-z0-9]+/gi, "_").replace(/^_+|_+$/g, "").slice(0, 44) || "asset";
+    const baseId = "model_" + slug;
+    const used = new Set(next.objects.map((object) => object.id));
+    let id = baseId;
+    for (let suffix = 2; used.has(id); suffix++) id = baseId.slice(0, 56) + "_" + suffix;
+    next.objects.push({
+      id,
+      type: "asset",
+      asset: asset.id,
+      position: [0, 1, 0],
+      params: { fitHeight: 1.5 },
+    } as Scene["objects"][number]);
+    const updated = JSON.stringify(next, null, 2);
+    setText(updated);
+    setAnalysisText(updated);
+    flash("ok", sceneStudioAssetLabel(asset) + " added. The model downloads when the preview or MP4 export needs it.");
   };
 
   const makeFromWords = () => {
@@ -617,6 +645,40 @@ export function SceneStudioEngine() {
               )}
             </section>
           )}
+
+          <section className="space-y-3 rounded-xl border border-border bg-surface p-3 shadow-[var(--shadow-border)] sm:p-4" aria-label="3D asset library">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold text-fg">3D asset library</h3>
+                <p className="text-xs text-muted">{SCENE_STUDIO_ASSET_COUNT.toLocaleString()} models · fetched only when used in the scene</p>
+              </div>
+              <Search className="mt-0.5 size-4 shrink-0 text-muted" />
+            </div>
+            <input
+              type="search"
+              value={assetSearch}
+              onChange={(e) => setAssetSearch(e.target.value)}
+              placeholder="Search trees, people, animals, props…"
+              aria-label="Search the 3D asset library"
+              className="h-10 w-full rounded-md bg-surface px-3 text-sm text-fg shadow-[var(--shadow-border)] placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            />
+            {assetResults.length > 0 ? (
+              <ul className="space-y-1.5" aria-label="Matching 3D models">
+                {assetResults.map((asset) => (
+                  <li key={asset.id} className="flex min-w-0 items-center justify-between gap-2 rounded-md bg-surface-2 px-2.5 py-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-medium text-fg">{sceneStudioAssetLabel(asset)}</p>
+                      <p className="truncate text-[11px] text-muted">{asset.group} · {asset.pack.replace(/^env-assets-/, "").replace(/_/g, " ")}</p>
+                    </div>
+                    <Button size="sm" variant="outline" disabled={!shown.ok || !shown.scene} onClick={() => addLibraryAsset(asset)}>Add</Button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="rounded-md bg-surface-2 px-3 py-2 text-xs text-muted">No model matches that search. Try a shorter name or another model name.</p>
+            )}
+            <p className="text-[11px] text-muted">Only models referenced by the scene are downloaded. The rest stay outside the app bundle.</p>
+          </section>
 
           <section className="space-y-3 rounded-xl border border-border bg-surface p-3 shadow-[var(--shadow-border)] sm:p-4" aria-label="Files and projects">
             <div className="flex flex-wrap gap-2">
