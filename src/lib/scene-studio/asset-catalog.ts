@@ -43,7 +43,7 @@ const tokenize = (s: string) => (s.toLowerCase().match(/[a-z0-9]+/g) ?? []).filt
 const compoundTerms = (term: string): string[] => [...(COMPOUNDS[term] ?? [])];
 function assetSearchTerms(asset: SceneStudioAssetEntry): Set<string> {
   const rawId = asset.id.replace(/^library\//, "").replace(/^nature_batch\d+_\d+_/, "").replace(/^nature_quaternius_/, "").replace(/^people_/, "");
-  const terms = new Set([...tokenize(rawId), ...asset.words.flatMap(tokenize)]);
+  const terms = new Set([...tokenize(rawId), ...asset.words.flatMap(tokenize), ...(asset.tags ?? []).flatMap(tokenize)]);
   for (const term of [...terms]) for (const part of compoundTerms(term)) terms.add(part);
   for (const noisy of ASSET_NOISE) terms.delete(noisy);
   return terms;
@@ -90,7 +90,7 @@ export function sceneStudioPromptNouns(reservedWords: ReadonlySet<string> = new 
   const entries = new Map<string, Set<string>>();
   for (const asset of SCENE_STUDIO_ASSETS) {
     const rawId = asset.id.replace(/^library\//, "").replace(/^nature_batch\d+_\d+_/, "").replace(/^nature_quaternius_/, "").replace(/^people_/, "").replace(/_\d+$/, "");
-    const candidates = [...asset.words, ...tokenize(rawId)];
+    const candidates = [...asset.words, ...(asset.tags ?? []), ...tokenize(rawId)];
     for (const raw of candidates) {
       const term = raw.toLowerCase().replace(/[^a-z0-9]/g, "");
       if (!term || term.length < 3 || STOP.has(term) || ASSET_NOISE.has(term) || /\d/.test(term)) continue;
@@ -104,7 +104,6 @@ export function sceneStudioPromptNouns(reservedWords: ReadonlySet<string> = new 
       if (reservedWords.has((parts ?? [term]).join(" "))) continue;
       const words = entries.get(primary) ?? new Set<string>();
       words.add(primary);
-      words.add(term);
       if (parts) words.add(parts.join(" "));
       entries.set(primary, words);
     }
