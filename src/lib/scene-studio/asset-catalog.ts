@@ -77,6 +77,10 @@ export async function fetchSceneStudioAsset(id: string): Promise<Uint8Array | nu
   if (Number(response.headers.get("content-length") ?? 0) > cap) throw new Error("This model is larger than the 64 MB per-file limit.");
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.byteLength > cap) throw new Error("This model is larger than the 64 MB per-file limit.");
+  const expectedBytes = byId.get(id)?.bytes;
+  if (typeof expectedBytes === "number" && bytes.byteLength !== expectedBytes) {
+    throw new Error("The downloaded model size does not match its catalogue record.");
+  }
   if (!isValidSceneStudioGlb(bytes)) throw new Error("The downloaded file is not a complete glTF Binary 2.0 model.");
   return bytes;
 }
