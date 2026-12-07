@@ -44,6 +44,14 @@ test("look words: the explicit look wins over a hint, wherever it is written", (
   assert.equal(parseBrief("a 2D anime illustration").look, "cartoon");
   assert.equal(parseBrief("a watercolor landscape").look, "flat");
   assert.equal(parseBrief("a watercolor landscape").notes.some((n) => n.includes("dedicated watercolor")), true);
+  assert.equal(parseBrief("a flat-canvas realistic illustration").dimension, "2d");
+});
+
+test("the first explicit art treatment wins when a prompt names conflicting looks", () => {
+  const b = parseBrief("a 3D ink drawing with pencil shading of a house");
+  assert.equal(b.dimension, "3d");
+  assert.equal(b.look, "ink");
+  assert.ok(b.notes.some((n) => n.includes("more than one art treatment")));
 });
 
 test("dimension phrases are read independently from artistic style", () => {
