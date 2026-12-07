@@ -39,7 +39,7 @@ test("model ids map only to committed GLBs at the pinned commit", () => {
     sceneStudioAssetUrl(id),
     "https://raw.githubusercontent.com/exploreofficialzz-star/enV/" + SCENE_STUDIO_ASSET_COMMIT + "/training/data/env-assets/converted/nature_batch2_0001_birchtree_1.glb",
   );
-  assert.equal(sceneStudioAssetLabel(getSceneStudioAsset(id)!), "Birch tree 1");
+  assert.equal(sceneStudioAssetLabel(getSceneStudioAsset(id)!), "Birch Tree 1");
 });
 
 test("GLB validation rejects partial and non-binary content and accepts a complete GLB 2.0 header", () => {
