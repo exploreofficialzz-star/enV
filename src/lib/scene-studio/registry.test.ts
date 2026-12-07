@@ -136,6 +136,8 @@ test("credits list only bundled attribution-required packs that are actually use
 
 test("AI instructions: mention every builder, enum and limit, and their examples really validate", () => {
   const text = buildAiInstructions({ manifest, uploads: ["my-model.glb"] });
+  const horseInstructions = buildAiInstructions({ manifest, assetQuery: "horse" });
+  assert.ok(horseInstructions.includes("library/nature_batch2_0392_horse"));
   for (const t of BUILDER_TYPES) if (t !== "generator") assert.ok(text.includes(`"${t}"`), `type ${t}`); // "generator" is only offered once one is drawn (schema-v1-1.test.ts)
   for (const w of ["quaternion", "rotationOrder", "+Y is up", "+y is DOWN", "shots", "environment", "bloom", "my-model.glb", "none are bundled yet"]) assert.ok(text.includes(w), w);
   assert.ok(text.includes(String(LIMITS.maxObjects)) && text.includes(String(LIMITS.maxDurationSeconds)));
