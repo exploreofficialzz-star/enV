@@ -1,0 +1,41 @@
+name: Regenerate Scene Studio Director prebuilt data
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/lib/scene-studio/director-lexicon.ts
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scene-studio-director-prebuilt
+  cancel-in-progress: true
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Regenerate the committed 5,000-example data set
+        run: node --experimental-strip-types scripts/make-director-data.mjs --count 5000 --seed 1 --out training/director/prebuilt
+      - name: Commit regenerated Director data
+        run: |
+          git add training/director/prebuilt
+          if git diff --cached --quiet; then
+            echo "Prebuilt Director data is already current."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore(scene-studio): refresh Director prebuilt data"
+            git push origin HEAD:main
+          fi
