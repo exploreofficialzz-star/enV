@@ -340,7 +340,7 @@ function describeResult(scene: object) {
 test("shared 1.1 vectors match this implementation (and can be regenerated deliberately)", () => {
   const fresh = JSON.parse(
     JSON.stringify({
-      description: "Version 1.1 reading rules: look defaults per preset, adjusted dimensions, new object fields, the sim reference, speech timing, and what is refused. Kotlin and Swift readers must give the same result for every input. Regenerate with UPDATE_SCENE_STUDIO_VECTORS=1 only when a rule deliberately changes.",
+      description: "Version 1.1 reading rules: artistic look presets are independent from spatial dimension; explicit dimensions are always preserved; new object fields, the sim reference, speech timing, and refused inputs. Kotlin and Swift readers must give the same result for every input. Regenerate with UPDATE_SCENE_STUDIO_VECTORS=1 only when a rule deliberately changes.",
       lookDefaults: LOOK_PRESET_DEFAULTS,
       cases: CASES.map((c) => ({ name: c.name, scene: c.scene, expect: describeResult(c.scene) })),
     }),
@@ -363,7 +363,7 @@ test("the chatbot instructions teach every look and every motion, from the same 
   for (const preset of LOOK_PRESETS) assert.ok(text.includes(`- "${preset}": `), `look ${preset}`);
   for (const motion of MOTION_PRESETS) assert.ok(text.includes(`- "${motion}": `), `motion ${motion}`);
   for (const paper of PAPER_PRESETS) assert.ok(text.includes(`"${paper}"`), `paper ${paper}`);
-  assert.match(text, /LOOK \(how the WHOLE scene is drawn/);
+  assert.match(text, /LOOK \(art treatment, separate from dimension/);
   assert.match(text, /MOTION \(a one-word animation principle/);
   assert.match(text, /EXAMPLE \(hand-drawn pencil look\)/);
   // the written defaults are the real ones
