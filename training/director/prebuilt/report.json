@@ -23,11 +23,19 @@
       "speech": 1,
       "generators": 1
     },
-    "meanMs": 52.156890594173234,
+    "meanMs": 45.44344905013548,
     "failures": []
   },
   "handWritten": {
     "right": 11,
-    "total": 12
+    "total": 12,
+    "failures": [
+      {
+        "prompt": "a tower of five wooden crates collapses, slow zoom in, black and white comic, vertical",
+        "wrong": [
+          "subjects"
+        ]
+      }
+    ]
   }
 }
