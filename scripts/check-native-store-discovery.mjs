@@ -14,6 +14,11 @@ const seoSource = read("src/lib/seo-metadata.ts");
 const platformSource = read("src/components/platform/platform-landing.tsx");
 const androidRoute = read("src/routes/platform/android.tsx");
 const iosRoute = read("src/routes/platform/ios.tsx");
+const webTerms = read("src/routes/terms.tsx");
+const androidInformation = read("apps/android/app/src/main/java/com/chastech/env/NativeInformationScreen.kt");
+const iosInformation = read("apps/ios/enV/ContentViews.swift");
+const androidHome = read("apps/android/app/src/main/java/com/chastech/env/MainActivity.kt");
+
 
 function capture(source, expression, label) {
   const match = source.match(expression);
@@ -99,6 +104,22 @@ for (const [platform, listing] of [["Google Play", play], ["App Store", appStore
 }
 assert.ok(storeListing.crossSurface.networkDisclosure.includes("Do not claim"), "Store copy must not promise whole-app offline operation.");
 assert.ok(storeListing.crossSurface.nativeAppPolicy.includes("system browser"), "Store copy must distinguish native screens from Web-only browser handoff.");
+const platformIdentityPhrase = "professional workspaces";
+for (const [label, source] of [
+  ["Web Terms", webTerms],
+  ["Android information", androidInformation],
+  ["iOS information", iosInformation],
+]) {
+  assert.ok(source.includes(platformIdentityPhrase), label + " must identify enV's major product areas before focused utilities.");
+  assert.ok(source.includes("Web-only tools open") || source.includes("Web-only tools"), label + " must retain an explicit Web-only capability distinction.");
+  assert.doesNotMatch(source, /enV provides practical tools, calculators, generators, converters/, label + " must not reduce enV's identity to small utilities.");
+}
+for (const [label, source] of [["Android home", androidHome], ["iOS home", iosInformation]]) {
+  assert.ok(source.includes("browser tools across professional, creative, business and everyday workflows"), label + " must describe the browser catalogue as serving broader workflows.");
+}
+assert.ok(androidInformation.includes("A platform for tools of every scale"), "Android About information must state the platform's full scope.");
+assert.ok(iosInformation.includes("A platform for tools of every scale"), "iOS About information must state the platform's full scope.");
+
 
 const report = {
   status: "passed",
