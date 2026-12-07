@@ -209,7 +209,9 @@ Bundled manifest models:
   ${names(models)}
 On-demand 3D model catalogue (${SCENE_STUDIO_ASSET_COUNT} models; exact ids relevant to this description):
   ${catalogueModels.map((asset) => asset.id + " — " + sceneStudioAssetLabel(asset) + " (" + asset.group + ")").join("\n  ") || "no catalogue match; omit the asset id and use a supported built-in shape instead"}
-- Use a catalogue id in the "asset" field of an object of type "asset" or "tree". The model file is fetched only when preview or MP4 export needs it.
+- Use a matching catalogue id in the "asset" field for any 3D object type (people, animals, plants, furniture, props and scenery), not only objects of type "asset" or "tree". The Babylon renderer tries that GLB before the procedural builder.
+- Choose the closest catalogue model for every described object that has a matching entry. Keep the requested type and scene motion; the selected GLB supplies the visible geometry.
+- Models are fetched on demand for the scene objects that use them; do not try to download or instantiate the entire catalogue in one scene.
 - Do not assume a model has a rig or a named animation clip unless verified; root movement can still animate a static model.
 Skies (environment "hdri"):
   ${names(hdris)}

@@ -80,6 +80,18 @@ test("the Director assigns real catalogue models to its tree objects", () => {
   assert.match(tree.asset, /^library\/nature_batch2_/);
 });
 
+test("the Director selects catalogue GLBs for people, animals, plants and catalogue-only props", () => {
+  const { scene } = make("a girl and a dog beside a horse, a sheep, a pig and a wooden chair in a park");
+  const byId = (id: string) => scene.objects.find((object: any) => object.id === id);
+  assert.ok(byId("girl")?.asset?.includes("people_human_"));
+  assert.ok(byId("dog")?.asset?.includes("pug"));
+  assert.ok(byId("horse")?.asset?.includes("horse"));
+  assert.ok(byId("sheep")?.asset?.includes("sheep"));
+  assert.ok(byId("pig")?.asset?.includes("pig"));
+  assert.ok(byId("catalog_chair")?.asset?.includes("chair"));
+  assert.ok(scene.objects.some((object: any) => object.type === "tree" && String(object.asset ?? "").startsWith("library/")));
+});
+
 test("things that fall get physics and something solid to land on; towers are stacked, not overlapping", () => {
   const balls = make("three red balls bounce on the ground, cartoon");
   assert.equal(balls.scene.objects.filter((o: any) => o.type === "sphere" && o.physics?.body === "dynamic").length, 3);
@@ -148,7 +160,7 @@ test("graph limits fit the curve and ignore wild values", () => {
 
 test("stand-ins and assumptions are explained in plain words", () => {
   const { notes } = make("a dog and a boat");
-  assert.ok(notes.some((n) => n.includes('"dog"') && n.includes("stand-in")));
+  assert.ok(!notes.some((n) => n.includes('"dog"') && n.includes("stand-in")), "the catalogue pug model replaces the old dog stand-in");
   assert.ok(notes.some((n) => n.includes('"boat"') && n.includes("stand-in")));
 });
 

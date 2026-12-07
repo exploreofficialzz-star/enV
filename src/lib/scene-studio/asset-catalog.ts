@@ -14,19 +14,46 @@ export const SCENE_STUDIO_ASSET_COMMIT = "97baabbd00e3fb4786e49fff86c28345b2f05f
 const byId = new Map(SCENE_STUDIO_ASSETS.map((asset) => [asset.id, asset]));
 const STOP = new Set(["a","an","and","are","as","at","by","create","for","from","generate","in","into","make","me","of","on","or","scene","show","the","then","through","to","video","with"]);
 const ALIASES: Readonly<Record<string, readonly string[]>> = {
-  boy:["human","people"], child:["human","people"], children:["human","people"], dog:["pug","animal","animals"],
-  girl:["human","people"], forest:["nature","tree","bush"], human:["people"], man:["human","people"],
-  park:["nature","tree","bush"], person:["human","people"], people:["human"], tree:["birchtree","pinetree"],
-  trees:["birchtree","pinetree"], woman:["human","people"],
+  boy:["human","people"], child:["human","people"], children:["human","people"], dog:["pug"], girl:["human","people"], forest:["tree","bush"],
+  human:["people"], man:["human","people"], park:["tree","bush"], person:["human","people"], people:["human"], teacher:["human","people"],
+  tree:["birchtree","pinetree","palmtree","commontree","deadtree"], trees:["birchtree","pinetree","palmtree","commontree","deadtree"],
+  woman:["human","people"], oak:["birchtree","commontree"], fir:["pinetree"], spruce:["pinetree"], shrub:["bush"],
+  animal:["cow","horse","llama","pig","pug","sheep","zebra"], animals:["cow","horse","llama","pig","pug","sheep","zebra"],
+  pet:["pug"], vegetation:["tree","bush","flower","grass"],
 };
-const FEATURED = [
-  "library/people_human_01","library/people_human_02","library/nature_batch2_0001_birchtree_1",
-  "library/nature_batch2_0078_pinetree_1","library/nature_batch2_0391_cow","library/nature_batch2_0392_horse",
-  "library/nature_batch2_0395_pug","library/nature_batch2_0396_sheep","library/nature_batch2_0098_rock_1",
-  "library/nature_batch2_0028_bush_1","library/nature_batch3_0268_crate_wooden","library/nature_batch3_0500_balcony_cross_corner",
-];
+const COMPOUNDS: Readonly<Record<string, readonly string[]>> = {
+  birchtree:["birch","tree"], pinetree:["pine","tree"], palmtree:["palm","tree"], commontree:["common","tree"], deadtree:["dead","tree"],
+  woodenfence:["wooden","fence"], metalfence:["metal","fence"], woodencrate:["wooden","crate"], farmcrate:["farm","crate"],
+  cactusflower:["cactus","flower"], cactusflowers:["cactus","flowers"], rockplatforms:["rock","platforms"],
+};
+const ASSET_NOISE = new Set([
+  "nature","people","model","quaternius","fbx","obj","gltf","glb","batch","mesh","asset","assets","pack","group","prop",
+  "autumn","dead","snow","moss","wooden","wood","metal","small","large","tall","short","wide","thin","long","round","flat",
+  "simple","modular","single","double","empty","open","closed","center","middle","corner","cross","side","front","back",
+  "top","bottom","left","right","end","extension","ornament","exterior","interior","common",
+]);
+const NOUN_SINGULAR_EXCEPTIONS = new Set(["grass","stairs","news","series","species","bus"]);
 const tokenize = (s: string) => (s.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((t) => t.length > 1 && !STOP.has(t));
-
+const compoundTerms = (term: string): string[] => [...(COMPOUNDS[term] ?? [])];
+function assetSearchTerms(asset: SceneStudioAssetEntry): Set<string> {
+  const rawId = asset.id.replace(/^library\//, "").replace(/^nature_batch\d+_\d+_/, "").replace(/^nature_quaternius_/, "").replace(/^people_/, "");
+  const terms = new Set([...tokenize(rawId), ...asset.words.flatMap(tokenize)]);
+  for (const term of [...terms]) for (const part of compoundTerms(term)) terms.add(part);
+  for (const noisy of ASSET_NOISE) terms.delete(noisy);
+  return terms;
+}
+function rankedSceneStudioAssets(query: string): SceneStudioAssetEntry[] {
+  const words = tokenize(query);
+  if (!words.length) return [];
+  const expanded = words.flatMap((w) => [w, ...(ALIASES[w] ?? [])]);
+  return SCENE_STUDIO_ASSETS.map((asset) => {
+    const terms = assetSearchTerms(asset);
+    let score = 0;
+    for (const word of expanded) if (terms.has(word)) score += words.includes(word) ? 12 : 4;
+    if (words.some((word) => asset.words.includes(word))) score += 3;
+    return { asset, score };
+  }).filter((v) => v.score > 0).sort((a,b) => b.score-a.score || a.asset.id.localeCompare(b.asset.id)).map((v) => v.asset);
+}
 export function searchSceneStudioAssets(query: string, limit = 16): SceneStudioAssetEntry[] {
   const max = Math.max(1, Math.min(48, Math.floor(limit)));
   const words = tokenize(query);
@@ -35,16 +62,53 @@ export function searchSceneStudioAssets(query: string, limit = 16): SceneStudioA
     const seen = new Set(first.map((a) => a.id));
     return [...first, ...SCENE_STUDIO_ASSETS.filter((a) => !seen.has(a.id))].slice(0, max);
   }
-  const expanded = words.flatMap((w) => [w, ...(ALIASES[w] ?? [])]);
-  return SCENE_STUDIO_ASSETS.map((asset) => {
-    const hay = [asset.id.replace(/^library\//, "").replace(/_/g, " "), ...asset.words, ...(asset.tags ?? []), asset.group, asset.pack.replace(/[_-]/g, " ")].join(" ").toLowerCase();
-    let score = 0;
-    for (const w of expanded) if (hay.includes(w)) score += words.includes(w) ? 12 : 4;
-    if (words.some((w) => asset.words.includes(w))) score += 3;
-    return { asset, score };
-  }).filter((v) => v.score > 0).sort((a,b) => b.score-a.score || a.asset.id.localeCompare(b.asset.id)).slice(0,max).map((v) => v.asset);
+  return rankedSceneStudioAssets(query).slice(0, max);
 }
 
+/** Selects from the full matching catalogue, not just the short result list shown in AI guidance. */
+export function sceneStudioAssetForNoun(query: string, variant = 0): SceneStudioAssetEntry | undefined {
+  const matches = rankedSceneStudioAssets(query);
+  if (matches.length === 0) return undefined;
+  const index = Math.max(0, Math.floor(variant)) % matches.length;
+  return matches[index];
+}
+
+export interface SceneStudioPromptNoun {
+  id: string;
+  words: string[];
+  assetQuery: string;
+}
+
+/** Builds prompt vocabulary from every indexed model so catalogue-only objects can be named naturally. */
+export function sceneStudioPromptNouns(reservedWords: ReadonlySet<string> = new Set()): SceneStudioPromptNoun[] {
+  const entries = new Map<string, Set<string>>();
+  for (const asset of SCENE_STUDIO_ASSETS) {
+    const rawId = asset.id.replace(/^library\//, "").replace(/^nature_batch\d+_\d+_/, "").replace(/^nature_quaternius_/, "").replace(/^people_/, "").replace(/_\d+$/, "");
+    const candidates = [...asset.words, ...tokenize(rawId)];
+    for (const raw of candidates) {
+      const term = raw.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (!term || term.length < 3 || STOP.has(term) || ASSET_NOISE.has(term) || /\d/.test(term)) continue;
+      const parts = COMPOUNDS[term];
+      const primary = parts ? parts[0] : (term.endsWith("ies")
+        ? term.slice(0, -3) + "y"
+        : term.endsWith("s") && !term.endsWith("ss") && !NOUN_SINGULAR_EXCEPTIONS.has(term)
+          ? term.slice(0, -1)
+          : term);
+      if (primary.length < 3 || ASSET_NOISE.has(primary) || reservedWords.has(primary) || reservedWords.has(term)) continue;
+      if (reservedWords.has((parts ?? [term]).join(" "))) continue;
+      const words = entries.get(primary) ?? new Set<string>();
+      words.add(primary);
+      words.add(term);
+      if (parts) words.add(parts.join(" "));
+      entries.set(primary, words);
+    }
+  }
+  return [...entries.entries()].sort(([a],[b]) => a.localeCompare(b)).map(([term, words]) => ({
+    id: "catalog_" + term.slice(0, 40),
+    words: [...words].sort((a,b) => a.localeCompare(b)),
+    assetQuery: term,
+  }));
+}
 export function getSceneStudioAsset(id: string): SceneStudioAssetEntry | undefined { return byId.get(id); }
 
 export function sceneStudioAssetLabel(asset: SceneStudioAssetEntry): string {

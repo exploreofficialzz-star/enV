@@ -9,6 +9,7 @@
 import type { EnvironmentPresetName } from "./constants.ts";
 import type { LookPresetName } from "./constants.ts";
 import type { Vec3 } from "./types.ts";
+import { sceneStudioPromptNouns } from "./asset-catalog.ts";
 
 // ---- nouns ----------------------------------------------------------------------------------------------------------
 
@@ -41,11 +42,13 @@ export interface NounEntry {
   height?: number;
   /** The physics material when the thing falls, rolls or floats. */
   material?: string;
-  /** Plain-words note shown to the person (stand-ins). */
+  /** Catalogue search phrase for the real model that replaces a procedural stand-in. */
+  assetQuery?: string;
+  /** Plain-words note shown to the person when no catalogue model is available. */
   note?: string;
 }
 
-const standin = (id: string, words: readonly string[], size: Vec3, colour: string, kind: string, plurals?: readonly string[]): NounEntry => ({
+const standin = (id: string, words: readonly string[], size: Vec3, colour: string, kind: string, plurals?: readonly string[], assetQuery?: string): NounEntry => ({
   id,
   words,
   plurals,
@@ -54,10 +57,11 @@ const standin = (id: string, words: readonly string[], size: Vec3, colour: strin
   size,
   colour,
   material: "default",
+  ...(assetQuery ? { assetQuery } : {}),
   note: `There is no ${kind} model yet, so "${id}" is drawn as a simple stand-in shape. Add a model file and set it as the object's asset to replace it.`,
 });
 
-export const NOUNS: readonly NounEntry[] = [
+const CORE_NOUNS: readonly NounEntry[] = [
   // people
   { id: "girl", words: ["girl", "daughter", "lass"], role: "actor", type: "character", height: 1.3, colour: "#ec7ab0" },
   { id: "boy", words: ["boy", "son", "lad"], role: "actor", type: "character", height: 1.4, colour: "#3f7fd9" },
@@ -65,10 +69,10 @@ export const NOUNS: readonly NounEntry[] = [
   { id: "woman", words: ["woman", "lady", "mother", "mum", "mom", "grandmother", "grandma"], plurals: ["women", "ladies", "mothers", "mums", "moms"], role: "actor", type: "character", height: 1.7, colour: "#8b5fbf" },
   { id: "man", words: ["man", "gentleman", "father", "dad", "grandfather", "grandpa"], plurals: ["men", "fathers", "dads"], role: "actor", type: "character", height: 1.8, colour: "#4f9d5d" },
   { id: "teacher", words: ["teacher", "professor", "lecturer", "tutor"], role: "actor", type: "character", height: 1.75, colour: "#d64545" },
-  { id: "person", words: ["person", "hero", "guy", "someone", "character", "friend", "stranger", "traveller", "traveler", "runner", "worker", "student", "farmer", "doctor", "chef", "driver"], plurals: ["people", "heroes", "friends", "students", "workers", "strangers", "runners"], role: "actor", type: "character", height: 1.75, colour: "#f4b942" },
+  { id: "person", words: ["person", "human", "hero", "guy", "someone", "character", "friend", "stranger", "traveller", "traveler", "runner", "worker", "student", "farmer", "doctor", "chef", "driver"], plurals: ["people", "heroes", "friends", "students", "workers", "strangers", "runners"], role: "actor", type: "character", height: 1.75, colour: "#f4b942" },
   // trees and plants
   { id: "tree", words: ["tree", "oak"], role: "prop", type: "tree", params: { variant: "oak", height: 5 } },
-  { id: "pine", words: ["pine", "fir", "spruce", "christmas tree"], role: "prop", type: "tree", params: { variant: "pine", height: 6 } },
+  { id: "pine", words: ["pine", "pine tree", "pinetree", "fir", "spruce", "christmas tree"], role: "prop", type: "tree", params: { variant: "pine", height: 6 } },
   { id: "palm", words: ["palm", "palm tree", "coconut tree"], role: "prop", type: "tree", params: { variant: "palm", height: 6 } },
   { id: "bush", words: ["bush", "shrub", "hedge"], plurals: ["bushes", "shrubs", "hedges"], role: "prop", type: "bush", size: [1.5, 1, 1.5] },
   // buildings and things in the street
@@ -91,19 +95,37 @@ export const NOUNS: readonly NounEntry[] = [
   // water
   { id: "water", words: ["water", "sea", "ocean", "lake", "pool", "river", "flood", "pond", "puddle"], role: "water", type: "water", params: { waveHeight: 0.15, waveSpeed: 1, flow: 0 }, size: [24, 1, 24], colour: "#2d5d7a" },
   // animals (no models yet)
-  standin("dog", ["dog", "puppy", "hound"], [0.5, 0.9, 0.5], "#8a5a3c", "dog", ["dogs", "puppies", "hounds"]),
+  standin("dog", ["dog", "puppy", "hound", "pug"], [0.5, 0.9, 0.5], "#8a5a3c", "dog", ["dogs", "puppies", "hounds"], "pug"),
   standin("cat", ["cat", "kitten"], [0.4, 0.7, 0.4], "#f08a24", "cat", ["cats", "kittens"]),
-  standin("horse", ["horse", "pony"], [0.8, 1.8, 0.8], "#8a5a3c", "horse"),
+  standin("horse", ["horse", "pony"], [0.8, 1.8, 0.8], "#8a5a3c", "horse", undefined, "horse"),
   standin("bird", ["bird", "duck", "chicken", "hen", "parrot", "owl"], [0.3, 0.5, 0.3], "#3f7fd9", "bird"),
   standin("rabbit", ["rabbit", "bunny", "hare"], [0.3, 0.6, 0.3], "#d4d4cc", "rabbit", ["rabbits", "bunnies", "hares"]),
   standin("bear", ["bear"], [0.9, 1.5, 0.9], "#6b4a30", "bear"),
   standin("fish", ["fish"], [0.3, 0.6, 0.3], "#f08a24", "fish", ["fish", "fishes"]),
-  standin("cow", ["cow", "bull", "sheep", "pig", "goat"], [0.8, 1.4, 0.8], "#d4d4cc", "farm animal", ["cows", "bulls", "sheep", "pigs", "goats"]),
+  standin("cow", ["cow", "bull"], [0.8, 1.4, 0.8], "#d4d4cc", "cow", ["cows", "bulls"], "cow"),
+  standin("sheep", ["sheep"], [0.8, 1.2, 0.8], "#d4d4cc", "sheep", ["sheep"], "sheep"),
+  standin("pig", ["pig"], [0.8, 1, 1.1], "#d98a9a", "pig", ["pigs"], "pig"),
+  standin("goat", ["goat"], [0.7, 1.2, 0.7], "#a8a090", "goat", ["goats"]),
   standin("monster", ["monster", "dragon", "robot", "alien", "ghost"], [1, 2, 1], "#8b5fbf", "creature"),
   // vehicles and things with no model
   { ...standin("boat", ["boat", "ship", "canoe", "yacht"], [1.2, 0.8, 3], "#d64545", "boat"), type: "box", material: "wood" },
   standin("bike", ["bike", "bicycle", "scooter", "motorbike"], [0.5, 1.1, 1.6], "#3f7fd9", "bicycle"),
   { ...standin("plane", ["aeroplane", "airplane", "jet", "helicopter", "rocket"], [2, 1, 4], "#b8bec6", "aircraft"), type: "box" },
+];
+
+
+const CATALOGUE_ANIMAL_NOUNS = new Set(["llama", "zebra"]);
+const CORE_NOUN_WORDS = new Set(CORE_NOUNS.flatMap((entry) => [...entry.words, ...pluralsOf(entry)].map((word) => word.toLowerCase())));
+export const NOUNS: readonly NounEntry[] = [
+  ...CORE_NOUNS,
+  ...sceneStudioPromptNouns(CORE_NOUN_WORDS).map((entry): NounEntry => ({
+    id: entry.id,
+    words: entry.words,
+    role: CATALOGUE_ANIMAL_NOUNS.has(entry.assetQuery) ? "standin" : "prop",
+    type: "asset",
+    params: { fitHeight: 1.5 },
+    assetQuery: entry.assetQuery,
+  })),
 ];
 
 /** Words that need no noun entry but must never be read as a name or a noun by accident. */

@@ -9,7 +9,7 @@
 import { LOOK_PRESET_DEFAULTS, SCENE_FORMAT_VERSION } from "./constants.ts";
 import type { LookDimensionName } from "./constants.ts";
 import { nameToId } from "./director-brief.ts";
-import { searchSceneStudioAssets } from "./asset-catalog.ts";
+import { sceneStudioAssetForNoun } from "./asset-catalog.ts";
 import type { Brief, BriefGenerator, BriefSubject } from "./director-brief.ts";
 import { FORMAT_SIZES, NOUNS, PLACES } from "./director-lexicon.ts";
 import type { Behaviour, GroundName, NounEntry } from "./director-lexicon.ts";
@@ -26,7 +26,6 @@ export interface Composed {
 
 export const MAX_OBJECTS = 160;
 const NOUN_BY_ID = new Map<string, NounEntry>(NOUNS.map((n) => [n.id, n]));
-const TREE_MODEL_IDS = searchSceneStudioAssets("tree", 16).map((asset) => asset.id);
 
 /** "tree" → "trees", "bush" → "bushes". */
 const plural = (noun: string): string => (/(s|x|ch|sh)$/.test(noun) ? `${noun}es` : `${noun}s`);
@@ -110,7 +109,7 @@ export function composeScene(brief: Brief, options: { seed?: number } = {}): Com
       if (k === 0) first.set(subject, id);
       insts.push({ id, subject, entry, index: k, obj: { id, type: entry.type } });
     }
-    if (entry.note && count > 0) notes.push(entry.note.replace(`"${entry.id}"`, `"${first.get(subject)}"`));
+    if (entry.note && count > 0 && !sceneStudioAssetForNoun(entry.assetQuery ?? entry.id)) notes.push(entry.note.replace(`"${entry.id}"`, `"${first.get(subject)}"`));
   }
   const byNoun = (noun: string): Inst[] => insts.filter((i) => i.entry.id === noun);
 
@@ -122,7 +121,7 @@ export function composeScene(brief: Brief, options: { seed?: number } = {}): Com
     if (b === "fall" || b === "bounce" || b === "stack" || b === "float") return "faller";
     return "other";
   };
-  const isScenery = (i: Inst): boolean => i.entry.role === "prop" && ["tree", "bush", "rock", "house", "streetlamp", "road", "pipe"].includes(i.entry.type) && roleOf(i) === "other" && i.subject.behaviour === undefined;
+  const isScenery = (i: Inst): boolean => i.entry.role === "prop" && ["tree", "bush", "rock", "house", "streetlamp", "road", "pipe", "asset"].includes(i.entry.type) && roleOf(i) === "other" && i.subject.behaviour === undefined;
   const movers = insts.filter((i) => roleOf(i) === "mover");
   const fallers = insts.filter((i) => roleOf(i) === "faller");
   const waterInst = insts.find((i) => i.entry.role === "water");
@@ -218,14 +217,19 @@ export function composeScene(brief: Brief, options: { seed?: number } = {}): Com
     const colour = colourOf(i, i.index);
     const s = scaleOf(i);
     const e = i.entry;
-    if (e.type === "character") {
+    const catalogueModel = sceneStudioAssetForNoun(e.assetQuery ?? e.id, i.index);
+    if (catalogueModel) o.asset = catalogueModel.id;
+    if (e.type === "asset") {
+      const fitHeight = typeof e.params?.fitHeight === "number" ? e.params.fitHeight : 1.5;
+      o.params = { ...e.params, fitHeight: r3(clamp(fitHeight * s, 0.2, 30)) };
+      if (colour) o.color = colour;
+    } else if (e.type === "character") {
       o.style = "simple";
       o.params = { height: r3(clamp((e.height ?? 1.75) * s, 0.5, 3)) };
       if (colour) o.color = colour;
       o.clip = "Idle";
     } else if (e.type === "tree") {
       o.params = { ...e.params, height: r3(clamp(Number(e.params?.height ?? 5) * s * (0.8 + 0.5 * rand()), 1, 30)) };
-      if (TREE_MODEL_IDS.length > 0) o.asset = TREE_MODEL_IDS[i.index % TREE_MODEL_IDS.length];
       if (i.subject.colour) o.color = i.subject.colour;
     } else if (e.type === "house") {
       o.size = [r3((e.size?.[0] ?? 6) * s), r3((e.size?.[1] ?? 5) * s), r3((e.size?.[2] ?? 6) * s)];

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { assetSource, planNotes, planObjects } from "./object-plan.ts";
 import { libraryLookup } from "./assets.ts";
+import { SCENE_STUDIO_ASSETS, SCENE_STUDIO_ASSET_COUNT } from "./asset-catalog.ts";
 import type { AssetManifest } from "./assets.ts";
 import { parseScene } from "./index.ts";
 
@@ -13,6 +14,19 @@ const sceneOf = (objects: object[]) => {
   assert.ok(r.ok && r.scene, JSON.stringify(r.issues));
   return r.scene!;
 };
+
+test("every downloaded catalogue GLB is registered as a loadable library asset", () => {
+  assert.equal(SCENE_STUDIO_ASSETS.length, SCENE_STUDIO_ASSET_COUNT);
+  for (const asset of SCENE_STUDIO_ASSETS) {
+    const status = library.statusOf(asset.id);
+    assert.ok(status === "remote" || status === "bundled", asset.id + " was not registered");
+    assert.deepEqual(assetSource(asset.id, { library, uploads: new Set() }), {
+      kind: "library",
+      name: asset.id,
+      available: true,
+    });
+  }
+});
 
 test("assetSource: none, library (planned → unavailable), upload present or missing", () => {
   const env = { library, uploads: new Set(["hero.glb"]) };

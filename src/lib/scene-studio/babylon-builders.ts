@@ -23,6 +23,7 @@ import type { EmitterType } from "./particles.ts";
 import type { QualityPlan } from "./render-look.ts";
 import type { SceneObject, Vec3 } from "./types.ts";
 import { waveHeightAt } from "./water.ts";
+import { getSceneStudioAsset } from "./asset-catalog.ts";
 
 export interface AssetBytes {
   /** The file's bytes, or null when it is not available. */
@@ -878,63 +879,74 @@ const DEFAULT_COLORS: Record<string, string> = { box: "#9aa4b2", sphere: "#9aa4b
 
 export async function buildObject(ctx: BuildContext, o: SceneObject, plan: ObjectPlan): Promise<BuiltObject> {
   const color = o.color ?? DEFAULT_COLORS[plan.type] ?? "#9aa4b2";
-  let built: BuiltObject;
+  let built: BuiltObject | undefined;
   const emitter = (["rain", "snow", "smoke", "fire", "sparks", "dust", "splash"] as const).find((t) => t === plan.type);
+  const modelName = plan.asset.kind === "none" ? "" : plan.asset.name;
 
-  if (plan.standIn) {
+  // Catalogue entries are real GLBs for every object category, not just trees and characters.
+  // Uploaded images and bundled textures are deliberately excluded from this model path.
+  const isCatalogueModel = plan.asset.kind === "library" && getSceneStudioAsset(modelName) !== undefined;
+  const isUploadedGlb = plan.asset.kind === "upload" && /\.glb$/i.test(modelName);
+  const canLoadModel = !plan.standIn && plan.asset.kind !== "none" && plan.asset.available && (isCatalogueModel || isUploadedGlb);
+  if (canLoadModel) {
     const kit = new Kit(ctx, o.id);
-    buildStandIn(kit, o);
-    built = kit.built();
-  } else if (plan.type === "character" || plan.type === "asset" || (plan.type === "tree" && plan.asset.kind !== "none" && plan.asset.available)) {
-    const kit = new Kit(ctx, o.id);
-    const fit = plan.type === "character" ? num(plan, "height") : plan.type === "asset" ? num(plan, "fitHeight") : num(plan, "height");
-    const model = plan.asset.kind !== "none" && plan.asset.available ? await loadModel(kit, o, plan, fit) : null;
+    const configuredHeight = plan.type === "asset"
+      ? num(plan, "fitHeight")
+      : typeof plan.params.height === "number"
+        ? plan.params.height
+        : (o.size?.[1] ?? 0);
+    const model = await loadModel(kit, o, plan, configuredHeight);
     if (model) {
       if (o.color) for (const m of kit.root.getChildMeshes()) if (m.material instanceof B.PBRMaterial) kit.tinted.push(m.material);
       built = kit.built(modelUpdater(model));
+    } else {
+      ctx.notes.push("The model \"" + modelName + "\" could not be downloaded or imported, so the built-in " + plan.type + " builder was used instead.");
+    }
+  }
+
+  // A failed model request falls through to that object's normal builder. This keeps scenes renderable
+  // even when the device is offline or a particular GLB cannot be decoded.
+  if (!built) {
+    if (plan.standIn || plan.type === "asset") {
+      const kit = new Kit(ctx, o.id);
+      buildStandIn(kit, o);
+      built = kit.built();
     } else if (plan.type === "character") {
+      const kit = new Kit(ctx, o.id);
       const rig = buildCharacter(kit, o, plan);
       built = kit.built((state) => {
         applyPose(rig, resolveClip(state.clip), state.clipTime);
         applyMouth(rig, state.mouth);
       });
+    } else if (emitter) {
+      const kit = new Kit(ctx, o.id);
+      built = kit.built(buildEmitter(kit, o, plan, emitter));
+    } else if (plan.type === "water") {
+      const kit = new Kit(ctx, o.id);
+      built = kit.built(buildWater(kit, o, plan));
+    } else if (plan.type === "generator") {
+      const kit = new Kit(ctx, o.id);
+      built = kit.built(buildGenerator(kit, o, plan));
+    } else if (["box", "sphere", "cylinder", "cone", "capsule", "plane", "torus"].includes(plan.type)) {
+      built = buildShape(ctx, o, plan, color);
     } else {
-      if (plan.asset.kind !== "none" && plan.asset.available) {
-        const fallback = plan.type === "tree" ? "tree" : "stand-in";
-        ctx.notes.push("The model \"" + plan.asset.name + "\" could not be downloaded or imported. The built-in " + fallback + " is shown instead.");
+      const kit = new Kit(ctx, o.id);
+      switch (plan.type) {
+        case "tree": buildTree(kit, o, plan); break;
+        case "bush": buildBush(kit, o); break;
+        case "rock": buildRock(kit, o, plan); break;
+        case "house": buildHouse(kit, o, plan); break;
+        case "road": buildRoad(kit, o, plan); break;
+        case "streetlamp": buildStreetlamp(kit, o, plan); break;
+        case "car": buildCar(kit, o, plan); break;
+        case "crate": buildCrate(kit, o); break;
+        case "pipe": buildPipe(kit, o, plan); break;
+        case "text": buildTextPlane(kit, o, plan); break;
+        case "billboard": await buildBillboard(kit, o, plan); break;
+        default: break; // "group" and anything empty: just the root
       }
-      if (plan.type === "tree") buildTree(kit, o, plan);
-      else buildStandIn(kit, o);
       built = kit.built();
     }
-  } else if (emitter) {
-    const kit = new Kit(ctx, o.id);
-    built = kit.built(buildEmitter(kit, o, plan, emitter));
-  } else if (plan.type === "water") {
-    const kit = new Kit(ctx, o.id);
-    built = kit.built(buildWater(kit, o, plan));
-  } else if (plan.type === "generator") {
-    const kit = new Kit(ctx, o.id);
-    built = kit.built(buildGenerator(kit, o, plan));
-  } else if (["box", "sphere", "cylinder", "cone", "capsule", "plane", "torus"].includes(plan.type)) {
-    built = buildShape(ctx, o, plan, color);
-  } else {
-    const kit = new Kit(ctx, o.id);
-    switch (plan.type) {
-      case "tree": buildTree(kit, o, plan); break;
-      case "bush": buildBush(kit, o); break;
-      case "rock": buildRock(kit, o, plan); break;
-      case "house": buildHouse(kit, o, plan); break;
-      case "road": buildRoad(kit, o, plan); break;
-      case "streetlamp": buildStreetlamp(kit, o, plan); break;
-      case "car": buildCar(kit, o, plan); break;
-      case "crate": buildCrate(kit, o); break;
-      case "pipe": buildPipe(kit, o, plan); break;
-      case "text": buildTextPlane(kit, o, plan); break;
-      case "billboard": await buildBillboard(kit, o, plan); break;
-      default: break; // "group" and anything empty: just the root
-    }
-    built = kit.built();
   }
   built.root.name = o.id;
   built.ownMeshes = built.root.getChildMeshes(false);

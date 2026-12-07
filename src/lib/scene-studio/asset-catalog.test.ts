@@ -11,6 +11,8 @@ import {
   sceneStudioAssetLabel,
   sceneStudioAssetUrl,
   searchSceneStudioAssets,
+  sceneStudioAssetForNoun,
+  sceneStudioPromptNouns,
 } from "./asset-catalog.ts";
 
 test("the on-demand model catalogue exposes all indexed models with unique safe ids", () => {
@@ -26,6 +28,13 @@ test("asset search finds people, nature and animal-pack models", () => {
   assert.ok(searchSceneStudioAssets("birch tree").some((entry) => entry.id === "library/nature_batch2_0001_birchtree_1"));
   assert.ok(searchSceneStudioAssets("horse").some((entry) => entry.id === "library/nature_batch2_0392_horse"));
   assert.ok(searchSceneStudioAssets("dog").some((entry) => entry.id === "library/nature_batch2_0395_pug"));
+  assert.equal(searchSceneStudioAssets("car").length, 0, "car must not match carrot or other partial words");
+  assert.ok(sceneStudioAssetForNoun("chair")?.id.includes("chair"));
+  assert.ok(sceneStudioAssetForNoun("horse")?.id.includes("horse"));
+  assert.ok(sceneStudioAssetForNoun("animal")?.id.includes("cow") || sceneStudioAssetForNoun("animal")?.id.includes("horse"));
+  const promptNouns = sceneStudioPromptNouns(new Set(["tree", "girl"]));
+  assert.ok(promptNouns.some((entry) => entry.words.includes("chair")));
+  assert.ok(promptNouns.some((entry) => entry.words.includes("balcony")));
   assert.ok(searchSceneStudioAssets("", 12).length <= 12);
 });
 
