@@ -44,9 +44,6 @@ jobs:
       - name: Build enV web app and generate the TanStack route tree
         run: npm run build
 
-      - name: Typecheck Scene Studio and app integration
-        run: npm run typecheck
-
       - name: Start Scene Studio browser-audit server
         shell: bash
         run: |
@@ -60,6 +57,9 @@ jobs:
           done
           cat /tmp/enV-scene-studio-dev.log
           exit 1
+
+      - name: Typecheck Scene Studio and app integration
+        run: npm run typecheck
 
       - name: Configure Chromium for Playwright
         shell: bash
