@@ -5,6 +5,7 @@ import { CATEGORIES } from "@/data/categories";
 import type { ToolMeta } from "@/types/tool";
 import { getSearchableTools, getToolsByCategory, getToolById, getToolByPath } from "@/lib/registry";
 import { DEVELOPER_STUDIOS, developerModeForLegacySlug, developerStudioForLegacySlug } from "@/lib/developer-studios-catalog";
+import { BUSINESS_STUDIO_ENTRY_ANCHORS } from "@/lib/business-studios-catalog";
 import { runDeveloperStudio } from "@/lib/engines/developer-studios";
 import { canonicalSeoTools, isIndexableTool } from "@/lib/seo-metadata";
 import { getToolDocumentation, toolTaskGuidanceSource, toolDocumentationSummary } from "@/lib/tool-documentation";
@@ -742,6 +743,40 @@ test("every Developer Studio has dedicated mode-aware usage guidance", () => {
   assert.match(textFor("sql-studio"), /SQL is never executed/i);
   assert.match(textFor("http-api-studio"), /does not send an HTTP request/i);
   assert.match(textFor("devops-studio"), /does not build, deploy, publish or secure a project/i);
+});
+
+test("all four Business Studios have dedicated multi-mode guidance", () => {
+  const searchable = new Map(getSearchableTools().map((tool) => [tool.id, tool]));
+  const studios = Object.entries(BUSINESS_STUDIO_ENTRY_ANCHORS);
+  assert.equal(studios.length, 4, "The Business catalogue must define four Studio workspaces.");
+
+  for (const [studioId, anchorId] of studios) {
+    const tool = searchable.get(anchorId);
+    assert.ok(tool, studioId + ": Business Studio anchor must remain in the public searchable registry.");
+    assert.equal(tool.category, "business", studioId + ": Studio anchor must remain in Business.");
+    assert.equal(toolTaskGuidanceSource(tool), "studio-specific", studioId + ": anchor guide must explain the whole workspace.");
+
+    const sections = getToolDocumentation(tool);
+    const whenToUse = sections.find((section) => section.id === "when-to-use");
+    const howToUse = sections.find((section) => section.id === "how-to-use");
+    const limitations = sections.find((section) => section.id === "inputs-and-options");
+    assert.ok(whenToUse && howToUse && limitations, studioId + ": guide must include all required sections.");
+    assert.ok(whenToUse.paragraphs[0].startsWith("This guide is specific to " + tool.name + "."), studioId + ": guide must retain the canonical anchor identity.");
+    assert.ok(whenToUse.paragraphs[0].length > 150, studioId + ": overview must explain the multi-mode workspace.");
+    assert.ok(whenToUse.paragraphs[1].length > 180, studioId + ": example must explain a real mode workflow.");
+    assert.ok(howToUse.steps && howToUse.steps.length >= 4, studioId + ": guide must include tailored steps.");
+    assert.ok(limitations.paragraphs[2].length > 150, studioId + ": guide must disclose mode-specific limits.");
+  }
+
+  const guideFor = (id: string) => {
+    const tool = searchable.get(id);
+    assert.ok(tool, id + ": expected Business Studio anchor exists.");
+    return getToolDocumentation(tool).flatMap((section) => [...section.paragraphs, ...(section.steps ?? []), ...(section.bullets ?? [])]).join(" ");
+  };
+  assert.match(guideFor("invoice-generator"), /PDF is generated in the browser/i);
+  assert.match(guideFor("break-even-estimator"), /LTV:CAC bands are directional heuristics/i);
+  assert.match(guideFor("business-name-generator"), /not trademark, company-register, domain/i);
+  assert.match(guideFor("meeting-agenda-generator"), /payslip is explicitly a demo/i);
 });
 
 test("every canonical public tool has a complete guide structure tied to its catalogue record", () => {
