@@ -190,14 +190,13 @@ for (const route of renderedRoutes) {
     const homepageH1IsHidden =
       /\bsr-only\b|\bhidden\b|\binvisible\b/i.test(homepageH1Class) ||
       /\baria-hidden=["']true["']/i.test(homepageH1Tag);
-    if (
-      homepageH1 !== "enV — One Platform for Tools of Every Scale" ||
-      homepageH1IsHidden ||
-      !/\btext-(?:xs|sm|base|lg|xl|[2-9]xl)\b/i.test(homepageH1Class)
-    ) {
-      failures.push(route.path + ": expected a visible, accessible primary heading that identifies enV and its purpose.");
+    if (homepageH1 !== "enV" || !homepageH1IsHidden || !/\bsr-only\b/i.test(homepageH1Class)) {
+      failures.push(route.path + ": expected a screen-reader-only brand heading without visible tagline copy.");
     }
     const homepageBody = html.slice(Math.max(0, html.toLowerCase().indexOf("<body")));
+    if (homepageBody.includes("enV — One Platform for Tools of Every Scale")) {
+      failures.push(route.path + ": platform tagline must not be visible in the rendered homepage.");
+    }
     if (/<nav\b[^>]*aria-label=["']Explore enV["']/i.test(homepageBody)) {
       failures.push(route.path + ": removed homepage discovery navigation is still rendered.");
     }
