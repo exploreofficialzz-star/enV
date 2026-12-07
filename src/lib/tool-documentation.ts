@@ -1,5 +1,5 @@
 import { CATEGORIES } from "@/data/categories";
-import { DEVELOPER_STUDIOS } from "@/lib/developer-studios-catalog";
+
 import { calculators } from "@/lib/engines/formulas";
 import { BAD_VALUE, computeExample } from "@/lib/calc/audit-support.mjs";
 import type { CategoryId, ToolMeta } from "@/types/tool";
