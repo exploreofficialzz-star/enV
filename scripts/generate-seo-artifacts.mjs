@@ -398,6 +398,7 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
     taskGuidanceSourceCounts.set(source, (taskGuidanceSourceCounts.get(source) ?? 0) + 1);
   }
   const taskGuidanceSourceSummary = [
+    "studio-specific",
     "operation-specific",
     "engine-specific",
     "category-guidance",

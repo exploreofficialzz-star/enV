@@ -211,7 +211,8 @@ const toolDocumentation = requireText("src/lib/tool-documentation.ts", [
   'id: "when-to-use"',
   'heading: "When to use this tool"',
   "specific.validation",
-  "steps: usageSteps(tool)",
+  "steps: specific.steps ?? usageSteps(tool)",
+  "function usageSteps(tool: ToolMeta)",
   'id: "troubleshooting"',
 ], "Full tool documentation generator");
 const categoryTaskBlock = toolDocumentation.match(/const CATEGORY_TASK_GUIDANCE:[\s\S]*?= \{([\s\S]*?)\n\};/);

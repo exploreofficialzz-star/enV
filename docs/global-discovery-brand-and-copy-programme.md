@@ -1,12 +1,12 @@
 # enV global discovery, brand and catalogue clarity programme
 
-**Status (6 December 2026):** Core brand/entity corrections were merged in PR #231 on 5 December; AI/search crawler coverage was merged in PR #233 on 6 December; per-tool search intent and visible brand identity are being validated in PR #235. The first-site IndexNow synchronization was accepted on 5 December 2026. External search ownership, indexing, ranking and citation evidence remain owner-side verification.  
+**Status (7 December 2026):** Core enV brand/entity corrections were merged in PR #231 on 5 December; AI/search crawler coverage was merged in PR #233 on 6 December; comprehensive brand and platform positioning was merged in PR #235 on 7 December. Major-workspace ordering, cross-platform catalogue copy, Studio-specific guides and the per-tool audit snapshot are being validated in PR #237. The 5 December IndexNow initial synchronization was accepted. External search indexing, ranking and citation evidence remain provider-side measurements.
 **Scope:** Web discovery, AI-search eligibility, browser retrieval, social sharing, category copy and individual tool explanations  
 **Canonical platform name:** `enV`  
 **Parent company:** `chAs Technologies LLC`  
 **Canonical web origin:** `https://envtools.store`
 
-This document records the research findings and delivery programme for improving how enV is understood, discovered, crawled, indexed, cited, shared and explained. PR #231 established the core enV brand/search-identity foundation, PR #233 extended documented crawler access and public discovery audits, and PR #235 strengthens per-tool search intent plus visible product identity. This document does not claim that external search engines have indexed enV or that AI systems already cite it.
+This document records the research findings and delivery programme for improving how enV is understood, discovered, crawled, indexed, cited, shared and explained. PR #231 established the core enV brand/search-identity foundation, PR #233 extended documented crawler access and public discovery audits, and PR #235 established enV's comprehensive tools-and-software platform positioning and per-tool search intent. PR #237 continues with major-workspace-first catalogue discovery, native store consistency and individual Studio guides. This document does not claim that external search engines have indexed enV or that AI systems already cite it.
 
 ## 1. Product identity and copy rules
 
@@ -109,7 +109,7 @@ The earlier rendered guide index displayed **9,979 searchable guide entries**. A
 
 The PR remains open and draft, with `mergeable=false`. No current-head CI, current-head Vercel deployment, production release, Search Console/Bing verification, indexing result, AI citation or live social-preview validation is claimed.
 
-## 2.3 Current inventory and verification snapshot — 16 November 2026
+## 2.3 Historical inventory and verification snapshot — 16 November 2026
 
 This snapshot supersedes the 14 November historical notes above. The tested source revision for the latest generated per-tool ledger was merge ref 5190a486788ee1a9ec6ac25db4aa1fed8df3da86, built from the PR #154 branch. The branch itself was at b7fa5879d2b2fabdf91932b7d6a28b3c26aa8dc0 when the ledger was generated.
 
@@ -127,6 +127,32 @@ This snapshot supersedes the 14 November historical notes above. The tested sour
 | Historical evidence | Six evidence groups tested at an older source commit | Retained separately and excluded from current browser/unit/native pass counts |
 
 The ZIP, File Workspace and File-to-TXT browser scripts write a structured report per tool with the full tested commit SHA, workflow run ID and job ID. The QR/barcode reader audit also records its three exact tools and is run independently before Studio responsive checks so a later Studio failure cannot suppress QR evidence; the ledger requires all expected IDs and exact commit/run/job provenance. The ledger validates IDs, statuses, check names, workflow provenance and commit equality before counting a test. Missing or historical evidence is not promoted to a current pass. The ledger currently reports 10,013 tools at STATIC_CHECKED or a higher browser-evidence stage, but STATIC_CHECKED means only stable identity, runtime registration, category, declared engine and route-resolver checks. It does not mean that source code for every individual engine has been traced or that the page and all controls have been exercised.
+
+
+## 2.4 Runtime inventory and per-tool audit snapshot — 7 December 2026
+
+A newer artifact generated at 17:01 UTC records source commit `22fc3307cb9d09cc6f22bfb898291adf68bac25b` and Production Check run `47866233241`. This is a commit-pinned snapshot; its counts must be regenerated after the next main-branch merge rather than assumed current indefinitely. The complete audit record is `audit/discovery/TOOL-FUNCTIONAL-AUDIT-SNAPSHOT-2026-12-07.md`.
+
+| Gate | 7 December snapshot | Interpretation |
+|---|---:|---|
+| Runtime registry | 10,014 unique IDs | One additional runtime extension compared with the 16 November snapshot |
+| Source catalogue | 10,001 unique IDs | No source-only IDs missing from runtime |
+| Runtime extensions | 13 | Registered beyond the raw source catalogue |
+| Searchable registry | 9,979 unique IDs | 9,965 runtime/search overlap plus 14 virtual Developer Studio entries |
+| Runtime records excluded from search | 49 | 48 Accessibility action variants are consolidated into eight Studios; the old `audio-analyze-studio` route resolves to AI Music Data Sandbox |
+| Category routes | 43 definitions; 42 populated | `generators` remains empty; no duplicate IDs/routes or undefined runtime categories |
+| Static identity/route checks | 10,014 reached | Stable ID, registration, category, engine declaration and route-resolver checks only |
+| Highest per-tool stage | 9,502 STATIC_CHECKED; 512 BROWSER_TESTED | Browser audits are unevenly distributed and do not mean every control/boundary has passed |
+| Unit/native/verified | 0 UNIT_TESTED; 0 NATIVE_TESTED; 0 VERIFIED | No tool has complete end-to-end acceptance evidence |
+| Remaining short of full verification | 10,014 | Full per-tool audit still outstanding |
+
+Current browser-tested evidence is concentrated in Calculators (253), Converters (142), Celebrations (93), Files (16), QR & barcodes (3), Productivity (3), Developer (1) and Audio (1). Major professional/product areas with no per-tool browser status in this snapshot include Business (104), Creators & music (130), E-commerce (72), Video (138), Image (185), Design (122), Marketing (114), Social media (125), Web Design (96), PDF & documents (82) and Streaming (60).
+
+The native coverage manifests list 7,933 IDs on each of Android and iOS (7,067 local and 24 backend entries in each manifest family), with all 10,014 runtime IDs represented in the native execution matrix and no missing/extra matrix IDs. These are manifest and routing records, not functional device tests: the ledger still reports zero per-tool Android and iOS functional-test rows.
+
+The audit source records 17 source-inspected tools, 7 source-inspection evidence records and 18 source files reviewed. Those source-file reviews do not change the zero full-verification count. `STATIC_CHECKED` still does not imply that a tool's page rendered, its controls executed, its output was validated, or its failure/accessibility/offline/native paths were exercised.
+
+**Next audit priority:** continue from specialist workspaces and complex product areas—Developer, Business, Creators, E-commerce, Audio/Video/Image, Files/PDF, Design/Web Design, Marketing and Social—before spending the bulk of the next pass on the very large generated Calculator catalogue. Keep calculator/converter browser coverage and the full ledger intact; prioritize by product complexity and user impact, not by simply taking the largest category first. Per-tool evidence must pin the exact source SHA, test script, workflow run/job, stable tool ID and each applicable control/edge-case check.
 
 ### CI and merge blockers observed on the current PR run
 
@@ -283,9 +309,11 @@ A robots.txt file is host-specific. Every host/subdomain where the policy is exp
 - Preserve legal company attribution where it belongs; do not erase ownership information or insert it into every product label.
 
 ### WS-02 — Build a verified catalogue content inventory
-The PR branch audit confirms 43 of 43 catalogue categories have an entry in `CATEGORY_TASK_GUIDANCE`; `scripts/check-support-center.mjs` protects that coverage. Every generated guide identifies its tool, retains the catalogue task statement when it is not already present in the page introduction, supplies a tool-framed example and includes the required guide sections. Each canonical guide is also classified by task-guidance source: `operation-specific` (a narrow stable-ID or name-pattern rule for a named operation or closely related family), `engine-specific` (shared guidance for an execution engine), `category-guidance` (shared guidance for the category), or `catalogue-fallback` (catalogue purpose plus generic usage advice). The latest branch generator also reconciles the raw shared source catalogue, Web runtime registry, searchable/virtual registry, all category-route records, and Android/iOS native coverage manifests by stable tool ID; it records route/canonical disposition, status, engine configuration, native-manifest membership and guide-source class instead of counting only indexable SEO pages. The generated inventory now reports these classes both in its summary and on each tool/guide row; the SEO artifact test checks the row-to-tool association. Prioritize catalogue-fallback first, then category-guidance and engine-specific guides for human source/runtime review. A task-guidance source label identifies only the origin of the 'When to use this tool' overview, example and validation; it is not a quality score or a classification of the entire guide. `src/lib/tool-documentation.test.ts` still enforces guide structure, catalogue binding, required sections and imported runtime-renderer coverage. These automated checks do not independently verify every tool's actual inputs, outputs, errors, privacy path, limits or platform-specific behavior; that source-level and browser/device audit remains required.
+The current discovery branch confirms 43 of 43 catalogue categories have an entry in `CATEGORY_TASK_GUIDANCE`; `scripts/check-support-center.mjs` protects that coverage. Every generated guide identifies its tool, retains the catalogue task statement when it is not already present in the page introduction, supplies a tool-framed example and includes the required guide sections. Each canonical guide is classified by task-guidance source: `studio-specific` (a dedicated multi-mode workspace guide), `operation-specific` (a narrow stable-ID or name-pattern rule for a named operation or closely related family), `engine-specific` (shared guidance for an execution engine), `category-guidance` (shared guidance for the category), or `catalogue-fallback` (catalogue purpose plus generic usage advice). The generated inventory reconciles the raw shared source catalogue, Web runtime registry, searchable/virtual registry, all category-route records, and Android/iOS native coverage manifests by stable tool ID; it records route/canonical disposition, status, engine configuration, native-manifest membership and guide-source class instead of counting only indexable SEO pages. The generated inventory reports these classes in its summary and on each tool/guide row; the SEO artifact test checks the row-to-tool association. Prioritize catalogue-fallback, category-guidance and engine-specific guides for human source/runtime review. Studio-specific guidance is an authored documentation layer for a workspace and its modes; it must still be checked against the real controls and does not prove every mode works. A task-guidance source label identifies only the origin of the 'When to use this tool' overview, example and validation; it is not a quality score or a classification of the entire guide. `src/lib/tool-documentation.test.ts` enforces guide structure, catalogue binding, required sections, the fourteen Developer Studio and four Business Studio guides, and imported runtime-renderer coverage. These automated checks do not independently verify every tool's actual inputs, outputs, errors, privacy path, limits or platform-specific behavior; that source-level and browser/device audit remains required.
 
 The Developer category's server-rendered directory retains the fourteen Developer Studios as its primary entry points and adds a collapsed, crawlable index of all 475 legacy utility routes and their matching guides. The route audit reconciles 474 source-catalogue Developer records with 475 runtime utilities, including the explicitly checked `css-minifier-advanced` category reclassification. This increases category-route and guide discoverability; it does not claim that every individual Developer utility has passed a functional audit.
+
+The Business category retains four multi-mode workspace entry points—Document, Finance Metrics, Naming and Ops Studio—while preserving all 104 Business-category legacy routes. The source mapping defines 30 visible Studio modes plus the legacy `agenda` and `minutes` operation aliases; the slug-map artifact contains those 104 Business records and the cross-category `break-even-calculator` compatibility route. The four workspace anchors now receive dedicated mode-aware guide coverage, with explicit caveats for illustrative finance estimates, unverified naming availability, payslip-demo status, and Web versus native PDF layout differences. Source review and guide tests are recorded in `audit/discovery/BUSINESS-STUDIOS-SOURCE-REVIEW-2026-12-07.md`; this does not claim full device/runtime verification of all modes.
 
 For every active, public, canonical tool:
 - Start from the generated `docs/seo-tool-inventory.md`, which exposes stable IDs, catalogue status, engine operations, client-side/backend/account flags, SEO fields, canonical links and a task-guidance-source class for tools and guides. Those registry fields and task-guidance-source labels are review leads only; they are not runtime verification.
@@ -309,14 +337,15 @@ Each tool gets an accurate explanation at the appropriate depth:
 
 Do not force every tool into a long article. Simple utilities need short, clear explanations. Complex studios, multi-step workflows, financial/health estimates, media processors and security tools need their additional task-specific context. Use the inventory's task-guidance-source class to prioritize human review, then record whether the actual controls and output were traced to source code and checked in a browser or on-device.
 
-**Automated task-guidance-source is now implemented in the registry and generated inventory.** Every canonical public guide receives one of four labels:
+**Automated task-guidance-source is now implemented in the registry and generated inventory.** Every canonical public guide receives one of five labels:
 
+- `studio-specific`: a dedicated overview, mode example, usage sequence and capability limitations for a multi-mode workspace.
 - `operation-specific`: a narrow stable-ID or name-pattern rule supplies task advice for a named operation or a closely related family; it is not necessarily a one-tool-only rule.
 - `engine-specific`: guidance comes from a shared engine-family rule.
 - `category-guidance`: guidance comes from the category-level task guidance.
 - `catalogue-fallback`: the catalogue purpose statement is used with a generic example and validation guidance.
 
-The generated `docs/seo-tool-inventory.md` reports each task-guidance-source label in its `Task guidance source` column and gives totals for the canonical guide inventory. The classification applies only to the task-specific overview, example and validation in the 'When to use this tool' section. It does not classify every guide section, and an explicit tool rule is not automatically accurate, current or verified against live controls. It does not claim human editorial review, source/runtime correctness, privacy verification or device parity.
+The generated `docs/seo-tool-inventory.md` reports each task-guidance-source label in its `Task guidance source` column and gives totals for the canonical guide inventory. The classification applies to the task-specific guidance layer. For Studio-specific rows it covers the workspace overview, mode-framed example, tailored how-to steps and capability limitations; for the other classes it identifies the source of the 'When to use this tool' overview, example and validation. It does not classify every guide section, and an explicit operation or Studio rule is not automatically accurate, current or verified against live controls. It does not claim human editorial review, source/runtime correctness, privacy verification or device parity.
 
 Use this order to prioritize the next review batch: `catalogue-fallback` first, then `category-guidance`, then `engine-specific`; still check `operation-specific` guides against their real interface because a dedicated rule can also become stale. For every class, verify the actual fields, output, failure states, processing location, required permissions/accounts, supported formats, limits and responsive/native behavior. Replace broad text only after that evidence is available.
 
