@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { HEADTTS_MODEL_ID, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, progressFraction } from "./voice-headtts-backend.ts";
+import { HEADTTS_MODEL_ID, HEADTTS_PACKAGE_BASE, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, progressFraction } from "./voice-headtts-backend.ts";
 import type { HeadTtsPart } from "./voice-headtts-backend.ts";
 import { KokoroVoiceEngine } from "./voice-kokoro.ts";
 
@@ -99,25 +99,40 @@ class FakeHeadTTS {
   }
 }
 
-test("the backend loads the runner from this site's own address, reports steady progress and speaks", async () => {
+test("the self-hosted override loads the matching HeadTTS module, worker and dictionaries, and speaks", async () => {
   const urls: string[] = [];
-  const backend = createHeadTtsBackend({ base: "/models/voice", importModule: async (u) => (urls.push(u), { HeadTTS: FakeHeadTTS }) });
+  const backend = createHeadTtsBackend({ base: "/models/voice/", importModule: async (u) => (urls.push(u), { HeadTTS: FakeHeadTTS }) });
   const progress: number[] = [];
   await backend.load((f) => progress.push(f));
-  assert.deepEqual(urls, ["http://localhost/models/voice/headtts/headtts.mjs"]);
+  assert.deepEqual(urls, ["http://localhost/models/voice/modules/headtts.mjs"]);
   assert.deepEqual(progress, [0.1, 0.99, 1]);
   const s = FakeHeadTTS.last!.settings;
   assert.equal(s.model, HEADTTS_MODEL_ID);
-  assert.equal(s.voiceURL, "http://localhost/models/voice/voices");
-  assert.equal(s.workerModule, "http://localhost/models/voice/worker-shim.mjs");
-  assert.equal(s.transformersModule, "http://localhost/models/voice/transformers/transformers.min.js");
+  assert.equal(s.voiceURL, KOKORO_VOICE_BASE);
+  assert.equal(s.workerModule, "http://localhost/models/voice/modules/worker-tts.mjs");
+  assert.equal(s.transformersModule, TRANSFORMERS_MODULE_URL);
+  assert.equal(s.dictionaryURL, "http://localhost/models/voice/dictionaries/");
   assert.deepEqual(s.endpoints, ["wasm"]);
-  for (const key of ["voiceURL", "workerModule", "transformersModule", "dictionaryURL"]) assert.ok(String(s[key]).startsWith("http://localhost/models/voice/"), `${key} must stay on this site`);
+  assert.equal(s.dtypeWasm, "q8");
   const out = await backend.synthesize({ text: "hello big world", voice: "af_bella", speed: 1.25 });
   assert.deepEqual(FakeHeadTTS.last!.setups.at(-1), { voice: "af_bella", language: "en-us", speed: 1.25, audioEncoding: "wav" });
   assert.deepEqual(out.words, ["hello", "big", "world"]);
   backend.dispose();
   assert.equal(FakeHeadTTS.last!.disconnected, true);
+});
+
+test("the default browser runner uses one pinned CDN release and the compatible Transformers.js version", async () => {
+  const urls: string[] = [];
+  const backend = createHeadTtsBackend({ importModule: async (u) => (urls.push(u), { HeadTTS: FakeHeadTTS }) });
+  await backend.load(() => undefined);
+  const s = FakeHeadTTS.last!.settings;
+  assert.deepEqual(urls, [new URL("modules/headtts.mjs", HEADTTS_PACKAGE_BASE).href]);
+  assert.equal(s.workerModule, new URL("modules/worker-tts.mjs", HEADTTS_PACKAGE_BASE).href);
+  assert.equal(s.dictionaryURL, new URL("dictionaries/", HEADTTS_PACKAGE_BASE).href);
+  assert.equal(s.transformersModule, TRANSFORMERS_MODULE_URL);
+  assert.equal(s.voiceURL, KOKORO_VOICE_BASE);
+  assert.match(String(s.transformersModule), /transformers@4\.3\.0\/dist\/transformers\.min\.js$/);
+  assert.match(String(s.workerModule), /headtts@1\.4\.0\/modules\/worker-tts\.mjs$/);
 });
 
 test("a voice whose file is not installed is refused with a message the engine recognises", async () => {
@@ -130,8 +145,8 @@ test("a voice whose file is not installed is refused with a message the engine r
   assert.match(engine.report()[0], /bm_lewis.*not installed/);
 });
 
-test("a missing or wrong runner file gives plain words that name the fix", async () => {
-  await assert.rejects(createHeadTtsBackend({ importModule: async () => { throw new Error("404"); } }).load(() => undefined), /npm run fetch:voice-models/);
-  await assert.rejects(createHeadTtsBackend({ importModule: async () => ({}) }).load(() => undefined), /not what was expected/);
+test("a missing or wrong remote runner gives a plain network or version error", async () => {
+  await assert.rejects(createHeadTtsBackend({ importModule: async () => { throw new Error("404"); } }).load(() => undefined), /pinned speech runner.*network connection/i);
+  await assert.rejects(createHeadTtsBackend({ importModule: async () => ({}) }).load(() => undefined), /did not export the expected runner/);
   await assert.rejects(createHeadTtsBackend().synthesize({ text: "x", voice: "af_bella", speed: 1 }), /not been started/);
 });
