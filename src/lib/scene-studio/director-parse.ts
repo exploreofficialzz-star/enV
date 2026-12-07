@@ -76,7 +76,12 @@ function pickLook(low: string): { key: LookPresetName | null; low: string; note?
   const hits = findPhrases(low, LOOK_WORDS);
   if (hits.length > 0) {
     let out = low;
-    for (const h of hits) out = blank(out, h.index, h.index + h.phrase.length);
+    for (const h of hits) {
+      // "stick figure" is both a line-art cue and the actual subject the person wants drawn.
+      // Keep that noun phrase available to nounIndex while still recording the line look.
+      const alsoSubject = h.key === "line" && /^stick figures?$/.test(h.phrase);
+      if (!alsoSubject) out = blank(out, h.index, h.index + h.phrase.length);
+    }
     const explicit = hits
       .filter((h) => !WEAK_LOOK_WORDS.has(h.phrase))
       .sort((a, b) => a.index - b.index || b.phrase.length - a.phrase.length);
