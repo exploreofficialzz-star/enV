@@ -32,6 +32,12 @@ const ASSET_NOISE = new Set([
   "simple","modular","single","double","empty","open","closed","center","middle","corner","cross","side","front","back",
   "top","bottom","left","right","end","extension","ornament","exterior","interior","common",
 ]);
+const FEATURED = [
+  "library/people_human_01","library/people_human_02","library/nature_batch2_0001_birchtree_1",
+  "library/nature_batch2_0078_pinetree_1","library/nature_batch2_0391_cow","library/nature_batch2_0392_horse",
+  "library/nature_batch2_0395_pug","library/nature_batch2_0396_sheep","library/nature_batch2_0098_rock_1",
+  "library/nature_batch2_0028_bush_1","library/nature_batch3_0268_crate_wooden","library/nature_batch3_0500_balcony_cross_corner",
+];
 const NOUN_SINGULAR_EXCEPTIONS = new Set(["grass","stairs","news","series","species","bus"]);
 const tokenize = (s: string) => (s.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((t) => t.length > 1 && !STOP.has(t));
 const compoundTerms = (term: string): string[] => [...(COMPOUNDS[term] ?? [])];
