@@ -116,16 +116,22 @@ export function constrainSceneDimension(scene: Row, dimension: LookDimensionName
   const animations = Array.isArray(scene.animations) ? scene.animations.map(record).filter((v): v is Row => v !== null) : [];
   const notes: string[] = [];
   const objectById = new Map(objects.filter((o) => typeof o.id === "string").map((o) => [String(o.id), o]));
+  const originalState = new Map(objects.filter((o) => typeof o.id === "string").map((o) => {
+    const physics = record(o.physics);
+    const position = vector3(o.position);
+    return [String(o.id), {
+      physics: physics ? { ...physics, velocity: vector3(physics.velocity) ?? physics.velocity } : null,
+      position,
+    }] as const;
+  }));
   const generatorIds = new Set(objects.filter(isGenerator).map((o) => String(o.id)));
   const bounds = getLayoutBounds(objects, animations, dimension);
   const { centerX, centerY, spanX } = bounds;
 
   if (dimension === "1d") {
     const kept: Row[] = [];
-    let removedEffects = 0;
     for (const object of objects) {
       if (String(object.id) === "floor" || String(object.type) === "water" || PARTICLE_TYPES.has(String(object.type))) {
-        removedEffects++;
         continue;
       }
       if (String(object.id) === "ground") {
@@ -155,17 +161,16 @@ export function constrainSceneDimension(scene: Row, dimension: LookDimensionName
     for (const object of kept) {
       if (isGenerator(object) || typeof object.id !== "string") continue;
       const original = objectById.get(String(object.id));
-      if (!original) continue;
-      const hadPhysics = !!record(original.physics);
+      const snapshot = originalState.get(String(object.id));
+      if (!original || !snapshot?.physics) continue;
       const hasTrack = animations.some((t) => t.target === object.id && t.property === "position");
-      if (!hadPhysics || hasTrack) continue;
+      if (hasTrack) continue;
       const start = vector3(object.position) ?? [centerX, 0, 0];
-      const physics = record(original.physics);
-      const velocity = vector3(physics?.velocity) ?? [0, 0, 0];
+      const velocity = vector3(snapshot.physics.velocity) ?? [0, 0, 0];
       const direction = velocity[0] !== 0 ? velocity[0] : ((kept.indexOf(object) % 2 === 0) ? 1 : -1);
       const distance = velocity[0] !== 0
         ? velocity[0] * Math.max(1, Number(record(scene.settings)?.duration ?? 4))
-        : direction * clamp(Math.abs(vector3(original.position)?.[1] ?? 0) * 0.6, 0.6, spanX * 0.2);
+        : direction * clamp(Math.abs(snapshot.position?.[1] ?? 0) * 0.6, 0.6, spanX * 0.2);
       const endX = clamp(start[0] + distance, centerX - spanX / 2 + 0.25, centerX + spanX / 2 - 0.25);
       if (Math.abs(endX - start[0]) > 0.01) {
         animations.push({ target: object.id, property: "position", easing: "linear", keyframes: [
