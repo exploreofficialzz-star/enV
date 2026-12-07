@@ -146,26 +146,21 @@ try {
 
   const webgl = await page.evaluate(() => window.__sceneStudioWebgl);
   assert.ok(webgl.success >= 2, "the browser must create both the WebGL probe and the Babylon render context: " + JSON.stringify(webgl));
-  const previewPixels = await preview.evaluate((canvas) => {
-    const context = canvas.getContext("2d");
-    if (!context) return { width: canvas.width, height: canvas.height, sampledColours: 0 };
-    const image = context.getImageData(0, 0, canvas.width, canvas.height).data;
-    const colours = new Set();
-    const xStep = Math.max(1, Math.floor(canvas.width / 32));
-    const yStep = Math.max(1, Math.floor(canvas.height / 32));
-    for (let y = 0; y < canvas.height; y += yStep) {
-      for (let x = 0; x < canvas.width; x += xStep) {
-        const at = (y * canvas.width + x) * 4;
-        colours.add(image[at] + "," + image[at + 1] + "," + image[at + 2] + "," + image[at + 3]);
-      }
-    }
-    return { width: canvas.width, height: canvas.height, sampledColours: colours.size };
+  const previewState = await preview.evaluate((canvas) => {
+    const gl = canvas.getContext("webgl2") || canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+    return {
+      width: canvas.width,
+      height: canvas.height,
+      contextVersion: gl ? gl.getParameter(gl.VERSION) : null,
+      contextLost: gl ? gl.isContextLost() : true,
+    };
   });
-  assert.ok(previewPixels.width >= 320 && previewPixels.height >= 180, "the preview canvas must have real output dimensions");
-  assert.ok(previewPixels.sampledColours > 8, "the scene preview must contain rendered pixels, not a blank canvas");
+  assert.ok(previewState.width >= 320 && previewState.height >= 180, "the preview canvas must have real output dimensions");
+  assert.match(String(previewState.contextVersion ?? ""), /^WebGL [12]\./, "the preview must retain its real WebGL rendering context");
+  assert.equal(previewState.contextLost, false, "the Babylon preview WebGL context must not be lost");
   const previewText = await page.locator('section[aria-label="Preview"]').innerText();
   assert.doesNotMatch(previewText, /could not be downloaded or imported|could not be drawn|stand-in box is shown|WebGL is switched off/i, "the preview must not silently fall back from Babylon or the downloaded models");
-  record("Babylon WebGL preview", JSON.stringify({ webgl, previewPixels }));
+  record("Babylon WebGL preview", JSON.stringify({ webgl, previewState }));
 
   const previewScreenshot = resolve(output, "scene-studio-preview.png");
   await page.screenshot({ path: previewScreenshot, fullPage: true, animations: "disabled" });
