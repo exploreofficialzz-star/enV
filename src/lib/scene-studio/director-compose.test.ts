@@ -79,7 +79,7 @@ test("a standalone tower stays a real subject and gets a multi-storey collapse s
   assert.equal(tower?.type, "house");
   assert.ok((tower?.params?.floors ?? 0) >= 8);
   assert.ok(scene.animations.some((animation: any) => animation.target === "tower" && animation.property === "position"));
-  assert.ok(notes.some((note) => note.includes("dedicated tower GLB")));
+  assert.match(String(tower?.asset ?? ""), /^library\/nature_batch\d+_\d+_tower$/, "the tower should use a real catalogue GLB");
 });
 
 test("the Director assigns real catalogue models to its tree objects", () => {
