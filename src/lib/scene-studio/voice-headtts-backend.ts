@@ -1,24 +1,21 @@
 /**
- * The one piece of the voice that touches a browser: it loads the HeadTTS runner (MIT) from this site, which runs the
- * Kokoro model in its own Web Worker, and turns what comes back into a {@link BackendSynthesis}.
- *
- * Verified from HeadTTS's own source (commit pinned in voice-models.json): the constructor options used below;
- * `connect(settings, onprogress, onerror)` reporting model download progress as ProgressEvents; and `synthesize()`
- * resolving with one message per split sentence, each with `data.audio` as an AudioBuffer (the default "wav"
- * encoding is decoded with Web Audio).
- * NOT verified in a real browser: that this exact configuration (self-hosted files, worker-shim.mjs) starts and
- * speaks. That check is listed under "pending" in apps/shared/scene-studio/voice-models.json. Every failure below
- * becomes a plain-words message, so a problem can only ever mean "no voice", never a broken tool.
- *
- * The module is loaded with a runtime address, not an import the bundler can see, so the build never depends on
- * the model files being present.
+ * Browser TTS adapter. HeadTTS runs Kokoro locally in a module Web Worker; only the version-pinned engine,
+ * dictionary, voice and model files are downloaded. Spoken text is synthesized in the browser and is not sent to
+ * a speech API. HeadTTS 1.4.0 requires Transformers.js 4.3.x; the worker and module URLs below are pinned together.
  */
 import { DEFAULT_KOKORO_VOICE, KOKORO_SAMPLE_RATE, KOKORO_VOICES, resampleLinear } from "./voice-kokoro.ts";
 import type { BackendSynthesis, BackendSynthesisRequest, SpeechBackend } from "./voice-kokoro.ts";
 
 /** Same value as `model.id` in voice-models.json (a test keeps them equal). */
 export const HEADTTS_MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX-timestamped";
+/** Kept for the optional self-hosted asset manifest and its integrity checker. */
 export const VOICE_PUBLIC_BASE = "/models/voice/";
+/** Pinned runtime package. The worker imports relative files from this package root. */
+export const HEADTTS_PACKAGE_BASE = "https://cdn.jsdelivr.net/npm/@met4citizen/headtts@1.4.0/";
+/** Must match HeadTTS 1.4.0's Transformers.js 4.3.x dependency. */
+export const TRANSFORMERS_MODULE_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.0/dist/transformers.min.js";
+/** Voice embeddings are fetched as model data; inference remains in the browser worker. */
+export const KOKORO_VOICE_BASE = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices";
 
 /** The parts of one HeadTTS result message this file reads. */
 export interface HeadTtsPart {
@@ -115,7 +112,7 @@ interface HeadTtsInstance {
 }
 
 export interface HeadTtsBackendConfig {
-  /** Where the site serves the voice folder; "/models/voice/" by default. */
+  /** Optional package root override, primarily for a self-hosted mirror or tests. */
   base?: string;
   /** Voice ids whose files are installed; others are refused up front with a clear message. */
   installedVoices?: readonly string[];
@@ -126,7 +123,7 @@ export interface HeadTtsBackendConfig {
 const errorText = (e: unknown) => (e instanceof Error ? e.message : typeof e === "string" ? e : "an unknown error");
 
 export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechBackend {
-  const base = (config.base ?? VOICE_PUBLIC_BASE).replace(/\/*$/, "/");
+  const base = (config.base ?? HEADTTS_PACKAGE_BASE).replace(/\/*$/, "/");
   const installed = new Set(config.installedVoices ?? KOKORO_VOICES.map((v) => v.id));
   const importModule = config.importModule ?? ((url: string) => import(/* @vite-ignore */ url));
   const abs = (path: string) => new URL(base + path, (globalThis as { location?: { href: string } }).location?.href ?? "http://localhost/").href;
@@ -137,19 +134,19 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
     async load(onProgress) {
       let mod: { HeadTTS?: new (settings: Record<string, unknown>) => HeadTtsInstance };
       try {
-        mod = (await importModule(abs("headtts/headtts.mjs"))) as typeof mod;
+        mod = (await importModule(abs("modules/headtts.mjs"))) as typeof mod;
       } catch (e) {
-        throw new Error(`the speech runner could not be loaded (${errorText(e)}). Run "npm run fetch:voice-models" to put its files on this site.`);
+        throw new Error(`the pinned speech runner could not be loaded (${errorText(e)}). Check the network connection and the HeadTTS CDN URL.`);
       }
-      if (typeof mod?.HeadTTS !== "function") throw new Error("the speech runner file is not what was expected. Run \"npm run fetch:voice-models\".");
+      if (typeof mod?.HeadTTS !== "function") throw new Error("the pinned HeadTTS module did not export the expected runner.");
       const instance = new mod.HeadTTS({
         endpoints: ["wasm"],
-        workerModule: abs("worker-shim.mjs"),
-        transformersModule: abs("transformers/transformers.min.js"),
+        workerModule: abs("modules/worker-tts.mjs"),
+        transformersModule: TRANSFORMERS_MODULE_URL,
         model: HEADTTS_MODEL_ID,
         dtypeWasm: "q8",
-        voiceURL: abs("voices"),
-        dictionaryURL: abs("dictionaries"),
+        voiceURL: KOKORO_VOICE_BASE,
+        dictionaryURL: abs("dictionaries/"),
         voices: [...installed],
         languages: ["en-us"],
         audioSampleRate: KOKORO_SAMPLE_RATE,
