@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { libraryLookup } from "@/lib/scene-studio/assets";
-
 import type { AssetManifest } from "@/lib/scene-studio/assets";
 import { BUNDLE_LIMITS, checkLooseFile } from "@/lib/scene-studio/bundle";
 import { deflateRaw, inflateRaw } from "@/lib/scene-studio/bundle-streams";
