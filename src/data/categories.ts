@@ -208,6 +208,29 @@ export const CATEGORIES: CategoryMeta[] = [
   },
 ];
 
+export const CATEGORY_DISCOVERY_ORDER: CategoryId[] = [
+  "developer", "design", "webdesign", "accessibility", "business", "ecommerce",
+  "marketing", "creators", "social", "audio", "video", "image", "photography",
+  "streaming", "interactive", "mockups", "screenshots", "files", "pdf", "testdata",
+  "seo", "network", "productivity", "communication", "career", "education",
+  "events", "celebrations", "gaming", "security", "qr", "text", "calculators",
+  "converters", "datetime", "fitness", "food", "travel", "personal", "generators",
+  "ai", "random", "relationships",
+];
+
+const CATEGORY_DISCOVERY_RANK = new Map(
+  CATEGORY_DISCOVERY_ORDER.map((id, index) => [id, index]),
+);
+
+/** Orders the public tools directory from substantial work areas to focused utilities. */
+export function orderCategoriesForDiscovery<T extends CategoryMeta>(categories: readonly T[]): T[] {
+  return [...categories].sort((left, right) => {
+    const leftRank = CATEGORY_DISCOVERY_RANK.get(left.id) ?? Number.MAX_SAFE_INTEGER;
+    const rightRank = CATEGORY_DISCOVERY_RANK.get(right.id) ?? Number.MAX_SAFE_INTEGER;
+    return leftRank - rightRank || left.name.localeCompare(right.name);
+  });
+}
+
 export const CATEGORY_MAP = Object.fromEntries(
   CATEGORIES.map((c) => [c.id, c]),
 ) as Record<CategoryId, CategoryMeta>;
