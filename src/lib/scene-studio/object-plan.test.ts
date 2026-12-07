@@ -19,7 +19,8 @@ test("assetSource: none, library (planned → unavailable), upload present or mi
   assert.deepEqual(assetSource(undefined, env), { kind: "none" });
   assert.deepEqual(assetSource("hero.glb", env), { kind: "upload", name: "hero.glb", available: true });
   assert.deepEqual(assetSource("other.glb", env), { kind: "upload", name: "other.glb", available: false });
-  assert.deepEqual(assetSource("library/character_casual", env), { kind: "library", name: "library/character_casual", available: false }); // planned, not bundled
+  assert.deepEqual(assetSource("library/character_casual", env), { kind: "library", name: "library/character_casual", available: false }); // planned, not shipped
+  assert.deepEqual(assetSource("library/nature_batch2_0392_horse", env), { kind: "library", name: "library/nature_batch2_0392_horse", available: true }); // on-demand catalogue
   assert.deepEqual(assetSource("library/does_not_exist", env), { kind: "library", name: "library/does_not_exist", available: false });
   assert.deepEqual(assetSource("library/x", { uploads: new Set() }), { kind: "library", name: "library/x", available: false });
 });
@@ -50,6 +51,7 @@ test("planObjects: a missing model keeps the built-in character, but an asset ob
       { id: "empty", type: "asset" },
       { id: "ok", type: "asset", asset: "ok.glb" },
       { id: "lib", type: "character", asset: "library/character_casual" },
+      { id: "catalogue", type: "asset", asset: "library/nature_batch2_0392_horse" },
     ]),
     { library, uploads: new Set(["ok.glb"]) },
   );
@@ -64,6 +66,9 @@ test("planObjects: a missing model keeps the built-in character, but an asset ob
   assert.deepEqual(plans[3].notes, []);
   assert.deepEqual(plans[3].asset, { kind: "upload", name: "ok.glb", available: true });
   assert.match(plans[4].notes[0], /planned but not installed yet/);
+  assert.equal(plans[5].standIn, false);
+  assert.deepEqual(plans[5].asset, { kind: "library", name: "library/nature_batch2_0392_horse", available: true });
+  assert.deepEqual(plans[5].notes, []);
 });
 
 test("planNotes collects every note once, in object order", () => {

@@ -47,6 +47,17 @@ test("every shared valid scene passes the registry check without errors; unknown
   }
 });
 
+test("the converted model catalogue is remote while older planned packs stay unavailable", () => {
+  const lookup = libraryLookup(manifest);
+  assert.equal(lookup.statusOf("library/nature_batch2_0392_horse"), "remote");
+  assert.equal(lookup.statusOf("library/people_human_01"), "remote");
+  assert.equal(lookup.statusOf("library/character_casual"), "planned");
+  assert.equal(lookup.statusOf("library/not-in-the-catalog"), "unknown");
+  const parsed = validateScene({ version: "1.0", objects: [{ id: "horse", type: "asset", asset: "library/nature_batch2_0392_horse" }] });
+  assert.ok(parsed.ok && parsed.scene);
+  assert.deepEqual(checkAgainstRegistry(parsed.scene, lookup), []);
+});
+
 test("registry warnings: unknown type, unknown and out-of-range params, bad clip, missing asset", () => {
   const r = validateScene({
     version: "1.0",
