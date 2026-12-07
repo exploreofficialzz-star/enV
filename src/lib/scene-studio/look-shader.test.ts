@@ -58,6 +58,10 @@ test("every look but the realistic one turns off the photographic effects, and s
   const same = postForLook(busy, plan("realistic"));
   assert.deepEqual(same.post, busy);
   assert.deepEqual(same.notes, []);
+  const oneDRealistic = postForLook(busy, plan("realistic", { dimension: "1d" }));
+  assert.deepEqual([oneDRealistic.post.bloom, oneDRealistic.post.depthOfField, oneDRealistic.post.vignette, oneDRealistic.post.grain], [false, false, false, false]);
+  assert.equal(oneDRealistic.post.toneMapping, "none");
+  assert.match(oneDRealistic.notes[0] ?? "", /1D look/);
   const pencil = postForLook(busy, plan("pencil"));
   assert.deepEqual([pencil.post.bloom, pencil.post.depthOfField, pencil.post.vignette, pencil.post.grain], [false, false, false, false]);
   assert.deepEqual([pencil.post.toneMapping, pencil.post.exposure, pencil.post.contrast, pencil.post.saturation], ["none", 1, 1, 1]);
