@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  SCENE_STUDIO_ASSET_COMMIT,
+  SCENE_STUDIO_ASSET_COUNT,
+  SCENE_STUDIO_ASSETS,
+  getSceneStudioAsset,
+  isValidSceneStudioGlb,
+  sceneStudioAssetFile,
+  sceneStudioAssetLabel,
+  sceneStudioAssetUrl,
+  searchSceneStudioAssets,
+} from "./asset-catalog.ts";
+
+test("the on-demand model catalogue exposes all indexed models with unique safe ids", () => {
+  assert.equal(SCENE_STUDIO_ASSET_COUNT, 1325);
+  assert.equal(SCENE_STUDIO_ASSETS.length, 1325);
+  const ids = SCENE_STUDIO_ASSETS.map((entry) => entry.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(ids.every((id) => /^library\/[a-z0-9][a-z0-9_]*$/.test(id)));
+});
+
+test("asset search finds people, nature and animal-pack models", () => {
+  assert.ok(searchSceneStudioAssets("human").some((entry) => entry.id === "library/people_human_01"));
+  assert.ok(searchSceneStudioAssets("birch tree").some((entry) => entry.id === "library/nature_batch2_0001_birchtree_1"));
+  assert.ok(searchSceneStudioAssets("horse").some((entry) => entry.id === "library/nature_batch2_0392_horse"));
+  assert.ok(searchSceneStudioAssets("dog").some((entry) => entry.id === "library/nature_batch2_0395_pug"));
+  assert.ok(searchSceneStudioAssets("", 12).length <= 12);
+});
+
+test("model ids map only to committed GLBs at the pinned commit", () => {
+  const id = "library/nature_batch2_0001_birchtree_1";
+  assert.equal(sceneStudioAssetFile(id), "nature_batch2_0001_birchtree_1.glb");
+  assert.equal(sceneStudioAssetFile("library/../../secret"), null);
+  assert.equal(sceneStudioAssetFile("library/not-in-the-catalog"), null);
+  assert.equal(SCENE_STUDIO_ASSET_COMMIT, "97baabbd00e3fb4786e49fff86c28345b2f05f26");
+  assert.equal(
+    sceneStudioAssetUrl(id),
+    "https://raw.githubusercontent.com/exploreofficialzz-star/enV/" + SCENE_STUDIO_ASSET_COMMIT + "/training/data/env-assets/converted/nature_batch2_0001_birchtree_1.glb",
+  );
+  assert.equal(sceneStudioAssetLabel(getSceneStudioAsset(id)!), "Birch tree 1");
+});
+
+test("GLB validation rejects partial and non-binary content and accepts a complete GLB 2.0 header", () => {
+  assert.equal(isValidSceneStudioGlb(new Uint8Array(11)), false);
+  const bytes = new Uint8Array(12);
+  const view = new DataView(bytes.buffer);
+  view.setUint32(0, 0x46546c67, true);
+  view.setUint32(4, 2, true);
+  view.setUint32(8, 12, true);
+  assert.equal(isValidSceneStudioGlb(bytes), true);
+  view.setUint32(8, 13, true);
+  assert.equal(isValidSceneStudioGlb(bytes), false);
+});
