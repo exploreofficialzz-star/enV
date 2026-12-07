@@ -472,6 +472,7 @@ export function parseBrief(prompt: string): Brief {
     if (matched) {
       // In "a tower of five wooden crates", tower describes the group of crates. Keep "tower" as an
       // arrangement instruction; composing a separate catalogue tower would add an unwanted extra subject.
+      // This grouping rule applies only when "of" introduces the actual noun phrase; standalone towers remain nouns.
       const following = tokens[i + matched.len]?.text;
       const groupingWord = t.text === "tower" || GROUPING_NOUNS.has(t.text) ||
         GROUPING_NOUNS.has(matched.entry.assetQuery ?? "");
