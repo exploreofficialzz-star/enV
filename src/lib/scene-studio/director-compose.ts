@@ -15,6 +15,7 @@ import { FORMAT_SIZES, NOUNS, PLACES } from "./director-lexicon.ts";
 import type { Behaviour, GroundName, NounEntry } from "./director-lexicon.ts";
 import { parseFormula } from "./generator-expr.ts";
 import { hash01 } from "./particles.ts";
+import { constrainSceneDimension } from "./spatial-compose.ts";
 
 export type Json = Record<string, unknown>;
 
@@ -560,6 +561,7 @@ export function composeScene(brief: Brief, options: { seed?: number } = {}): Com
     if (Object.keys(voices).length > 0) scene.voices = voices;
     scene.captions = { enabled: true, style: "pop", placement: "bottomCenter" };
   }
+  notes.push(...constrainSceneDimension(scene, dimension));
   return { scene, notes };
 }
 
