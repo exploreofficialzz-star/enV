@@ -75,12 +75,18 @@ assert.equal(play.applicationId, androidApplicationId);
 assert.ok(play.appName.length <= 30, "Google Play title limit is 30 characters.");
 assert.ok(play.shortDescription.length <= 80, "Google Play short description limit is 80 characters.");
 assert.ok(play.fullDescription.length <= 4000, "Google Play full description limit is 4,000 characters.");
+assert.match(play.shortDescription, /business, file, developer and scanning workflows/i, "Google Play short description must name substantial native work areas before everyday tasks.");
+assert.ok(play.fullDescription.indexOf("development, business, creative and productivity workflows") < play.fullDescription.indexOf("selected everyday tools"), "Google Play listing must lead with major tool areas before focused utilities.");
+assert.ok(play.fullDescription.includes("wider enV platform") && play.fullDescription.includes("system browser"), "Google Play listing must connect native features to the wider Web platform without implying all tools run natively.");
 assert.equal(appStore.appName, "enV");
 assert.equal(appStore.bundleIdentifier, iosBundleIdentifier);
 assert.ok(appStore.appName.length >= 2 && appStore.appName.length <= 30, "App Store name must be 2–30 characters.");
 assert.ok(appStore.subtitle.length <= 30, "App Store subtitle limit is 30 characters.");
 assert.ok(appStore.promotionalText.length <= 170, "App Store promotional text limit is 170 characters.");
 assert.ok(appStore.description.length <= 4000, "App Store description limit is 4,000 characters.");
+assert.match(appStore.subtitle, /Work, business & creation/, "App Store subtitle must position the app around broader workflows.");
+assert.ok(appStore.description.indexOf("development, business, creative and productivity workflows") < appStore.description.indexOf("selected everyday tools"), "App Store description must lead with major tool areas before focused utilities.");
+assert.ok(appStore.description.includes("wider enV platform") && appStore.description.includes("system browser"), "App Store listing must connect native features to the wider Web platform without implying all tools run natively.");
 assert.ok(byteLength(appStore.keywords) <= 100, "App Store keywords limit is 100 UTF-8 bytes.");
 for (const [platform, listing] of [["Google Play", play], ["App Store", appStore]]) {
   for (const field of ["supportUrl", "privacyPolicyUrl"]) {
