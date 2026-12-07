@@ -99,6 +99,7 @@ test("things that fall get physics and something solid to land on; towers are st
   const { scene } = make("a tower of five wooden crates collapses");
   const crates = scene.objects.filter((o: any) => o.type === "crate");
   assert.equal(crates.length, 5);
+  assert.equal(scene.objects.some((o: any) => o.type === "asset"), false, "the tower phrase groups the crates instead of adding a second model subject");
   const ys = crates.map((c: any) => c.position[1]).sort((a: number, b: number) => a - b);
   for (let i = 1; i < ys.length; i++) assert.ok(ys[i] - ys[i - 1] >= 1, "each crate sits above the last");
   const baked = bakePhysics(analyseScene(JSON.stringify(scene), none).scene!);
