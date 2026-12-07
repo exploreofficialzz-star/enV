@@ -1,0 +1,33 @@
+{
+  "seed": 1,
+  "count": 5000,
+  "train": 3524,
+  "heldOut": 1476,
+  "builtInRulesOnHeldOut": {
+    "total": 1476,
+    "valid": 1,
+    "validFirstTry": 1,
+    "brief": 1,
+    "objects": 1,
+    "physicsCalm": 1,
+    "fields": {
+      "look": 1,
+      "format": 1,
+      "duration": 1,
+      "sky": 1,
+      "weather": 1,
+      "place": 1,
+      "camera": 1,
+      "subjects": 1,
+      "behaviours": 1,
+      "speech": 1,
+      "generators": 1
+    },
+    "meanMs": 49.291742871274,
+    "failures": []
+  },
+  "handWritten": {
+    "right": 11,
+    "total": 12
+  }
+}
