@@ -2,8 +2,8 @@
  * The voice on/off switch, its download progress and the person's voice choice, without any screen code.
  * The Scene Studio screen is a thin view over this class, so every rule here is tested in Node.
  *
- * The speech model is large and downloads on first use, so the person turns the voice on, watches the progress, and
- * after that it loads from the browser's own cache. Nothing is sent anywhere: the files come from this site.
+ * The speech model is large and downloads on first use. HeadTTS and model files are fetched from pinned public
+ * package/model hosts; the dialogue text is synthesized in the browser worker and is not sent to a speech API.
  */
 import { KOKORO_VOICES, KokoroVoiceEngine } from "./voice-kokoro.ts";
 import type { SpeechBackend } from "./voice-kokoro.ts";
@@ -60,7 +60,8 @@ export function voiceSupport(env: VoiceEnvironment): VoiceSupport {
   if (!env.secureContext) return { ok: false, reason: "The voice needs a secure page (https, or localhost while testing)." };
   if (!env.hasWorker) return { ok: false, reason: "This browser cannot run background workers, which the voice needs." };
   if (!env.hasWebAssembly) return { ok: false, reason: "This browser cannot run WebAssembly, which the voice needs." };
-  return { ok: true, path: env.hasWebGpu ? "webgpu" : "wasm" };
+  // This backend deliberately runs the quantized WASM model on all supported devices; it does not select WebGPU. 
+  return { ok: true, path: "wasm" };
 }
 
 /** The answer to "what is this browser?" taken from the real globals. Browser-only; Node tests pass their own. */
@@ -117,13 +118,13 @@ export class VoiceController {
     const { support } = this.options;
     if (!support.ok) return { status: "unsupported", fraction: 0, message: support.reason };
     if (!this.preference.enabled) return { status: "off", fraction: 0, message: "The voice is off. Videos are made without a spoken voice." };
-    if (this.installing) return { status: "installing", fraction: this.fraction, message: `Getting the voice ready: ${percent(this.fraction)}. This happens once; it is saved on this device afterwards.` };
-    if (this.ready) return { status: "ready", fraction: 1, message: "The voice is ready. It runs on this device and nothing is sent anywhere." };
+    if (this.installing) return { status: "installing", fraction: this.fraction, message: `Downloading the speech engine and model: ${percent(this.fraction)}. After first use, the browser can reuse its cached files.` };
+    if (this.ready) return { status: "ready", fraction: 1, message: "The voice is ready. Dialogue is synthesized in this browser; the model files were downloaded separately." };
     if (this.failure) return { status: "failed", fraction: 0, message: this.failure };
     return {
       status: "not-installed",
       fraction: 0,
-      message: this.preference.installed ? "The voice is installed on this device and loads when you make a video." : "The voice is not on this device yet. Turn it on to download it once.",
+      message: this.preference.installed ? "The speech model is cached by this browser and loads when you make a video." : "The speech model is not cached yet. Turn it on to download it once.",
     };
   }
 
