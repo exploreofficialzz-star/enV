@@ -88,7 +88,16 @@ export function missingObjects(brief: Brief, result: DirectResult): string[] {
     // a place may add more of the same thing as scenery (a park adds trees), never fewer
     if (have < count) missing.push(`${count} ${noun}${count === 1 ? "" : "s"} (found ${have})`);
   }
-  for (const g of brief.generators) if (!scene.objects.some((o) => o.type === "generator" && o.generator === g.kind)) missing.push(`a ${g.kind} drawing`);
+  const layers = Array.isArray(scene.layers) ? scene.layers as Array<{ type?: string; text?: string }> : [];
+  for (const g of brief.generators) {
+    const generatedObject = scene.objects.some((o) => o.type === "generator" && o.generator === g.kind);
+    const frontLayer = g.kind === "title"
+      ? layers.some((layer) => layer.type === "text" && typeof layer.text === "string" && layer.text.includes(g.text))
+      : g.kind === "lowerThird"
+        ? layers.some((layer) => layer.type === "text" && typeof layer.text === "string" && layer.text.includes(g.name))
+        : false;
+    if (!generatedObject && !frontLayer) missing.push(`a ${g.kind} drawing`);
+  }
   return missing;
 }
 
