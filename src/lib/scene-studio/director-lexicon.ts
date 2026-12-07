@@ -114,19 +114,7 @@ const CORE_NOUNS: readonly NounEntry[] = [
 ];
 
 
-const CATALOGUE_ANIMAL_NOUNS = new Set(["llama", "zebra"]);
-const CORE_NOUN_WORDS = new Set(CORE_NOUNS.flatMap((entry) => [...entry.words, ...pluralsOf(entry)].map((word) => word.toLowerCase())));
-export const NOUNS: readonly NounEntry[] = [
-  ...CORE_NOUNS,
-  ...sceneStudioPromptNouns(CORE_NOUN_WORDS).map((entry): NounEntry => ({
-    id: entry.id,
-    words: entry.words,
-    role: CATALOGUE_ANIMAL_NOUNS.has(entry.assetQuery) ? "standin" : "prop",
-    type: "asset",
-    params: { fitHeight: 1.5 },
-    assetQuery: entry.assetQuery,
-  })),
-];
+/** Words that need no noun entry but must never be read as a name or a noun by accident. */
 
 /** Words that need no noun entry but must never be read as a name or a noun by accident. */
 export const IGNORED_WORDS: ReadonlySet<string> = new Set(["the", "a", "an", "of", "in", "on", "at", "to", "with", "and", "then", "while", "as", "by", "from", "for", "is", "are", "was", "its", "it", "his", "her", "their", "that", "this", "these", "those", "who", "which"]);
@@ -358,3 +346,34 @@ export function nounIndex(): { map: Map<string, { entry: NounEntry; plural: bool
   const phrases = [...map.keys()].sort((a, b) => b.length - a.length || (a < b ? -1 : 1));
   return { map, phrases };
 }
+
+// Catalogue vocabulary is deliberately added only after the full Director lexicon exists. This prevents
+// model tags such as "blue", "stand", "flat" or "park" from stealing colour, action, style and place words.
+const CATALOGUE_ANIMAL_NOUNS = new Set(["llama", "zebra"]);
+const CORE_NOUN_WORDS = new Set(CORE_NOUNS.flatMap((entry) => [...entry.words, ...pluralsOf(entry)].map((word) => word.toLowerCase())));
+const CATALOGUE_RESERVED_WORDS = new Set<string>([
+  ...CORE_NOUN_WORDS,
+  ...IGNORED_WORDS,
+  ...Object.keys(COLOURS),
+  ...Object.keys(SIZE_WORDS),
+  ...Object.keys(NUMBER_WORDS),
+  ...Object.values(LOOK_WORDS).flat(),
+  ...Object.values(DIMENSION_WORDS).flat(),
+  ...Object.values(SKY_WORDS).flat(),
+  ...Object.values(WEATHER_WORDS).flat(),
+  ...Object.values(FORMAT_WORDS).flat(),
+  ...Object.values(CAMERA_WORDS).flat(),
+  ...PLACES.flatMap((place) => [...place.words]),
+  ...VERBS.flatMap((verb) => verbForms(verb)),
+]);
+export const NOUNS: readonly NounEntry[] = [
+  ...CORE_NOUNS,
+  ...sceneStudioPromptNouns(CATALOGUE_RESERVED_WORDS).map((entry): NounEntry => ({
+    id: entry.id,
+    words: entry.words,
+    role: CATALOGUE_ANIMAL_NOUNS.has(entry.assetQuery) ? "standin" : "prop",
+    type: "asset",
+    params: { fitHeight: 1.5 },
+    assetQuery: entry.assetQuery,
+  })),
+];
