@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { CATEGORIES } from "@/data/categories";
 import type { ToolMeta } from "@/types/tool";
 import { getSearchableTools, getToolsByCategory, getToolById, getToolByPath } from "@/lib/registry";
-import { developerModeForLegacySlug, developerStudioForLegacySlug } from "@/lib/developer-studios-catalog";
+import { DEVELOPER_STUDIOS, developerModeForLegacySlug, developerStudioForLegacySlug } from "@/lib/developer-studios-catalog";
 import { runDeveloperStudio } from "@/lib/engines/developer-studios";
 import { canonicalSeoTools, isIndexableTool } from "@/lib/seo-metadata";
 import { getToolDocumentation, toolTaskGuidanceSource, toolDocumentationSummary } from "@/lib/tool-documentation";
@@ -707,6 +707,43 @@ test("task-guidance source identifies the correct specificity layer", () => {
   );
 });
 
+test("every Developer Studio has dedicated mode-aware usage guidance", () => {
+  const searchable = new Map(getSearchableTools().map((tool) => [tool.id, tool]));
+  assert.equal(DEVELOPER_STUDIOS.length, 14, "The Developer Studio catalogue must contain fourteen workspaces.");
+
+  for (const studio of DEVELOPER_STUDIOS) {
+    const tool = searchable.get(studio.id);
+    assert.ok(tool, studio.id + ": Studio must be present in the public searchable registry.");
+    assert.ok(tool.tags.includes("developer-studio"), studio.id + ": virtual Studio record must carry its discovery tag.");
+    assert.equal(toolTaskGuidanceSource(tool), "studio-specific", studio.id + ": guide must use dedicated Studio-specific guidance.");
+
+    const sections = getToolDocumentation(tool);
+    const whenToUse = sections.find((section) => section.id === "when-to-use");
+    const howToUse = sections.find((section) => section.id === "how-to-use");
+    const limitations = sections.find((section) => section.id === "inputs-and-options");
+    assert.ok(whenToUse, studio.id + ": guide must include Studio-specific scope and example.");
+    assert.ok(howToUse, studio.id + ": guide must include Studio-specific usage steps.");
+    assert.ok(limitations, studio.id + ": guide must include Studio limitations.");
+    assert.ok(whenToUse.paragraphs[0].startsWith("This guide is specific to " + studio.name + "."), studio.id + ": guidance must retain the Studio identity.");
+    assert.ok(whenToUse.paragraphs[0].length > 260, studio.id + ": overview must explain the workspace rather than repeat generic developer advice.");
+    assert.ok(whenToUse.paragraphs[1].length > 180, studio.id + ": example must describe a real mode-based workflow.");
+    assert.ok(howToUse.steps && howToUse.steps.length >= 4, studio.id + ": guide must provide at least four tailored steps.");
+    assert.ok(limitations.paragraphs[2].length > 150, studio.id + ": guide must disclose Studio-specific limitations.");
+  }
+
+  const textFor = (id: string) => {
+    const tool = searchable.get(id);
+    assert.ok(tool, id + ": Studio fixture must be available.");
+    return getToolDocumentation(tool).flatMap((section) => [...section.paragraphs, ...(section.steps ?? []), ...(section.bullets ?? [])]).join(" ");
+  };
+  assert.match(textFor("the-world-lab"), /full multiphysics remains in development/i);
+  assert.match(textFor("jwt-studio"), /decoding is not signature verification/i);
+  assert.match(textFor("regex-studio"), /Foundation NSRegularExpression/i);
+  assert.match(textFor("sql-studio"), /SQL is never executed/i);
+  assert.match(textFor("http-api-studio"), /does not send an HTTP request/i);
+  assert.match(textFor("devops-studio"), /does not build, deploy, publish or secure a project/i);
+});
+
 test("every canonical public tool has a complete guide structure tied to its catalogue record", () => {
   const toolMap = new Map<string, ToolMeta>();
   for (const tool of getSearchableTools()) toolMap.set(tool.id, tool);
@@ -749,7 +786,7 @@ test("every canonical public tool has a complete guide structure tied to its cat
   for (const tool of publicTools) {
     const taskGuidanceSource = toolTaskGuidanceSource(tool);
     assert.ok(
-      ["operation-specific", "engine-specific", "category-guidance", "catalogue-fallback"].includes(taskGuidanceSource),
+      ["studio-specific", "operation-specific", "engine-specific", "category-guidance", "catalogue-fallback"].includes(taskGuidanceSource),
       tool.id + ": guide's task-specific usage advice must expose a recognised source classification",
     );
     taskGuidanceSourceCounts.set(taskGuidanceSource, (taskGuidanceSourceCounts.get(taskGuidanceSource) ?? 0) + 1);
