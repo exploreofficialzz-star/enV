@@ -5,10 +5,10 @@ import { seoPageHead, pageSchema } from "@/lib/seo-metadata";
 
 export const Route = createFileRoute("/about")({
   head: () => seoPageHead({
-    title: "About enV | Online Tools & Productivity Platform",
-    description: "Learn about enV, the online tools and productivity platform for everyday work, creative projects, social media, files and more across Web, Android and iOS.",
+    title: "About enV | A Complete Tools & Software Platform",
+    description: "Discover enV, a cross-platform ecosystem for professional workspaces, business, development, creative and media production, productivity and everyday tools.",
     path: "/about",
-    structuredData: pageSchema("About enV", "enV is the online tools and productivity platform for everyday work, creative projects and useful utilities, developed by chAs Technologies LLC.", "/about", "AboutPage")
+    structuredData: pageSchema("About enV", "enV is a comprehensive tools and software platform for professional workspaces, software development, design, business and commerce operations, creative and media production, productivity, communication, documents, data workflows and everyday utilities across Web, Android and iOS. Developed and operated by chAs Technologies LLC.", "/about", "AboutPage")
   }),
   component: About
 });
@@ -20,33 +20,33 @@ function About() {
         <section className="rounded-2xl border border-border bg-surface-2 p-5 sm:p-8">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">About the platform</p>
           <h2 className="mt-3 max-w-2xl text-2xl font-semibold leading-tight text-fg sm:text-3xl">
-            An online tools and productivity platform for everyday work.
+            A complete platform for professional, creative, business and everyday tools.
           </h2>
           <p className="mt-4 max-w-3xl text-base leading-7 text-muted">
-            enV brings together practical tools for calculations, conversions, design, development, media, files, business tasks and everyday planning. Each public tool page explains its purpose, supported workflow and processing requirements so you can understand what a tool does before you use it.
+            enV brings together professional workspaces, software development and design environments, business and e-commerce workflows, creative and media production tools, productivity and communication systems, document and data capabilities, and focused everyday utilities. It supports people and teams working across different disciplines—not just one kind or size of task. Each public tool page explains its actual purpose, supported workflow and processing requirements.
           </p>
           <p className="mt-3 max-w-3xl text-sm leading-6 text-muted">
-            Use enV on the web, Android or iOS. Each version is built for its platform, with guidance about the capabilities, supported inputs and processing requirements of individual tools.
+            Use enV across Web, Android and iOS. Each product area is built for its platform, with clear information about the capabilities, supported inputs and processing requirements of individual tools.
           </p>
         </section>
 
         <section className="grid gap-3 sm:grid-cols-3" aria-label="What enV offers">
           <article className="rounded-xl border border-border bg-surface p-4">
-            <h3 className="font-semibold text-fg">Find the right tool</h3>
+            <h3 className="font-semibold text-fg">Work at every scale</h3>
             <p className="mt-2 text-sm leading-6 text-muted">
-              Browse categories or search by the task you need to complete, from everyday calculations to creative and technical work.
+              Explore specialist workspaces for development, design, business, commerce and media production, alongside focused tools for specific tasks.
             </p>
           </article>
           <article className="rounded-xl border border-border bg-surface p-4">
-            <h3 className="font-semibold text-fg">Work across devices</h3>
+            <h3 className="font-semibold text-fg">Use enV across devices</h3>
             <p className="mt-2 text-sm leading-6 text-muted">
-              Access enV from desktop and mobile browsers or through the dedicated Android and iOS apps.
+              Access the enV platform through the Web experience and dedicated native Android and iOS apps.
             </p>
           </article>
           <article className="rounded-xl border border-border bg-surface p-4">
-            <h3 className="font-semibold text-fg">Understand how tools work</h3>
+            <h3 className="font-semibold text-fg">Know how each capability works</h3>
             <p className="mt-2 text-sm leading-6 text-muted">
-              Many tools run on your device. For connected features, review the tool-specific guidance and Privacy page so you understand when a server or external provider is involved.
+              From full workspaces to focused utilities, each tool explains its supported inputs, outputs, processing location and important limitations.
             </p>
           </article>
         </section>
