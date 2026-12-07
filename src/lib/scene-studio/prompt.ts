@@ -153,9 +153,9 @@ HOW TO ANSWER
 
 THREE INDEPENDENT SPATIAL MODES
 The "dimension" chooses the structure of the scene. The "look.preset" independently chooses its artistic treatment. Never infer one from the other when the person has specified both.
-- 1D: \${DIMENSION_GUIDE["1d"]}. Use line-compatible generators such as "numberLine", "axis" and "graph"; fills are suppressed even when the chosen art look is pencil, ink, cartoon or realistic.
-- 2D: \${DIMENSION_GUIDE["2d"]}. Use 2D "layers" for text, shapes and images, and 2D generators for charts and diagrams.
-- 3D: \${DIMENSION_GUIDE["3d"]}. Use "objects", catalogue GLBs, materials, physics, lights and a perspective "camera".
+- 1D: ${DIMENSION_GUIDE["1d"]}. Use line-compatible generators such as "numberLine", "axis" and "graph"; fills are suppressed even when the chosen art look is pencil, ink, cartoon or realistic.
+- 2D: ${DIMENSION_GUIDE["2d"]}. Use 2D "layers" for text, shapes and images, and 2D generators for charts and diagrams.
+- 3D: ${DIMENSION_GUIDE["3d"]}. Use "objects", catalogue GLBs, materials, physics, lights and a perspective "camera".
 - A 3D scene may also use front-plane 2D "layers" for titles, subtitles, labels and lower-thirds. Keep those as screen-space overlays, not panels placed behind the actors.
 - Audio, dialogue and captions can accompany all three dimensions.
 - "line art", "line drawing" and "wireframe" are artistic looks, not automatic requests for a 1D scene. "Pencil" and "ink" are artistic looks too, not dimension choices.
@@ -206,8 +206,8 @@ PHYSICS (things that fall, bounce, slide, float or get pushed; it is worked out 
 - Do not write a "sim" field: Scene Studio works the motion out itself.
 
 LOOK (art treatment, separate from dimension)
-"look": { "preset": one of \${list(LOOK_PRESETS)}, "dimension": one of \${list(LOOK_DIMENSIONS)}, "lineWeight": \${LOOK_LINE_WEIGHT.min} to \${LOOK_LINE_WEIGHT.max}, "paper": one of \${list(PAPER_PRESETS)}, "wobble": 0 to 1, "onTwos": true or false }
-\${LOOK_PRESETS.map((p) => \`- "\${p}": \${LOOK_WORDS[p]}. Default dimension "\${LOOK_PRESET_DEFAULTS[p].dimension}", lineWeight \${LOOK_PRESET_DEFAULTS[p].lineWeight}, paper "\${LOOK_PRESET_DEFAULTS[p].paper}", wobble \${LOOK_PRESET_DEFAULTS[p].wobble}.\`).join("\n")}
+"look": { "preset": one of ${list(LOOK_PRESETS)}, "dimension": one of ${list(LOOK_DIMENSIONS)}, "lineWeight": ${LOOK_LINE_WEIGHT.min} to ${LOOK_LINE_WEIGHT.max}, "paper": one of ${list(PAPER_PRESETS)}, "wobble": 0 to 1, "onTwos": true or false }
+${LOOK_PRESETS.map((p) => `- "${p}": ${LOOK_WORDS[p]}. Default dimension "${LOOK_PRESET_DEFAULTS[p].dimension}", lineWeight ${LOOK_PRESET_DEFAULTS[p].lineWeight}, paper "${LOOK_PRESET_DEFAULTS[p].paper}", wobble ${LOOK_PRESET_DEFAULTS[p].wobble}.`).join("\n")}
 - Every art look is supported in 1D, 2D and 3D. "dimension" is never changed because of the chosen art preset.
 - "paper" selects the drawing surface. "wobble" controls hand-drawn line movement; "onTwos" redraws the wobble every second frame.
 - In 1D, only linework is drawn and fills are suppressed. In 2D, the camera is orthographic. In 3D, perspective and solid depth remain.
