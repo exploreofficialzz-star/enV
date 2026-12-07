@@ -191,7 +191,7 @@ for (const route of renderedRoutes) {
       /\bsr-only\b|\bhidden\b|\binvisible\b/i.test(homepageH1Class) ||
       /\baria-hidden=["']true["']/i.test(homepageH1Tag);
     if (
-      homepageH1 !== "enV — online tools for everyday work" ||
+      homepageH1 !== "enV — One Platform for Tools of Every Scale" ||
       homepageH1IsHidden ||
       !/\btext-(?:xs|sm|base|lg|xl|[2-9]xl)\b/i.test(homepageH1Class)
     ) {
