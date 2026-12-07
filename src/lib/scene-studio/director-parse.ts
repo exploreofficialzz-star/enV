@@ -77,14 +77,21 @@ function pickLook(low: string): { key: LookPresetName | null; low: string; note?
   if (hits.length > 0) {
     let out = low;
     for (const h of hits) out = blank(out, h.index, h.index + h.phrase.length);
-    const best = hits.find((h) => !WEAK_LOOK_WORDS.has(h.phrase)) ?? hits[0];
-    return { key: best.key as LookPresetName, low: out };
+    const explicit = hits
+      .filter((h) => !WEAK_LOOK_WORDS.has(h.phrase))
+      .sort((a, b) => a.index - b.index || b.phrase.length - a.phrase.length);
+    const best = explicit[0] ?? hits[0];
+    const styles = [...new Set(explicit.map((h) => h.key))];
+    const note = styles.length > 1
+      ? `I found more than one art treatment (${styles.join(", ")}); I used the first one mentioned, ${best.key}.`
+      : undefined;
+    return { key: best.key as LookPresetName, low: out, ...(note ? { note } : {}) };
   }
   const approximateHits: PhraseHit[] = [];
   for (const [word, value] of Object.entries(APPROXIMATE_LOOK_WORDS)) {
     for (const m of low.matchAll(phraseRegex(word))) approximateHits.push({ key: value.preset, phrase: word, index: m.index ?? 0 });
   }
-  approximateHits.sort((a, b) => b.phrase.length - a.phrase.length || a.index - b.index);
+  approximateHits.sort((a, b) => a.index - b.index || b.phrase.length - a.phrase.length);
   const best = approximateHits[0];
   if (!best) return { key: null, low };
   const mapped = APPROXIMATE_LOOK_WORDS[best.phrase];
