@@ -109,6 +109,7 @@ test("the self-hosted override loads the matching HeadTTS module, worker and dic
   const s = FakeHeadTTS.last!.settings;
   assert.equal(s.model, HEADTTS_MODEL_ID);
   assert.equal(s.voiceURL, KOKORO_VOICE_BASE);
+  assert.deepEqual(s.voices, ["af_bella"], "the initial download must preload only the default voice");
   assert.equal(s.workerModule, "http://localhost/models/voice/modules/worker-tts.mjs");
   assert.equal(s.transformersModule, TRANSFORMERS_MODULE_URL);
   assert.equal(s.dictionaryURL, "http://localhost/models/voice/dictionaries/");
