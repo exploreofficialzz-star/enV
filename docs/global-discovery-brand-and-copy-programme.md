@@ -276,6 +276,8 @@ The current discovery branch confirms 43 of 43 catalogue categories have an entr
 
 The Developer category's server-rendered directory retains the fourteen Developer Studios as its primary entry points and adds a collapsed, crawlable index of all 475 legacy utility routes and their matching guides. The route audit reconciles 474 source-catalogue Developer records with 475 runtime utilities, including the explicitly checked `css-minifier-advanced` category reclassification. This increases category-route and guide discoverability; it does not claim that every individual Developer utility has passed a functional audit.
 
+The Business category retains four multi-mode workspace entry points—Document, Finance Metrics, Naming and Ops Studio—while preserving all 104 Business-category legacy routes. The source mapping defines 30 visible Studio modes plus the legacy `agenda` and `minutes` operation aliases; the generated slug map contains those 104 Business records and the cross-category `break-even-calculator` compatibility route. The 4 workspace anchors now receive dedicated mode-aware guide coverage, with explicit caveats for illustrative finance estimates, unverified naming availability, payslip-demo status, and Web versus native PDF layout differences. Source review and guide tests are recorded in `audit/discovery/BUSINESS-STUDIOS-SOURCE-REVIEW-2026-12-07.md`; this does not claim full device/runtime verification of all modes.
+
 For every active, public, canonical tool:
 - Start from the generated `docs/seo-tool-inventory.md`, which exposes stable IDs, catalogue status, engine operations, client-side/backend/account flags, SEO fields, canonical links and a task-guidance-source class for tools and guides. Those registry fields and task-guidance-source labels are review leads only; they are not runtime verification.
 - Record tool ID, displayed name, canonical route, category/subcategory, current description, keywords, tags and related tools.
@@ -298,7 +300,7 @@ Each tool gets an accurate explanation at the appropriate depth:
 
 Do not force every tool into a long article. Simple utilities need short, clear explanations. Complex studios, multi-step workflows, financial/health estimates, media processors and security tools need their additional task-specific context. Use the inventory's task-guidance-source class to prioritize human review, then record whether the actual controls and output were traced to source code and checked in a browser or on-device.
 
-**Automated task-guidance-source is now implemented in the registry and generated inventory.** Every canonical public guide receives one of four labels:
+**Automated task-guidance-source is now implemented in the registry and generated inventory.** Every canonical public guide receives one of five labels:
 
 - `studio-specific`: dedicated overview, mode example, usage steps and capability limitations for a multi-mode workspace.
 - `operation-specific`: a narrow stable-ID or name-pattern rule supplies task advice for a named operation or a closely related family; it is not necessarily a one-tool-only rule.
