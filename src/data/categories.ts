@@ -219,7 +219,7 @@ export const CATEGORY_DISCOVERY_ORDER: CategoryId[] = [
 ];
 
 const CATEGORY_DISCOVERY_RANK = new Map(
-  CATEGORY_DISCOVERY_ORDER.map((id, index) => [id, index]),
+  CATEGORY_DISCOVERY_ORDER.map((id, index) => [id, index] as const),
 );
 
 /** Orders the public tools directory from substantial work areas to focused utilities. */
