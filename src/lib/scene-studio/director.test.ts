@@ -19,7 +19,7 @@ test("a description becomes scene text the paste box accepts without a single pr
   assert.equal(r.scene?.look?.preset, "pencil");
   assert.ok(r.summary.startsWith("A") || r.summary.startsWith("An"));
   assert.ok(r.summary.includes("girl") && r.summary.includes("dog") && r.summary.includes("park"));
-  assert.ok(r.notes.some((n) => n.includes("stand-in")));
+  assert.ok(!r.notes.some((n) => n.includes("stand-in")), "a matched catalogue GLB must not be described as a stand-in");
 });
 
 test("the same words always give byte-identical scene text", () => {
