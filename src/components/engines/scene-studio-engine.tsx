@@ -365,20 +365,27 @@ export function SceneStudioEngine() {
       flash("problem", "Create or paste a valid scene before adding a model.");
       return;
     }
-    const next = JSON.parse(JSON.stringify(shown.scene)) as Scene;
+    const next = JSON.parse(JSON.stringify(shown.scene)) as Record<string, unknown>;
     const slug = asset.id.slice("library/".length).replace(/^nature_batch[0-9]+_[0-9]+_/, "").replace(/[^a-z0-9]+/gi, "_").replace(/^_+|_+$/g, "").slice(0, 44) || "asset";
     const baseId = "model_" + slug;
-    const used = new Set(next.objects.map((object) => object.id));
+    const nextObjects = Array.isArray(next.objects) ? [...next.objects] as unknown[] : [];
+    const used = new Set(shown.scene.objects.map((object) => object.id));
     let id = baseId;
     for (let suffix = 2; used.has(id); suffix++) id = baseId.slice(0, 56) + "_" + suffix;
-    next.objects.push({
+    nextObjects.push({
       id,
       type: "asset",
       asset: asset.id,
       position: [0, 1, 0],
       params: { fitHeight: 1.5 },
-    } as Scene["objects"][number]);
-    const updated = JSON.stringify(next, null, 2);
+    });
+    next.objects = nextObjects;
+    const parsed = analyseScene(JSON.stringify(next), { library, uploads: uploadNames });
+    if (!parsed.ok || !parsed.scene) {
+      flash("problem", "Scene Studio could not validate the added model. Your previous scene has been kept.");
+      return;
+    }
+    const updated = JSON.stringify(parsed.scene, null, 2);
     setText(updated);
     setAnalysisText(updated);
     flash("ok", sceneStudioAssetLabel(asset) + " added. The model downloads when the preview or MP4 export needs it.");
