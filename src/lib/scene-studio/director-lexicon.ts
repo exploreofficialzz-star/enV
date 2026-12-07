@@ -349,6 +349,7 @@ export function nounIndex(): { map: Map<string, { entry: NounEntry; plural: bool
 
 // Catalogue vocabulary is deliberately added only after the full Director lexicon exists. This prevents
 // model tags such as "blue", "stand", "flat" or "park" from stealing colour, action, style and place words.
+// It is generated from the complete indexed GLB catalogue; only vocabulary collisions are filtered, never model records.
 const CATALOGUE_ANIMAL_NOUNS = new Set(["llama", "zebra"]);
 const CORE_NOUN_WORDS = new Set(CORE_NOUNS.flatMap((entry) => [...entry.words, ...pluralsOf(entry)].map((word) => word.toLowerCase())));
 const CATALOGUE_RESERVED_WORDS = new Set<string>([
