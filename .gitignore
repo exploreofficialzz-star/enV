@@ -31,3 +31,6 @@ public/models/voice/*
 # Scene Studio asset bundles are large source inputs; commit only descriptors and manifests.
 /training/data/env-assets/*
 !/training/data/env-assets/README.md
+# The audited runtime conversion is explicitly committed to GitHub at the owner's request.
+!/training/data/env-assets/converted/
+!/training/data/env-assets/converted/*.glb
