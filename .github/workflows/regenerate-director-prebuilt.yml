@@ -1,6 +1,7 @@
 name: Regenerate Scene Studio Director prebuilt data
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
