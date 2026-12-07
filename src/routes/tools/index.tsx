@@ -4,7 +4,7 @@ import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { ToolCard } from "@/components/tools/tool-card";
 import { SearchBox } from "@/components/tools/search-box";
-import { CATEGORIES } from "@/data/categories";
+import { CATEGORIES, orderCategoriesForDiscovery } from "@/data/categories";
 import { getSearchableTools, getToolsByCategory } from "@/lib/registry";
 import { searchToolResultsCached } from "@/lib/search-autocomplete";
 import { toolIcon } from "@/lib/icons";
@@ -23,15 +23,16 @@ import {
 export const Route = createFileRoute("/tools/")({
   validateSearch: (search: Record<string, unknown>) => encodeDiscoveryState(decodeDiscoveryState(search)),
   head: () => {
-    const visibleTools = CATEGORIES.flatMap((category) =>
+    const discoveryCategories = orderCategoriesForDiscovery(CATEGORIES);
+    const visibleTools = discoveryCategories.flatMap((category) =>
       canonicalSeoTools(getToolsByCategory(category.id).filter(isIndexableTool)).slice(0, 3)
     );
     return seoPageHead({
-      title: "All Online Tools | Calculators, Converters and Utilities | enV",
-      description: "Browse enV's collection of practical online tools by category. Find calculators, converters, developer utilities, image and audio tools, productivity helpers, and more.",
+      title: "All enV Tools | Workspaces, Studios & Everyday Tools",
+      description: "Explore enV's full tools platform: development, design, business, commerce, creative media and productivity workspaces, plus focused everyday tools.",
       path: "/tools",
       ...toolsIndexSocialCard(),
-      structuredData: categorySchema("All enV tools", "Browse practical online tools across supported enV categories.", "/tools", visibleTools)
+      structuredData: categorySchema("All enV tools", "Explore professional workspaces, specialist studios, business and commerce operations, creative and media production, productivity, and focused everyday tools across enV.", "/tools", visibleTools)
     });
   },
   component: Tools,
@@ -54,7 +55,7 @@ function Tools() {
   }, [query]);
   const searchableCategoryIds = useMemo(() => new Set(all.map((tool) => tool.category)), [all]);
   const availableCategories = useMemo(
-    () => CATEGORIES.filter((category) => searchableCategoryIds.has(category.id)),
+    () => orderCategoriesForDiscovery(CATEGORIES.filter((category) => searchableCategoryIds.has(category.id))),
     [searchableCategoryIds],
   );
   const eligibility = useMemo(
@@ -70,7 +71,7 @@ function Tools() {
     [resultSet.matches, sort],
   );
   const sections = useMemo(
-    () => CATEGORIES.map((category) => ({
+    () => orderCategoriesForDiscovery(CATEGORIES).map((category) => ({
       category,
       matches: matchingResults.filter((match) => match.tool.category === category.id),
     })).filter((section) => section.matches.length > 0),
@@ -118,7 +119,7 @@ function Tools() {
             />
           </div>
         </div>
-        <p className="mt-2 text-muted">Find a tool by name, search phrase or category, then narrow the list using declared availability and requirements.</p>
+        <p className="mt-2 text-muted">Explore specialist workspaces for development, design, business and creative production, alongside productivity, document workflows and focused tools for specific tasks.</p>
 
         <section aria-label="Filter and sort tools" className="mt-6 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-border)]">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
