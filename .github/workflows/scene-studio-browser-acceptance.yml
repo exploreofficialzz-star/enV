@@ -50,6 +50,12 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Test Scene Studio Director, dimension/style matrix and all catalogue assets
+        run: npm run test:scene-studio
+
+      - name: Typecheck Scene Studio and app integration
+        run: npm run typecheck
+
       - name: Start Scene Studio browser-audit server
         shell: bash
         run: |
