@@ -14,6 +14,7 @@ import { checkExportSupport, avcCodecString, bitrateFor, exportMp4, makeWebCodec
 import type { FrameSource } from "@/lib/scene-studio/export-video";
 import { createFrameSampler } from "@/lib/scene-studio/frame-state";
 import type { FrameState } from "@/lib/scene-studio/frame-state";
+import { LOW_MEMORY_PHONE_ASSET_PROFILE, ReusableAssetCache } from "@/lib/scene-studio/asset-cache";
 import { planLook } from "@/lib/scene-studio/look-plan";
 import { estimateVisemes, mouthsAt, speakerForObject } from "@/lib/scene-studio/lip-sync";
 import type { MouthTrack } from "@/lib/scene-studio/lip-sync";
@@ -40,7 +41,17 @@ export interface PainterOptions {
   sim?: SimPlayback;
 }
 
-const filesAsBytes = (files: ReadonlyMap<string, Uint8Array>) => ({ get: async (name: string) => files.get(name) ?? null });
+const assetCaches = new WeakMap<object, ReusableAssetCache>();
+
+/** Shares immutable uploaded/library bytes across every object and renderer using the same file map. */
+const filesAsBytes = (files: ReadonlyMap<string, Uint8Array>) => {
+  let cache = assetCaches.get(files);
+  if (!cache) {
+    cache = new ReusableAssetCache(async (name) => files.get(name) ?? null, LOW_MEMORY_PHONE_ASSET_PROFILE);
+    assetCaches.set(files, cache);
+  }
+  return { get: (name: string) => cache!.get(name) };
+};
 
 /** Draws any frame of a scene, in any order, into its own canvas. */
 export class FramePainter {
