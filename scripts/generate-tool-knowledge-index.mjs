@@ -68,8 +68,8 @@ export function buildKnowledgeIndex() {
       guide: inv?.surfaces.seoGuide
         ? {
             generatorSource: toolTaskGuidanceSource(tool),
-            toolSpecific: toolTaskGuidanceSource(tool) === "operation-specific",
-            note: "How the guide text is generated (src/lib/tool-documentation.ts). Only operation-specific guidance is written for this tool; engine-specific and category-guidance text is shared across a family. Not a human accuracy review.",
+            toolSpecific: ["operation-specific", "studio-specific"].includes(toolTaskGuidanceSource(tool)),
+            note: "How the guide text is generated (src/lib/tool-documentation.ts). Operation-specific guidance is written for individual operations and Studio-specific guidance for a multi-mode workspace; engine-specific and category-guidance text is shared across a family. This is not a human accuracy review.",
           }
         : null,
       verified: {
