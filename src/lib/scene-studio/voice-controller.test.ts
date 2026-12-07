@@ -32,12 +32,12 @@ function backend(opts: { failLoad?: string } = {}): SpeechBackend & { calls: Bac
   };
 }
 
-test("voice support explains what is missing, in order, and prefers the graphics chip", () => {
+test("voice support explains what is missing, in order, and selects the implemented quantized WASM backend", () => {
   assert.match((voiceSupport({}) as { reason: string }).reason, /secure page/);
   assert.match((voiceSupport({ secureContext: true }) as { reason: string }).reason, /background workers/);
   assert.match((voiceSupport({ secureContext: true, hasWorker: true }) as { reason: string }).reason, /WebAssembly/);
   assert.deepEqual(voiceSupport({ secureContext: true, hasWorker: true, hasWebAssembly: true }), { ok: true, path: "wasm" });
-  assert.deepEqual(voiceSupport({ secureContext: true, hasWorker: true, hasWebAssembly: true, hasWebGpu: true }), { ok: true, path: "webgpu" });
+  assert.deepEqual(voiceSupport({ secureContext: true, hasWorker: true, hasWebAssembly: true, hasWebGpu: true }), { ok: true, path: "wasm" });
 });
 
 test("the browser check reads real globals safely", () => {
@@ -75,7 +75,7 @@ test("turning the voice on downloads it once, reports progress, and saves that i
   assert.ok(seen.some((s) => s.status === "installing" && s.fraction === 0.75));
   assert.deepEqual(saved.at(-1), { enabled: true, voice: "auto", installed: true });
   assert.ok(c.engine());
-  assert.match(c.state.message, /nothing is sent anywhere/);
+  assert.match(c.state.message, /synthesized in this browser/);
 });
 
 test("many callers share one install and a second install does nothing", async () => {
