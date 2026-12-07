@@ -55,13 +55,15 @@ export function lookNeedsPost(plan: LookPlan, seeThrough: boolean): boolean {
  * muddy lines, flat colour and paper, so every look except the realistic one turns them off (and says so in plain words).
  */
 export function postForLook(post: PostPlan, plan: LookPlan): { post: PostPlan; notes: string[] } {
-  if (plan.preset === "realistic") return { post, notes: [] };
+  const lineOnly = plan.dimension === "1d";
+  if (plan.preset === "realistic" && !lineOnly) return { post, notes: [] };
   const named: string[] = [];
   if (post.bloom) named.push("glow");
   if (post.depthOfField) named.push("background blur");
   if (post.vignette) named.push("the dark corners");
   if (post.grain) named.push("film grain");
-  const notes = named.length > 0 ? [`The ${plan.preset} look keeps the picture clean, so ${named.join(", ")} ${named.length === 1 ? "is" : "are"} turned off.`] : [];
+  const lookName = lineOnly ? "1D" : plan.preset;
+  const notes = named.length > 0 ? [`The ${lookName} look keeps the picture clean, so ${named.join(", ")} ${named.length === 1 ? "is" : "are"} turned off.`] : [];
   return { post: { ...post, bloom: false, depthOfField: false, vignette: false, grain: false, toneMapping: "none", exposure: 1, contrast: 1, saturation: 1 }, notes };
 }
 
