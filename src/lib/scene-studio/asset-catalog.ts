@@ -38,7 +38,7 @@ const FEATURED = [
   "library/nature_batch2_0395_pug","library/nature_batch2_0396_sheep","library/nature_batch2_0098_rock_1",
   "library/nature_batch2_0028_bush_1","library/nature_batch3_0268_crate_wooden","library/nature_batch3_0500_balcony_cross_corner",
 ];
-const NOUN_SINGULAR_EXCEPTIONS = new Set(["grass","stairs","news","series","species","bus"]);
+const NOUN_SINGULAR_EXCEPTIONS = new Set(["grass","news","series","species","bus"]);
 function singularizeAssetTerm(term: string): string {
   if (NOUN_SINGULAR_EXCEPTIONS.has(term)) return term;
   if (term.endsWith("ies") && term.length > 4) return term.slice(0, -3) + "y";
@@ -121,7 +121,7 @@ export function sceneStudioPromptNouns(reservedWords: ReadonlySet<string> = new 
     }
   }
   return [...entries.entries()].sort(([a],[b]) => a.localeCompare(b)).map(([term, words]) => ({
-    id: "catalog_" + term.slice(0, 40),
+    id: "catalog" + term.slice(0, 40),
     words: [...words].sort((a,b) => a.localeCompare(b)),
     assetQuery: term,
   }));
