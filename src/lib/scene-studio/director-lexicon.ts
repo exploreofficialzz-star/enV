@@ -69,7 +69,7 @@ const CORE_NOUNS: readonly NounEntry[] = [
   { id: "woman", words: ["woman", "lady", "mother", "mum", "mom", "grandmother", "grandma"], plurals: ["women", "ladies", "mothers", "mums", "moms"], role: "actor", type: "character", height: 1.7, colour: "#8b5fbf" },
   { id: "man", words: ["man", "gentleman", "father", "dad", "grandfather", "grandpa"], plurals: ["men", "fathers", "dads"], role: "actor", type: "character", height: 1.8, colour: "#4f9d5d" },
   { id: "teacher", words: ["teacher", "professor", "lecturer", "tutor"], role: "actor", type: "character", height: 1.75, colour: "#d64545" },
-  { id: "person", words: ["person", "human", "hero", "guy", "someone", "character", "friend", "stranger", "traveller", "traveler", "runner", "worker", "student", "farmer", "doctor", "chef", "driver"], plurals: ["people", "heroes", "friends", "students", "workers", "strangers", "runners"], role: "actor", type: "character", height: 1.75, colour: "#f4b942" },
+  { id: "person", words: ["person", "human", "hero", "guy", "someone", "character", "figure", "stick figure", "friend", "stranger", "traveller", "traveler", "runner", "worker", "student", "farmer", "doctor", "chef", "driver"], plurals: ["people", "heroes", "stick figures", "figures", "friends", "students", "workers", "strangers", "runners"], role: "actor", type: "character", height: 1.75, colour: "#f4b942" },
   // trees and plants
   { id: "tree", words: ["tree", "oak"], role: "prop", type: "tree", params: { variant: "oak", height: 5 } },
   { id: "pine", words: ["pine", "pine tree", "pinetree", "fir", "spruce", "christmas tree"], role: "prop", type: "tree", params: { variant: "pine", height: 6 } },
