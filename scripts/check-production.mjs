@@ -61,13 +61,8 @@ const vercel = JSON.parse(text("vercel.json"));
 if (vercel.buildCommand !== "npm run build") errors.push("vercel.json: buildCommand must remain npm run build");
 if (!vercel.installCommand?.startsWith("npm ci")) errors.push("vercel.json: installCommand must use npm ci");
 const deploymentEnabled = vercel.git?.deploymentEnabled;
-if (
-  !deploymentEnabled ||
-  deploymentEnabled["*"] !== false ||
-  deploymentEnabled.main !== true ||
-  Object.keys(deploymentEnabled).length !== 2
-) {
-  errors.push("vercel.json: Git deployments must be disabled for every branch except main");
+if (deploymentEnabled !== false) {
+  errors.push("vercel.json: Git deployments must remain disabled; Vercel builds are manual only");
 }
 
 const headers = vercel.headers ?? [];

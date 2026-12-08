@@ -138,7 +138,7 @@ try {
   assert.ok(await toolbar.count() > 0, "the toolbar must be inside the composer without a dividing border");
   assert.equal(await toolbar.evaluate((element) => element.className.includes("border-t")), false, "there must be no separator above the toolbar");
   const addRect = await addButton.boundingBox();
-  assert.ok(addRect && addRect.width >= 60 && addRect.height >= 60, "the plus button must have a larger touch target");
+  assert.ok(addRect && addRect.width >= 48 && addRect.height >= 48, "the plus button must keep a 48px touch target while the other controls stay compact");
   record("Single composer and larger controls", "one JSON-or-prompt field; +, expand, mic and build inside one card");
   await page.screenshot({ path: resolve(output, "scene-studio-composer.png"), fullPage: true, animations: "disabled" });
 

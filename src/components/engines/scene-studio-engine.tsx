@@ -709,7 +709,7 @@ export function SceneStudioEngine() {
             {analysis && shown.errors > 0 && <p role="status" className="text-xs text-danger">Check scene</p>}
 
             <div className="flex items-center gap-2 pt-1">
-              <Button size="sm" variant="ghost" className="h-11 w-11 shrink-0 rounded-xl p-0 [&_svg]:size-5"
+              <Button size="sm" variant="ghost" className="h-12 w-12 shrink-0 rounded-xl p-0 [&_svg]:size-5"
                 aria-label="Add files, photos, examples or project settings"
                 aria-expanded={attachmentMenuOpen} onClick={showAddMenu}>
                 <Plus className="size-5" strokeWidth={2.4} />

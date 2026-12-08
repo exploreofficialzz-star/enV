@@ -1,11 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { HEADTTS_MODEL_ID, HEADTTS_PACKAGE_BASE, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, progressFraction } from "./voice-headtts-backend.ts";
+import { HEADTTS_LOCAL_BASE, HEADTTS_MODEL_ID, HEADTTS_PACKAGE_BASE, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, progressFraction } from "./voice-headtts-backend.ts";
 import type { HeadTtsPart } from "./voice-headtts-backend.ts";
 import { KOKORO_VOICES, KokoroVoiceEngine } from "./voice-kokoro.ts";
 
 const manifest = JSON.parse(readFileSync(new URL("../../../apps/shared/scene-studio/voice-models.json", import.meta.url), "utf8"));
+
+test("the vendored runtime starts a direct same-origin module worker and awaits every voice pack", () => {
+  const core = readFileSync(new URL("../../../public/models/voice/headtts/headtts.mjs", import.meta.url), "utf8");
+  const worker = readFileSync(new URL("../../../public/models/voice/headtts/worker-tts.mjs", import.meta.url), "utf8");
+  const utils = readFileSync(new URL("../../../public/models/voice/headtts/utils.mjs", import.meta.url), "utf8");
+
+  assert.match(core, /new URL\("\.\/worker-tts\.mjs", import\.meta\.url\)/);
+  assert.match(core, /new Worker\(url, \{ type: ['"]module['"] \}\)/);
+  assert.match(utils, /return typeof Worker === "function"/);
+  assert.doesNotMatch(utils, /new Worker\(["']blob:/);
+  assert.match(worker, /voicePreloadConcurrency = 4/);
+  assert.match(worker, /await loadVoice\(voiceId\)/);
+  assert.match(worker, /cache: "force-cache"/);
+  assert.match(worker, /after \$\{maxAttempts\} attempts/);
+});
 
 const audioBuffer = (channels: number[][], sampleRate = 24000) => ({
   sampleRate,
@@ -101,18 +116,18 @@ class FakeHeadTTS {
 
 test("the self-hosted override loads the matching HeadTTS module, worker and dictionaries, and speaks", async () => {
   const urls: string[] = [];
-  const backend = createHeadTtsBackend({ base: "/models/voice/", importModule: async (u) => (urls.push(u), { HeadTTS: FakeHeadTTS }) });
+  const backend = createHeadTtsBackend({ base: "/models/voice/headtts/", importModule: async (u) => (urls.push(u), { HeadTTS: FakeHeadTTS }) });
   const progress: number[] = [];
   await backend.load((f) => progress.push(f));
-  assert.deepEqual(urls, ["http://localhost/models/voice/modules/headtts.mjs"]);
+  assert.deepEqual(urls, ["http://localhost/models/voice/headtts/headtts.mjs"]);
   assert.deepEqual(progress, [0.1, 0.99, 1]);
   const s = FakeHeadTTS.last!.settings;
   assert.equal(s.model, HEADTTS_MODEL_ID);
   assert.equal(s.voiceURL, KOKORO_VOICE_BASE);
   assert.deepEqual(s.voices, KOKORO_VOICES.map((voice) => voice.id), "entering Scene Studio must preload the complete selectable voice catalogue");
-  assert.equal(s.workerModule, "http://localhost/models/voice/modules/worker-tts.mjs");
+  assert.equal(s.workerModule, null, "the local HeadTTS entrypoint resolves its same-origin worker from import.meta.url");
   assert.equal(s.transformersModule, TRANSFORMERS_MODULE_URL);
-  assert.equal(s.dictionaryURL, "http://localhost/models/voice/dictionaries/");
+  assert.equal(s.dictionaryURL, new URL("dictionaries/", HEADTTS_PACKAGE_BASE).href);
   assert.deepEqual(s.endpoints, ["wasm"]);
   assert.equal(s.dtypeWasm, "q8");
   assert.equal(s.dtypeWebgpu, "q8");
@@ -155,13 +170,13 @@ test("the default browser runner uses one pinned CDN release and the compatible 
   const backend = createHeadTtsBackend({ importModule: async (u) => (urls.push(u), { HeadTTS: FakeHeadTTS }) });
   await backend.load(() => undefined);
   const s = FakeHeadTTS.last!.settings;
-  assert.deepEqual(urls, [new URL("modules/headtts.mjs", HEADTTS_PACKAGE_BASE).href]);
-  assert.equal(s.workerModule, new URL("modules/worker-tts.mjs", HEADTTS_PACKAGE_BASE).href);
+  assert.deepEqual(urls, [new URL(`${HEADTTS_LOCAL_BASE}headtts.mjs`, "http://localhost/").href]);
+  assert.equal(s.workerModule, null);
   assert.equal(s.dictionaryURL, new URL("dictionaries/", HEADTTS_PACKAGE_BASE).href);
   assert.equal(s.transformersModule, TRANSFORMERS_MODULE_URL);
   assert.equal(s.voiceURL, KOKORO_VOICE_BASE);
   assert.match(String(s.transformersModule), /transformers@4\.3\.0\/dist\/transformers\.min\.js$/);
-  assert.match(String(s.workerModule), /headtts@1\.4\.0\/modules\/worker-tts\.mjs$/);
+  assert.equal(s.workerModule, null, "worker code is served locally, not imported through a Blob worker");
 });
 
 test("a voice whose file is not installed is refused with a message the engine recognises", async () => {

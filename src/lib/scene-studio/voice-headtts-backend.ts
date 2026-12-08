@@ -10,8 +10,10 @@ import type { BackendSynthesis, BackendSynthesisRequest, SpeechBackend } from ".
 export const HEADTTS_MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX-timestamped";
 /** Kept for the optional self-hosted asset manifest and its integrity checker. */
 export const VOICE_PUBLIC_BASE = "/models/voice/";
-/** Pinned runtime package. The worker imports relative files from this package root. */
+/** Pinned HeadTTS release used for dictionary assets and provenance. */
 export const HEADTTS_PACKAGE_BASE = "https://cdn.jsdelivr.net/npm/@met4citizen/headtts@1.4.0/";
+/** Browser entrypoint is served by enV so the runtime can start a same-origin module worker directly. */
+export const HEADTTS_LOCAL_BASE = "/models/voice/headtts/";
 /** Must match HeadTTS 1.4.0's Transformers.js 4.3.x dependency. */
 export const TRANSFORMERS_MODULE_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.0/dist/transformers.min.js";
 /** Voice embeddings are fetched as model data; inference remains in the browser worker. */
@@ -112,7 +114,7 @@ interface HeadTtsInstance {
 }
 
 export interface HeadTtsBackendConfig {
-  /** Optional package root override, primarily for a self-hosted mirror or tests. */
+  /** Optional directory containing headtts.mjs, worker-tts.mjs, utils.mjs and the language modules. */
   base?: string;
   /** Prefer WebGPU and let HeadTTS fall back to WASM when the adapter cannot run this model. */
   preferredRuntime?: "webgpu" | "wasm";
@@ -127,7 +129,7 @@ export interface HeadTtsBackendConfig {
 const errorText = (e: unknown) => (e instanceof Error ? e.message : typeof e === "string" ? e : "an unknown error");
 
 export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechBackend {
-  const base = (config.base ?? HEADTTS_PACKAGE_BASE).replace(/\/*$/, "/");
+  const base = (config.base ?? HEADTTS_LOCAL_BASE).replace(/\/*$/, "/");
   const installed = new Set(config.installedVoices ?? KOKORO_VOICES.map((v) => v.id));
   const importModule = config.importModule ?? ((url: string) => import(/* @vite-ignore */ url));
   const abs = (path: string) => new URL(base + path, (globalThis as { location?: { href: string } }).location?.href ?? "http://localhost/").href;
@@ -146,7 +148,7 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
     async load(onProgress) {
       let mod: { HeadTTS?: new (settings: Record<string, unknown>) => HeadTtsInstance };
       try {
-        mod = (await importModule(abs("modules/headtts.mjs"))) as typeof mod;
+        mod = (await importModule(abs("headtts.mjs"))) as typeof mod;
       } catch (e) {
         throw new Error(`the pinned speech runner could not be loaded (${errorText(e)}). Check the network connection and the HeadTTS CDN URL.`);
       }
@@ -155,13 +157,14 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
       const instance = new mod.HeadTTS({
         // HeadTTS tries endpoints in order; WebGPU falls back to the same q8 model on WASM.
         endpoints: preferredRuntime === "webgpu" ? ["webgpu", "wasm"] : ["wasm"],
-        workerModule: abs("modules/worker-tts.mjs"),
+        // null makes HeadTTS resolve a same-origin worker from import.meta.url rather than use a blob wrapper.
+        workerModule: null,
         transformersModule: TRANSFORMERS_MODULE_URL,
         model: HEADTTS_MODEL_ID,
         dtypeWebgpu: "q8",
         dtypeWasm: "q8",
         voiceURL: KOKORO_VOICE_BASE,
-        dictionaryURL: abs("dictionaries/"),
+        dictionaryURL: new URL("dictionaries/", HEADTTS_PACKAGE_BASE).href,
         // Scene Studio calls this backend only after the studio is opened. Preload every listed voice
         // in that lazy entry path so selecting a voice later is an immediate worker-side switch.
         voices: KOKORO_VOICES.map((voice) => voice.id),
@@ -248,6 +251,6 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
   };
 }
 
-/** What the screen passes to the voice controller: loads the runner only when the person turns the voice on. */
+/** What the screen passes to the voice controller: loads the local runner only when Scene Studio opens. */
 export const defaultVoiceBackendFactory = async (preferredRuntime: "webgpu" | "wasm" = "wasm"): Promise<SpeechBackend> =>
   createHeadTtsBackend({ preferredRuntime });
