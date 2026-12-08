@@ -172,7 +172,9 @@ async function runSigningKeyMode(page, studio, mode) {
   await page.locator("#google-key-password-confirm").fill(keyPassword);
   await page.getByRole("button", { name: "Generate key", exact: true }).click();
   await page.getByRole("heading", { name: "Complete signing handout ready", exact: true }).waitFor({ state: "visible", timeout: 120000 });
-  const statusText = await page.getByRole("status").innerText();
+  const localNotice = page.getByRole("status").filter({ hasText: "Nothing was uploaded" }).first();
+  await localNotice.waitFor({ state: "visible", timeout });
+  const statusText = await localNotice.innerText();
   if (!statusText.includes("Nothing was uploaded")) {
     throw new Error("Signing key generation did not display its local-processing notice.");
   }
