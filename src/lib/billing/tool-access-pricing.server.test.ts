@@ -4,7 +4,7 @@ import approvedPrices from "../../data/billing-tool-access-approvals.json" with 
 import billingProfiles from "../../data/billing-profiles.json" with { type: "json" };
 import runtimeProfiles from "../../data/billing-profile-runtime-extensions.json" with { type: "json" };
 import offlineEligibleTools from "../../data/offline-eligible-tools.json" with { type: "json" };
-import { getToolBillingProfile } from "./tool-profiles.server.ts";
+import { getBillingProfileIndexSummary, getToolBillingProfile } from "./tool-profiles.server.ts";
 import { getApprovedToolAccessPrice, getToolAccessPricingDiagnostics, getToolAccessPricingSummary, isToolAccessBillingEnabled } from "./tool-access-pricing.server.ts";
 
 type LocalBillingProfile = {
@@ -46,6 +46,10 @@ const expectedLocalProfiles = profileRows.filter((profile) =>
   typeof profile.unitLabel === "string" &&
   /^[a-z][a-z0-9 -]{0,39}$/.test(profile.unitLabel)
 );
+test("server billing profile indexes load both canonical and runtime catalog rows", () => {
+  assert.equal(getBillingProfileIndexSummary().toolCount, profileRows.length);
+});
+
 
 test("every owner-approved local tariff entry validates independently and remains fail-closed", () => {
   const expectedToolIds = expectedLocalProfiles.map((profile) => profile.toolId).sort();
