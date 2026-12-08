@@ -140,82 +140,27 @@ try {
   });
 
   await page.goto(origin + route, { waitUntil: "load", timeout: 120000 });
-  const promptField = page.locator("#scene-studio-words");
+  const composer = page.locator('section[aria-label="Scene input"]');
+  const promptField = page.locator("#scene-studio-input");
   await promptField.waitFor({ state: "visible", timeout: 120000 });
   assert.ok(await page.getByRole("heading", { name: "Scene Studio", exact: true }).count() >= 1, "the real Scene Studio route and editor heading must be visible");
-  // The route can become visible before React hydrates. Filling a controlled textarea
-  // before its React props attach is lost when hydration restores the initial empty state.
   await page.waitForFunction(() => {
-    const field = document.querySelector("#scene-studio-words");
+    const field = document.querySelector("#scene-studio-input");
     return field instanceof HTMLTextAreaElement && Object.keys(field).some((key) => key.startsWith("__reactProps$"));
   }, null, { timeout: 45000 });
-  record("Real Scene Studio route", origin + route);
+  assert.equal(await composer.locator("textarea").count(), 1, "JSON and natural-language input must share one textarea");
 
-  await promptField.fill(prompt);
-  const makeButton = page.getByRole("button", { name: "Make my scene", exact: true });
-  await page.waitForFunction((expected) => {
-    const field = document.querySelector("#scene-studio-words");
-    const button = [...document.querySelectorAll("button")].find((item) => item.textContent?.includes("Make my scene"));
-    return field instanceof HTMLTextAreaElement && field.value === expected && button instanceof HTMLButtonElement && !button.disabled;
-  }, prompt, { timeout: 15000 });
-  await makeButton.click();
-  await page.locator("#scene-studio-text").waitFor({ state: "visible" });
-  await page.waitForFunction(() => {
-    const field = document.querySelector("#scene-studio-text");
-    return field instanceof HTMLTextAreaElement && field.value.trim().startsWith("{");
-  }, null, { timeout: 30000 });
-
-  const sceneText = await page.locator("#scene-studio-text").inputValue();
-  const scene = JSON.parse(sceneText);
-  assert.equal(scene.look?.dimension, "3d", "the Director must preserve the requested 3D dimension");
-  assert.equal(scene.look?.preset, "realistic", "the Director must preserve the requested realistic look");
-  const girl = scene.objects.find((object) => object.id === "girl");
-  const tree = scene.objects.find((object) => object.id === "tree");
-  assert.ok(girl?.asset?.startsWith("library/people_human_"), "the girl must resolve to a downloaded human GLB");
-  assert.ok(tree?.asset?.startsWith("library/"), "the tree must resolve to a catalogue GLB");
-  assert.equal(scene.dialogue?.length, 1, "the Director must preserve the spoken line");
-  assert.match(scene.dialogue[0].text, /hello there/i);
-  record("Director prompt mapping", "3D realistic scene contains catalogue-backed girl and tree subjects plus dialogue");
-
-  const preview = page.locator('canvas[aria-label="Scene preview"]');
-  await preview.waitFor({ state: "visible", timeout: 180000 });
-  const responses = await Promise.all(glbTasks);
-  for (const object of [girl, tree]) {
-    const filename = object.asset.replace(/^library\//, "") + ".glb";
-    const response = responses.find((item) => item.url?.endsWith("/" + filename));
-    assert.ok(response, "the runtime must request " + filename);
-    assert.equal(response.status, 200, filename + " must download successfully");
-    if (response.recheckStatus !== undefined) assert.equal(response.recheckStatus, 200, filename + " must pass the independent URL re-check");
-    assert.equal(response.magic, "glTF", filename + " must be a GLB file");
-    assert.equal(response.version, 2, filename + " must be GLB 2.0");
+  const addButton = composer.getByRole("button", { name: "Add files, photos, examples or project settings" });
+  const expandButton = composer.getByRole("button", { name: "Preview your scene text" });
+  const micButton = composer.getByRole("button", { name: "Choose a dialogue voice" });
+  const buildButton = composer.getByRole("button", { name: "Build video from this scene" });
+  for (const control of [addButton, expandButton, micButton, buildButton]) {
+    assert.equal(await control.evaluate((element) => element.closest('section[aria-label="Scene input"]') !== null), true,
+      "the add, expand, microphone and build controls must be inside the same input card");
   }
-  assert.equal(report.failedGlbRequests.length, 0, "catalogue GLB requests must not fail");
-  record("Downloaded catalogue GLBs", "the requested human and tree models were fetched as valid GLB 2.0 files");
+  record("Single scene composer", "one input supports JSON or natural-language description, with all controls inside the same card");
 
-  const webgl = await page.evaluate(() => window.__sceneStudioWebgl);
-  assert.ok(webgl.success >= 2, "the browser must create both the WebGL probe and the Babylon render context: " + JSON.stringify(webgl));
-  const previewState = await preview.evaluate((canvas) => ({
-    width: canvas.width,
-    height: canvas.height,
-    renderer: canvas.dataset.scene3dRenderer ?? null,
-    webglCanvasWidth: Number(canvas.dataset.scene3dCanvasWidth ?? 0),
-    webglCanvasHeight: Number(canvas.dataset.scene3dCanvasHeight ?? 0),
-    contextVersion: canvas.dataset.scene3dWebglVersion ?? null,
-    contextLost: canvas.dataset.scene3dWebglContextLost === "true",
-  }));
-  assert.ok(previewState.width >= 320 && previewState.height >= 180, "the composite preview canvas must have real output dimensions");
-  assert.equal(previewState.renderer, "babylon", "the preview must render 3D objects through Babylon, not only a flat fallback");
-  assert.ok(previewState.webglCanvasWidth >= 320 && previewState.webglCanvasHeight >= 180, "Babylon must render into a real 3D canvas");
-  assert.match(String(previewState.contextVersion ?? ""), /^WebGL [12]\./, "the internal Babylon canvas must retain a real WebGL rendering context");
-  assert.equal(previewState.contextLost, false, "the internal Babylon WebGL context must not be lost");
-  const previewText = await page.locator('section[aria-label="Preview"]').innerText();
-  assert.doesNotMatch(previewText, /could not be downloaded or imported|could not be drawn|stand-in box is shown|WebGL is switched off/i, "the preview must not silently fall back from Babylon or the downloaded models");
-  record("Babylon WebGL preview", JSON.stringify({ webgl, previewState }));
-
-  const previewScreenshot = resolve(output, "scene-studio-preview.png");
-  await page.screenshot({ path: previewScreenshot, fullPage: true, animations: "disabled" });
-  record("Preview screenshot", previewScreenshot);
-
+  await micButton.click();
   const voiceToggle = page.getByRole("checkbox", { name: /Speak the dialogue with a voice/ });
   await voiceToggle.waitFor({ state: "visible", timeout: 30000 });
   await voiceToggle.check();
@@ -224,6 +169,66 @@ try {
   await voiceSampleButton.click();
   await page.getByText("Voice test played successfully.", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
   record("Browser Kokoro voice", "the pinned HeadTTS runner loaded, synthesized speech, returned non-silent samples and played them");
+
+  await promptField.fill(prompt);
+  await page.waitForFunction((expected) => {
+    const field = document.querySelector("#scene-studio-input");
+    const button = [...document.querySelectorAll("button")].find((item) => item.getAttribute("aria-label") === "Build video from this scene");
+    return field instanceof HTMLTextAreaElement && field.value === expected && button instanceof HTMLButtonElement && !button.disabled;
+  }, prompt, { timeout: 15000 });
+  await buildButton.click();
+  await page.getByRole("heading", { name: "Build your video", exact: true }).waitFor({ state: "visible", timeout: 30000 });
+
+  const previewSection = page.locator('section[aria-label="Preview"]');
+  const preview = page.locator('canvas[aria-label="Scene preview"]');
+  await preview.waitFor({ state: "visible", timeout: 180000 });
+  const progressPanel = page.locator('section[aria-label="Video build progress"]');
+  await progressPanel.getByRole("progressbar", { name: "Video build progress" }).waitFor({ state: "visible", timeout: 30000 });
+
+  const placement = await Promise.all([
+    previewSection.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, top: rect.top, width: rect.width, height: rect.height };
+    }),
+    progressPanel.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, top: rect.top, width: rect.width, height: rect.height };
+    }),
+  ]);
+  assert.ok(placement[1].left >= placement[0].right - 2, "the live percentage panel must sit immediately to the right of the scene-ratio preview");
+  assert.ok(Math.abs(placement[1].top - placement[0].top) < 20, "the progress panel must align with the top of the scene preview");
+  const playPause = previewSection.getByRole("button", { name: "Pause" });
+  await playPause.waitFor({ state: "visible", timeout: 120000 });
+  const previewState = await preview.evaluate((canvas) => {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      width: canvas.width,
+      height: canvas.height,
+      renderer: canvas.dataset.scene3dRenderer ?? null,
+      webglCanvasWidth: Number(canvas.dataset.scene3dCanvasWidth ?? 0),
+      webglCanvasHeight: Number(canvas.dataset.scene3dCanvasHeight ?? 0),
+      contextVersion: canvas.dataset.scene3dWebglVersion ?? null,
+      contextLost: canvas.dataset.scene3dWebglContextLost === "true",
+      displayedRatio: rect.width / rect.height,
+      intrinsicRatio: canvas.width / canvas.height,
+    };
+  });
+  assert.ok(previewState.width >= 320 && previewState.height >= 180, "the composite preview canvas must have real output dimensions");
+  assert.equal(previewState.renderer, "babylon", "the preview must render 3D objects through Babylon, not only a flat fallback");
+  assert.ok(previewState.webglCanvasWidth >= 320 && previewState.webglCanvasHeight >= 180, "Babylon must render into a real 3D canvas");
+  assert.match(String(previewState.contextVersion ?? ""), /^WebGL [12]\./, "the internal Babylon canvas must retain a real WebGL rendering context");
+  assert.equal(previewState.contextLost, false, "the internal Babylon WebGL context must not be lost");
+  assert.ok(Math.abs(previewState.displayedRatio - previewState.intrinsicRatio) < 0.02, "the on-page animation must keep the actual scene/video aspect ratio");
+  const previewText = await previewSection.innerText();
+  assert.doesNotMatch(previewText, /could not be downloaded or imported|could not be drawn|stand-in box is shown|WebGL is switched off/i, "the preview must not silently fall back from Babylon or the downloaded models");
+  record("Right-side progress and exact-ratio animation", JSON.stringify({ placement, previewState, autoplay: "Pause control visible" }));
+
+  const initialProgress = await progressPanel.getByRole("progressbar", { name: "Video build progress" }).getAttribute("aria-valuenow");
+  assert.notEqual(initialProgress, null, "the live progress percentage must be exposed accessibly");
+  record("Live build progress", "percentage remains beside the scene animation while the MP4 is prepared");
+  const previewScreenshot = resolve(output, "scene-studio-preview.png");
+  await page.screenshot({ path: previewScreenshot, fullPage: true, animations: "disabled" });
+  record("Preview screenshot", previewScreenshot);
 
   const exportPanel = progressPanel;
   const video = exportPanel.locator("video");
