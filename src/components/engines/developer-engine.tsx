@@ -260,6 +260,7 @@ function actionLabel(op: string): string {
 }
 
 export function DeveloperEngine({ op, tool, initialInput }: Props) {
+  const telemetry = useToolExecutionTelemetry();
   const example = useMemo(() => developerStudioExample(op), [op]);
   const [input, setInput] = useState(initialInput ?? "");
   const [secondary, setSecondary] = useState("");
