@@ -122,7 +122,8 @@ test("the self-hosted override loads the matching HeadTTS module, worker and dic
   const setupCount = FakeHeadTTS.last!.setups.length;
   await backend.synthesize({ text: "again", voice: "af_bella", speed: 1.25 });
   assert.equal(FakeHeadTTS.last!.setups.length, setupCount, "identical voice settings should not be queued repeatedly");
-  await backend.prepareVoice("am_adam");
+  assert.equal(typeof backend.prepareVoice, "function");
+  await backend.prepareVoice?.("am_adam");
   assert.deepEqual(FakeHeadTTS.last!.setups.at(-1), { voice: "am_adam", language: "en-us", speed: 1, audioEncoding: "wav" });
   assert.deepEqual(out.words, ["hello", "big", "world"]);
   backend.dispose();
@@ -166,7 +167,7 @@ test("the default browser runner uses one pinned CDN release and the compatible 
 test("a voice whose file is not installed is refused with a message the engine recognises", async () => {
   const backend = createHeadTtsBackend({ installedVoices: ["af_bella"], importModule: async () => ({ HeadTTS: FakeHeadTTS }) });
   await backend.load(() => undefined);
-  await assert.rejects(backend.synthesize({ text: "x", voice: "bm_lewis", speed: 1 }), /voice bm_lewis is not installed/i);
+  await assert.rejects(backend.synthesize({ text: "x", voice: "bm_lewis", speed: 1 }), /voice bm_lewis is not available in the selected voice catalogue/i);
   const engine = new KokoroVoiceEngine(backend);
   const audio = await engine.speak({ text: "hello there", voice: "bm_lewis", speed: 1, sampleRate: 24000 });
   assert.ok(audio && audio.words!.length === 2);

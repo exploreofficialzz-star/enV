@@ -12,6 +12,7 @@ import {
 import type { VoicePreference, VoiceState } from "./voice-controller.ts";
 import type { BackendSynthesis, BackendSynthesisRequest, SpeechBackend } from "./voice-kokoro.ts";
 import type { VoiceEngine } from "./voice.ts";
+import { estimateSpokenLines } from "./captions.ts";
 
 const okSupport = { ok: true as const, path: "wasm" as const };
 
@@ -125,8 +126,12 @@ test("scene preparation waits for the model and preloads every distinct scene vo
     preference: { enabled: true, voice: "af_heart", installed: false },
   });
   const progress: string[] = [];
+  const sceneLines = estimateSpokenLines([
+    { speaker: "ana", text: "Hello", start: 0 },
+    { speaker: "ben", text: "Welcome", start: 2 },
+  ]);
   await c.prepareForScene(
-    [{ speaker: "ana", text: "Hello", start: 0, end: 1 }, { speaker: "ben", text: "Welcome", start: 2, end: 3 }],
+    sceneLines,
     { ana: { voice: "default", speed: 1 }, ben: { voice: "bm_lewis", speed: 1 } },
     (_done, _total, voiceId) => progress.push(voiceId),
   );

@@ -149,8 +149,8 @@ export class VoiceController {
       status: "ready",
       fraction: 1,
       message: support.path === "webgpu"
-        ? "The voice is ready. WebGPU is preferred, with WASM available as a fallback. Dialogue stays on this device."
-        : "The voice is ready on the quantized WASM path. Dialogue stays on this device.",
+        ? "The voice is ready. Speech is synthesized in this browser, with WebGPU preferred and WASM available as a fallback."
+        : "The voice is ready. Speech is synthesized in this browser on the quantized WASM path.",
     };
     if (this.failure) return { status: "failed", fraction: 0, message: this.failure };
     return {
@@ -198,6 +198,7 @@ export class VoiceController {
   /** Download and start the model. Many callers share one run. Rejects with plain words when it cannot. */
   install(): Promise<void> {
     if (!this.options.support.ok) return Promise.reject(new Error(this.options.support.reason));
+    const preferredRuntime = this.options.support.ok ? this.options.support.path : "wasm";
     if (this.ready) return Promise.resolve();
     if (this.installing) return this.installing;
     this.failure = null;
@@ -205,7 +206,7 @@ export class VoiceController {
     const run = (async () => {
       await Promise.resolve(); // so `installing` below is always set before this body can finish, even if the factory throws at once
       try {
-        if (!this.kokoro) this.kokoro = new KokoroVoiceEngine(await this.options.backendFactory(this.options.support.path));
+        if (!this.kokoro) this.kokoro = new KokoroVoiceEngine(await this.options.backendFactory(preferredRuntime));
         await this.kokoro.prepare((f) => {
           this.fraction = f;
           this.emit();

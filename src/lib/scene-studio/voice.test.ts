@@ -87,7 +87,11 @@ test("buildSpeechTimeline reports each long-video dialogue line in order", async
   await buildSpeechTimeline(lines, {}, engine, 100, undefined, (completed, total, current) => {
     progress.push(`${completed}/${total}:${current.speaker}`);
   });
-  assert.deepEqual(progress, ["0/3:ana", "1/3:ben", "2/3:ana", "3/3:ana"]);
+  assert.deepEqual(progress, [
+    "0/3:ana", "1/3:ana",
+    "1/3:ben", "2/3:ben",
+    "2/3:ana", "3/3:ana",
+  ]);
 });
 
 test("buildSpeechTimeline keeps estimated timing and explains what could not be spoken", async () => {

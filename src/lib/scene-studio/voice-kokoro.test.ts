@@ -117,6 +117,9 @@ class FakeBackend implements SpeechBackend {
   calls: BackendSynthesisRequest[] = [];
   failLoad: string | null = null;
   missingVoices = new Set<string>();
+  prepareVoice: (voice: string) => Promise<void> = async (voice) => {
+    if (this.missingVoices.has(voice)) throw new Error(`Voice ${voice} not found`);
+  };
   async load(onProgress: (f: number) => void) {
     this.loads++;
     onProgress(0.5);
