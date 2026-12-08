@@ -19,12 +19,11 @@ test("output actions are completion actions, not execution starts", () => {
   assert.equal(classifyToolExecutionAction("Save"), "output");
   assert.equal(classifyToolExecutionAction("Save vCard"), "output");
   assert.equal(classifyToolExecutionAction("Exchange"), "execute");
-  assert.equal(classifyToolExecutionAction("Save vCard"), "output");
 });
 
 test("input preparation, navigation and timer controls do not start paid usage", () => {
   for (const label of [
-    "Select file", "Browse", "Choose a file", "Open", "Home", "Save", "Start", "Pause",
+    "Select file", "Browse", "Choose a file", "Open", "Home", "Start", "Pause",
     "Resume", "Lap", "Skip", "Stop Exchange", "Stop regex run", "Cancel processing", "Enter URL",
     "Allow this field during Exchange", "View guide",
   ]) {
