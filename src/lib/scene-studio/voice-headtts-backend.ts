@@ -156,6 +156,7 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         splitSentences: true,
       });
       let best = 0;
+      let connectionError: string | null = null;
       await instance.connect(
         {},
         (e) => {
@@ -166,9 +167,16 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
           }
         },
         (e) => {
-          lastError = errorText(e);
+          connectionError = errorText(e);
+          lastError = connectionError;
         },
       );
+      // HeadTTS can report a worker/runtime error through onerror without rejecting
+      // connect(). Do not mark the controller ready unless the worker actually started.
+      if (connectionError !== null) {
+        try { instance.disconnect?.(); } catch { /* failed connection is already unusable */ }
+        throw new Error(`the speech worker failed to connect (${connectionError}).`);
+      }
       onProgress(1);
       tts = instance;
     },

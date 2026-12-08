@@ -122,6 +122,18 @@ test("the self-hosted override loads the matching HeadTTS module, worker and dic
   assert.equal(FakeHeadTTS.last!.disconnected, true);
 });
 
+test("a worker onerror during connect is treated as a failed install, not a false ready state", async () => {
+  class BrokenWorkerHeadTTS extends FakeHeadTTS {
+    async connect(_settings: unknown, _onprogress?: (e: { loaded: number; total: number }) => void, onerror?: (e: unknown) => void) {
+      onerror?.(new Error("worker boot failed"));
+    }
+  }
+  const backend = createHeadTtsBackend({ importModule: async () => ({ HeadTTS: BrokenWorkerHeadTTS }) });
+  await assert.rejects(backend.load(() => undefined), /speech worker failed to connect.*worker boot failed/i);
+  assert.equal(FakeHeadTTS.last!.disconnected, true);
+  await assert.rejects(backend.synthesize({ text: "hello", voice: "af_bella", speed: 1 }), /not been started/i);
+});
+
 test("the default browser runner uses one pinned CDN release and the compatible Transformers.js version", async () => {
   const urls: string[] = [];
   const backend = createHeadTtsBackend({ importModule: async (u) => (urls.push(u), { HeadTTS: FakeHeadTTS }) });
