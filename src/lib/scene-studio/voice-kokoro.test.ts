@@ -142,6 +142,21 @@ test("the engine loads once, warms up, speaks with the chosen voice and returns 
   assert.equal(backend.disposed, true);
 });
 
+test("the voice is not marked ready when the first model warm-up cannot synthesize", async () => {
+  const backend = new FakeBackend();
+  backend.synthesize = async (request) => {
+    backend.calls.push(request);
+    throw new Error("the ONNX model did not finish loading");
+  };
+  const engine = new KokoroVoiceEngine(backend);
+  await assert.rejects(engine.prepare(), /The voice could not start: the ONNX model did not finish loading/);
+  await assert.rejects(engine.prepare(), /The voice could not start: the ONNX model did not finish loading/);
+  assert.equal(backend.loads, 1);
+  assert.deepEqual(backend.calls.map((call) => call.text), ["Ready."]);
+  assert.equal(await engine.speak({ text: "hello", voice: "default", speed: 1, sampleRate: 24000 }), null);
+  assert.match(engine.report()[0], /ONNX model did not finish loading/);
+});
+
 test("speed is held to 0.5 to 2 and blank text is not spoken", async () => {
   const backend = new FakeBackend();
   const engine = new KokoroVoiceEngine(backend);
