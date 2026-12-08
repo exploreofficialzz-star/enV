@@ -198,9 +198,18 @@ try {
   }
 
   async function verifyPdfDownload(buttonName) {
-    const downloadPromise = page.waitForEvent("download", { timeout: 30000 });
+    const downloadPromise = page.waitForEvent("download", { timeout: 15000 });
     await page.getByRole("button", { name: buttonName, exact: true }).click();
-    const download = await downloadPromise;
+    let download;
+    try {
+      download = await downloadPromise;
+    } catch {
+      const statuses = await page.locator('[role="status"]').allInnerTexts().catch(() => []);
+      const status = statuses.map((value) => value.trim()).filter(Boolean).at(-1);
+      throw new Error(status
+        ? "PDF download did not start; the interface reported: " + status
+        : "PDF download did not start after clicking " + buttonName + ".");
+    }
     const path = await download.path();
     if (!path) throw new Error("The browser did not expose the downloaded PDF file.");
     const bytes = await readFile(path);
@@ -219,6 +228,11 @@ try {
     if (studio.id === "document") {
       const document = page.locator("#business-document");
       await document.waitFor({ state: "visible", timeout });
+      await page.waitForFunction(() => {
+        const text = document.querySelector("#business-document")?.innerText ?? "";
+        return text.includes("Acme Solar Co.") && text.includes("Solar panel")
+          && text.includes("Installation") && text.includes("Total");
+      }, undefined, { timeout });
       const documentText = await document.innerText();
       if (!documentText.includes("Acme Solar Co.") || !documentText.includes("Solar panel")
         || !documentText.includes("Installation") || !documentText.includes("Total")) {
@@ -249,11 +263,17 @@ try {
       const output = page.locator("#business-content-output pre");
       await output.waitFor({ state: "visible", timeout });
       if (["business-name", "company-name", "brand-name", "product-name"].includes(mode.mode)) {
+        await page.waitForFunction((expectedSeed) => [...document.querySelectorAll("label")].some((label) =>
+          label.textContent?.includes("Seed / topic") && label.querySelector("input")?.value === expectedSeed),
+        mode.mode === "sku" ? "TEC" : "solar energy", { timeout });
         await page.getByRole("button", { name: "Generate", exact: true }).click();
         const firstPage = (await output.innerText()).trim();
         const count = firstPage.split(/\r?\n/).filter(Boolean).length;
         if (count < 24) throw new Error("Naming mode returned fewer than 24 candidate names: " + count);
         await page.getByRole("button", { name: "More names", exact: true }).click();
+        await page.waitForFunction((previous) =>
+          (document.querySelector("#business-content-output pre")?.textContent ?? "").trim() !== previous,
+        firstPage, { timeout });
         const secondPage = (await output.innerText()).trim();
         if (!secondPage || secondPage === firstPage) throw new Error("More names did not produce a distinct second page.");
         evidence = { ...evidence, candidateCount: count, morePageDistinct: true };
@@ -263,6 +283,9 @@ try {
         const count = firstPage.split(/\r?\n/).filter(Boolean).length;
         if (count < 24) throw new Error(mode.label + " returned fewer than 24 generated rows: " + count);
         await page.getByRole("button", { name: "More", exact: true }).click();
+        await page.waitForFunction((previous) =>
+          (document.querySelector("#business-content-output pre")?.textContent ?? "").trim() !== previous,
+        firstPage, { timeout });
         const secondPage = (await output.innerText()).trim();
         if (!secondPage || secondPage === firstPage) throw new Error(mode.label + " More did not produce a distinct second page.");
         evidence = { ...evidence, generatedRows: count, morePageDistinct: true };
@@ -289,6 +312,10 @@ try {
       if (mode.mode === "email-signature") {
         await page.getByLabel("Name", { exact: true }).fill("<img src=x onerror=alert(1)>");
         await page.getByLabel("Website URL (optional)", { exact: true }).fill("javascript:alert(1)");
+        await page.waitForFunction(() => [...document.querySelectorAll("pre")].some((element) => {
+          const html = element.textContent ?? "";
+          return html.includes("&lt;img") && !html.includes('href="javascript:');
+        }), undefined, { timeout });
         const preformatted = await page.locator("pre").allInnerTexts();
         const htmlSource = preformatted.find((value) => value.includes("<table role=")) || "";
         if (!htmlSource.includes("&lt;img") || htmlSource.includes('href="javascript:')) {
