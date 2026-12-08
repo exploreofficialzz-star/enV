@@ -214,7 +214,7 @@ test("realistic 3D human models keep their GLB asset and carry explicit appearan
   assert.equal(woman.params.hair, "long");
   assert.equal(woman.params.hairColor, "#1f1f24");
   assert.equal(woman.params.shirt, "#d64545");
-  assert.equal(woman.params.pants, "#3865c8");
+  assert.equal(woman.params.pants, "#3f7fd9");
   assert.deepEqual(woman.params.appearanceKeys, ["skin", "hair", "hairColor", "shirt", "pants"]);
   assert.ok(analysis.ok, JSON.stringify(analysis.issues));
 });

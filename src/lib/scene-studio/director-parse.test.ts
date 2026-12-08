@@ -147,11 +147,18 @@ test("explicit human appearance words are carried into the checked Brief", () =>
   assert.deepEqual(checked.brief.subjects[0].appearance, b.subjects[0].appearance);
 });
 
+test("upper and lower clothing colours are both extracted from one person's description", () => {
+  const b = parseBrief("a woman with long black hair wearing a red shirt and blue trousers");
+  assert.equal(b.subjects[0].appearance?.shirt, "#d64545");
+  assert.equal(b.subjects[0].appearance?.pants, "#3f7fd9");
+});
+
 test("one person's appearance does not leak onto the next described person", () => {
   const b = parseBrief("a girl with long black hair wearing a red shirt and a boy with short brown hair wearing a blue jacket");
   assert.equal(b.subjects[0].appearance?.hair, "long");
   assert.equal(b.subjects[0].appearance?.hairColor, "#1f1f24");
   assert.equal(b.subjects[0].appearance?.shirt, "#d64545");
+  assert.equal(b.subjects[0].appearance?.pants, undefined);
   assert.equal(b.subjects[1].appearance?.hair, "short");
   assert.equal(b.subjects[1].appearance?.hairColor, "#2b2118");
   assert.equal(b.subjects[1].appearance?.shirt, "#3f7fd9");

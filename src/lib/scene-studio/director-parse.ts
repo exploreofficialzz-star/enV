@@ -236,13 +236,14 @@ function appearanceFromTokens(tokens: readonly Token[], start: number, end: numb
 
   const colourPattern = Object.keys(COLOURS).sort((a, b) => b.length - a.length).map(escape).join("|");
   const garment = "(?:shirt|t[ -]?shirt|top|jacket|coat|dress|uniform|sweater|hoodie|jeans|trousers|pants|shorts)";
-  const clothing = new RegExp("\\b(?:wearing|wears|dressed\\s+in|with|in)?\\s+(?:a|an|the)?\\s*(" + colourPattern + ")\\s+(" + garment + ")\\b").exec(after);
-  if (clothing) {
-    const colour = COLOURS[clothing[1]];
-    if (/jeans|trousers|pants|shorts/.test(clothing[2])) appearance.pants = colour;
+  const clothingPattern = new RegExp("\\b(?:wearing|wears|dressed\\s+in|with|in)?\\s+(?:a|an|the)?\\s*(" + colourPattern + ")\\s+(" + garment + ")\\b", "g");
+  for (const clothing of after.matchAll(clothingPattern)) {
+    const colour = COLOURS[clothing[1] as string];
+    const garmentName = clothing[2] as string;
+    if (/jeans|trousers|pants|shorts/.test(garmentName)) appearance.pants = colour;
     else {
       appearance.shirt = colour;
-      if (clothing[2] === "dress" || clothing[2] === "uniform") appearance.pants = colour;
+      if (garmentName === "dress" || garmentName === "uniform") appearance.pants = colour;
     }
   }
   return Object.keys(appearance).length > 0 ? appearance : undefined;
