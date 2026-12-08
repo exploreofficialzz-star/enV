@@ -270,12 +270,13 @@ export class KokoroVoiceEngine implements VoiceEngine {
         throw error;
       }
       const voice = voices[i];
-      if (this.backend.prepareVoice) {
+      const prepareVoice = this.backend.prepareVoice;
+      if (prepareVoice) {
         try {
-          await this.backend.prepareVoice(voice);
+          await prepareVoice.call(this.backend, voice);
         } catch (cause) {
           if (voice === DEFAULT_KOKORO_VOICE || !/voice|404|fetch/i.test(errorText(cause))) throw cause;
-          await this.backend.prepareVoice(DEFAULT_KOKORO_VOICE);
+          await prepareVoice.call(this.backend, DEFAULT_KOKORO_VOICE);
           this.voiceFallbacks.set(voice, DEFAULT_KOKORO_VOICE);
           this.notes.add(`The voice "${voice}" could not be loaded, so "${DEFAULT_KOKORO_VOICE}" will be used for that speaker.`);
         }
