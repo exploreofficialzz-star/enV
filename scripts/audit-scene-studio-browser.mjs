@@ -12,7 +12,20 @@ const origin = (process.env.EN_V_BROWSER_AUDIT_BASE_URL || "http://127.0.0.1:808
 const output = resolve(process.env.ENV_SCENE_STUDIO_AUDIT_DIR || "artifacts/scene-studio-browser-audit");
 const route = "/tools/video/scene-studio";
 const prompt = 'A girl walks past a tree. The girl says "Hello there." Make it a 3D realistic scene, 2 seconds.';
-const report = { runAt: new Date().toISOString(), origin, route, prompt, checks: [], glbResponses: [], failedGlbRequests: [], pageErrors: [] };
+const report = {
+  runAt: new Date().toISOString(),
+  origin,
+  route,
+  prompt,
+  checks: [],
+  glbResponses: [],
+  failedGlbRequests: [],
+  voiceNetworkErrors: [],
+  voiceHttpErrors: [],
+  consoleErrors: [],
+  voiceFailureDetails: null,
+  pageErrors: [],
+};
 let browser;
 let page;
 let exitCode = 0;
@@ -28,6 +41,22 @@ function isCatalogueGlb(url) {
     return parsed.hostname === "raw.githubusercontent.com" &&
       parsed.pathname.includes("/training/data/env-assets/converted/") &&
       /\.glb$/i.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}
+
+function isVoiceRequest(url) {
+  try {
+    const parsed = new URL(url);
+    const text = (parsed.hostname + parsed.pathname).toLowerCase();
+    return text.includes("huggingface.co") ||
+      text.includes("hf.co") ||
+      text.includes("@huggingface/transformers") ||
+      text.includes("/models/voice/headtts/") ||
+      text.includes("/voices/") ||
+      text.includes("kokoro") ||
+      text.includes(".onnx");
   } catch {
     return false;
   }
@@ -51,12 +80,29 @@ try {
 
   const glbTasks = [];
   page.on("pageerror", (error) => report.pageErrors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") report.consoleErrors.push(message.text());
+  });
   page.on("requestfailed", (request) => {
+    const failure = {
+      url: request.url(),
+      method: request.method(),
+      resourceType: request.resourceType(),
+      error: request.failure()?.errorText || "request failed",
+    };
+    if (isVoiceRequest(request.url())) report.voiceNetworkErrors.push(failure);
     if (isCatalogueGlb(request.url())) {
-      report.failedGlbRequests.push({ url: request.url(), error: request.failure()?.errorText || "request failed" });
+      report.failedGlbRequests.push({ url: request.url(), error: failure.error });
     }
   });
   page.on("response", (response) => {
+    if (isVoiceRequest(response.url()) && response.status() >= 400) {
+      report.voiceHttpErrors.push({
+        url: response.url(),
+        status: response.status(),
+        statusText: response.statusText(),
+      });
+    }
     if (!isCatalogueGlb(response.url())) return;
     glbTasks.push((async () => {
       try {
@@ -199,8 +245,20 @@ try {
   }, null, { timeout: 600000 });
   const statusText = (await voiceStatus.innerText()).trim();
   if (statusText !== "Ready") {
-    const details = await voiceDialog.locator("details").innerText().catch(() => statusText);
-    throw new Error("Scene Studio voice download did not become ready: " + details);
+    const disclosure = voiceDialog.locator("details");
+    if (await disclosure.count()) {
+      await disclosure.locator("summary").click();
+      await disclosure.locator("p").waitFor({ state: "visible" });
+    }
+    report.voiceFailureDetails = (await disclosure.innerText().catch(() => statusText)).trim();
+    const diagnostics = {
+      detail: report.voiceFailureDetails,
+      failedRequests: report.voiceNetworkErrors,
+      httpErrors: report.voiceHttpErrors,
+      consoleErrors: report.consoleErrors.slice(-20),
+      pageErrors: report.pageErrors.slice(-20),
+    };
+    throw new Error("Scene Studio voice download did not become ready: " + JSON.stringify(diagnostics));
   }
   const testVoiceButton = voiceDialog.getByRole("button", { name: "Test", exact: true });
   await testVoiceButton.click();
