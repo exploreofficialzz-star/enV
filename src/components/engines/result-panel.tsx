@@ -15,11 +15,20 @@ export function ResultPanel({
   filename?: string;
 }) {
   const telemetry = useContext(ToolExecutionTelemetryContext);
+  const blob = extraText ?? items.map((i) => `${i.label}: ${i.value}`).join("\n");
+  const downloadResult = () => {
+    const shouldTrack = telemetry?.start("download_result", { onlyIfNotCompleted: true }) ?? false;
+    try {
+      downloadText(blob, filename);
+      if (shouldTrack) telemetry?.finish("success");
+    } catch {
+      if (shouldTrack) telemetry?.finish("failure", "DOWNLOAD_FAILED");
+    }
+  };
   useEffect(() => {
     if (items.length > 0 || extraText) telemetry?.finish("success");
   }, [items, extraText, telemetry]);
   if (items.length === 0 && !extraText) return null;
-  const blob = extraText ?? items.map((i) => `${i.label}: ${i.value}`).join("\n");
   return (
     <div className="mt-6 w-full min-w-0 space-y-3">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -28,9 +37,7 @@ export function ResultPanel({
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => {
-            downloadText(blob, filename);
-          }}
+          onClick={downloadResult}
         >
           <Download className="size-4" />
           Download
@@ -80,6 +87,15 @@ export function CodeResult({
   filename?: string;
 }) {
   const telemetry = useContext(ToolExecutionTelemetryContext);
+  const downloadCode = () => {
+    const shouldTrack = telemetry?.start("download_result", { onlyIfNotCompleted: true }) ?? false;
+    try {
+      downloadText(code, filename ?? "env-output.txt");
+      if (shouldTrack) telemetry?.finish("success");
+    } catch {
+      if (shouldTrack) telemetry?.finish("failure", "DOWNLOAD_FAILED");
+    }
+  };
   useEffect(() => {
     if (code) telemetry?.finish("success");
   }, [code, telemetry]);
@@ -92,7 +108,7 @@ export function CodeResult({
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => downloadText(code, filename ?? "env-output.txt")}
+          onClick={downloadCode}
         >
           <Download className="size-4" />
           Download
