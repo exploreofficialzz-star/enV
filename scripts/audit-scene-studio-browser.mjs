@@ -157,9 +157,10 @@ try {
   assert.ok(Math.abs((dialogRect.x + dialogRect.width / 2) - (popupAreaRect.x + popupAreaRect.width / 2)) < 4, "the add popup must be centred horizontally in the Scene Studio editor area");
   assert.ok(Math.abs((dialogRect.y + dialogRect.height / 2) - (popupAreaRect.y + popupAreaRect.height / 2)) < 4, "the add popup must be centred vertically in the Scene Studio editor area");
   const firstToolbarControlTop = Math.min(...controlRects.map((rect) => rect.y));
+  const dialogBottom = dialogRect.y + dialogRect.height;
   assert.ok(
-    dialogRect.bottom < firstToolbarControlTop,
-    `the add popup must not cover the +, preview, voice or build controls (dialog bottom=${dialogRect.bottom.toFixed(1)}px; first control top=${firstToolbarControlTop.toFixed(1)}px; toolbar top=${toolbarRect.y.toFixed(1)}px)`,
+    dialogBottom < firstToolbarControlTop,
+    `the add popup must not cover the +, preview, voice or build controls (dialog bottom=${dialogBottom.toFixed(1)}px; first control top=${firstToolbarControlTop.toFixed(1)}px; toolbar top=${toolbarRect.y.toFixed(1)}px)`,
   );
   await addDialog.screenshot({ path: resolve(output, "scene-studio-add-popup.png"), animations: "disabled" });
   await popupArea.click({ position: { x: 8, y: 8 } });
@@ -177,7 +178,8 @@ try {
     "the expand preview must be centred horizontally in the Scene Studio editor area");
   assert.ok(Math.abs((previewDialogRect.y + previewDialogRect.height / 2) - (previewAreaRect.y + previewAreaRect.height / 2)) < 4,
     "the expand preview must be centred vertically in the Scene Studio editor area");
-  assert.ok(previewDialogRect.bottom < toolbarRectForPreview.y, "the preview popup must not cover the toolbar controls");
+  const previewDialogBottom = previewDialogRect.y + previewDialogRect.height;
+  assert.ok(previewDialogBottom < toolbarRectForPreview.y, "the preview popup must not cover the toolbar controls");
   await popupArea.click({ position: { x: 8, y: 8 } });
   await previewDialog.waitFor({ state: "hidden" });
   record("Centred expand preview and outside dismissal", "preview opens in the composer centre and closes on outside tap");
