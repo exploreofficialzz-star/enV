@@ -121,7 +121,7 @@ function omitNulls(value: unknown): unknown {
 export const sceneDirectorPlanTask = defineTask({
   kind: "structured",
   id: "scene.director.plan",
-  version: "2026-12-08.1",
+  version: "2026-12-08.2",
   description: "Turn an open-ended Scene Studio description into a structured, validated scene plan.",
   privacy: "standard",
   minQuality: "balanced",
@@ -151,7 +151,7 @@ export const sceneDirectorPlanTask = defineTask({
       `Places: ${placeHints}. Behaviours: ${behaviourHints}. Camera options: ${cameraHints}. Common colours: ${colourHints}.`,
       "Use the user's requested spoken dialogue in speech. Use generators for number lines, graphs, charts, flowcharts, timelines, titles or lower thirds when requested. Do not silently discard specific requirements; if unsupported, explain in notes.",
       "Use null for optional scalar/object fields that are not specified and empty arrays for unused collections. For a person, choose a sensible default pose only when no action is stated. Do not invent clothing, face detail or accessories.",
-      "Return exactly one JSON object with a top-level brief property. Every property shown in the JSON schema is required; use null for unspecified optional properties. Use only valid enum values and keep every list within its schema limits.",
+      "Reply with only a JSON object that matches the output schema, with a top-level brief property. Every property shown in the JSON schema is required; use null for unspecified optional properties. Use only valid enum values and keep every list within its schema limits.",
     ].join("\n\n");
     const user = [
       "Create the Director Brief for this scene request:",
