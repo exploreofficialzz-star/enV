@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { HEADTTS_LOCAL_BASE, HEADTTS_MODEL_ID, HEADTTS_PACKAGE_BASE, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, progressFraction } from "./voice-headtts-backend.ts";
 import type { HeadTtsPart } from "./voice-headtts-backend.ts";
 import { KOKORO_VOICES, KokoroVoiceEngine } from "./voice-kokoro.ts";
@@ -23,6 +25,23 @@ test("the vendored runtime starts a direct same-origin module worker and awaits 
   const core = readFileSync(new URL("../../../public/models/voice/headtts/headtts.mjs", import.meta.url), "utf8");
   const worker = readFileSync(new URL("../../../public/models/voice/headtts/worker-tts.mjs", import.meta.url), "utf8");
   const utils = readFileSync(new URL("../../../public/models/voice/headtts/utils.mjs", import.meta.url), "utf8");
+
+  // Regex assertions cannot detect malformed JavaScript in a vendored module.
+  // Parse every local entrypoint and worker dependency exactly as Node's module parser does.
+  const vendoredModules = [
+    ["HeadTTS entrypoint", "../../../public/models/voice/headtts/headtts.mjs"],
+    ["HeadTTS worker", "../../../public/models/voice/headtts/worker-tts.mjs"],
+    ["HeadTTS utilities", "../../../public/models/voice/headtts/utils.mjs"],
+    ["HeadTTS language loader", "../../../public/models/voice/headtts/language.mjs"],
+    ["HeadTTS English language", "../../../public/models/voice/headtts/language-en-us.mjs"],
+  ] as const;
+  for (const [label, relativePath] of vendoredModules) {
+    const modulePath = fileURLToPath(new URL(relativePath, import.meta.url));
+    assert.doesNotThrow(
+      () => execFileSync(process.execPath, ["--check", modulePath], { encoding: "utf8" }),
+      `${label} must be valid JavaScript before the browser starts the voice worker.`,
+    );
+  }
 
   assert.match(core, /new URL\("\.\/worker-tts\.mjs", import\.meta\.url\)/);
   assert.match(core, /new Worker\(url, \{ type: ['"]module['"] \}\)/);
