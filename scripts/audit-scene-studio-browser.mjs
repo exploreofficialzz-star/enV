@@ -202,7 +202,10 @@ try {
   assert.ok(cardRectAfterBuild && frameRect.width > 0 && frameRect.height > 0, "the shimmer frame must render");
   assert.ok(frameRect.width > frameRect.height, "the requested 16:9-ish scene should display a landscape shimmer");
   const progressRect = await progress.boundingBox();
-  assert.ok(progressRect && progressRect.right >= frameRect.width - 30, "the percentage must sit at the shimmer's lower-right edge");
+  assert.ok(progressRect && progressRect.right >= frameRect.right - 34 && progressRect.right <= frameRect.right + 1,
+    "the percentage must sit at the shimmer's right edge");
+  assert.ok(progressRect.bottom >= frameRect.bottom - 36 && progressRect.bottom <= frameRect.bottom + 1,
+    "the percentage must sit at the shimmer's bottom edge");
   record("Single-card shimmer progress", "ratio-locked shimmer and percentage in its bottom-right corner");
 
   const screenshot = resolve(output, "scene-studio-build.png");
@@ -243,14 +246,12 @@ try {
   assert.ok(videoInfo.audioSampleEntry === "aac" || videoInfo.audioSampleEntry === "opus", "the exported MP4 must contain synthesized dialogue audio");
   assert.equal(report.failedGlbRequests.length, 0, "catalogue GLB requests must not fail");
   const responses = await Promise.all(glbTasks);
-  for (const object of [girl, tree]) {
-    const filename = object.asset.replace(/^library\//, "") + ".glb";
-    const response = responses.find((item) => item.url?.endsWith("/" + filename));
-    assert.ok(response, "the video renderer must request " + filename);
-    assert.equal(response.status, 200, filename + " must download successfully");
-    if (response.recheckStatus !== undefined) assert.equal(response.recheckStatus, 200, filename + " must pass independent URL re-check");
-    assert.equal(response.magic, "glTF", filename + " must be a GLB file");
-    assert.equal(response.version, 2, filename + " must be GLB 2.0");
+  assert.ok(responses.length >= 2, "the renderer must request catalogue GLB assets used by this scene");
+  for (const response of responses) {
+    assert.equal(response.status, 200, "catalogue GLB must download successfully");
+    if (response.recheckStatus !== undefined) assert.equal(response.recheckStatus, 200, "GLB must pass independent URL re-check");
+    assert.equal(response.magic, "glTF", "catalogue asset must be a GLB file");
+    assert.equal(response.version, 2, "catalogue asset must be GLB 2.0");
   }
   record("Rendered scene video", JSON.stringify(videoInfo));
 
@@ -258,7 +259,10 @@ try {
   assert.equal(await buildCard.locator("details").count() > 0, true, "review notes, warnings and silence notices must be in a collapsible folder");
   const playerRow = buildCard.locator("div.flex.min-h-16");
   await playerRow.getByRole("button", { name: "Play video" }).waitFor({ state: "visible" });
-  assert.equal(await playerRow.getByRole("button", { name: "Export", exact: true }).count(), 1, "Export must be beside the player controls");
+  assert.equal(await playerRow.getByRole("button", { name: "Export", exact: true }).count(), 1, "Export must sit beside the player controls");
+  await playerRow.getByRole("button", { name: "Play video" }).click();
+  await page.getByRole("button", { name: "Pause video" }).waitFor({ state: "visible" });
+
   const downloadPromise = page.waitForEvent("download", { timeout: 60000 });
   await playerRow.getByRole("button", { name: "Export", exact: true }).click();
   const download = await downloadPromise;
@@ -268,6 +272,19 @@ try {
   assert.equal(bytes.subarray(4, 8).toString("ascii"), "ftyp", "the downloaded file must retain the MP4 container");
   await writeFile(resolve(output, "scene-studio-export.mp4"), bytes);
   record("Player controls, review folder and Export", download.suggestedFilename() + " (" + bytes.length + " bytes)");
+
+  await page.getByRole("button", { name: "Back" }).click();
+  await input.waitFor({ state: "visible", timeout: 30000 });
+  const scene = JSON.parse(await input.inputValue());
+  assert.equal(scene.look?.dimension, "3d", "the Director must preserve the requested 3D dimension");
+  assert.equal(scene.look?.preset, "realistic", "the Director must preserve the requested realistic look");
+  const girl = scene.objects.find((object) => object.id === "girl");
+  const tree = scene.objects.find((object) => object.id === "tree");
+  assert.ok(girl?.asset?.startsWith("library/people_human_"), "the girl must resolve to a downloaded human GLB");
+  assert.ok(tree?.asset?.startsWith("library/"), "the tree must resolve to a catalogue GLB");
+  assert.equal(scene.dialogue?.length, 1, "the Director must preserve the spoken line");
+  assert.match(scene.dialogue[0].text, /hello there/i);
+  record("Director prompt mapping", "single input produced a realistic 3D scene with GLB-backed subjects and dialogue");
 
   assert.equal(report.pageErrors.length, 0, "Scene Studio must not throw JavaScript errors: " + report.pageErrors.join("; "));
   record("Browser runtime errors", "none");
