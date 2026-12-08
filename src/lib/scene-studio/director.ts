@@ -130,7 +130,7 @@ export function briefGuide(): string {
     `sky: one of ${ENVIRONMENT_PRESETS.join(", ")}`,
     `weather: any of ${Object.keys(WEATHER_WORDS).join(", ")}`,
     `place: one of ${PLACES.map((p) => p.words[0]).join(", ")}`,
-    `subjects: [{ "noun": one of ${NOUNS.map((n) => n.id).join(", ")}, "count": number, "name"?: string, "colour"?: "#rrggbb", "behaviour"?: walk|run|chase|follow|fall|bounce|stack|roll|slide|throw|float|swim|wave|talk|sit|jump|spin|grow|appear|stand, "target"?: noun }]`,
+    `subjects: [{ "noun": one of ${NOUNS.map((n) => n.id).join(", ")}, "count": number, "name"?: string, "colour"?: "#rrggbb", "behaviour"?: walk|run|chase|follow|fall|bounce|stack|roll|slide|throw|float|swim|wave|talk|sit|jump|spin|grow|appear|stand, "target"?: noun, "appearance"?: { "skin"?: "#rrggbb", "hair"?: short|long|afro|bun|cap|bald, "hairColor"?: "#rrggbb", "shirt"?: "#rrggbb", "pants"?: "#rrggbb } }]`,
     'speech: [{ "speaker": name or noun, "text": what is said }]',
     `camera: one of auto, ${Object.keys(CAMERA_WORDS).join(", ")}`,
     'generators: [{ "kind": "numberLine"|"graph"|"chart"|"diagram"|"title"|"lowerThird", ... }] (see the examples)',

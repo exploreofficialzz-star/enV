@@ -28,6 +28,17 @@ export interface BriefSubject {
   target?: string;
   /** A given name ("Mia"): it becomes the object's id and the speaker's name. */
   name?: string;
+  /** Appearance details that the current drawn-person renderer can reproduce. */
+  appearance?: FigureAppearance;
+}
+
+/** Bounded human appearance traits shared by the parser, validator and scene composer. */
+export interface FigureAppearance {
+  skin?: string;
+  hair?: "short" | "long" | "afro" | "bun" | "cap" | "bald";
+  hairColor?: string;
+  shirt?: string;
+  pants?: string;
 }
 
 export interface BriefSpeech {
@@ -196,6 +207,35 @@ export function checkBrief(input: unknown): { brief: Brief; issues: SceneIssue[]
     if (typeof raw.target === "string" && NOUN_IDS.has(raw.target.toLowerCase())) subject.target = raw.target.toLowerCase();
     const name = clean(raw.name, MAX_NAME_CHARS);
     if (name !== "") subject.name = name;
+    const rawAppearance = raw.appearance;
+    if (isRecord(rawAppearance)) {
+      const appearance: FigureAppearance = {};
+      const colour = (key: "skin" | "hairColor" | "shirt" | "pants"): string | undefined => {
+        const value = rawAppearance[key];
+        if (typeof value !== "string") return undefined;
+        const c = value.trim().toLowerCase();
+        if (HEX.test(c)) return c;
+        if (Object.prototype.hasOwnProperty.call(COLOURS, c)) return COLOURS[c];
+        warn(`${path}.appearance.${key}`, "brief-appearance-colour", `"${value}" is not a recognised colour.`, "Use a named colour or #rrggbb.");
+        return undefined;
+      };
+      const skin = colour("skin");
+      const hairColor = colour("hairColor");
+      const shirt = colour("shirt");
+      const pants = colour("pants");
+      if (skin) appearance.skin = skin;
+      if (hairColor) appearance.hairColor = hairColor;
+      if (shirt) appearance.shirt = shirt;
+      if (pants) appearance.pants = pants;
+      const hair = rawAppearance.hair;
+      if (hair !== undefined) {
+        if (oneOf(hair, ["short", "long", "afro", "bun", "cap", "bald"] as const)) appearance.hair = hair;
+        else warn(`${path}.appearance.hair`, "brief-appearance-hair", `"${String(hair)}" is not a supported hair style.`, "Use short, long, afro, bun, cap or bald.");
+      }
+      if (Object.keys(appearance).length > 0) subject.appearance = appearance;
+    } else if (raw.appearance !== undefined) {
+      warn(`${path}.appearance`, "brief-appearance", "Appearance must be an object.", 'Use an object with optional "skin", "hair", "hairColor", "shirt" and "pants" fields.');
+    }
     brief.subjects.push(subject);
   }
 

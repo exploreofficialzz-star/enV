@@ -120,6 +120,28 @@ test("place, weather, sky, camera and format each come from their own words", ()
   assert.equal(b.duration, 15);
 });
 
+test("explicit human appearance words are carried into the checked Brief", () => {
+  const b = parseBrief("a 2D pencil drawing of a dark-skinned girl with long black hair wearing a red dress");
+  assert.equal(b.subjects[0].appearance?.skin, "#6b4226");
+  assert.equal(b.subjects[0].appearance?.hair, "long");
+  assert.equal(b.subjects[0].appearance?.hairColor, "#1f1f24");
+  assert.equal(b.subjects[0].appearance?.shirt, "#d64545");
+  assert.equal(b.subjects[0].appearance?.pants, "#d64545");
+  const checked = checkBrief(JSON.parse(JSON.stringify(b)));
+  assert.deepEqual(checked.issues.filter((i) => i.severity === "error"), []);
+  assert.deepEqual(checked.brief.subjects[0].appearance, b.subjects[0].appearance);
+});
+
+test("one person's appearance does not leak onto the next described person", () => {
+  const b = parseBrief("a girl with long black hair wearing a red shirt and a boy with short brown hair wearing a blue jacket");
+  assert.equal(b.subjects[0].appearance?.hair, "long");
+  assert.equal(b.subjects[0].appearance?.hairColor, "#1f1f24");
+  assert.equal(b.subjects[0].appearance?.shirt, "#d64545");
+  assert.equal(b.subjects[1].appearance?.hair, "short");
+  assert.equal(b.subjects[1].appearance?.hairColor, "#2b2118");
+  assert.equal(b.subjects[1].appearance?.shirt, "#3f7fd9");
+});
+
 test("an empty or meaningless description gets a friendly starting scene and a note, never a crash", () => {
   for (const text of ["", "   ", "asdf qwerty", "!!!???", "🙂🙂🙂"]) {
     const b = parseBrief(text);

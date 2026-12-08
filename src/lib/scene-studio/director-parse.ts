@@ -5,7 +5,7 @@
  * for the same words.
  */
 import { MAX_GENERATORS, MAX_ITEM_CHARS, MAX_SPEECH, MAX_SPEECH_CHARS, MAX_SUBJECTS, emptyBrief, nameToId } from "./director-brief.ts";
-import type { Brief, BriefGenerator, BriefSubject } from "./director-brief.ts";
+import type { Brief, BriefGenerator, BriefSubject, FigureAppearance } from "./director-brief.ts";
 import {
   CAMERA_WORDS, CHART_WORDS, COLOURS, DIMENSION_WORDS, FORMAT_WORDS, IGNORED_WORDS, LOOK_WORDS, MAX_COUNT, NOUNS, NUMBER_WORDS, PLACES, SIZE_WORDS, SKY_WORDS, WEATHER_WORDS, nounIndex, verbIndex,
 } from "./director-lexicon.ts";
@@ -156,6 +156,71 @@ function tokenize(work: string): Token[] {
   const out: Token[] = [];
   for (const m of work.matchAll(/§\d+|[A-Za-z0-9]+(?:['’-][A-Za-z0-9]+)*|[,.;!?:]/g)) out.push({ text: m[0].toLowerCase(), orig: m[0], index: m.index ?? 0 });
   return out;
+}
+
+/** Skin tones and hair colours are explicit art-direction values, not demographic inference. */
+const SKIN_TONES: Readonly<Record<string, string>> = {
+  fair: "#f1d8c5", pale: "#f0d6c4", light: "#e0b48f", medium: "#b77c55",
+  tan: "#ad744e", olive: "#947653", brown: "#8a5a3c", dark: "#6b4226", deep: "#3d2314", black: "#3d2314",
+};
+const HAIR_COLOURS: Readonly<Record<string, string>> = {
+  black: "#1f1f24", brown: "#2b2118", blond: "#c9a24a", blonde: "#c9a24a",
+  red: "#b84a35", ginger: "#a85d34", grey: "#888888", gray: "#888888",
+  white: "#e2e2e2", silver: "#b8bec6",
+};
+const hairStyle = (word: string): FigureAppearance["hair"] => {
+  if (word === "bald" || word === "baldheaded") return "bald";
+  if (word === "bun") return "bun";
+  if (word === "cap" || word === "headscarf") return "cap";
+  if (word === "afro" || word === "curly" || word === "natural") return "afro";
+  if (word === "long" || word === "braid" || word === "braids" || word === "braided" || word === "ponytail") return "long";
+  return "short";
+};
+
+/** Find the next actor/stand-in phrase so one person's clothing is not copied onto another. */
+function nextPersonNoun(tokens: readonly Token[], from: number, limit: number): number {
+  for (let k = from; k < Math.min(tokens.length, limit); k++) {
+    if (/^[,.;!?:]$/.test(tokens[k].text) || BOUNDARY_WORDS.has(tokens[k].text)) return k;
+    for (const phrase of PHRASE_TOKENS.get(tokens[k].text) ?? []) {
+      const hit = NOUN_INDEX.map.get(phrase.join(" "));
+      if (hit && (hit.entry.role === "actor" || hit.entry.role === "standin")) return k;
+    }
+  }
+  return Math.min(tokens.length, limit);
+}
+
+/** Extract only appearance attributes supported by the procedural figure renderer. */
+function appearanceFromTokens(tokens: readonly Token[], start: number, end: number): FigureAppearance | undefined {
+  const before = tokens.slice(Math.max(0, start - 5), start).map((t) => t.text).join(" ");
+  const stop = nextPersonNoun(tokens, end, end + 22);
+  const after = tokens.slice(end, stop).map((t) => t.text).join(" ");
+  const appearance: FigureAppearance = {};
+
+  const skinMatch = /\\b(fair|pale|light|medium|tan|olive|brown|dark|deep|black)(?:[- ]skinned|\\s+skin)\\b|\\bskin(?:\\s+tone)?\\s+(?:is\\s+)?(fair|pale|light|medium|tan|olive|brown|dark|deep|black)\\b/.exec(`${before} ${after}`);
+  const skinWord = skinMatch?.[1] ?? skinMatch?.[2];
+  if (skinWord) appearance.skin = SKIN_TONES[skinWord];
+
+  const hairColourMatch = /\\b(black|brown|blond|blonde|red|ginger|grey|gray|white|silver)\\s+hair\\b|\\bhair\\s+(?:is\\s+)?(black|brown|blond|blonde|red|ginger|grey|gray|white|silver)\\b/.exec(after);
+  const hairColourWord = hairColourMatch?.[1] ?? hairColourMatch?.[2];
+  if (hairColourWord) appearance.hairColor = HAIR_COLOURS[hairColourWord];
+
+  const styleMatch = /\\b(baldheaded|bald|short|long|curly|afro|natural|bun|ponytail|braids?|braided|cap|headscarf)\\s+(?:[a-z]+\\s+)?hair\\b|\\bhair\\s+(?:is\\s+)?(short|long|curly|afro|natural|braided|bald)\\b|\\b(wearing|with)\\s+(?:a\\s+)?(bun|ponytail|cap|headscarf)\\b/.exec(after);
+  const styleWord = styleMatch?.[1] ?? styleMatch?.[2] ?? styleMatch?.[4];
+  if (styleWord) appearance.hair = hairStyle(styleWord);
+  else if (/\\bbaldheaded\\b|\\bbald\\b/.test(after)) appearance.hair = "bald";
+
+  const colourPattern = Object.keys(COLOURS).sort((a, b) => b.length - a.length).map(escape).join("|");
+  const garment = "(?:shirt|t[ -]?shirt|top|jacket|coat|dress|uniform|sweater|hoodie|jeans|trousers|pants|shorts)";
+  const clothing = new RegExp("\\b(?:wearing|wears|dressed\\s+in|with|in)?\\s+(?:a|an|the)?\\s*(" + colourPattern + ")\\s+(" + garment + ")\\b").exec(after);
+  if (clothing) {
+    const colour = COLOURS[clothing[1]];
+    if (/jeans|trousers|pants|shorts/.test(clothing[2])) appearance.pants = colour;
+    else {
+      appearance.shirt = colour;
+      if (clothing[2] === "dress" || clothing[2] === "uniform") appearance.pants = colour;
+    }
+  }
+  return Object.keys(appearance).length > 0 ? appearance : undefined;
 }
 
 // ---- drawings -----------------------------------------------------------------------------------------------------------------------------------
@@ -393,7 +458,7 @@ export function parseBrief(prompt: string): Brief {
   }
 
   const subjectKey = (entry: NounEntry, colour: string | undefined, name: string | undefined): string => (name ? `name:${name.toLowerCase()}` : `${entry.id}|${colour ?? ""}`);
-  const addSubject = (entry: NounEntry, count: number, colour: string | undefined, scale: number | undefined, name: string | undefined): string => {
+  const addSubject = (entry: NounEntry, count: number, colour: string | undefined, scale: number | undefined, name: string | undefined, appearance?: FigureAppearance): string => {
     let key = subjectKey(entry, colour, name);
     if (!name && colour === undefined) {
       // "the dog" after "a dog": the same one
@@ -405,12 +470,14 @@ export function parseBrief(prompt: string): Brief {
       if (count > existing.count) existing.count = count;
       if (colour !== undefined && existing.colour === undefined) existing.colour = colour;
       if (scale !== undefined && existing.scale === undefined) existing.scale = scale;
+      if (appearance) existing.appearance = { ...existing.appearance, ...appearance };
       return key;
     }
     const subject: BriefSubject = { noun: entry.id, count };
     if (colour !== undefined) subject.colour = colour;
     if (scale !== undefined) subject.scale = scale;
     if (name !== undefined) subject.name = name;
+    if (appearance) subject.appearance = appearance;
     subjects.set(key, subject);
     order.push(key);
     return key;
@@ -450,7 +517,7 @@ export function parseBrief(prompt: string): Brief {
         order.push(key);
         prevNoun.subject = key;
       } else {
-        const key = addSubject(NOUN_BY_ID.get("person")!, 1, undefined, undefined, t.orig);
+        const key = addSubject(NOUN_BY_ID.get("person")!, 1, undefined, undefined, t.orig, appearanceFromTokens(tokens, i, i + 1));
         mentions.push({ kind: "name", at: i, subject: key, entry: NOUN_BY_ID.get("person") });
       }
       i++;
@@ -495,7 +562,8 @@ export function parseBrief(prompt: string): Brief {
         else if (!DETERMINERS.has(w) && !FILLER_ADJECTIVES.has(w) && w !== "of") break;
       }
       const resolved = count ?? (matched.plural ? 3 : hasA ? 1 : 1);
-      const key = addSubject(matched.entry, Math.min(MAX_COUNT, Math.max(1, resolved)), colour, scale, undefined);
+      const appearance = matched.entry.type === "character" ? appearanceFromTokens(tokens, i, i + matched.len) : undefined;
+      const key = addSubject(matched.entry, Math.min(MAX_COUNT, Math.max(1, resolved)), colour, scale, undefined, appearance);
       mentions.push({ kind: "noun", at: i, end: i + matched.len, subject: key, entry: matched.entry });
       i += matched.len;
       continue;

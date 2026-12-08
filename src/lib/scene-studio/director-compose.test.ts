@@ -205,6 +205,17 @@ test("every artistic look composes in every dimension and video format", () => {
   }
 });
 
+test("the Director applies explicit human appearance to the 1D/2D figure recipe", () => {
+  const { scene, analysis } = make("a 2D ink drawing of a dark-skinned girl with long black hair wearing a red dress");
+  const girl = scene.objects.find((o: any) => o.generator === "figure");
+  assert.equal(girl?.params?.skin, "#6b4226");
+  assert.equal(girl?.params?.hair, "long");
+  assert.equal(girl?.params?.hairColor, "#1f1f24");
+  assert.equal(girl?.params?.shirt, "#d64545");
+  assert.equal(girl?.params?.pants, "#d64545");
+  assert.ok(analysis.ok, JSON.stringify(analysis.issues));
+});
+
 test("human representation follows the requested dimension without dropping the 3D GLB pipeline", () => {
   const threeD = make("a girl runs in 3D");
   const threeDGirl = threeD.scene.objects.find((o: any) => o.id === "girl");
