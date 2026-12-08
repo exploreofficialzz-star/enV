@@ -1,6 +1,6 @@
 /**
- * Minimal MP4 (ISO base media file format) writer: one H.264 video track and an optional AAC audio
- * track, assembled in memory. Pure TypeScript, no third-party code, no DOM types.
+ * Minimal MP4 (ISO base media file format) writer: one H.264 video track and an optional AAC or
+ * Opus audio track, assembled in memory. Pure TypeScript, no third-party code, no DOM types.
  *
  * Deliberate limits:
  * - No B-frames. The encoder runs without them, so decode order equals presentation order and no
@@ -20,13 +20,21 @@ export interface VideoTrackConfig {
   /** AVCDecoderConfigurationRecord (what WebCodecs calls `description`). A whole `avcC` box is accepted too. */
   avcC: Uint8Array;
 }
-export interface AudioTrackConfig {
-  codec: "aac";
-  sampleRate: number;
-  channels: number;
-  /** AudioSpecificConfig bytes (what WebCodecs calls `description` for AAC). */
-  audioSpecificConfig: Uint8Array;
-}
+export type AudioTrackConfig =
+  | {
+      codec: "aac";
+      sampleRate: number;
+      channels: number;
+      /** AudioSpecificConfig bytes (what WebCodecs calls `description` for AAC). */
+      audioSpecificConfig: Uint8Array;
+    }
+  | {
+      codec: "opus";
+      sampleRate: 48000;
+      channels: number;
+      /** Ogg Opus Identification Header (OpusHead), supplied by WebCodecs. */
+      opusHead: Uint8Array;
+    };
 export interface ChunkInfo {
   data: Uint8Array;
   timestampUs: number;
@@ -178,13 +186,59 @@ function videoTrack(v: VideoTrackConfig): Track {
   return { kind: "video", timescale: VIDEO_TIMESCALE, sampleEntry, width: v.width, height: v.height, samples: [] };
 }
 
-function audioTrack(a: AudioTrackConfig): Track {
-  if (a.codec !== "aac") throw new Error('Only AAC audio is supported: set the audio codec to "aac".');
-  if (!Number.isInteger(a.sampleRate) || a.sampleRate < 8000 || a.sampleRate > 96000) {
-    throw new Error(`The audio sample rate ${a.sampleRate} Hz is not valid. Use a whole number from 8000 to 96000.`);
+function opusSpecificBox(opusHead: Uint8Array, expectedChannels: number): Uint8Array {
+  if (!(opusHead instanceof Uint8Array) || opusHead.length < 19 ||
+      String.fromCharCode(...opusHead.subarray(0, 8)) !== "OpusHead") {
+    throw new Error("The Opus encoder did not provide a valid OpusHead identification header.");
   }
+  const head = viewOf(opusHead);
+  const version = head.getUint8(8);
+  const channels = head.getUint8(9);
+  const mappingFamily = head.getUint8(18);
+  if (version > 15) throw new Error(`The Opus identification header version ${version} is not supported.`);
+  if (channels !== expectedChannels) throw new Error("The Opus identification header channel count does not match the audio track.");
+  if (channels < 1 || channels > 8) throw new Error("The Opus channel count is outside the MP4 writer's supported range.");
+  if (mappingFamily === 0 && channels > 2) throw new Error("Opus mapping family 0 only supports mono or stereo audio.");
+  if (mappingFamily !== 0 && opusHead.length < 21 + channels) {
+    throw new Error("The Opus identification header is missing its channel mapping table.");
+  }
+
+  // OpusHead stores multi-byte fields little-endian. ISO-BMFF dOps stores them big-endian.
+  const preSkip = head.getUint16(10, true);
+  const inputSampleRate = head.getUint32(12, true);
+  const outputGain = head.getInt16(16, true) & 0xffff;
+  const mapping = mappingFamily === 0
+    ? []
+    : [u8(head.getUint8(19), head.getUint8(20)), opusHead.subarray(21, 21 + channels)];
+  return concat([
+    u8(0, channels), // dOps version, output channel count
+    u16(preSkip),
+    u32(inputSampleRate),
+    u16(outputGain),
+    u8(mappingFamily),
+    ...mapping,
+  ]);
+}
+
+function audioTrack(a: AudioTrackConfig): Track {
   if (!Number.isInteger(a.channels) || a.channels < 1 || a.channels > 8) {
     throw new Error(`The audio channel count ${a.channels} is not valid. Use a whole number from 1 to 8.`);
+  }
+  if (a.codec === "opus") {
+    if (a.sampleRate !== 48000) throw new Error("Opus in MP4 must use the 48 kHz decoding timescale.");
+    const sampleEntry = box(
+      "Opus",
+      zeros(6),
+      u16(1),
+      zeros(8),
+      u16(a.channels, 16, 0, 0),
+      u32(48000 * 65536),
+      box("dOps", opusSpecificBox(a.opusHead, a.channels)),
+    );
+    return { kind: "audio", timescale: 48000, sampleEntry, width: 0, height: 0, samples: [] };
+  }
+  if (!Number.isInteger(a.sampleRate) || a.sampleRate < 8000 || a.sampleRate > 96000) {
+    throw new Error(`The audio sample rate ${a.sampleRate} Hz is not valid. Use a whole number from 8000 to 96000.`);
   }
   if (!(a.audioSpecificConfig instanceof Uint8Array) || a.audioSpecificConfig.length < 2) {
     throw new Error("The AAC configuration (AudioSpecificConfig) is missing or too short.");
@@ -208,8 +262,7 @@ function audioTrack(a: AudioTrackConfig): Track {
     zeros(6),
     u16(1), // data reference index
     zeros(8),
-    u16(a.channels, 16, 0, 0), // channels, sample size, pre_defined, reserved
-    // 16.16 fixed point holds up to 65535 Hz; higher rates are read from the AudioSpecificConfig and the track timescale.
+    u16(a.channels, 16, 0, 0),
     u32(a.sampleRate > 0xffff ? 0 : a.sampleRate * 65536),
     fullBox("esds", 0, 0, esDescriptor),
   );

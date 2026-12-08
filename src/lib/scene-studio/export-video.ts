@@ -30,13 +30,20 @@ export interface VideoEncoderAdapter {
   onChunk(cb: (c: ChunkInfo, meta: { avcC?: Uint8Array }) => void): void;
 }
 
+export interface AudioEncodingSettings {
+  codec: "aac" | "opus";
+  sampleRate: number;
+  channels: number;
+  frameSamples: number;
+}
+
 export interface AudioEncoderAdapter {
-  configure(cfg: { sampleRate: number; channels: number; bitrate: number }): Promise<void>;
+  configure(cfg: { sampleRate: number; channels: number; bitrate: number }): Promise<AudioEncodingSettings>;
   encode(samples: Float32Array, timestampUs: number): Promise<void>;
   flush(): Promise<void>;
   close(): void;
-  /** `meta.audioSpecificConfig` arrives with the first chunk (WebCodecs decoderConfig.description). */
-  onChunk(cb: (c: ChunkInfo, meta: { audioSpecificConfig?: Uint8Array }) => void): void;
+  /** The selected codec's decoder configuration arrives with the first chunk. */
+  onChunk(cb: (c: ChunkInfo, meta: { audioSpecificConfig?: Uint8Array; opusHead?: Uint8Array }) => void): void;
 }
 
 export interface ExportRequest {
@@ -54,6 +61,7 @@ export interface ExportRequest {
 
 const BITS_PER_PIXEL: Record<ExportQuality, number> = { low: 0.06, medium: 0.1, high: 0.16 };
 const AAC_FRAME = 1024;
+const OPUS_FRAME = 960; // 20 ms at Opus's 48 kHz decoding rate
 const AUDIO_BITRATE = 128_000;
 
 /** Bits per second for a quality level: bits-per-pixel-per-frame × pixels × fps, kept between 0.5 and 40 Mbps. */
@@ -118,13 +126,16 @@ export async function exportMp4(req: ExportRequest): Promise<Uint8Array> {
   const videoChunks: ChunkInfo[] = [];
   const audioChunks: ChunkInfo[] = [];
   let avcC: Uint8Array | undefined;
+  let audioSettings: AudioEncodingSettings | undefined;
   let audioSpecificConfig: Uint8Array | undefined;
+  let opusHead: Uint8Array | undefined;
   video.onChunk((c, meta) => {
     if (meta.avcC && !avcC) avcC = meta.avcC;
     videoChunks.push(c);
   });
   audioEncoder?.onChunk((c, meta) => {
     if (meta.audioSpecificConfig && !audioSpecificConfig) audioSpecificConfig = meta.audioSpecificConfig;
+    if (meta.opusHead && !opusHead) opusHead = meta.opusHead;
     audioChunks.push(c);
   });
 
@@ -138,7 +149,9 @@ export async function exportMp4(req: ExportRequest): Promise<Uint8Array> {
     checkAbort();
     await video.configure({ width, height, fps, bitrate: bitrateFor(req.quality, width, height, fps), codec: avcCodecString(width, height, fps) });
     const withAudio = !!(audioEncoder && req.audio && req.audio.samples.length > 0);
-    if (audioEncoder && withAudio) await audioEncoder.configure({ sampleRate: req.audio!.sampleRate, channels: 1, bitrate: AUDIO_BITRATE });
+    if (audioEncoder && withAudio) {
+      audioSettings = await audioEncoder.configure({ sampleRate: req.audio!.sampleRate, channels: 1, bitrate: AUDIO_BITRATE });
+    }
 
     for (let frame = 0; frame < frameCount; frame++) {
       checkAbort();
@@ -148,15 +161,31 @@ export async function exportMp4(req: ExportRequest): Promise<Uint8Array> {
       req.onProgress?.(frame + 1, frameCount);
     }
 
-    if (audioEncoder && withAudio) {
-      // Cover exactly the video's length: cut longer audio, pad shorter audio with silence.
-      const { sampleRate, samples } = req.audio!;
-      const total = Math.ceil((frameCount / fps) * sampleRate);
-      for (let at = 0; at < total; at += AAC_FRAME) {
+    if (audioEncoder && withAudio && audioSettings) {
+      // Cover exactly the video's length: resample if the selected codec needs another supported
+      // rate, cut longer audio and pad shorter audio with silence.
+      const { sampleRate: sourceRate, samples } = req.audio!;
+      const targetRate = audioSettings.sampleRate;
+      const frameSamples = audioSettings.frameSamples;
+      const total = Math.ceil((frameCount / fps) * targetRate);
+      for (let at = 0; at < total; at += frameSamples) {
         checkAbort();
-        const block = new Float32Array(AAC_FRAME);
-        block.set(samples.subarray(at, Math.min(at + AAC_FRAME, total, samples.length)));
-        await audioEncoder.encode(block, Math.round((at / sampleRate) * 1_000_000));
+        const block = new Float32Array(frameSamples);
+        const count = Math.min(frameSamples, total - at);
+        if (sourceRate === targetRate) {
+          block.set(samples.subarray(at, Math.min(at + count, samples.length)));
+        } else {
+          const ratio = sourceRate / targetRate;
+          for (let i = 0; i < count; i++) {
+            const sourcePosition = (at + i) * ratio;
+            if (sourcePosition >= samples.length) break;
+            const lower = Math.floor(sourcePosition);
+            const upper = Math.min(samples.length - 1, lower + 1);
+            const fraction = sourcePosition - lower;
+            block[i] = samples[lower] * (1 - fraction) + samples[upper] * fraction;
+          }
+        }
+        await audioEncoder.encode(block, Math.round((at / targetRate) * 1_000_000));
       }
       await audioEncoder.flush();
     }
@@ -164,13 +193,24 @@ export async function exportMp4(req: ExportRequest): Promise<Uint8Array> {
     checkAbort();
 
     if (!avcC) throw new Error("The video encoder did not report its settings, so the file cannot be written.");
-    const useAudio = audioChunks.length > 0 && !!audioSpecificConfig && !!req.audio;
+    const useAac = audioChunks.length > 0 && !!audioSpecificConfig && audioSettings?.codec === "aac" && !!req.audio;
+    const useOpus = audioChunks.length > 0 && !!opusHead && audioSettings?.codec === "opus" && !!req.audio;
+    if (audioChunks.length > 0 && audioSettings?.codec === "opus" && !opusHead) {
+      throw new Error("The Opus encoder did not return the decoder header needed to keep the spoken audio in MP4.");
+    }
+    if (audioChunks.length > 0 && audioSettings?.codec === "aac" && !audioSpecificConfig) {
+      throw new Error("The AAC encoder did not return the decoder configuration needed to keep the spoken audio in MP4.");
+    }
     const muxer = new Mp4Muxer({
       video: { codec: "avc", width, height, avcC },
-      audio: useAudio ? { codec: "aac", sampleRate: req.audio!.sampleRate, channels: 1, audioSpecificConfig: audioSpecificConfig! } : undefined,
+      audio: useAac
+        ? { codec: "aac", sampleRate: audioSettings!.sampleRate, channels: audioSettings!.channels, audioSpecificConfig: audioSpecificConfig! }
+        : useOpus
+          ? { codec: "opus", sampleRate: 48000, channels: audioSettings!.channels, opusHead: opusHead! }
+          : undefined,
     });
     for (const c of videoChunks) muxer.addVideoChunk({ ...c, durationUs: c.durationUs > 0 ? c.durationUs : Math.round(frameUs) });
-    if (useAudio) {
+    if (useAac || useOpus) {
       const origin = audioChunks[0].timestampUs; // the muxer wants each track to start at 0
       for (const c of audioChunks) muxer.addAudioChunk({ ...c, timestampUs: c.timestampUs - origin });
     }
@@ -256,32 +296,69 @@ export function makeWebCodecsAdapters(g: BrowserGlobals): { video: VideoEncoderA
 
   let aenc: any;
   let afail: Error | null = null;
-  let acb: ((c: ChunkInfo, meta: { audioSpecificConfig?: Uint8Array }) => void) | null = null;
-  let arate = 44100;
+  let acb: ((c: ChunkInfo, meta: { audioSpecificConfig?: Uint8Array; opusHead?: Uint8Array }) => void) | null = null;
+  let arate = 48000;
+  let selected: AudioEncodingSettings | undefined;
   const audio: AudioEncoderAdapter = {
     onChunk(cb) {
       acb = cb;
     },
     async configure(cfg) {
-      arate = cfg.sampleRate;
-      const config = { codec: "mp4a.40.2", sampleRate: cfg.sampleRate, numberOfChannels: cfg.channels, bitrate: cfg.bitrate };
-      const support = await g.AudioEncoder.isConfigSupported(config);
-      if (!support.supported) throw new Error("This device cannot add AAC sound to videos.");
-      aenc = new g.AudioEncoder({
-        output: (chunk: any, meta: any) => {
-          const data = new Uint8Array(chunk.byteLength);
-          chunk.copyTo(data);
-          const description = meta?.decoderConfig?.description;
-          acb?.({ data, timestampUs: chunk.timestamp, durationUs: chunk.duration ?? Math.round((AAC_FRAME / arate) * 1_000_000), isKey: true }, { audioSpecificConfig: description ? new Uint8Array(description as ArrayBuffer) : undefined });
+      const candidates = [
+        {
+          codec: "aac" as const,
+          config: { codec: "mp4a.40.2", sampleRate: cfg.sampleRate, numberOfChannels: cfg.channels, bitrate: cfg.bitrate },
+          settings: { codec: "aac" as const, sampleRate: cfg.sampleRate, channels: cfg.channels, frameSamples: AAC_FRAME },
         },
-        error: (e: Error) => {
-          afail = e;
+        {
+          codec: "opus" as const,
+          config: { codec: "opus", sampleRate: 48000, numberOfChannels: cfg.channels, bitrate: cfg.bitrate, opus: { format: "ogg", frameDuration: 20_000, application: "audio" } },
+          settings: { codec: "opus" as const, sampleRate: 48000, channels: cfg.channels, frameSamples: OPUS_FRAME },
         },
-      });
-      aenc.configure(config);
+      ];
+      const errors: string[] = [];
+      for (const candidate of candidates) {
+        let encoder: any;
+        try {
+          const support = await g.AudioEncoder.isConfigSupported(candidate.config);
+          if (!support.supported) {
+            errors.push(candidate.codec === "aac" ? "AAC is unavailable" : "Opus is unavailable");
+            continue;
+          }
+          encoder = new g.AudioEncoder({
+            output: (chunk: any, meta: any) => {
+              const data = new Uint8Array(chunk.byteLength);
+              chunk.copyTo(data);
+              const description = meta?.decoderConfig?.description;
+              const frameDuration = Math.round((candidate.settings.frameSamples / candidate.settings.sampleRate) * 1_000_000);
+              acb?.(
+                { data, timestampUs: chunk.timestamp, durationUs: chunk.duration ?? frameDuration, isKey: true },
+                candidate.codec === "aac"
+                  ? { audioSpecificConfig: description ? new Uint8Array(description as ArrayBuffer) : undefined }
+                  : { opusHead: description ? new Uint8Array(description as ArrayBuffer) : undefined },
+              );
+            },
+            error: (e: Error) => {
+              afail = e;
+            },
+          });
+          encoder.configure(candidate.config);
+          aenc = encoder;
+          selected = candidate.settings;
+          arate = candidate.settings.sampleRate;
+          return candidate.settings;
+        } catch (error) {
+          try {
+            if (encoder && encoder.state !== "closed") encoder.close();
+          } catch { /* try the next codec */ }
+          errors.push(error instanceof Error ? error.message : String(error));
+        }
+      }
+      throw new Error("This device cannot encode AAC or Opus audio for MP4. " + errors.join("; "));
     },
     async encode(samples, timestampUs) {
       if (afail) throw afail;
+      if (!aenc || !selected) throw new Error("The audio encoder has not been configured.");
       const data = new g.AudioData({ format: "f32-planar", sampleRate: arate, numberOfFrames: samples.length, numberOfChannels: 1, timestamp: timestampUs, data: samples });
       try {
         aenc.encode(data);
@@ -291,11 +368,13 @@ export function makeWebCodecsAdapters(g: BrowserGlobals): { video: VideoEncoderA
       await waitForRoom(aenc, 8);
     },
     async flush() {
+      if (!aenc) throw new Error("The audio encoder has not been configured.");
       await aenc.flush();
       if (afail) throw afail;
     },
     close() {
       if (aenc && aenc.state !== "closed") aenc.close();
+      selected = undefined;
     },
   };
   return { video, audio };

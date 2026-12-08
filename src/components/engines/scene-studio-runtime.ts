@@ -176,7 +176,7 @@ export class FramePainter {
 
 // ---- sound -----------------------------------------------------------------------------------
 
-const SOUND_RATE = 44100;
+const SOUND_RATE = 48000;
 
 async function decodeAudioFile(bytes: Uint8Array): Promise<Float32Array | null> {
   try {
