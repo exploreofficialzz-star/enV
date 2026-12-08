@@ -153,7 +153,7 @@ test("the voice is not marked ready when the first model warm-up cannot synthesi
   await assert.rejects(engine.prepare(), /The voice could not start: the ONNX model did not finish loading/);
   assert.equal(backend.loads, 1);
   assert.deepEqual(backend.calls.map((call) => call.text), ["Ready."]);
-  assert.equal(await engine.speak({ text: "hello", voice: "default", speed: 1, sampleRate: 24000 }), null);
+  await assert.rejects(engine.speak({ text: "hello", voice: "default", speed: 1, sampleRate: 24000 }), /ONNX model did not finish loading/);
   assert.match(engine.report()[0], /ONNX model did not finish loading/);
 });
 
