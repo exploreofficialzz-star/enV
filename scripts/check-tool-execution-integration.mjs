@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = (path) => readFile(new URL(\`../\${path}\`, import.meta.url), "utf8");
+const shell = await read("src/components/tools/tool-shell.tsx");
+const context = await read("src/components/tools/tool-execution-context.ts");
+const copy = await read("src/components/tools/copy-button.tsx");
+const result = await read("src/components/engines/result-panel.tsx");
+const urlMedia = await read("src/components/engines/url-media-engine.tsx");
+const developer = await read("src/components/engines/developer-engine.tsx");
+const productivity = await read("src/components/engines/productivity-engine.tsx");
+const aBook = await read("src/components/engines/a-book-engine.tsx");
+const contact = await read("src/components/engines/contact-exchange-engine.tsx");
+const policy = await read("src/lib/billing/tool-execution-policy.mjs");
+
+assert.match(context, /start: \\(entryPoint: string, options\\?: ToolExecutionStartOptions\\) => boolean/);
+assert.match(context, /invalidate: \\(\\) => void/);
+assert.match(shell, /classifyToolExecutionAction\\(label\\)/);
+assert.match(shell, /executionTelemetry\\.invalidate\\(\\)/);
+assert.match(shell, /if \\(executionStartedAtRef\\.current !== null && !executionFinishedRef\\.current\\) return/);
+assert.match(shell, /pendingReservationOutcomeRef\\.current \\?\\? "cancelled"/);
+assert.match(shell, /const action = outcome === "success" \\? "settle" : "release"/);
+assert.match(copy, /await copyToClipboard\\(text\\)/);
+assert.match(copy, /telemetry\\.finish\\(success \\? "success" : "failure"/);
+assert.match(result, /autoComplete = true/);
+assert.match(result, /if \\(autoComplete && \\(items\\.length > 0 \\|\\| extraText\\)\\)/);
+assert.match(urlMedia, /telemetry\\?\\.start\\("url_media_download"\\)/);
+assert.match(urlMedia, /telemetry\\?\\.finish\\("cancelled", "URL_MEDIA_DOWNLOAD_CANCELLED"\\)/);
+assert.match(developer, /telemetry\\?\\.start\\("developer_run"\\)/);
+assert.match(productivity, /STOPWATCH_RESET/);
+assert.match(productivity, /autoComplete=\\{false\\}/);
+assert.match(aBook, /telemetry\\?\\.start\\("a_book_pdf_operation"\\)/);
+assert.match(aBook, /telemetry\\?\\.finish\\("success"\\)/);
+assert.match(contact, /nativeEvent\\.type === "contact-received"/);
+assert.match(contact, /telemetry\\?\\.finish\\("success"\\)/);
+assert.match(contact, /autoComplete=\\{false\\}/);
+assert.match(policy, /OUTPUT_ACTION/);
+console.log("PASS: shared tool execution lifecycle, true completion signals, cancellation and idempotent settlement wiring.");
