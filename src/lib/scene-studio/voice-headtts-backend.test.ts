@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { HEADTTS_LOCAL_BASE, HEADTTS_MODEL_ID, HEADTTS_PACKAGE_BASE, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, progressFraction } from "./voice-headtts-backend.ts";
+import { HEADTTS_LOCAL_BASE, HEADTTS_MODEL_ID, HEADTTS_PACKAGE_BASE, HEADTTS_RUNTIME_VERSION, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, progressFraction } from "./voice-headtts-backend.ts";
 import type { HeadTtsPart } from "./voice-headtts-backend.ts";
 import { KOKORO_VOICES, KokoroVoiceEngine } from "./voice-kokoro.ts";
 import { KOKORO_VOICE_SHA256 } from "./voice-hashes.ts";
@@ -65,7 +65,14 @@ test("the vendored runtime starts a direct same-origin module worker and awaits 
     );
   }
 
-  assert.match(core, /new URL\("\.\/worker-tts\.mjs", import\.meta\.url\)/);
+  assert.match(core, /new URL\("\.\/worker-tts\.mjs\?v=20261209-voice-runtime-1", import\.meta\.url\)/);
+  assert.match(core, /const traceMask = utils\.traceMask \?\?/);
+  assert.match(core, /traceMask\.connection/);
+  assert.doesNotMatch(core, /traceMask\.connect\b/);
+  assert.match(core, /ev\.data\?\.type === "error"/);
+  assert.match(worker, /void connect\(\)\.catch/);
+  assert.match(worker, /type: "error"/);
+  assert.match(worker, /utils\.mjs\?v=20261209-voice-runtime-1/);
   assert.match(core, /new Worker\(url, \{ type: ['"]module['"] \}\)/);
   assert.match(utils, /export const traceMask\s*=/);
   assert.match(utils, /return typeof Worker === "function"/);
@@ -177,7 +184,7 @@ test("the self-hosted override loads the matching HeadTTS module, worker and dic
   const backend = createHeadTtsBackend({ base: "/models/voice/headtts/", importModule: async (u) => (urls.push(u), { HeadTTS: FakeHeadTTS }) });
   const progress: number[] = [];
   await backend.load((f) => progress.push(f));
-  assert.deepEqual(urls, ["http://localhost/models/voice/headtts/headtts.mjs"]);
+  assert.deepEqual(urls, [`http://localhost/models/voice/headtts/headtts.mjs?v=${HEADTTS_RUNTIME_VERSION}`]);
   assert.deepEqual(progress, [0.1, 0.99, 1]);
   const s = FakeHeadTTS.last!.settings;
   assert.equal(s.model, HEADTTS_MODEL_ID);
@@ -229,7 +236,7 @@ test("the default browser runner uses one pinned CDN release and the compatible 
   const backend = createHeadTtsBackend({ importModule: async (u) => (urls.push(u), { HeadTTS: FakeHeadTTS }) });
   await backend.load(() => undefined);
   const s = FakeHeadTTS.last!.settings;
-  assert.deepEqual(urls, [new URL(`${HEADTTS_LOCAL_BASE}headtts.mjs`, "http://localhost/").href]);
+  assert.deepEqual(urls, [new URL(`${HEADTTS_LOCAL_BASE}headtts.mjs?v=${HEADTTS_RUNTIME_VERSION}`, "http://localhost/").href]);
   assert.equal(s.workerModule, null);
   assert.equal(s.dictionaryURL, new URL("dictionaries/", HEADTTS_PACKAGE_BASE).href);
   assert.equal(s.transformersModule, TRANSFORMERS_MODULE_URL);

@@ -720,9 +720,9 @@ export function SceneStudioEngine() {
                   aria-label="Preview your scene text" onClick={showExpandedPreview}>
                   <Maximize2 className="size-5" strokeWidth={2.4} />
                 </Button>
-                <Button size="sm" variant="ghost" className="h-11 w-11 shrink-0 rounded-xl p-0 [&_svg]:size-5"
+                <Button size="sm" variant="ghost" className="h-[46px] w-[46px] shrink-0 rounded-xl p-0 [&_svg]:size-[25px]"
                   aria-label="Choose a dialogue voice" aria-expanded={voiceMenuOpen} onClick={showVoiceMenu}>
-                  <Mic className="size-5" strokeWidth={2.4} />
+                  <Mic className="size-[25px]" strokeWidth={2.4} />
                 </Button>
                 <Button size="sm" className="h-11 w-11 shrink-0 rounded-full p-0 [&_svg]:size-5"
                   aria-label="Build video from this scene" disabled={text.trim() === ""} onClick={startBuild}>

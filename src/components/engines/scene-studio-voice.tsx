@@ -70,18 +70,20 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
     }
   }, [controller, preference?.enabled, state?.status]);
 
-  if (!controller || !state || !preference) return null;
-
-  const unsupported = state.status === "unsupported";
-  const busy = state.status === "installing";
+  const activeState = state ?? controller?.state ?? null;
+  const activePreference = preference ?? controller?.currentPreference ?? null;
+  const selectedVoice = activePreference?.voice ?? "auto";
+  const unsupported = activeState?.status === "unsupported";
+  const busy = activeState?.status === "installing";
   const statusText =
-    state.status === "ready" ? "Ready" :
-    state.status === "installing" && state.fraction >= 1 ? "Starting voice engine…" :
-    state.status === "installing" ? `Downloading ${Math.round(state.fraction * 100)}%` :
-    state.status === "failed" ? "Failed" :
-    state.status === "unsupported" ? "Unavailable" :
-    state.status === "off" && controller.isPrepared ? "Voices ready · Off" :
-    state.status === "off" ? "Off" : "Loading";
+    !controller || !activeState || !activePreference ? "Preparing voice controls…" :
+    activeState.status === "ready" ? "Ready" :
+    activeState.status === "installing" && activeState.fraction >= 1 ? "Starting voice engine…" :
+    activeState.status === "installing" ? `Downloading ${Math.round(activeState.fraction * 100)}%` :
+    activeState.status === "failed" ? "Failed" :
+    activeState.status === "unsupported" ? "Unavailable" :
+    activeState.status === "off" && controller.isPrepared ? "Voices ready · Off" :
+    activeState.status === "off" ? "Off" : "Loading";
 
   const playVoiceSample = async () => {
     let audioContext: AudioContext | null = null;
@@ -97,7 +99,7 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
       if (!engine) throw new Error("Voice is not ready.");
       const spoken = await engine.speak({
         text: "This is a test of the Scene Studio voice.",
-        voice: preference.voice === "auto" ? DEFAULT_KOKORO_VOICE : preference.voice,
+        voice: selectedVoice === "auto" ? DEFAULT_KOKORO_VOICE : selectedVoice,
         speed: 1,
         sampleRate: 24000,
         speaker: "Scene Studio sample",
@@ -132,14 +134,37 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
         id="scene-studio-voice"
         aria-label="Voice"
         className="w-full"
-        value={preference.voice}
-        onChange={(event) => controller.setVoice(event.target.value)}
+        value={selectedVoice}
+        disabled={!controller}
+        onChange={(event) => controller?.setVoice(event.target.value)}
       >
         <option value="auto">Automatic</option>
         {KOKORO_VOICES.map((voice) => (
           <option key={voice.id} value={voice.id}>{voice.label}</option>
         ))}
       </Select>
+
+      <details className="rounded-xl border border-border bg-surface-2">
+        <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium text-fg">
+          Browse all {KOKORO_VOICES.length} voices
+        </summary>
+        <div className="grid max-h-56 grid-cols-1 gap-1 overflow-y-auto p-2 sm:grid-cols-2">
+          {KOKORO_VOICES.map((voice) => (
+            <Button
+              key={voice.id}
+              type="button"
+              size="sm"
+              variant={selectedVoice === voice.id ? "secondary" : "ghost"}
+              className="min-h-9 w-full justify-start px-2 text-left text-xs"
+              disabled={!controller}
+              aria-pressed={selectedVoice === voice.id}
+              onClick={() => controller?.setVoice(voice.id)}
+            >
+              {voice.label}
+            </Button>
+          ))}
+        </div>
+      </details>
 
       {busy && (
         <div
@@ -148,11 +173,11 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
           aria-label="Voice setup"
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-valuenow={Math.round(state.fraction * 100)}
+          aria-valuenow={Math.round((activeState?.fraction ?? 0) * 100)}
         >
           <div
             className="h-full rounded-full bg-accent transition-[width]"
-            style={{ width: `${Math.round(state.fraction * 100)}%` }}
+            style={{ width: `${Math.round((activeState?.fraction ?? 0) * 100)}%` }}
           />
         </div>
       )}
@@ -160,15 +185,15 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-muted" role="status" aria-live="polite">{statusText}</span>
         <div className="flex items-center gap-2">
-          {state.status === "ready" && (
+          {activeState?.status === "ready" && (
             <Button size="sm" variant="outline" disabled={testing} onClick={() => void playVoiceSample()}>
               {testing ? "Playing…" : "Test"}
             </Button>
           )}
-          {state.status === "failed" && (
+          {activeState?.status === "failed" && (
             <Button size="sm" variant="outline" onClick={() => controller.install().catch(() => undefined)}>Retry</Button>
           )}
-          {preference.enabled && !busy && (
+          {activePreference?.enabled && !busy && controller && (
             <Button size="sm" variant="ghost" onClick={() => controller.setEnabled(false)}>Off</Button>
           )}
         </div>
@@ -178,10 +203,10 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
         <p role="status" aria-live="polite" className="text-xs text-muted">{testMessage}</p>
       )}
 
-      {(unsupported || state.status === "failed") && (
+      {(unsupported || activeState?.status === "failed") && (
         <details className="text-xs text-muted">
           <summary className="cursor-pointer">Details</summary>
-          <p className="mt-2 whitespace-pre-wrap">{state.message}</p>
+          <p className="mt-2 whitespace-pre-wrap">{activeState?.message ?? "Voice controls are being prepared."}</p>
         </details>
       )}
     </div>

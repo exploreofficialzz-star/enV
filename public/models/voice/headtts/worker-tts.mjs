@@ -1,4 +1,12 @@
-import * as utils from "./utils.mjs";
+import * as utils from "./utils.mjs?v=20261209-voice-runtime-1";
+
+const traceMask = utils.traceMask ?? {
+  connection: 1,
+  messages: 2,
+  events: 4,
+  g2p: 8,
+  language: 16,
+};
 
 // Dynamic imports
 let StyleTextToSpeech2Model;
@@ -67,11 +75,15 @@ eventHandler.onmessage = async (ev) => {
     const o = message.data;
     if ( typeof o === 'object' && !Array.isArray(o) && o !== null ) {
       Object.assign(settings, o);
-      isTraceConnection = settings.trace & utils.traceMask.connection;
-      isTraceG2P = settings.trace & utils.traceMask.g2p;
-      isTraceLanguage = settings.trace & utils.traceMask.language;
+      isTraceConnection = settings.trace & traceMask.connection;
+      isTraceG2P = settings.trace & traceMask.g2p;
+      isTraceLanguage = settings.trace & traceMask.language;
     }
-    connect();
+    void connect().catch((error) => {
+      const detail = error instanceof Error ? error.message : String(error);
+      console.error("HeadTTS Worker: startup failed", error);
+      eventHandler.postMessage({ type: "error", data: { error: detail } });
+    });
   } else {
     console.error('HeadTTS Worker: Unknown message type "' + message.type + '".');
   }
@@ -132,7 +144,7 @@ async function connect() {
 
   } catch(error) {
     console.error("HeadTTS Worker: Importing modules failed, error=", error);
-    throw new Error("Importing modules failed.");
+    throw new Error(`Importing modules failed: ${error?.message ?? String(error)}`);
   }
 
   if ( isTraceConnection ) {
@@ -196,7 +208,7 @@ async function connect() {
     tokenizer = results[1];
   } catch(error) {
     console.error("HeadTTS Worker: Loading models failed, error=", error, " settings=", settings);
-    throw new Error("Loading models failed.");
+    throw new Error(`Loading models failed: ${error?.message ?? String(error)}`);
   }
 
   // Ready

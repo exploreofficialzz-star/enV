@@ -22,7 +22,15 @@
 * SOFTWARE.
 */
 
-import * as utils from "./utils.mjs";
+import * as utils from "./utils.mjs?v=20261209-voice-runtime-1";
+
+const traceMask = utils.traceMask ?? {
+  connection: 1,
+  messages: 2,
+  events: 4,
+  g2p: 8,
+  language: 16,
+};
 
 class HeadTTS {
 
@@ -166,7 +174,7 @@ class HeadTTS {
   * @param {boolean} [firstOnly=true] If true, only the first handler is called.
   */
   emit( title, message, handlers, isThrowable = false, firstOnly = true ) {
-    const isTraceEvents = this.settings.trace & utils.traceMask.events;
+    const isTraceEvents = this.settings.trace & traceMask.events;
     if ( isTraceEvents ) {
       utils.trace( "EMIT: " + title, message );
     }
@@ -197,8 +205,8 @@ class HeadTTS {
   * @param {function} [onprogress=null] Callback for ProgressEvent events
   */
   async connect( settings = null, onprogress = null, onerror = null ) {
-    const isTraceConnection = this.settings.trace & utils.traceMask.connect;
-    const isTraceMessages = this.settings.trace & utils.traceMask.messages;
+    const isTraceConnection = this.settings.trace & traceMask.connection;
+    const isTraceMessages = this.settings.trace & traceMask.messages;
 
     // If new settings, force re-connect
     if ( settings === null ) {
@@ -277,7 +285,7 @@ class HeadTTS {
                 origTerminate.call(this);
               };
             } else {
-              const url = new URL("./worker-tts.mjs", import.meta.url);
+              const url = new URL("./worker-tts.mjs?v=20261209-voice-runtime-1", import.meta.url);
               this.ww = new Worker(url, { type: 'module' });
             }
 
@@ -286,7 +294,14 @@ class HeadTTS {
             let timeout = setTimeout(rejectedTimeout, 180000);
 
             this.ww.onmessage = (ev) => {
-              if ( ev.data?.type === 'progress' ) {
+              if ( ev.data?.type === "error" ) {
+                if (timeout) {
+                  clearTimeout(timeout);
+                  timeout = null;
+                }
+                const detail = ev.data.data?.error || "The speech worker failed during startup.";
+                reject(new Error(detail));
+              } else if ( ev.data?.type === 'progress' ) {
                 if (timeout) {
                   clearTimeout(timeout);
                   timeout = setTimeout(rejectedTimeout, 60000);
@@ -549,7 +564,7 @@ class HeadTTS {
   * @param {function} [onerror=null] Callback for Error events overriding event handler
   */
   async setup( data, onerror=null ) {
-    const isTraceMessages = this.settings.trace & utils.traceMask.messages;
+    const isTraceMessages = this.settings.trace & traceMask.messages;
     if ( isTraceMessages ) {
       utils.trace( "SETUP: APP -> HeadTTS, data=",data);
     }
@@ -776,7 +791,7 @@ class HeadTTS {
   * @param {function} [onerror=null] Callback for Error events overriding event handler
   */
   async custom( data, onmessage=null, onerror=null ) {
-    const isTraceMessages = this.settings.trace & utils.traceMask.messages;
+    const isTraceMessages = this.settings.trace & traceMask.messages;
     if ( isTraceMessages ) {
       utils.trace( "CUSTOM: APP -> HeadTTS, data=",data);
     }
@@ -814,7 +829,7 @@ class HeadTTS {
   * @param {function} [onerror=null] Callback for Error events overriding event handler.
   */
   async processIn( onerror=null ) {
-    const isTraceMessages = this.settings.trace & utils.traceMask.messages;
+    const isTraceMessages = this.settings.trace & traceMask.messages;
     if ( this.isProcessingIn ) return; // Already processing
     if ( this.isConnecting ) return; // Still connecting
     if ( !this.isConnected ) { // Not connected

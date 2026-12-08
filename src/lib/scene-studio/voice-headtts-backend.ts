@@ -15,6 +15,8 @@ export const VOICE_PUBLIC_BASE = "/models/voice/";
 export const HEADTTS_PACKAGE_BASE = "https://cdn.jsdelivr.net/npm/@met4citizen/headtts@1.4.0/";
 /** Browser entrypoint is served by enV so the runtime can start a same-origin module worker directly. */
 export const HEADTTS_LOCAL_BASE = "/models/voice/headtts/";
+/** Cache key shared with the vendored HeadTTS module-worker dependency graph. */
+export const HEADTTS_RUNTIME_VERSION = "20261209-voice-runtime-1";
 /** Must match HeadTTS 1.4.0's Transformers.js 4.3.x dependency. */
 export const TRANSFORMERS_MODULE_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
 /** Voice embeddings are fetched as model data; inference remains in the browser worker. */
@@ -149,7 +151,7 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
     async load(onProgress) {
       let mod: { HeadTTS?: new (settings: Record<string, unknown>) => HeadTtsInstance };
       try {
-        mod = (await importModule(abs("headtts.mjs"))) as typeof mod;
+        mod = (await importModule(abs(`headtts.mjs?v=${HEADTTS_RUNTIME_VERSION}`))) as typeof mod;
       } catch (e) {
         throw new Error(`the pinned speech runner could not be loaded (${errorText(e)}). Check the network connection and the HeadTTS CDN URL.`);
       }
@@ -177,6 +179,9 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         splitSentences: true,
         splitLength: 500,
       });
+      if (!instance || typeof instance.connect !== "function") {
+        throw new Error("the pinned HeadTTS runner does not expose a usable connect() method.");
+      }
       let best = 0;
       let connectionError: string | null = null;
       let connectTimer: ReturnType<typeof setTimeout> | undefined;
