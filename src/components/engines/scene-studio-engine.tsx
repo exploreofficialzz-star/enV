@@ -328,14 +328,14 @@ function SceneBuildPanel({
             </div>
           </div>
 
-          {uniqueDetails.length > 0 && (
-            <details className="border-t border-border px-4 py-3 text-sm">
-              <summary className="cursor-pointer select-none font-medium text-muted">Details</summary>
+          <details className="border-t border-border px-4 py-3 text-sm">
+            <summary className="cursor-pointer select-none font-medium text-muted">Details</summary>
+            {uniqueDetails.length > 0 && (
               <ul className="mt-2 space-y-2 text-xs text-muted">
                 {uniqueDetails.map((detail, index) => <li key={index}>{detail}</li>)}
               </ul>
-            </details>
-          )}
+            )}
+          </details>
         </>
       )}
 
