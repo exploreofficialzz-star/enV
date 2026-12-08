@@ -114,8 +114,12 @@ interface HeadTtsInstance {
 export interface HeadTtsBackendConfig {
   /** Optional package root override, primarily for a self-hosted mirror or tests. */
   base?: string;
-  /** Voice ids whose files are installed; others are refused up front with a clear message. */
+  /** Prefer WebGPU and let HeadTTS fall back to WASM when the adapter cannot run this model. */
+  preferredRuntime?: "webgpu" | "wasm";
+  /** Voice ids whose files are available from the pinned voice repository. */
   installedVoices?: readonly string[];
+  /** Maximum time allowed for worker/model connection before the user gets a retryable error. */
+  connectTimeoutMs?: number;
   /** For tests: replaces the dynamic import. */
   importModule?: (url: string) => Promise<unknown>;
 }
@@ -129,6 +133,14 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
   const abs = (path: string) => new URL(base + path, (globalThis as { location?: { href: string } }).location?.href ?? "http://localhost/").href;
   let tts: HeadTtsInstance | null = null;
   let lastError: string | null = null;
+  let activeSetupKey: string | null = null;
+  const ensureSetup = async (voice: string, speed: number) => {
+    if (!tts) throw new Error("the voice has not been started");
+    const key = `${voice}|en-us|${speed}|wav`;
+    if (activeSetupKey === key) return;
+    await tts.setup({ voice, language: "en-us", speed, audioEncoding: "wav" });
+    activeSetupKey = key;
+  };
 
   return {
     async load(onProgress) {
@@ -139,38 +151,58 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         throw new Error(`the pinned speech runner could not be loaded (${errorText(e)}). Check the network connection and the HeadTTS CDN URL.`);
       }
       if (typeof mod?.HeadTTS !== "function") throw new Error("the pinned HeadTTS module did not export the expected runner.");
+      const preferredRuntime = config.preferredRuntime ?? "wasm";
       const instance = new mod.HeadTTS({
-        endpoints: ["wasm"],
+        // HeadTTS tries endpoints in order; WebGPU falls back to the same q8 model on WASM.
+        endpoints: preferredRuntime === "webgpu" ? ["webgpu", "wasm"] : ["wasm"],
         workerModule: abs("modules/worker-tts.mjs"),
         transformersModule: TRANSFORMERS_MODULE_URL,
         model: HEADTTS_MODEL_ID,
+        dtypeWebgpu: "q8",
         dtypeWasm: "q8",
         voiceURL: KOKORO_VOICE_BASE,
         dictionaryURL: abs("dictionaries/"),
-        // Preload only the default voice; other selected voices are downloaded lazily on first use.
+        // The base voice is needed for the warm-up; scene-specific voices are explicitly prepared before export.
         voices: [DEFAULT_KOKORO_VOICE],
         languages: ["en-us"],
         audioSampleRate: KOKORO_SAMPLE_RATE,
         defaultVoice: DEFAULT_KOKORO_VOICE,
         defaultAudioEncoding: "wav",
         splitSentences: true,
+        splitLength: 500,
       });
       let best = 0;
       let connectionError: string | null = null;
-      await instance.connect(
-        {},
-        (e) => {
-          const f = progressFraction(e);
-          if (f !== null && f > best) {
-            best = Math.min(0.99, f); // the last step (starting the model) is what takes it to 1
-            onProgress(best);
-          }
-        },
-        (e) => {
-          connectionError = errorText(e);
-          lastError = connectionError;
-        },
-      );
+      let connectTimer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          instance.connect(
+            {},
+            (e) => {
+              const f = progressFraction(e);
+              if (f !== null && f > best) {
+                best = Math.min(0.99, f); // the last step (starting the model) is what takes it to 1
+                onProgress(best);
+              }
+            },
+            (e) => {
+              connectionError = errorText(e);
+              lastError = connectionError;
+            },
+          ),
+          new Promise<never>((_, reject) => {
+            connectTimer = setTimeout(
+              () => reject(new Error("Voice model startup took longer than 3 minutes. Check the connection and retry.")),
+              Math.max(1_000, config.connectTimeoutMs ?? 180_000),
+            );
+          }),
+        ]);
+      } catch (e) {
+        try { instance.disconnect?.(); } catch { /* failed startup is already unusable */ }
+        throw new Error(`the speech worker could not start (${errorText(e)}).`);
+      } finally {
+        if (connectTimer !== undefined) clearTimeout(connectTimer);
+      }
       // HeadTTS can report a worker/runtime error through onerror without rejecting
       // connect(). Do not mark the controller ready unless the worker actually started.
       if (connectionError !== null) {
@@ -179,17 +211,26 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
       }
       onProgress(1);
       tts = instance;
+      activeSetupKey = null;
+    },
+
+    async prepareVoice(voice: string): Promise<void> {
+      if (!installed.has(voice)) throw new Error(`The voice ${voice} is not available in the selected voice catalogue.`);
+      await ensureSetup(voice, 1);
     },
 
     async synthesize(req: BackendSynthesisRequest): Promise<BackendSynthesis> {
       if (!tts) throw new Error("the voice has not been started");
-      if (!installed.has(req.voice)) throw new Error(`The voice ${req.voice} is not installed.`);
+      if (!installed.has(req.voice)) throw new Error(`The voice ${req.voice} is not available in the selected voice catalogue.`);
       lastError = null;
       try {
-        await tts.setup({ voice: req.voice, language: "en-us", speed: req.speed, audioEncoding: "wav" });
+        // HeadTTS keeps setup state in its worker. Reusing active voice/speed avoids
+        // queueing an unnecessary setup request before every dialogue sentence.
+        await ensureSetup(req.voice, req.speed);
         const parts = await tts.synthesize({ input: req.text });
         return combineParts(parts);
       } catch (e) {
+        activeSetupKey = null;
         throw new Error(lastError ?? errorText(e));
       }
     },
@@ -201,9 +242,11 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         // already gone
       }
       tts = null;
+      activeSetupKey = null;
     },
   };
 }
 
 /** What the screen passes to the voice controller: loads the runner only when the person turns the voice on. */
-export const defaultVoiceBackendFactory = async (): Promise<SpeechBackend> => createHeadTtsBackend();
+export const defaultVoiceBackendFactory = async (preferredRuntime: "webgpu" | "wasm" = "wasm"): Promise<SpeechBackend> =>
+  createHeadTtsBackend({ preferredRuntime });

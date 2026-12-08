@@ -206,6 +206,7 @@ export interface VideoExportOptions {
   sim?: SimPlayback;
   onStage(label: string): void;
   onProgress(done: number, total: number): void;
+  onVoiceProgress?(completed: number, total: number, speaker: string, text: string): void;
   signal: AbortSignal;
 }
 
@@ -247,8 +248,23 @@ export async function exportSceneVideo(options: VideoExportOptions): Promise<Vid
   if (scene.export.format === "webm") notes.push("WebM is not available yet, so an MP4 video was made instead.");
 
   options.onStage("Preparing the voice and sound");
-  const timeline = await buildSpeechTimeline(options.lines, scene.voices, options.voice ?? SilentVoiceEngine, SOUND_RATE, signal);
+  const timeline = await buildSpeechTimeline(
+    options.lines,
+    scene.voices,
+    options.voice ?? SilentVoiceEngine,
+    SOUND_RATE,
+    signal,
+    (completed, total, line) => options.onVoiceProgress?.(completed, total, line.speaker, line.text),
+  );
   notes.push(...timeline.notes);
+  if (options.voice && options.lines.length > 0 && timeline.clips.length !== options.lines.length) {
+    throw new Error([
+      `Voice could not be generated for ${options.lines.length - timeline.clips.length} dialogue line(s).`,
+      ...timeline.notes,
+    ].join(" "));
+  }
+  const spokenLines = timeline.lines;
+  const mouths = mouthTrackFor(timeline);
   const sources: MixSource[] = timeline.clips.map((c) => ({ samples: c.audio.samples, sampleRate: c.audio.sampleRate, start: c.start, volume: 1, loop: false }));
   for (const track of scene.audio) {
     const bytes = files.get(track.asset);
@@ -257,11 +273,15 @@ export async function exportSceneVideo(options: VideoExportOptions): Promise<Vid
     else notes.push(`The sound "${track.asset}" could not be used (${bytes ? "this browser cannot read it" : "it was not added"}), so it is left out.`);
   }
   const mixed = mixAudio(sources, SOUND_RATE, duration);
+  // The final mix is now the single audio buffer needed by the encoder. Drop each
+  // per-line PCM clip and source reference so long projects do not retain both copies.
+  sources.length = 0;
+  timeline.clips.length = 0;
   const sound = hasSound(mixed);
   if (!sound) notes.push("The video has no sound: the scene has no sound files and no voice is installed.");
 
   options.onStage("Getting the scene ready");
-  const painter = await FramePainter.create({ scene, plans, files, width, height, quality: scene.export.quality, lines: timeline.lines, mouths: mouthTrackFor(timeline), sim: options.sim });
+  const painter = await FramePainter.create({ scene, plans, files, width, height, quality: scene.export.quality, lines: spokenLines, mouths, sim: options.sim });
   notes.push(...painter.notes);
   try {
     painter.paint(0);

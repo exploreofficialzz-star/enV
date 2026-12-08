@@ -37,7 +37,7 @@ test("voice support explains what is missing, in order, and selects the implemen
   assert.match((voiceSupport({ secureContext: true }) as { reason: string }).reason, /background workers/);
   assert.match((voiceSupport({ secureContext: true, hasWorker: true }) as { reason: string }).reason, /WebAssembly/);
   assert.deepEqual(voiceSupport({ secureContext: true, hasWorker: true, hasWebAssembly: true }), { ok: true, path: "wasm" });
-  assert.deepEqual(voiceSupport({ secureContext: true, hasWorker: true, hasWebAssembly: true, hasWebGpu: true }), { ok: true, path: "wasm" });
+  assert.deepEqual(voiceSupport({ secureContext: true, hasWorker: true, hasWebAssembly: true, hasWebGpu: true }), { ok: true, path: "webgpu" });
 });
 
 test("the browser check reads real globals safely", () => {
@@ -114,16 +114,26 @@ test("a factory that throws at once cannot leave the controller stuck installing
   await c.ensureReady(); // never throws
 });
 
-test("a stalled speech download cannot keep the video build waiting forever", async () => {
+test("scene preparation waits for the model and preloads every distinct scene voice before synthesis", async () => {
+  const b = backend();
+  const preparedVoices: string[] = [];
+  b.prepareVoice = async (voice: string) => { preparedVoices.push(voice); };
+  let preferredRuntime: string | undefined;
   const c = new VoiceController({
-    backendFactory: () => new Promise<SpeechBackend>(() => undefined),
-    support: okSupport,
-    preference: { enabled: true, voice: "auto", installed: false },
+    backendFactory: async (path) => { preferredRuntime = path; return b; },
+    support: { ok: true, path: "webgpu" },
+    preference: { enabled: true, voice: "af_heart", installed: false },
   });
-  const started = Date.now();
-  assert.equal(await c.ensureReadyWithin(20), false);
-  assert.ok(Date.now() - started < 500, "the video build should be released promptly after its voice wait limit");
-  assert.equal(c.state.status, "installing", "the voice download may continue in the background");
+  const progress: string[] = [];
+  await c.prepareForScene(
+    [{ speaker: "ana", text: "Hello", start: 0, end: 1 }, { speaker: "ben", text: "Welcome", start: 2, end: 3 }],
+    { ana: { voice: "default", speed: 1 }, ben: { voice: "bm_lewis", speed: 1 } },
+    (_done, _total, voiceId) => progress.push(voiceId),
+  );
+  assert.equal(preferredRuntime, "webgpu");
+  assert.deepEqual(preparedVoices, ["af_heart", "bm_lewis"]);
+  assert.deepEqual(progress, ["af_heart", "bm_lewis"]);
+  assert.equal(c.state.status, "ready");
 });
 
 test("ensureReady does nothing when the voice is off, and never throws when it fails", async () => {

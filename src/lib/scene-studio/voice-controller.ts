@@ -5,9 +5,11 @@
  * The speech model is large and downloads on first use. HeadTTS and model files are fetched from pinned public
  * package/model hosts; the dialogue text is synthesized in the browser worker and is not sent to a speech API.
  */
-import { KOKORO_VOICES, KokoroVoiceEngine } from "./voice-kokoro.ts";
+import { KOKORO_VOICES, KokoroVoiceEngine, resolveKokoroVoice } from "./voice-kokoro.ts";
 import type { SpeechBackend } from "./voice-kokoro.ts";
 import type { SpeakRequest, SpokenAudio, VoiceEngine } from "./voice.ts";
+import type { SpokenLine } from "./captions.ts";
+import type { VoiceSetting } from "./types.ts";
 
 export type VoiceStatus = "off" | "unsupported" | "not-installed" | "installing" | "ready" | "failed";
 
@@ -60,8 +62,9 @@ export function voiceSupport(env: VoiceEnvironment): VoiceSupport {
   if (!env.secureContext) return { ok: false, reason: "The voice needs a secure page (https, or localhost while testing)." };
   if (!env.hasWorker) return { ok: false, reason: "This browser cannot run background workers, which the voice needs." };
   if (!env.hasWebAssembly) return { ok: false, reason: "This browser cannot run WebAssembly, which the voice needs." };
-  // This backend deliberately runs the quantized WASM model on all supported devices; it does not select WebGPU. 
-  return { ok: true, path: "wasm" };
+  // HeadTTS tries WebGPU first when exposed and keeps WASM as its fallback. On browsers without
+  // WebGPU, the quantized WASM runner remains the compatible path.
+  return { ok: true, path: env.hasWebGpu ? "webgpu" : "wasm" };
 }
 
 /** The answer to "what is this browser?" taken from the real globals. Browser-only; Node tests pass their own. */
@@ -88,7 +91,7 @@ export function withDefaultVoice(engine: VoiceEngine, voice: string): VoiceEngin
 
 export interface VoiceControllerOptions {
   /** Makes the model runner. Called once, on first install; may load code on demand. */
-  backendFactory: () => Promise<SpeechBackend>;
+  backendFactory: (preferredRuntime: "webgpu" | "wasm") => Promise<SpeechBackend>;
   support: VoiceSupport;
   preference?: VoicePreference;
   /** Called whenever the saved preference should change, so the screen can store it. */
@@ -97,6 +100,23 @@ export interface VoiceControllerOptions {
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const percent = (f: number) => `${Math.round(Math.min(1, Math.max(0, f)) * 100)}%`;
+function voiceAbortError(): Error {
+  const error = new Error("Voice preparation was cancelled.");
+  error.name = "AbortError";
+  return error;
+}
+function waitForAbortable<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(voiceAbortError());
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(voiceAbortError());
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (value) => { signal.removeEventListener("abort", onAbort); resolve(value); },
+      (error) => { signal.removeEventListener("abort", onAbort); reject(error); },
+    );
+  });
+}
 
 export class VoiceController {
   private readonly options: VoiceControllerOptions;
@@ -118,8 +138,20 @@ export class VoiceController {
     const { support } = this.options;
     if (!support.ok) return { status: "unsupported", fraction: 0, message: support.reason };
     if (!this.preference.enabled) return { status: "off", fraction: 0, message: "The voice is off. Videos are made without a spoken voice." };
-    if (this.installing) return { status: "installing", fraction: this.fraction, message: `Downloading the speech engine and model: ${percent(this.fraction)}. After first use, the browser can reuse its cached files.` };
-    if (this.ready) return { status: "ready", fraction: 1, message: "The voice is ready. Dialogue is synthesized in this browser; the model files were downloaded separately." };
+    if (this.installing) return {
+      status: "installing",
+      fraction: this.fraction,
+      message: this.fraction >= 1
+        ? "The speech model has downloaded. Starting and warming the local voice engine…"
+        : `Downloading the speech engine and model: ${percent(this.fraction)}. The browser can reuse cached files next time.`,
+    };
+    if (this.ready) return {
+      status: "ready",
+      fraction: 1,
+      message: support.path === "webgpu"
+        ? "The voice is ready. WebGPU is preferred, with WASM available as a fallback. Dialogue stays on this device."
+        : "The voice is ready on the quantized WASM path. Dialogue stays on this device.",
+    };
     if (this.failure) return { status: "failed", fraction: 0, message: this.failure };
     return {
       status: "not-installed",
@@ -173,7 +205,7 @@ export class VoiceController {
     const run = (async () => {
       await Promise.resolve(); // so `installing` below is always set before this body can finish, even if the factory throws at once
       try {
-        if (!this.kokoro) this.kokoro = new KokoroVoiceEngine(await this.options.backendFactory());
+        if (!this.kokoro) this.kokoro = new KokoroVoiceEngine(await this.options.backendFactory(this.options.support.path));
         await this.kokoro.prepare((f) => {
           this.fraction = f;
           this.emit();
@@ -207,24 +239,31 @@ export class VoiceController {
   }
 
   /**
-   * Wait for voice initialization only up to the caller's limit. A timed-out install
-   * continues in the background, but the video can proceed with the silent engine.
+   * Fully prepare the voices this scene actually uses before dialogue synthesis starts.
+   * A saved "installed" flag only means the model was downloaded before; this method also
+   * starts the worker and loads every distinct scene voice before the video render proceeds.
    */
-  async ensureReadyWithin(timeoutMs: number): Promise<boolean> {
-    if (this.ready) return true;
-    if (!this.options.support.ok || !this.preference.enabled) return false;
-    const timeout = Math.max(0, Math.floor(timeoutMs));
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      return await Promise.race([
-        this.ensureReady().then(() => this.ready),
-        new Promise<boolean>((resolve) => {
-          timer = setTimeout(() => resolve(false), timeout);
-        }),
-      ]);
-    } finally {
-      if (timer !== undefined) clearTimeout(timer);
-    }
+  async prepareForScene(
+    lines: readonly SpokenLine[],
+    settings: Readonly<Record<string, VoiceSetting>>,
+    onProgress: (done: number, total: number, voiceId: string) => void = () => undefined,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    if (!this.preference.enabled) throw new Error("Turn on Voice before preparing spoken dialogue.");
+    if (!this.options.support.ok) throw new Error(this.options.support.reason);
+    if (signal?.aborted) throw voiceAbortError();
+    await waitForAbortable(this.install(), signal);
+    if (signal?.aborted) throw voiceAbortError();
+    if (!this.kokoro || !this.ready) throw new Error(this.failure ?? "The local voice engine did not become ready.");
+
+    const voiceIds = [...new Set(lines.map((line) => {
+      const requested = settings[line.speaker]?.voice ?? "default";
+      const selected = requested === "default" && this.preference.voice !== "auto"
+        ? this.preference.voice
+        : requested;
+      return resolveKokoroVoice(selected, line.speaker);
+    }))];
+    await this.kokoro.prepareVoices(voiceIds, onProgress, signal);
   }
 
   /** The engine to give the video maker, or undefined when the voice is off or cannot run here. */

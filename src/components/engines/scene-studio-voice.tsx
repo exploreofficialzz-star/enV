@@ -73,6 +73,7 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
   const busy = state.status === "installing";
   const statusText =
     state.status === "ready" ? "Ready" :
+    state.status === "installing" && state.fraction >= 1 ? "Starting voice engine…" :
     state.status === "installing" ? `Downloading ${Math.round(state.fraction * 100)}%` :
     state.status === "failed" ? "Failed" :
     state.status === "unsupported" ? "Unavailable" :
@@ -140,7 +141,7 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
         <div
           className="h-2 overflow-hidden rounded-full bg-surface-2"
           role="progressbar"
-          aria-label="Voice download"
+          aria-label="Voice setup"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(state.fraction * 100)}

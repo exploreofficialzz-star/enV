@@ -59,6 +59,16 @@ test("buildSpeechTimeline retimes captions to the real spoken length and keeps o
   assert.deepEqual(timeline.notes, []);
 });
 
+test("buildSpeechTimeline reports each long-video dialogue line in order", async () => {
+  const lines = estimateSpokenLines([line("ana", "First line.", 0), line("ben", "Second line.", 3), line("ana", "Third line.", 6)]);
+  const progress: string[] = [];
+  const engine = fakeEngine(() => 1);
+  await buildSpeechTimeline(lines, {}, engine, 100, undefined, (completed, total, current) => {
+    progress.push(`${completed}/${total}:${current.speaker}`);
+  });
+  assert.deepEqual(progress, ["0/3:ana", "1/3:ben", "2/3:ana", "3/3:ana"]);
+});
+
 test("buildSpeechTimeline keeps estimated timing and explains what could not be spoken", async () => {
   const lines = estimateSpokenLines([line("ana", "works fine", 0), line("ben", "cannot speak this", 5)]);
   const engine = fakeEngine((t) => (t.startsWith("works") ? 1 : null));

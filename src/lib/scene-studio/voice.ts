@@ -101,6 +101,7 @@ export async function buildSpeechTimeline(
   engine: VoiceEngine,
   sampleRate: number,
   signal?: AbortSignal,
+  onProgress?: (completed: number, total: number, line: SpokenLine) => void,
 ): Promise<SpeechTimeline> {
   const clips: SpeechClip[] = [];
   const durations: (number | undefined)[] = [];
@@ -115,6 +116,7 @@ export async function buildSpeechTimeline(
     }
     const line = lines[i];
     const setting = voices[line.speaker];
+    onProgress?.(i, lines.length, line);
     let audio: SpokenAudio | null = null;
     try {
       audio = await engine.speak({ text: line.text, voice: setting?.voice ?? "default", speed: setting?.speed ?? 1, sampleRate, speaker: line.speaker });
@@ -128,6 +130,7 @@ export async function buildSpeechTimeline(
       durations.push(undefined);
       missing.add(line.speaker);
     }
+    onProgress?.(i + 1, lines.length, line);
   }
   if (missing.size > 0 && engine.id !== "silent") notes.push(`No speech could be made for: ${[...missing].join(", ")}. Their captions are timed by estimate.`);
   if (engine.report) {

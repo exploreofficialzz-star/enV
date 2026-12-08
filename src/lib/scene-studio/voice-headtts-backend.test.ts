@@ -115,11 +115,26 @@ test("the self-hosted override loads the matching HeadTTS module, worker and dic
   assert.equal(s.dictionaryURL, "http://localhost/models/voice/dictionaries/");
   assert.deepEqual(s.endpoints, ["wasm"]);
   assert.equal(s.dtypeWasm, "q8");
+  assert.equal(s.dtypeWebgpu, "q8");
+  assert.equal(s.splitLength, 500);
   const out = await backend.synthesize({ text: "hello big world", voice: "af_bella", speed: 1.25 });
   assert.deepEqual(FakeHeadTTS.last!.setups.at(-1), { voice: "af_bella", language: "en-us", speed: 1.25, audioEncoding: "wav" });
+  const setupCount = FakeHeadTTS.last!.setups.length;
+  await backend.synthesize({ text: "again", voice: "af_bella", speed: 1.25 });
+  assert.equal(FakeHeadTTS.last!.setups.length, setupCount, "identical voice settings should not be queued repeatedly");
+  await backend.prepareVoice("am_adam");
+  assert.deepEqual(FakeHeadTTS.last!.setups.at(-1), { voice: "am_adam", language: "en-us", speed: 1, audioEncoding: "wav" });
   assert.deepEqual(out.words, ["hello", "big", "world"]);
   backend.dispose();
   assert.equal(FakeHeadTTS.last!.disconnected, true);
+});
+
+test("WebGPU is preferred with a quantized WASM fallback", async () => {
+  const backend = createHeadTtsBackend({ preferredRuntime: "webgpu", importModule: async () => ({ HeadTTS: FakeHeadTTS }) });
+  await backend.load(() => undefined);
+  assert.deepEqual(FakeHeadTTS.last!.settings.endpoints, ["webgpu", "wasm"]);
+  assert.equal(FakeHeadTTS.last!.settings.dtypeWebgpu, "q8");
+  assert.equal(FakeHeadTTS.last!.settings.dtypeWasm, "q8");
 });
 
 test("a worker onerror during connect is treated as a failed install, not a false ready state", async () => {

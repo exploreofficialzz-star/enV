@@ -145,6 +145,8 @@ export interface BackendSynthesis {
 export interface SpeechBackend {
   /** Download (first use) and start the model. `onProgress` gets 0 to 1. Resolves when the model can speak. */
   load(onProgress: (fraction: number) => void): Promise<void>;
+  /** Resolve/cache a voice embedding before a long dialogue render begins. */
+  prepareVoice?(voice: string): Promise<void>;
   synthesize(req: BackendSynthesisRequest): Promise<BackendSynthesis>;
   dispose(): void;
 }
@@ -210,6 +212,7 @@ export class KokoroVoiceEngine implements VoiceEngine {
   private readonly backend: SpeechBackend;
   private readonly lead: number;
   private readonly notes = new Set<string>();
+  private readonly voiceFallbacks = new Map<string, string>();
   private loading: Promise<void> | null = null;
   private loadFailure: string | null = null;
   private warmupFailure: string | null = null;
@@ -249,6 +252,38 @@ export class KokoroVoiceEngine implements VoiceEngine {
     return this.loading;
   }
 
+  /**
+   * Load each voice embedding needed by a scene before its first spoken line. HeadTTS
+   * stores these in its worker, so a late first-use download cannot stall the middle of a render.
+   */
+  async prepareVoices(
+    requestedVoices: readonly string[],
+    onProgress: (done: number, total: number, voiceId: string) => void = () => undefined,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    await this.prepare();
+    const voices = [...new Set(requestedVoices.map((voice) => resolveKokoroVoice(voice)))];
+    for (let i = 0; i < voices.length; i++) {
+      if (signal?.aborted) {
+        const error = new Error("Voice preparation was cancelled.");
+        error.name = "AbortError";
+        throw error;
+      }
+      const voice = voices[i];
+      if (this.backend.prepareVoice) {
+        try {
+          await this.backend.prepareVoice(voice);
+        } catch (cause) {
+          if (voice === DEFAULT_KOKORO_VOICE || !/voice|404|fetch/i.test(errorText(cause))) throw cause;
+          await this.backend.prepareVoice(DEFAULT_KOKORO_VOICE);
+          this.voiceFallbacks.set(voice, DEFAULT_KOKORO_VOICE);
+          this.notes.add(`The voice "${voice}" could not be loaded, so "${DEFAULT_KOKORO_VOICE}" will be used for that speaker.`);
+        }
+      }
+      onProgress(i + 1, voices.length, voice);
+    }
+  }
+
   async speak(req: SpeakRequest): Promise<SpokenAudio | null> {
     if (req.text.trim().length === 0) return null;
     try {
@@ -262,13 +297,15 @@ export class KokoroVoiceEngine implements VoiceEngine {
       return null;
     }
     const speed = clampSpeed(req.speed);
-    const voice = resolveKokoroVoice(req.voice, req.speaker);
+    const requestedVoice = resolveKokoroVoice(req.voice, req.speaker);
+    const voice = this.voiceFallbacks.get(requestedVoice) ?? requestedVoice;
     let result: BackendSynthesis;
     try {
       result = await this.backend.synthesize({ text: req.text, voice, speed });
     } catch (first) {
       if (voice === DEFAULT_KOKORO_VOICE || !/voice/i.test(errorText(first))) throw first;
       this.notes.add(`The voice "${voice}" is not installed, so "${DEFAULT_KOKORO_VOICE}" was used for it.`);
+      this.voiceFallbacks.set(requestedVoice, DEFAULT_KOKORO_VOICE);
       result = await this.backend.synthesize({ text: req.text, voice: DEFAULT_KOKORO_VOICE, speed });
     }
     return toSpokenAudio(result, req.sampleRate, this.lead);

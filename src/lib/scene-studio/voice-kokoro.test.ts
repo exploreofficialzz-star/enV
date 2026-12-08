@@ -39,6 +39,17 @@ test("words like female, man and british pick matching voices", () => {
   }
 });
 
+test("prepareVoices preloads each distinct voice once and reports progress", async () => {
+  const backend = new FakeBackend();
+  const prepared: string[] = [];
+  backend.prepareVoice = async (voice: string) => { prepared.push(voice); };
+  const engine = new KokoroVoiceEngine(backend);
+  const progress: string[] = [];
+  await engine.prepareVoices(["am_adam", "am_adam", "bf_emma"], (_done, _total, voice) => progress.push(voice));
+  assert.deepEqual(prepared, ["am_adam", "bf_emma"]);
+  assert.deepEqual(progress, ["am_adam", "bf_emma"]);
+});
+
 test("every catalogue voice id is unique and the default is in the list", () => {
   const ids = KOKORO_VOICES.map((v) => v.id);
   assert.equal(new Set(ids).size, ids.length);

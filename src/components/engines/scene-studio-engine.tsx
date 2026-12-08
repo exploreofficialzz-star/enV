@@ -18,8 +18,9 @@ import type { SceneAnalysis } from "@/lib/scene-studio/studio-session";
 import type { Quality } from "@/lib/scene-studio/types";
 import { viewerCheck, viewerSummary } from "@/lib/scene-studio/viewer-lint";
 import assetManifestJson from "../../../apps/shared/scene-studio/asset-manifest.json";
-import type { VoiceController } from "@/lib/scene-studio/voice-controller";
+import type { VoiceController, VoiceState } from "@/lib/scene-studio/voice-controller";
 import { exportSceneVideo } from "./scene-studio-runtime";
+import type { VoiceEngine } from "@/lib/scene-studio/voice";
 import type { VideoExportResult } from "./scene-studio-runtime";
 import { playbackOf, useSimulation } from "./scene-studio-physics";
 import type { SimulationState } from "./scene-studio-physics";
@@ -76,8 +77,12 @@ const VIDEO_BUILD_STAGES = [
   "Making the video",
 ] as const;
 
-// A slow or blocked speech-model download must not hold the entire video build on its loading screen.
-const VOICE_BUILD_WAIT_MS = 25_000;
+type VoiceBuildProgress = {
+  phase: "voices" | "speech";
+  completed: number;
+  total: number;
+  label: string;
+};
 
 function SceneBuildPanel({
   analysis,
@@ -105,7 +110,8 @@ function SceneBuildPanel({
   const [running, setRunning] = useState<{ stage: string; done: number; total: number } | null>(null);
   const [result, setResult] = useState<(VideoExportResult & { url: string; name: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const [voiceState, setVoiceState] = useState<VoiceState | null>(voice?.state ?? null);
+  const [voiceProgress, setVoiceProgress] = useState<VoiceBuildProgress | null>(null);
   const [playing, setPlaying] = useState(false);
   const [playhead, setPlayhead] = useState(0);
   const [duration, setDuration] = useState(scene?.settings.duration ?? analysis.frameCount / Math.max(1, scene?.settings.fps ?? 30));
@@ -113,6 +119,15 @@ function SceneBuildPanel({
   const resultUrl = useRef<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const autoStarted = useRef(false);
+
+  useEffect(() => {
+    if (!voice) {
+      setVoiceState(null);
+      return;
+    }
+    setVoiceState(voice.state);
+    return voice.subscribe(setVoiceState);
+  }, [voice]);
 
   useEffect(
     () => () => {
@@ -127,7 +142,7 @@ function SceneBuildPanel({
     const controller = new AbortController();
     abortRef.current = controller;
     setError(null);
-    setVoiceNotice(null);
+    setVoiceProgress(null);
     setResult(null);
     setPlaying(false);
     setPlayhead(0);
@@ -138,31 +153,43 @@ function SceneBuildPanel({
     }
     setRunning({ stage: VIDEO_BUILD_STAGES[0], done: 0, total: analysis.frameCount });
     try {
-      let voiceFallbackNote: string | null = null;
-      if (voice && analysis.spokenLines.length > 0 && voice.currentPreference.enabled && voice.state.status !== "ready") {
-        setRunning({ stage: VIDEO_BUILD_STAGES[1], done: 0, total: analysis.frameCount });
-        const voiceReady = await voice.ensureReadyWithin(VOICE_BUILD_WAIT_MS);
-        if (!voiceReady) {
-          const reason = voice.state.status === "failed" || voice.state.status === "unsupported"
-            ? " " + voice.state.message
-            : "";
-          voiceFallbackNote = `Voice was not ready within ${Math.round(VOICE_BUILD_WAIT_MS / 1000)} seconds.${reason} The video continued without spoken dialogue; captions remain available. Retry Voice and build again to include speech.`;
-          setVoiceNotice(voiceFallbackNote);
-        }
+      let activeVoice: VoiceEngine | undefined;
+      if (voice && analysis.spokenLines.length > 0 && voice.currentPreference.enabled) {
+        setRunning({ stage: VIDEO_BUILD_STAGES[1], done: 0, total: analysis.spokenLines.length });
+        setVoiceProgress({ phase: "voices", completed: 0, total: 0, label: "Starting the local speech model…" });
+        // Wait for the real worker/model and pre-load each distinct voice required by the scene.
+        await voice.prepareForScene(
+          analysis.spokenLines,
+          scene.voices,
+          (completed, total, voiceId) => setVoiceProgress({
+            phase: "voices",
+            completed,
+            total,
+            label: `Preparing ${voiceId}`,
+          }),
+          controller.signal,
+        );
+        activeVoice = voice.engine();
+        if (!activeVoice) throw new Error(voice.state.message || "The local voice engine is not ready.");
+        setVoiceProgress({ phase: "speech", completed: 0, total: analysis.spokenLines.length, label: "Preparing spoken dialogue…" });
       }
       const made = await exportSceneVideo({
         scene,
         plans: analysis.plans,
         files,
         lines: analysis.spokenLines,
-        voice: voice?.engine(),
+        voice: activeVoice,
         sim: playbackOf(simulation) ?? undefined,
         signal: controller.signal,
         onStage: (stage) => setRunning((state) => ({ stage, done: 0, total: state?.total ?? analysis.frameCount })),
         onProgress: (done, total) => setRunning((state) => ({ stage: state?.stage ?? VIDEO_BUILD_STAGES[3], done, total })),
+        onVoiceProgress: (completed, total, speaker, text) => setVoiceProgress({
+          phase: "speech",
+          completed,
+          total,
+          label: `${speaker}: ${text.slice(0, 42)}`,
+        }),
       });
-      if (voiceFallbackNote) made.notes.unshift(voiceFallbackNote);
-      else if (voice && voice.state.status === "failed") made.notes.unshift("Voice: " + voice.state.message);
       const url = URL.createObjectURL(new Blob([made.bytes as BlobPart], { type: "video/mp4" }));
       resultUrl.current = url;
       setResult({ ...made, url, name: downloadName(projectName, "mp4") });
@@ -219,6 +246,16 @@ function SceneBuildPanel({
         : running
           ? "Rendering"
           : "Preparing";
+  const voiceStageDetail = running?.stage === VIDEO_BUILD_STAGES[1]
+    ? voiceProgress?.phase === "voices" && voiceProgress.total === 0 && voiceState?.status === "installing"
+      ? voiceState.message
+      : voiceProgress?.label ?? "Preparing spoken dialogue…"
+    : null;
+  const voiceStageCount = running?.stage === VIDEO_BUILD_STAGES[1] && voiceProgress && voiceProgress.total > 0
+    ? `${voiceProgress.completed}/${voiceProgress.total}`
+    : voiceState?.status === "installing" && voiceState.fraction > 0
+      ? `${Math.round(voiceState.fraction * 100)}%`
+      : null;
 
   const togglePlayback = () => {
     const video = videoRef.current;
@@ -232,7 +269,6 @@ function SceneBuildPanel({
 
   const details = [
     ...reviewDetails,
-    ...(voiceNotice ? [voiceNotice] : []),
     ...(result?.notes ?? []),
     ...(result?.silent ? ["This video has no sound."] : []),
     ...(error ? [error] : []),
@@ -285,12 +321,9 @@ function SceneBuildPanel({
         ) : (
           <div className="env-scene-shimmer absolute inset-0 overflow-hidden bg-[linear-gradient(120deg,#080b10_0%,#171d27_42%,#202b39_50%,#101722_68%,#07090d_100%)]">
             <div className="absolute inset-0 animate-pulse bg-[radial-gradient(ellipse_at_25%_25%,rgba(255,255,255,.09),transparent_45%),radial-gradient(ellipse_at_75%_80%,rgba(31,190,159,.12),transparent_46%)]" />
-            <div className="absolute bottom-3 left-3 rounded-full bg-black/55 px-3 py-1.5 text-xs font-medium text-white/75">{error ? "Failed" : stageLabel}</div>
-            {voiceNotice && (
-              <div className="absolute bottom-12 left-3 right-3 rounded-xl bg-black/75 px-3 py-2 text-center text-xs font-medium text-white/85">
-                Voice is taking longer than expected. Continuing without spoken dialogue.
-              </div>
-            )}
+            <div className="absolute bottom-3 left-3 max-w-[72%] truncate rounded-full bg-black/55 px-3 py-1.5 text-xs font-medium text-white/75">
+              {error ? "Failed" : voiceStageDetail ?? stageLabel}
+            </div>
             <div
               className="absolute bottom-3 right-3 rounded-full bg-black/75 px-3 py-1.5 text-sm font-semibold tabular-nums text-white"
               role="progressbar"
@@ -299,7 +332,7 @@ function SceneBuildPanel({
               aria-valuemax={100}
               aria-valuenow={percent ?? undefined}
             >
-              {percent === null ? "Preparing" : `${percent}%`}
+              {voiceStageCount ?? (percent === null ? "Preparing" : `${percent}%`)}
             </div>
             {running && (
               <Button
