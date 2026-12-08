@@ -826,7 +826,7 @@ export function SceneStudioEngine() {
                   {voiceMenuOpen && (
                     <div className="absolute bottom-full right-0 z-40 mb-2 w-[min(21rem,calc(100vw-3rem))] rounded-2xl border border-border bg-surface p-3 shadow-xl">
                       <p className="mb-2 px-1 text-xs font-semibold text-muted">Dialogue voices</p>
-                      <VoiceControls controller={voiceController} />
+                      <VoiceControls controller={voiceController} alwaysShowVoicePicker />
                     </div>
                   )}
                 </div>
