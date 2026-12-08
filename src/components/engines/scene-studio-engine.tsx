@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
-import { ArrowUp, Captions, Check, ChevronLeft, Copy, Download, FolderOpen, Image as ImageIcon, LoaderCircle, Maximize2, Mic, Pause, Play, Plus, Save, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { ArrowUp, Captions, Check, ChevronLeft, Copy, Download, FolderOpen, Image as ImageIcon, Maximize2, Mic, Pause, Play, Plus, Save, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,7 +15,7 @@ import { openProject, saveProject } from "@/lib/scene-studio/project";
 import { buildAiInstructions, buildFixRequest } from "@/lib/scene-studio/prompt";
 import { analyseScene, downloadName, EXAMPLE_SCENES, extraNotes, fileSizeLabel, issueSummary, timeLabel } from "@/lib/scene-studio/studio-session";
 import type { SceneAnalysis } from "@/lib/scene-studio/studio-session";
-import type { Quality, Scene } from "@/lib/scene-studio/types";
+import type { Quality } from "@/lib/scene-studio/types";
 import { viewerCheck, viewerSummary } from "@/lib/scene-studio/viewer-lint";
 import assetManifestJson from "../../../apps/shared/scene-studio/asset-manifest.json";
 import type { VoiceController } from "@/lib/scene-studio/voice-controller";
@@ -372,7 +372,20 @@ export function SceneStudioEngine() {
   const fileInput = useRef<HTMLInputElement>(null);
   const projectInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
+  const composerRef = useRef<HTMLElement | null>(null);
   const voiceController = useVoiceController();
+
+  useEffect(() => {
+    if (!attachmentMenuOpen && !voiceMenuOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !composerRef.current?.contains(event.target)) {
+        setAttachmentMenuOpen(false);
+        setVoiceMenuOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [attachmentMenuOpen, voiceMenuOpen]);
 
   useEffect(() => {
     const wait = text.length > 4000 ? 0 : 500;
@@ -435,7 +448,7 @@ export function SceneStudioEngine() {
     setVoiceMenuOpen(false);
     let sceneText = text.trim();
     if (sceneText === "") {
-      flash("problem", "Paste a Scene Studio JSON scene or describe the scene first.");
+      flash("problem", "Add a scene.");
       return;
     }
     if (!sceneText.startsWith("{")) {
@@ -446,7 +459,7 @@ export function SceneStudioEngine() {
     const checked = analyseScene(sceneText, { library, uploads: uploadNames });
     setAnalysisText(sceneText);
     if (!checked.ok) {
-      flash("problem", issueSummary(checked.errors, checked.warnings) + ". Correct the JSON scene before building the video.");
+      flash("problem", "Check the scene.");
       return;
     }
     setMessage(null);
@@ -560,7 +573,9 @@ export function SceneStudioEngine() {
 
   const showVoiceMenu = () => {
     setAttachmentMenuOpen(false);
-    setVoiceMenuOpen((open) => !open);
+    const opening = !voiceMenuOpen;
+    if (opening) voiceController?.setEnabled(true);
+    setVoiceMenuOpen(opening);
   };
 
   const showAddMenu = () => {
@@ -573,93 +588,53 @@ export function SceneStudioEngine() {
   const inputPreview = text.trim();
   const inputIsJson = inputPreview.startsWith("{");
 
+  const reviewStatus = viewer
+    ? viewerSummary(viewer).replace(/\.$/, "")
+    : issueSummary(shown.errors, shown.warnings);
+  const reviewDetails = [
+    ...(made?.summary ? [made.summary] : []),
+    ...(made?.notes ?? []),
+    ...(viewer?.findings ?? []).map((finding) => finding.message + " " + finding.fix),
+    ...(viewer?.notes ?? []),
+    ...shown.issues.map((issue) => issue.message + " " + issue.fix + " " + issue.path),
+    ...notes,
+  ];
+
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
       {openBuild ? (
         <>
-          <header className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="text-xl font-semibold tracking-tight text-fg">Build your video</h2>
-              <p className="mt-1 text-xs text-muted">Your scene is rendered on this device.</p>
-            </div>
-            <Button size="sm" variant="outline" onClick={() => setView("compose")}>
-              <ChevronLeft /> Back to editor
+          <header className="flex items-center justify-between gap-3">
+            <h2 className="text-xl font-semibold tracking-tight text-fg">Scene Studio</h2>
+            <Button size="lg" variant="ghost" className="h-12 w-12 p-0" aria-label="Back" onClick={() => setView("compose")}>
+              <ChevronLeft className="size-6" />
             </Button>
           </header>
-
-          <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(132px,0.9fr)] items-stretch gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(220px,280px)] sm:gap-3" aria-label="Video render and live progress">
-            <PreviewPanel analysis={shown} files={files} quality={previewQuality} simulation={simulation} autoPlay />
-            <ExportPanel
-              key={buildAttempt}
-              analysis={shown}
-              files={files}
-              projectName={projectName}
-              voice={voiceController}
-              simulation={simulation}
-              autoStart
-              canStart={buildCanStart}
-            />
-          </div>
-
-          <section className="space-y-3 rounded-2xl border border-border bg-surface p-4 shadow-[var(--shadow-border)] sm:p-5" aria-label="Scene review">
-            {made && <div className="rounded-lg bg-surface-2 p-3 text-xs text-muted"><p className="font-medium text-fg">{made.summary}</p>{made.notes.map((note,index)=><p key={index} className="mt-1">{note}</p>)}</div>}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base font-semibold text-fg">Scene review</h3>
-              <span className="text-xs text-muted">{viewer ? viewerSummary(viewer).replace(/\.$/, "") : issueSummary(shown.errors, shown.warnings)}</span>
-            </div>
-            {viewer && viewer.findings.length > 0 && (
-              <ul className="space-y-2" aria-label="Scene review findings">
-                {viewer.findings.map((finding, index) => (
-                  <li key={finding.id + "-" + index} className="rounded-lg border border-border bg-surface-2 p-3 text-xs">
-                    <p className={finding.severity === "flag" ? "font-medium text-danger" : "font-medium text-warn"}>
-                      {finding.message}
-                    </p>
-                    <p className="mt-1 text-muted">{finding.fix}</p>
-                    <p className="mt-1 text-[11px] text-subtle">
-                      {finding.at !== undefined ? "At " + finding.at + " s · " : ""}
-                      Rule {finding.law} · evidence {finding.grade}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {viewer && viewer.notes.length > 0 && (
-              <ul className="space-y-1 text-xs text-muted" aria-label="Scene review notes">
-                {viewer.notes.map((note, index) => <li key={index}>{note}</li>)}
-              </ul>
-            )}
-            {shown.issues.length > 0 && (
-              <ul className="space-y-2 text-xs" aria-label="Scene validation">
-                {shown.issues.map((issue, index) => (
-                  <li key={index} className="rounded-lg bg-surface-2 p-3">
-                    <p className={issue.severity === "error" ? "font-medium text-danger" : "font-medium text-warn"}>{issue.message}</p>
-                    <p className="mt-1 text-muted">{issue.fix}</p>
-                    <p className="mt-1 font-mono text-[11px] text-subtle">{issue.path}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {notes.length > 0 && (
-              <ul className="space-y-1 text-xs text-muted" aria-label="Scene preparation notes">
-                {notes.map((note, index) => <li key={index}>{note}</li>)}
-              </ul>
-            )}
-            {(!viewer || (viewer.findings.length === 0 && viewer.notes.length === 0)) && shown.issues.length === 0 && notes.length === 0 && (
-              <p className="rounded-lg bg-surface-2 px-3 py-3 text-sm text-muted">No scene review flags were found. The scene passed the available checks.</p>
-            )}
-          </section>
+          <SceneBuildPanel
+            key={buildAttempt}
+            analysis={shown}
+            files={files}
+            projectName={projectName}
+            voice={voiceController}
+            simulation={simulation}
+            autoStart
+            canStart={buildCanStart}
+            reviewStatus={reviewStatus}
+            reviewDetails={reviewDetails}
+          />
         </>
       ) : (
         <>
-          <header className="flex items-center justify-between gap-3">
+          <header className="flex items-center gap-3">
             <h2 className="text-xl font-semibold tracking-tight text-fg">Scene Studio</h2>
-            <span className="rounded-full bg-surface-2 px-3 py-1 text-xs text-muted">Local Director</span>
           </header>
 
-          <section className="space-y-3 rounded-2xl border border-border bg-surface p-3 shadow-[var(--shadow-border)] sm:p-4" aria-label="Scene input">
-            <label className="block text-base font-semibold text-fg" htmlFor="scene-studio-input">
-              Paste your scene JSON or describe it
-            </label>
+          <section
+            ref={composerRef}
+            className="relative space-y-3 rounded-2xl border border-border bg-surface p-3 shadow-[var(--shadow-border)] sm:p-4"
+            aria-label="Scene input"
+          >
+            <label className="block text-base font-semibold text-fg" htmlFor="scene-studio-input">Scene</label>
             <Textarea
               id="scene-studio-input"
               value={text}
@@ -667,91 +642,30 @@ export function SceneStudioEngine() {
               spellCheck={false}
               rows={11}
               maxLength={1000000}
-              className={"min-h-56 resize-y " + (text.trimStart().startsWith("{") ? "font-mono text-xs" : "text-sm")}
-              placeholder="Paste a Scene Studio JSON scene or describe what you want to create…"
+              className={"min-h-56 resize-none " + (text.trimStart().startsWith("{") ? "font-mono text-xs" : "text-sm")}
+              placeholder="Describe or paste JSON…"
             />
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className={"text-xs " + (analysis && shown.errors > 0 ? "text-danger" : analysis && shown.warnings > 0 ? "text-warn" : "text-muted")} role="status">
-                {analysis
-                  ? issueSummary(shown.errors, shown.warnings)
-                  : text.trim() === ""
-                    ? "Waiting for a scene"
-                    : text.trimStart().startsWith("{")
-                      ? "Checking scene JSON…"
-                      : "Description ready to build"}
-              </span>
-              {analysis && shown.issues.length > 0 && (
-                <Button size="sm" variant="ghost" onClick={() => void copy("fix")}>
-                  {copied === "fix" ? <Check /> : <Copy />}
-                  {copied === "fix" ? "Copied fix request" : "Copy fix request"}
-                </Button>
-              )}
-            </div>
+            {analysis && shown.errors > 0 && <p role="status" className="text-xs text-danger">Check scene</p>}
 
-            <div className="relative flex items-center gap-2 border-t border-border pt-2">
-              <Button size="sm" variant="ghost" className="h-11 w-11 shrink-0 px-0"
+            <div className="flex items-center gap-2 pt-1">
+              <Button size="lg" variant="ghost" className="h-14 w-14 shrink-0 p-0"
                 aria-label="Add files, photos, examples or project settings"
                 aria-expanded={attachmentMenuOpen} onClick={showAddMenu}>
-                <Plus className="size-6" />
+                <Plus className="size-7" />
               </Button>
 
-              {attachmentMenuOpen && (
-                <div role="menu" aria-label="Scene attachments and settings" className="absolute bottom-full left-0 z-40 mb-2 max-h-[72vh] w-[min(20rem,calc(100vw-3rem))] space-y-1 overflow-y-auto rounded-2xl border border-border bg-surface p-3 shadow-xl">
-                  <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted">Add to your scene</p>
-                  <Button size="sm" variant="ghost" className="w-full justify-start" onClick={() => fileInput.current?.click()}><Upload /> Add files</Button>
-                  <Button size="sm" variant="ghost" className="w-full justify-start" onClick={() => projectInput.current?.click()}><FolderOpen /> Open project</Button>
-                  <Button size="sm" variant="ghost" className="w-full justify-start" onClick={() => photoInput.current?.click()}><ImageIcon /> Add photo</Button>
-                  <div className="my-2 border-t border-border" />
-                  <div className="space-y-2 px-2 py-2">
-                    <label className="block text-xs font-medium text-muted" htmlFor="scene-studio-quality">Preview quality</label>
-                    <Select id="scene-studio-quality" className="w-full" value={previewQuality} onChange={(event) => setPreviewQuality(event.target.value as Quality)}>
-                      <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
-                    </Select>
-                  </div>
-                  <div className="space-y-1 border-t border-border pt-2">
-                    <label className="block px-2 text-xs font-medium text-muted" htmlFor="scene-studio-project-name">Project name</label>
-                    <input id="scene-studio-project-name" value={projectName} onChange={(event) => setProjectName(event.target.value)}
-                      className="h-9 w-full rounded-lg bg-surface-2 px-3 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" />
-                    <Button size="sm" variant="ghost" className="w-full justify-start" disabled={text.trim() === ""} onClick={() => void saveZip()}><Save /> Save project</Button>
-                    {hasDialogue && <Button size="sm" variant="ghost" className="w-full justify-start" onClick={saveCaptions}><Captions /> Save captions (.srt)</Button>}
-                  </div>
-                  <div className="space-y-1 border-t border-border pt-2">
-                    <p className="px-2 text-xs font-medium text-muted">Examples</p>
-                    <div className="grid grid-cols-2 gap-1">
-                      <Button size="sm" variant="ghost" onClick={() => chooseExample("3d")}>3D example</Button>
-                      <Button size="sm" variant="ghost" onClick={() => chooseExample("2d")}>2D example</Button>
-                      <Button size="sm" variant="ghost" onClick={() => chooseExample("pencil")}>Pencil example</Button>
-                      <Button size="sm" variant="ghost" onClick={() => chooseExample("lesson")}>Maths lesson</Button>
-                    </div>
-                  </div>
-                  <div className="space-y-1 border-t border-border pt-2">
-                    <Button size="sm" variant="ghost" className="w-full justify-start" onClick={() => void copy("ai")}><Sparkles /> {copied === "ai" ? "Copied AI instructions" : "Copy AI instructions"}</Button>
-                    <Button size="sm" variant="ghost" className="w-full justify-start" disabled={!analysis || shown.issues.length === 0} onClick={() => void copy("fix")}><Copy /> {copied === "fix" ? "Copied fix request" : "Copy fix request"}</Button>
-                    <Button size="sm" variant="ghost" className="w-full justify-start text-danger" disabled={text === ""} onClick={() => { setText(""); setAnalysisText(""); setMade(null); setMessage(null); setAttachmentMenuOpen(false); }}><Trash2 /> Clear scene input</Button>
-                  </div>
-                </div>
-              )}
-
-              <div className="ml-auto flex items-center gap-1">
-                <Button size="sm" variant="ghost" className="h-11 w-11 shrink-0 px-0"
+              <div className="ml-auto flex items-center gap-1.5">
+                <Button size="lg" variant="ghost" className="h-14 w-14 shrink-0 p-0"
                   aria-label="Preview your scene text" onClick={showExpandedPreview}>
-                  <Maximize2 className="size-5" />
+                  <Maximize2 className="size-7" />
                 </Button>
-                <div className="relative">
-                  <Button size="sm" variant="ghost" className="h-11 w-11 shrink-0 px-0"
-                    aria-label="Choose a dialogue voice" aria-expanded={voiceMenuOpen} onClick={showVoiceMenu}>
-                    <Mic className="size-5" />
-                  </Button>
-                  {voiceMenuOpen && (
-                    <div className="absolute bottom-full right-0 z-40 mb-2 w-[min(21rem,calc(100vw-3rem))] rounded-2xl border border-border bg-surface p-3 shadow-xl">
-                      <p className="mb-2 px-1 text-xs font-semibold text-muted">Dialogue voices</p>
-                      <VoiceControls controller={voiceController} alwaysShowVoicePicker />
-                    </div>
-                  )}
-                </div>
-                <Button size="sm" className="h-11 w-11 shrink-0 rounded-full px-0"
+                <Button size="lg" variant="ghost" className="h-14 w-14 shrink-0 p-0"
+                  aria-label="Choose a dialogue voice" aria-expanded={voiceMenuOpen} onClick={showVoiceMenu}>
+                  <Mic className="size-7" />
+                </Button>
+                <Button size="lg" className="h-14 w-14 shrink-0 rounded-full p-0"
                   aria-label="Build video from this scene" disabled={text.trim() === ""} onClick={startBuild}>
-                  <ArrowUp className="size-6" />
+                  <ArrowUp className="size-7" />
                 </Button>
               </div>
             </div>
@@ -764,20 +678,81 @@ export function SceneStudioEngine() {
                     <span className="max-w-48 truncate font-medium text-fg">{name}</span>
                     <span className="shrink-0 text-muted">{fileSizeLabel(data.length)}</span>
                     <button type="button" className="rounded p-0.5 text-muted hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                      aria-label={"Remove " + name} onClick={() => { const next = new Map(files); next.delete(name); setFiles(next); }}>
+                      aria-label={"Remove " + name}
+                      onClick={() => { const next = new Map(files); next.delete(name); setFiles(next); }}>
                       <X className="size-3.5" />
                     </button>
                   </li>
                 ))}
               </ul>
             )}
-          </section>
 
-          {message && (
-            <p role={message.kind === "problem" ? "alert" : "status"} className={"whitespace-pre-line rounded-lg px-3 py-2 text-sm " + (message.kind === "problem" ? "border border-danger/40 text-danger" : "bg-surface-2 text-muted")}>
-              {message.text}
-            </p>
-          )}
+            {message && (
+              <p role={message.kind === "problem" ? "alert" : "status"}
+                className={"whitespace-pre-line rounded-lg px-3 py-2 text-xs " + (message.kind === "problem" ? "border border-danger/40 text-danger" : "text-muted")}>
+                {message.text}
+              </p>
+            )}
+
+            {(attachmentMenuOpen || voiceMenuOpen) && (
+              <div
+                className="absolute inset-0 z-50 flex items-center justify-center rounded-2xl bg-black/35 p-3"
+                role="presentation"
+                onPointerDown={(event) => {
+                  if (event.target === event.currentTarget) {
+                    setAttachmentMenuOpen(false);
+                    setVoiceMenuOpen(false);
+                  }
+                }}
+              >
+                <section role="dialog" aria-modal="true"
+                  aria-label={voiceMenuOpen ? "Voice" : "Add to scene"}
+                  className="max-h-[78vh] w-full max-w-sm space-y-3 overflow-y-auto rounded-2xl border border-border bg-surface p-4 shadow-2xl">
+                  <header className="flex items-center justify-between gap-3">
+                    <h3 className="text-base font-semibold text-fg">{voiceMenuOpen ? "Voice" : "Add"}</h3>
+                    <Button size="lg" variant="ghost" className="h-10 w-10 p-0" aria-label="Close menu"
+                      onClick={() => { setAttachmentMenuOpen(false); setVoiceMenuOpen(false); }}>
+                      <X className="size-5" />
+                    </Button>
+                  </header>
+
+                  {voiceMenuOpen ? (
+                    <VoiceControls controller={voiceController} />
+                  ) : (
+                    <div className="space-y-1">
+                      <Button size="lg" variant="ghost" className="h-12 w-full justify-start" onClick={() => fileInput.current?.click()}><Upload /> Add files</Button>
+                      <Button size="lg" variant="ghost" className="h-12 w-full justify-start" onClick={() => projectInput.current?.click()}><FolderOpen /> Open project</Button>
+                      <Button size="lg" variant="ghost" className="h-12 w-full justify-start" onClick={() => photoInput.current?.click()}><ImageIcon /> Add photo</Button>
+                      <div className="space-y-2 border-t border-border pt-3">
+                        <label className="block text-xs font-medium text-muted" htmlFor="scene-studio-quality">Preview quality</label>
+                        <Select id="scene-studio-quality" className="w-full" value={previewQuality} onChange={(event) => setPreviewQuality(event.target.value as Quality)}>
+                          <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
+                        </Select>
+                      </div>
+                      <div className="space-y-2 border-t border-border pt-3">
+                        <label className="block text-xs font-medium text-muted" htmlFor="scene-studio-project-name">Project name</label>
+                        <input id="scene-studio-project-name" value={projectName} onChange={(event) => setProjectName(event.target.value)}
+                          className="h-11 w-full rounded-lg bg-surface-2 px-3 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" />
+                        <Button size="lg" variant="ghost" className="h-12 w-full justify-start" disabled={text.trim() === ""} onClick={() => void saveZip()}><Save /> Save project</Button>
+                        {hasDialogue && <Button size="lg" variant="ghost" className="h-12 w-full justify-start" onClick={saveCaptions}><Captions /> Save captions</Button>}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 border-t border-border pt-3">
+                        <Button size="lg" variant="outline" className="h-12" onClick={() => chooseExample("3d")}>3D</Button>
+                        <Button size="lg" variant="outline" className="h-12" onClick={() => chooseExample("2d")}>2D</Button>
+                        <Button size="lg" variant="outline" className="h-12" onClick={() => chooseExample("pencil")}>Pencil</Button>
+                        <Button size="lg" variant="outline" className="h-12" onClick={() => chooseExample("lesson")}>Maths</Button>
+                      </div>
+                      <div className="space-y-1 border-t border-border pt-3">
+                        <Button size="lg" variant="ghost" className="h-12 w-full justify-start" onClick={() => void copy("ai")}><Sparkles /> {copied === "ai" ? "Copied" : "Copy instructions"}</Button>
+                        <Button size="lg" variant="ghost" className="h-12 w-full justify-start" disabled={!analysis || shown.issues.length === 0} onClick={() => void copy("fix")}><Copy /> {copied === "fix" ? "Copied" : "Copy fix"}</Button>
+                        <Button size="lg" variant="ghost" className="h-12 w-full justify-start text-danger" disabled={text === ""} onClick={() => { setText(""); setAnalysisText(""); setMade(null); setMessage(null); setAttachmentMenuOpen(false); }}><Trash2 /> Clear</Button>
+                      </div>
+                    </div>
+                  )}
+                </section>
+              </div>
+            )}
+          </section>
         </>
       )}
 
@@ -786,30 +761,21 @@ export function SceneStudioEngine() {
       <input ref={photoInput} type="file" multiple hidden accept="image/*" onChange={(event) => void addFiles(event.target.files)} />
 
       {expandedPreviewOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-3" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setExpandedPreviewOpen(false); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="scene-studio-expanded-title" className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-3" role="presentation"
+          onMouseDown={(event) => { if (event.target === event.currentTarget) setExpandedPreviewOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="scene-studio-expanded-title"
+            className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl">
             <header className="flex items-center justify-between gap-3 border-b border-border p-4">
-              <h3 id="scene-studio-expanded-title" className="font-semibold text-fg">Scene text preview</h3>
-              <Button size="sm" variant="ghost" aria-label="Close scene preview" onClick={() => setExpandedPreviewOpen(false)}>
-                <X />
-              </Button>
+              <h3 id="scene-studio-expanded-title" className="font-semibold text-fg">Preview</h3>
+              <Button size="lg" variant="ghost" className="h-10 w-10 p-0" aria-label="Close scene preview" onClick={() => setExpandedPreviewOpen(false)}><X /></Button>
             </header>
-            <div className="min-h-0 space-y-4 overflow-y-auto p-4">
+            <div className="min-h-0 overflow-y-auto p-4">
               {inputPreview !== "" && (
-                <section className="space-y-2">
-                  <h4 className="text-sm font-semibold text-fg">{inputIsJson ? "Scene JSON" : "Scene description"}</h4>
-                  {inputIsJson
-                    ? <pre className="max-h-[55vh] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-surface-2 p-3 font-mono text-xs text-fg">{inputPreview}</pre>
-                    : <p className="whitespace-pre-wrap rounded-xl bg-surface-2 p-3 text-sm text-fg">{inputPreview}</p>}
-                </section>
-              )}
-              {inputPreview === "" && (
-                <p className="text-sm text-muted">Paste a JSON scene or describe a scene in the input bar to preview it here.</p>
+                inputIsJson
+                  ? <pre className="max-h-[65vh] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-surface-2 p-3 font-mono text-xs text-fg">{inputPreview}</pre>
+                  : <p className="whitespace-pre-wrap rounded-xl bg-surface-2 p-3 text-sm text-fg">{inputPreview}</p>
               )}
             </div>
-            <footer className="flex justify-end border-t border-border p-3">
-              <Button size="sm" onClick={() => setExpandedPreviewOpen(false)}>Close preview</Button>
-            </footer>
           </section>
         </div>
       )}
