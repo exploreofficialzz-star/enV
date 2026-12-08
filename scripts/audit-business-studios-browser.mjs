@@ -182,6 +182,14 @@ try {
     if (mode && await selected.getAttribute("href") !== "/tools/business/" + studio.slug + "?mode=" + encodeURIComponent(mode)) {
       throw new Error("The requested mode did not become the active Studio tab.");
     }
+    // DOM visibility alone does not mean React event handlers have hydrated.
+    // Wait for the actual Load example control to receive its React props before
+    // testing example generation, exports, or mode-specific input interactions.
+    await page.waitForFunction(() => {
+      const button = [...document.querySelectorAll("button")]
+        .find((candidate) => candidate.textContent?.trim() === "Load example");
+      return Boolean(button && Object.keys(button).some((key) => key.startsWith("__reactProps$")));
+    }, undefined, { timeout });
     return selected;
   }
 
