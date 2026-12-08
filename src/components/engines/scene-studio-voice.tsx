@@ -99,7 +99,7 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
       for (const sample of spoken.samples) peak = Math.max(peak, Math.abs(sample));
       if (peak < 0.00001) throw new Error("The voice returned silence.");
       const buffer = audioContext.createBuffer(1, spoken.samples.length, spoken.sampleRate);
-      buffer.copyToChannel(spoken.samples, 0);
+      buffer.getChannelData(0).set(spoken.samples);
       source = audioContext.createBufferSource();
       source.buffer = buffer;
       source.connect(audioContext.destination);

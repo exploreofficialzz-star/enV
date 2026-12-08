@@ -167,11 +167,12 @@ export function constrainSceneDimension(scene: Row, dimension: LookDimensionName
       if (isGenerator(object) || typeof object.id !== "string") continue;
       const original = objectById.get(String(object.id));
       const snapshot = originalState.get(String(object.id));
-      if (!original || snapshot?.physics?.body !== "dynamic") continue;
+      const snapshotPhysics = record(snapshot?.physics);
+      if (!original || snapshotPhysics?.body !== "dynamic") continue;
       const hasTrack = animations.some((t) => t.target === object.id && t.property === "position");
       if (hasTrack) continue;
       const start = vector3(object.position) ?? [centerX, 0, 0];
-      const velocity = vector3(snapshot.physics.velocity) ?? [0, 0, 0];
+      const velocity = vector3(snapshotPhysics.velocity) ?? [0, 0, 0];
       const direction = velocity[0] !== 0 ? velocity[0] : ((kept.indexOf(object) % 2 === 0) ? 1 : -1);
       const distance = velocity[0] !== 0
         ? velocity[0] * Math.max(1, Number(record(scene.settings)?.duration ?? 4))
