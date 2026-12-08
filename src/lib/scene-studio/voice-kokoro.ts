@@ -228,11 +228,9 @@ export class KokoroVoiceEngine implements VoiceEngine {
       this.loading = (async () => {
         try {
           await this.backend.load(onProgress);
-          try {
-            await this.backend.synthesize({ text: "Ready.", voice: DEFAULT_KOKORO_VOICE, speed: 1 });
-          } catch {
-            // the warm-up is a courtesy; a real line will report a real problem
-          }
+          // Do not report the voice as ready until a real synthesis succeeds. This also catches
+          // a worker that connected successfully but could not load/use the model or default voice.
+          await this.backend.synthesize({ text: "Ready.", voice: DEFAULT_KOKORO_VOICE, speed: 1 });
         } catch (e) {
           this.loadFailure = `The voice could not start: ${errorText(e)}`;
           this.loading = null;
