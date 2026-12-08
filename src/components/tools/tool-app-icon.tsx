@@ -12,6 +12,7 @@ export function ToolAppIcon({
   className?: string;
 }) {
   const Icon = toolIcon(tool.icon);
+  const isSceneStudio = tool.id === "scene-studio";
   const style = {
     "--tool-icon-background": tool.iconBackground ?? "#0F766E",
     "--tool-icon-accent": tool.iconAccent ?? "#2DD4BF",
@@ -21,7 +22,10 @@ export function ToolAppIcon({
     <span className={cn("tool-app-icon", className)} style={style} aria-hidden="true">
       <span className="tool-app-icon__flare" />
       <span className="tool-app-icon__glint" />
-      <Icon className="tool-app-icon__glyph" strokeWidth={1.85} />
+      <Icon
+        className={cn("tool-app-icon__glyph", isSceneStudio && "scene-studio-tool-app-icon__glyph")}
+        strokeWidth={isSceneStudio ? 2.5 : 1.85}
+      />
       <span className="tool-app-icon__spark" />
     </span>
   );

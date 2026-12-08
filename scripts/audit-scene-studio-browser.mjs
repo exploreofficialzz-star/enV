@@ -114,6 +114,13 @@ try {
   assert.equal(await composer.locator("textarea").count(), 1, "JSON and description must share one textarea");
   assert.equal(await page.getByText("Local Director", { exact: true }).count(), 0, "the Local Director label must not appear");
   assert.equal(await composer.locator("textarea").evaluate((field) => getComputedStyle(field).resize), "none", "the text area resize grip must be disabled");
+  const inputStyle = await input.evaluate((field) => {
+    const style = getComputedStyle(field);
+    return { radius: style.borderRadius, shadow: style.boxShadow };
+  });
+  assert.equal(inputStyle.radius, "0px", "the input must not draw another rounded rectangle inside the Scene Studio card");
+  assert.equal(inputStyle.shadow, "none", "the input must not draw a second inset card shadow");
+  assert.equal(await composer.getByText("Scene", { exact: true }).count(), 0, "the redundant Scene subheading must be removed");
 
   const addButton = composer.getByRole("button", { name: "Add files, photos, examples or project settings" });
   const expandButton = composer.getByRole("button", { name: "Preview your scene text" });
@@ -127,7 +134,7 @@ try {
   assert.ok(await toolbar.count() > 0, "the toolbar must be inside the composer without a dividing border");
   assert.equal(await toolbar.evaluate((element) => element.className.includes("border-t")), false, "there must be no separator above the toolbar");
   const addRect = await addButton.boundingBox();
-  assert.ok(addRect && addRect.width >= 52 && addRect.height >= 52, "the plus button must have a larger touch target");
+  assert.ok(addRect && addRect.width >= 60 && addRect.height >= 60, "the plus button must have a larger touch target");
   record("Single composer and larger controls", "one JSON-or-prompt field; +, expand, mic and build inside one card");
   await page.screenshot({ path: resolve(output, "scene-studio-composer.png"), fullPage: true, animations: "disabled" });
 
@@ -135,27 +142,32 @@ try {
   await addButton.click();
   const addDialog = composer.getByRole("dialog", { name: "Add to scene" });
   await addDialog.waitFor({ state: "visible" });
-  const cardRect = await composer.boundingBox();
+  const popupArea = composer.locator("[data-scene-studio-popup-area='true']");
+  const popupAreaRect = await popupArea.boundingBox();
   const dialogRect = await addDialog.boundingBox();
-  assert.ok(cardRect && dialogRect, "the centred add dialog must have measurable geometry");
-  assert.ok(Math.abs((dialogRect.x + dialogRect.width / 2) - (cardRect.x + cardRect.width / 2)) < 4, "the add popup must be centred horizontally inside the scene card");
-  assert.ok(Math.abs((dialogRect.y + dialogRect.height / 2) - (cardRect.y + cardRect.height / 2)) < 4, "the add popup must be centred vertically inside the scene card");
-  await page.getByRole("heading", { name: "Scene Studio", exact: true }).click();
-  await addDialog.waitFor({ state: "hidden" });
+  const toolbarRect = await toolbar.boundingBox();
+  assert.ok(popupAreaRect && dialogRect && toolbarRect, "the centred add dialog and toolbar must have measurable geometry");
+  assert.ok(Math.abs((dialogRect.x + dialogRect.width / 2) - (popupAreaRect.x + popupAreaRect.width / 2)) < 4, "the add popup must be centred horizontally in the Scene Studio editor area");
+  assert.ok(Math.abs((dialogRect.y + dialogRect.height / 2) - (popupAreaRect.y + popupAreaRect.height / 2)) < 4, "the add popup must be centred vertically in the Scene Studio editor area");
+  assert.ok(dialogRect.bottom < toolbarRect.y, "the add popup must not cover the +, preview, voice or build controls");
   await addDialog.screenshot({ path: resolve(output, "scene-studio-add-popup.png"), animations: "disabled" });
+  await page.locator("h1").click();
+  await addDialog.waitFor({ state: "hidden" });
   record("Centred add popup and outside dismissal", "menu is centred on the composer and closes on outside tap");
 
   await expandButton.click();
   const previewDialog = composer.getByRole("dialog", { name: "Preview" });
   await previewDialog.waitFor({ state: "visible" });
   const previewDialogRect = await previewDialog.boundingBox();
-  const previewCardRect = await composer.boundingBox();
-  assert.ok(previewDialogRect && previewCardRect, "the preview popup must have measurable geometry");
-  assert.ok(Math.abs((previewDialogRect.x + previewDialogRect.width / 2) - (previewCardRect.x + previewCardRect.width / 2)) < 4,
-    "the expand preview must be centred horizontally inside the scene card");
-  assert.ok(Math.abs((previewDialogRect.y + previewDialogRect.height / 2) - (previewCardRect.y + previewCardRect.height / 2)) < 4,
-    "the expand preview must be centred vertically inside the scene card");
-  await page.getByRole("heading", { name: "Scene Studio", exact: true }).click();
+  const previewAreaRect = await popupArea.boundingBox();
+  const toolbarRectForPreview = await toolbar.boundingBox();
+  assert.ok(previewDialogRect && previewAreaRect && toolbarRectForPreview, "the preview popup and toolbar must have measurable geometry");
+  assert.ok(Math.abs((previewDialogRect.x + previewDialogRect.width / 2) - (previewAreaRect.x + previewAreaRect.width / 2)) < 4,
+    "the expand preview must be centred horizontally in the Scene Studio editor area");
+  assert.ok(Math.abs((previewDialogRect.y + previewDialogRect.height / 2) - (previewAreaRect.y + previewAreaRect.height / 2)) < 4,
+    "the expand preview must be centred vertically in the Scene Studio editor area");
+  assert.ok(previewDialogRect.bottom < toolbarRectForPreview.y, "the preview popup must not cover the toolbar controls");
+  await page.locator("h1").click();
   await previewDialog.waitFor({ state: "hidden" });
   record("Centred expand preview and outside dismissal", "preview opens in the composer centre and closes on outside tap");
 

@@ -76,6 +76,9 @@ const VIDEO_BUILD_STAGES = [
   "Making the video",
 ] as const;
 
+// A slow or blocked speech-model download must not hold the entire video build on its loading screen.
+const VOICE_BUILD_WAIT_MS = 25_000;
+
 function SceneBuildPanel({
   analysis,
   files,
@@ -102,6 +105,7 @@ function SceneBuildPanel({
   const [running, setRunning] = useState<{ stage: string; done: number; total: number } | null>(null);
   const [result, setResult] = useState<(VideoExportResult & { url: string; name: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [playhead, setPlayhead] = useState(0);
   const [duration, setDuration] = useState(scene?.settings.duration ?? analysis.frameCount / Math.max(1, scene?.settings.fps ?? 30));
@@ -123,6 +127,7 @@ function SceneBuildPanel({
     const controller = new AbortController();
     abortRef.current = controller;
     setError(null);
+    setVoiceNotice(null);
     setResult(null);
     setPlaying(false);
     setPlayhead(0);
@@ -133,9 +138,17 @@ function SceneBuildPanel({
     }
     setRunning({ stage: VIDEO_BUILD_STAGES[0], done: 0, total: analysis.frameCount });
     try {
-      if (voice && analysis.spokenLines.length > 0) {
+      let voiceFallbackNote: string | null = null;
+      if (voice && analysis.spokenLines.length > 0 && voice.currentPreference.enabled && voice.state.status !== "ready") {
         setRunning({ stage: VIDEO_BUILD_STAGES[1], done: 0, total: analysis.frameCount });
-        await voice.ensureReady();
+        const voiceReady = await voice.ensureReadyWithin(VOICE_BUILD_WAIT_MS);
+        if (!voiceReady) {
+          const reason = voice.state.status === "failed" || voice.state.status === "unsupported"
+            ? " " + voice.state.message
+            : "";
+          voiceFallbackNote = `Voice was not ready within ${Math.round(VOICE_BUILD_WAIT_MS / 1000)} seconds.${reason} The video continued without spoken dialogue; captions remain available. Retry Voice and build again to include speech.`;
+          setVoiceNotice(voiceFallbackNote);
+        }
       }
       const made = await exportSceneVideo({
         scene,
@@ -148,7 +161,8 @@ function SceneBuildPanel({
         onStage: (stage) => setRunning((state) => ({ stage, done: 0, total: state?.total ?? analysis.frameCount })),
         onProgress: (done, total) => setRunning((state) => ({ stage: state?.stage ?? VIDEO_BUILD_STAGES[3], done, total })),
       });
-      if (voice && voice.state.status === "failed") made.notes.unshift("Voice: " + voice.state.message);
+      if (voiceFallbackNote) made.notes.unshift(voiceFallbackNote);
+      else if (voice && voice.state.status === "failed") made.notes.unshift("Voice: " + voice.state.message);
       const url = URL.createObjectURL(new Blob([made.bytes as BlobPart], { type: "video/mp4" }));
       resultUrl.current = url;
       setResult({ ...made, url, name: downloadName(projectName, "mp4") });
@@ -195,7 +209,7 @@ function SceneBuildPanel({
     ? 100
     : renderingFrames && running && running.total > 0
       ? Math.min(99, Math.floor((running.done / running.total) * 100))
-      : 0;
+      : null;
   const stageLabel = running?.stage === VIDEO_BUILD_STAGES[0]
     ? "Starting"
     : running?.stage === VIDEO_BUILD_STAGES[1]
@@ -277,9 +291,9 @@ function SceneBuildPanel({
               aria-label="Video build progress"
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-valuenow={percent}
+              aria-valuenow={percent ?? undefined}
             >
-              {percent}%
+              {percent === null ? "Preparing" : `${percent}%`}
             </div>
             {running && (
               <Button
@@ -604,7 +618,7 @@ export function SceneStudioEngine() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4">
+    <div className="mx-auto w-full max-w-5xl space-y-4">
       {openBuild ? (
         <>
           <header className="flex items-center justify-between gap-3">
@@ -634,41 +648,41 @@ export function SceneStudioEngine() {
 
           <section
             ref={composerRef}
-            className="relative space-y-3 rounded-2xl border border-border bg-surface p-3 shadow-[var(--shadow-border)] sm:p-4"
+            className="relative space-y-3 p-0"
             aria-label="Scene input"
           >
-            <label className="block text-base font-semibold text-fg" htmlFor="scene-studio-input">Scene</label>
+            <label className="sr-only" htmlFor="scene-studio-input">Scene input</label>
             <Textarea
               id="scene-studio-input"
               value={text}
               onChange={(event) => setText(event.target.value)}
               spellCheck={false}
-              rows={11}
+              rows={13}
               maxLength={1000000}
-              className={"min-h-56 resize-none " + (text.trimStart().startsWith("{") ? "font-mono text-xs" : "text-sm")}
+              className={"min-h-[18rem] w-full resize-none rounded-none bg-transparent px-0 py-2 shadow-none focus-visible:ring-0 " + (text.trimStart().startsWith("{") ? "font-mono text-[13px] leading-6 sm:text-sm" : "text-base leading-7")}
               placeholder="Describe or paste JSON…"
             />
             {analysis && shown.errors > 0 && <p role="status" className="text-xs text-danger">Check scene</p>}
 
             <div className="flex items-center gap-2 pt-1">
-              <Button size="lg" variant="ghost" className="h-14 w-14 shrink-0 p-0"
+              <Button size="lg" variant="ghost" className="h-16 w-16 shrink-0 rounded-xl p-0 [&_svg]:size-8"
                 aria-label="Add files, photos, examples or project settings"
                 aria-expanded={attachmentMenuOpen} onClick={showAddMenu}>
-                <Plus className="size-7" />
+                <Plus className="size-8" strokeWidth={2.6} />
               </Button>
 
               <div className="ml-auto flex items-center gap-1.5">
-                <Button size="lg" variant="ghost" className="h-14 w-14 shrink-0 p-0"
+                <Button size="lg" variant="ghost" className="h-16 w-16 shrink-0 rounded-xl p-0 [&_svg]:size-8"
                   aria-label="Preview your scene text" onClick={showExpandedPreview}>
-                  <Maximize2 className="size-7" />
+                  <Maximize2 className="size-8" strokeWidth={2.6} />
                 </Button>
-                <Button size="lg" variant="ghost" className="h-14 w-14 shrink-0 p-0"
+                <Button size="lg" variant="ghost" className="h-16 w-16 shrink-0 rounded-xl p-0 [&_svg]:size-8"
                   aria-label="Choose a dialogue voice" aria-expanded={voiceMenuOpen} onClick={showVoiceMenu}>
-                  <Mic className="size-7" />
+                  <Mic className="size-8" strokeWidth={2.6} />
                 </Button>
-                <Button size="lg" className="h-14 w-14 shrink-0 rounded-full p-0"
+                <Button size="lg" className="h-16 w-16 shrink-0 rounded-full p-0 [&_svg]:size-8"
                   aria-label="Build video from this scene" disabled={text.trim() === ""} onClick={startBuild}>
-                  <ArrowUp className="size-7" />
+                  <ArrowUp className="size-8" strokeWidth={2.6} />
                 </Button>
               </div>
             </div>
@@ -699,7 +713,8 @@ export function SceneStudioEngine() {
 
             {(attachmentMenuOpen || voiceMenuOpen || expandedPreviewOpen) && (
               <div
-                className="absolute inset-0 z-50 flex items-center justify-center rounded-2xl bg-black/35 p-3"
+                data-scene-studio-popup-area="true"
+                className="absolute inset-x-3 top-3 bottom-[5.5rem] z-30 flex items-center justify-center rounded-2xl bg-black/35 p-3"
                 role="presentation"
                 onPointerDown={(event) => {
                   if (event.target === event.currentTarget) {
@@ -711,7 +726,7 @@ export function SceneStudioEngine() {
               >
                 <section role="dialog" aria-modal="true"
                   aria-label={voiceMenuOpen ? "Voice" : attachmentMenuOpen ? "Add to scene" : "Preview"}
-                  className="max-h-[78vh] w-full max-w-sm space-y-3 overflow-y-auto rounded-2xl border border-border bg-surface p-4 shadow-2xl">
+                  className="max-h-full w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-border bg-surface p-4 shadow-2xl">
                   <header className="flex items-center justify-between gap-3">
                     <h3 className="text-base font-semibold text-fg">{voiceMenuOpen ? "Voice" : attachmentMenuOpen ? "Add" : "Preview"}</h3>
                     <Button size="lg" variant="ghost" className="h-10 w-10 p-0" aria-label="Close menu"

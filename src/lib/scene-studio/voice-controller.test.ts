@@ -114,6 +114,18 @@ test("a factory that throws at once cannot leave the controller stuck installing
   await c.ensureReady(); // never throws
 });
 
+test("a stalled speech download cannot keep the video build waiting forever", async () => {
+  const c = new VoiceController({
+    backendFactory: () => new Promise<SpeechBackend>(() => undefined),
+    support: okSupport,
+    preference: { enabled: true, voice: "auto", installed: false },
+  });
+  const started = Date.now();
+  assert.equal(await c.ensureReadyWithin(20), false);
+  assert.ok(Date.now() - started < 500, "the video build should be released promptly after its voice wait limit");
+  assert.equal(c.state.status, "installing", "the voice download may continue in the background");
+});
+
 test("ensureReady does nothing when the voice is off, and never throws when it fails", async () => {
   let made = 0;
   const off = new VoiceController({ backendFactory: async () => (made++, backend()), support: okSupport });

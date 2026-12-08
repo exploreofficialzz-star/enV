@@ -651,7 +651,10 @@ export function ToolShell({
 
       <header className={tool.category === "creators" ? "env-device-tool-header" : "mt-6 grid grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-[auto_auto] items-start gap-x-3 gap-y-2 sm:flex sm:justify-between sm:gap-3"}>
         {tool.category === "creators" ? <Link to="/tools/$category" params={{ category: "creators" }} className="env-device-tool-back" aria-label="Back to Creator and Music tools" title="Back"><ArrowLeft aria-hidden="true" /></Link> : null}
-        <ToolAppIcon tool={tool} className="row-span-2 size-11 sm:row-span-1" />
+        <ToolAppIcon
+          tool={tool}
+          className={tool.id === "scene-studio" ? "row-span-2 size-14 sm:row-span-1" : "row-span-2 size-11 sm:row-span-1"}
+        />
         <div className="col-start-2 row-start-1 min-w-0 sm:flex sm:min-w-0 sm:flex-1 sm:gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">

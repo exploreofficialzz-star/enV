@@ -206,6 +206,27 @@ export class VoiceController {
     }
   }
 
+  /**
+   * Wait for voice initialization only up to the caller's limit. A timed-out install
+   * continues in the background, but the video can proceed with the silent engine.
+   */
+  async ensureReadyWithin(timeoutMs: number): Promise<boolean> {
+    if (this.ready) return true;
+    if (!this.options.support.ok || !this.preference.enabled) return false;
+    const timeout = Math.max(0, Math.floor(timeoutMs));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        this.ensureReady().then(() => this.ready),
+        new Promise<boolean>((resolve) => {
+          timer = setTimeout(() => resolve(false), timeout);
+        }),
+      ]);
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+    }
+  }
+
   /** The engine to give the video maker, or undefined when the voice is off or cannot run here. */
   engine(): VoiceEngine | undefined {
     if (!this.options.support.ok || !this.preference.enabled || !this.kokoro || !this.ready) return undefined;

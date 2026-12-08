@@ -278,6 +278,10 @@ html[data-env-view-mode="mobile"] .env-app-shell .account-shortcut-title {
   height: 49%;
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 20%));
 }
+.scene-studio-tool-app-icon__glyph {
+  width: 56%;
+  height: 56%;
+}
 .tool-app-icon__spark {
   position: absolute;
   right: 17%;
