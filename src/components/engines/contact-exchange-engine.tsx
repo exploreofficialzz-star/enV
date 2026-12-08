@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CopyButton } from "@/components/tools/copy-button";
 import { ResultPanel } from "@/components/engines/result-panel";
 import { downloadText } from "@/lib/utils";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 
 const PROFILE_KEY = "env-contact-exchange-profile-v1";
 
@@ -97,6 +98,7 @@ function ReceivedContact({ participantId, card }: { participantId: string; card:
 }
 
 export function ContactExchangeEngine() {
+  const telemetry = useToolExecutionTelemetry();
   const [profile, setProfile] = useState<Profile>(EMPTY_PROFILE);
   const [profileHydrated, setProfileHydrated] = useState(false);
   const [enabled, setEnabled] = useState<Set<ShareField>>(new Set(["fullName", "phone", "email"]));
@@ -147,26 +149,31 @@ export function ContactExchangeEngine() {
         if (nativeEvent.data?.participantId) setParticipantId(nativeEvent.data.participantId);
         setNotice("Searching for active nearby Exchange participants…");
       } else if (nativeEvent.type === "permission-needed") {
+        telemetry?.finish("cancelled", "CONTACT_EXCHANGE_PERMISSION_REQUIRED");
         setNotice("Nearby permissions are required. Grant them in the system prompt, then press Exchange again.");
       } else if (nativeEvent.type === "connected") {
         setNotice("Connected — authorized contact cards are exchanged automatically with active nearby participants.");
       } else if (nativeEvent.type === "contact-received" && nativeEvent.data?.participantId && nativeEvent.data.card) {
         try {
           const received = JSON.parse(nativeEvent.data.card) as Partial<Profile>;
+          if (Object.keys(received).length === 0) throw new Error("Empty contact");
           setParticipants((current) => ({ ...current, [nativeEvent.data!.participantId!]: { participantId: nativeEvent.data!.participantId!, card: received, seenAt: Date.now() } }));
+          telemetry?.finish("success");
           setNotice("Contact received from an active nearby participant.");
-        } catch { setNotice("A nearby participant sent an invalid contact card."); }
+        } catch { telemetry?.finish("failure", "CONTACT_EXCHANGE_INVALID_CARD"); setNotice("A nearby participant sent an invalid contact card."); }
       } else if (nativeEvent.type === "stopped") {
+        telemetry?.finish("cancelled", "CONTACT_EXCHANGE_STOPPED");
         setActive(false);
         setParticipants({});
         setNotice("Exchange stopped. Nothing is shared while Exchange is off.");
       } else if (nativeEvent.type === "error") {
+        telemetry?.finish("failure", "CONTACT_EXCHANGE_FAILED");
         setNotice(nativeEvent.data?.message || "Nearby exchange encountered an error.");
       }
     };
     window.addEventListener("message", onNativeMessage);
     return () => window.removeEventListener("message", onNativeMessage);
-  }, [nativeAvailable]);
+  }, [nativeAvailable, telemetry]);
 
   const card = useMemo(() => selectedCard(profile, enabled), [enabled, profile]);
   const cardReady = Object.keys(card).length > 0;
@@ -195,6 +202,7 @@ export function ContactExchangeEngine() {
       return;
     }
     if (active) {
+      telemetry?.finish("cancelled", "CONTACT_EXCHANGE_STOPPED");
       (window as ContactExchangeWindow).ReactNativeWebView?.postMessage(JSON.stringify({ type: "env-contact-exchange-stop" }));
       setActive(false);
       setParticipants({});
@@ -205,6 +213,7 @@ export function ContactExchangeEngine() {
       setNotice("Add at least one value and enable that field before exchanging.");
       return;
     }
+    telemetry?.start("contact_exchange_start");
     (window as ContactExchangeWindow).ReactNativeWebView?.postMessage(JSON.stringify({ type: "env-contact-exchange-start", profile: JSON.stringify(profile), fields: [...enabled] }));
     setNotice("Requesting nearby permissions and starting Exchange…");
   };
@@ -229,7 +238,7 @@ export function ContactExchangeEngine() {
 
     <section className="rounded-xl border border-border p-4">
       <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-base font-semibold">2. Exchange</h3><p className="text-sm text-muted">{notice}</p></div><Button type="button" onClick={toggleExchange} variant={active ? "outline" : "default"}>{active ? "Stop Exchange" : "Exchange"}</Button></div>
-      <ResultPanel items={[{ label: "Allowed fields", value: `${Object.keys(card).length} selected`, primary: true }, { label: "Active participants", value: String(exchangeCards.length + (active ? 1 : 0)) }, { label: "Session", value: active ? "Temporary and active" : "Off" }]} />
+      <ResultPanel autoComplete={false} items={[{ label: "Allowed fields", value: `${Object.keys(card).length} selected`, primary: true }, { label: "Active participants", value: String(exchangeCards.length + (active ? 1 : 0)) }, { label: "Session", value: active ? "Temporary and active" : "Off" }]} />
     </section>
 
     {exchangeCards.length ? <section className="space-y-3">
@@ -237,6 +246,10 @@ export function ContactExchangeEngine() {
       {exchangeCards.map((participant) => <ReceivedContact key={participant.participantId} participantId={participant.participantId} card={participant.card} />)}
     </section> : null}
 
-    {cardReady ? <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={() => downloadText(vCard(card), "my-contact.vcf", "text/vcard")}>Export my vCard</Button><CopyButton text={vCard(card)} /></div> : null}
+    {cardReady ? <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={() => {
+      const shouldTrack = telemetry?.start("contact_card_export", { onlyIfNotCompleted: true }) ?? false;
+      try { downloadText(vCard(card), "my-contact.vcf", "text/vcard"); if (shouldTrack) telemetry?.finish("success"); }
+      catch { if (shouldTrack) telemetry?.finish("failure", "CONTACT_CARD_EXPORT_FAILED"); }
+    }}>Export my vCard</Button><CopyButton text={vCard(card)} /></div> : null}
   </div>;
 }
