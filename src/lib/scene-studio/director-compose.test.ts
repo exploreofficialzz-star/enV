@@ -205,6 +205,36 @@ test("every artistic look composes in every dimension and video format", () => {
   }
 });
 
+test("human representation follows the requested dimension without dropping the 3D GLB pipeline", () => {
+  const threeD = make("a girl runs in 3D");
+  const threeDGirl = threeD.scene.objects.find((o: any) => o.id === "girl");
+  assert.equal(threeDGirl.type, "character");
+  assert.match(threeDGirl.asset, /^library\\/people_human_/);
+
+  const twoD = make("a 2D pencil sketch of a girl walking");
+  const twoDGirl = twoD.scene.objects.find((o: any) => o.id === "girl");
+  assert.equal(twoDGirl.type, "generator");
+  assert.equal(twoDGirl.generator, "figure");
+  assert.equal(twoDGirl.asset, undefined);
+  assert.equal(twoDGirl.params.style, "cartoon");
+  assert.equal(twoDGirl.params.clip, "Walk");
+  assert.ok(twoD.analysis.ok, JSON.stringify(twoD.analysis.issues));
+
+  const oneD = make("a girl runs in a 1D line scene");
+  const oneDGirl = oneD.scene.objects.find((o: any) => o.id === "girl");
+  assert.equal(oneDGirl.type, "generator");
+  assert.equal(oneDGirl.generator, "figure");
+  assert.equal(oneDGirl.params.style, "stick");
+  assert.equal(oneDGirl.params.clip, "Run");
+  assert.ok(oneD.analysis.ok, JSON.stringify(oneD.analysis.issues));
+
+  const twoDLine = make("a 2D line drawing of a person waving");
+  const drawnPerson = twoDLine.scene.objects.find((o: any) => o.generator === "figure");
+  assert.equal(drawnPerson?.params?.style, "stick");
+  assert.equal(drawnPerson?.params?.clip, "Wave");
+  assert.ok(twoDLine.analysis.ok, JSON.stringify(twoDLine.analysis.issues));
+});
+
 test("Director titles and name tags become true front-plane 2D overlays in a 3D scene", () => {
   const { scene } = make('a 3D ink scene of a girl walking, titled "The Journey", name tag saying "Mia"');
   assert.equal((scene.look as any).preset, "ink");

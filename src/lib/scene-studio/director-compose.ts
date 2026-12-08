@@ -217,16 +217,47 @@ export function composeScene(brief: Brief, options: { seed?: number } = {}): Com
     const s = scaleOf(i);
     const e = i.entry;
     const catalogueModel = sceneStudioAssetForNoun(e.assetQuery ?? e.id, i.index);
-    if (catalogueModel) o.asset = catalogueModel.id;
+    // A scene's dimension decides how a human is represented. The existing, rigged GLB
+    // remains the 3D source; 1D/2D scenes use the shared, pose-matched vector figure generator.
+    const useDrawnFigure = e.type === "character" && dimension !== "3d";
+    if (catalogueModel && !useDrawnFigure) o.asset = catalogueModel.id;
+    else delete o.asset;
     if (e.type === "asset") {
       const fitHeight = typeof e.params?.fitHeight === "number" ? e.params.fitHeight : 1.5;
       o.params = { ...e.params, fitHeight: r3(clamp(fitHeight * s, 0.2, 30)) };
       if (colour) o.color = colour;
     } else if (e.type === "character") {
-      o.style = "simple";
-      o.params = { height: r3(clamp((e.height ?? 1.75) * s, 0.5, 3)) };
-      if (colour) o.color = colour;
-      o.clip = "Idle";
+      if (useDrawnFigure) {
+        // This uses the same poseFor() clips and proportions as the 3D character. A 1D
+        // scene (or an explicitly requested line look) is rendered as a true stick figure.
+        o.type = "generator";
+        o.generator = "figure";
+        o.size = [r3(1.8 * s), r3(((e.height ?? 1.75) * s) / 0.7), 0.02];
+        o.params = {
+          clip: "Idle",
+          view: "auto",
+          facing: "right",
+          style: dimension === "1d" || brief.look === "line" ? "stick" : "cartoon",
+          skin: "#e0b48f",
+          hair: "short",
+          hairColor: "#2b2118",
+          shirt: colour ?? "#3f7fd9",
+          pants: "#37474f",
+          mouth: "auto",
+          head: 1.4,
+          scale: 0.7,
+          x: 0.5,
+          speed: 1,
+          ground: true,
+          chair: true,
+        };
+        if (colour) o.color = colour;
+      } else {
+        o.style = "simple";
+        o.params = { height: r3(clamp((e.height ?? 1.75) * s, 0.5, 3)) };
+        if (colour) o.color = colour;
+        o.clip = "Idle";
+      }
     } else if (e.type === "tree") {
       o.params = { ...e.params, height: r3(clamp(Number(e.params?.height ?? 5) * s * (0.8 + 0.5 * rand()), 1, 30)) };
       if (i.subject.colour) o.color = i.subject.colour;
@@ -453,7 +484,15 @@ export function composeScene(brief: Brief, options: { seed?: number } = {}): Com
   objects.push(...generatorObjects.objects);
   notes.push(...generatorObjects.notes);
 
-  for (const i of [...insts, ...dressed]) objects.push(i.obj);
+  for (const i of [...insts, ...dressed]) {
+    if (i.entry.type === "character" && i.obj.generator === "figure") {
+      // Movement/behaviour resolution happens after baseObject(); carry the final
+      // shared clip into the procedural figure so 1D/2D and 3D people stay in sync.
+      const params = i.obj.params as Json;
+      params.clip = typeof i.obj.clip === "string" ? i.obj.clip : "Idle";
+    }
+    objects.push(i.obj);
+  }
   // anything that moves by physics needs something solid to land on: the ground, or a floor out of sight under the water
   const bodies = objects.filter((o) => (o.physics as Json | undefined)?.body === "dynamic");
   if (bodies.length > 0 && !objects.some((o) => (o.physics as Json | undefined)?.body === "static")) {
