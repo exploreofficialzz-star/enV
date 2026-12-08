@@ -1,4 +1,4 @@
-# enV billing operations runbook (shadow-metering phase)
+# enV billing operations runbook (production Web billing and metering)
 
 ## Current production status — 8 December 2026
 
