@@ -33,7 +33,7 @@ const byId = new Map(SCENE_STUDIO_ASSETS.map((asset) => [asset.id, asset]));
 const STOP = new Set(["a","an","and","are","as","at","by","create","for","from","generate","in","into","make","me","of","on","or","scene","show","the","then","through","to","video","with"]);
 const ALIASES: Readonly<Record<string, readonly string[]>> = {
   boy:["human","people","male"], child:["human","people"], children:["human","people"], dog:["pug"], girl:["human","people","female"], forest:["tree","bush"],
-  human:["people"], man:["human","people"], park:["tree","bush"], person:["human","people"], people:["human"], teacher:["human","people"],
+  human:["people"], park:["tree","bush"], person:["human","people"], people:["human"], teacher:["human","people"],
   tree:["birchtree","pinetree","palmtree","commontree","deadtree"], trees:["birchtree","pinetree","palmtree","commontree","deadtree"],
   woman:["human","people","female"], man:["human","people","male"], oak:["birchtree","commontree"], fir:["pinetree"], spruce:["pinetree"], shrub:["bush"],
   animal:["cow","horse","llama","pig","pug","sheep","zebra"], animals:["cow","horse","llama","pig","pug","sheep","zebra"],

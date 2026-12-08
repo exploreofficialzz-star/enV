@@ -50,6 +50,15 @@ for (const asset of assets) {
   });
 }
 
+for (const row of rows) {
+  const hasHairMaterial = row.materials.some((material) => /hair/i.test(material.name));
+  const tallEnoughForBody = (row.bounds?.size?.[1] ?? 0) >= 1;
+  row.sceneRole = row.validGlb && row.skeleton.humanoidMapping && tallEnoughForBody
+    ? "humanoid-body"
+    : row.validGlb && row.skeleton.joints === 0 && row.counts.skins === 0 && hasHairMaterial && !tallEnoughForBody
+      ? "static-human-component"
+      : "unverified-human-asset";
+}
 const invalid = rows.filter((row) => !row.validGlb);
 const output = {
   generatedAt: new Date().toISOString(),
@@ -62,9 +71,9 @@ await writeFile(jsonPath, JSON.stringify(output, null, 2) + "\n", "utf8");
 const lines = [
   "# Scene Studio bundled human asset audit",
   "",
-  "| Asset | GLB valid | Joints | Engine humanoid mapping | Animations | Materials | Morph targets |",
-  "|---|---:|---:|---:|---:|---:|---:|",
-  ...rows.map((row) => "| " + row.id + " | " + (row.validGlb ? "yes" : "NO") + " | " + row.skeleton.joints + " | " + (row.skeleton.humanoidMapping ? "yes" : "no") + " | " + row.animations.length + " | " + row.materials.length + " | " + row.morphTargets.reduce((n, set) => n + set.names.length, 0) + " |"),
+  "| Asset | Role | GLB valid | Joints | Humanoid mapping | Clips | Materials | Morph targets |",
+  "|---|---|---:|---:|---:|---:|---:|---:|",
+  ...rows.map((row) => "| " + row.id + " | " + row.sceneRole + " | " + (row.validGlb ? "yes" : "NO") + " | " + row.skeleton.joints + " | " + (row.skeleton.humanoidMapping ? "yes" : "no") + " | " + row.animations.length + " | " + row.materials.length + " | " + row.morphTargets.reduce((n, set) => n + set.names.length, 0) + " |"),
   "",
   "Material names are reported verbatim. They are not treated as skin, hair, shirt or trouser slots unless a reviewed mapping explicitly says so.",
   "",

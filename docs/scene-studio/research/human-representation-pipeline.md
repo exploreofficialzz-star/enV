@@ -48,7 +48,7 @@ Use the bundled GLB human assets as the realistic base when their actual file st
 
 glTF skinning relies on ordered joint indices and matching inverse-bind matrices; that is not equivalent to merely finding a list of bones. Morph targets are mesh deltas and can be animated through the weights channel. Babylon's retargeting guidance also requires matching bone/transform names and a valid rest pose; unmatched animation targets are not magically retargeted.
 
-The current code can map a humanoid skeleton by bone names and drive compatible no-clip rigs with shared Scene Studio poses. If a model has its own clip groups, those clips are used. The current model catalogue does not yet prove that each of the six human GLBs has a compatible body-part material layout or facial blend-shape rig. We must not recolour every mesh and call it a shirt, skin or hair slot. A part-level material mapping must be based on the material/primitive metadata emitted by the GLB audit and reviewed per asset.
+The current code can map a humanoid skeleton by bone names and drive compatible no-clip rigs with shared Scene Studio poses. If a model has its own clip groups, those clips are used. The 8 December 2026 GLB audit establishes that the six files are not six interchangeable full-body people. Assets 01 and 02 are complete skinned humanoids with 65 joints each and compatible Scene Studio humanoid mappings, but neither contains animation clips, facial morph targets or separate skin/shirt/trouser material slots. Their material sets are named Hair, Eyes and Superhero_Male/Female. Assets 03–06 have no skins or skeletons; each is a small, single-mesh static component whose sole material is named MI_Hair_1 or MI_Hair_2. They remain in the library, but must not be selected as whole human bodies. The catalogue now classifies 01/02 as humanoid bodies and 03–06 as static human components. The two full-body models can receive shared Scene Studio poses through their compatible skeletons; their authored textures remain intact except for explicitly verified material channels such as hair. A part-level material mapping must be based on the material/primitive metadata emitted by the GLB audit and reviewed per asset.
 
 ## 3. Motion and consistency
 
@@ -87,7 +87,7 @@ Include at least two people with distinct traits, named and unnamed subjects, le
 
 ## 6. Immediate implementation order
 
-1. **Audit before mapping:** inspect every bundled human GLB for material slots, primitive assignments, morph targets and animation channels. Preserve literal names and report unknowns.
+1. **Audit before mapping:** inspect every bundled human GLB for material slots, primitive assignments, morph targets and animation channels. Preserve literal names and report unknowns. Current evidence supports two full skinned bodies and four static hair-material components; keep all six available but use only the two full bodies as human subjects.
 2. **Canonical appearance:** use a shared typed appearance vocabulary and distinct skin-tone mapping, then pass it through both rule parsing and AI Brief validation.
 3. **3D appearance adapters:** implement conservative, explicit mapping from verified material slots to skin/hair/garment colours. Unknown slots remain unchanged and are reported.
 4. **Richer procedural figure:** add controlled body proportions, face/eye/mouth details, garment silhouettes, accessories, hand poses and optional profile/three-quarter controls, retaining shared pose topology.
