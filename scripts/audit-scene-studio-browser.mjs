@@ -152,10 +152,15 @@ try {
   const popupAreaRect = await popupArea.boundingBox();
   const dialogRect = await addDialog.boundingBox();
   const toolbarRect = await toolbar.boundingBox();
-  assert.ok(popupAreaRect && dialogRect && toolbarRect, "the centred add dialog and toolbar must have measurable geometry");
+  const controlRects = await Promise.all([addButton, expandButton, micButton, buildButton].map((control) => control.boundingBox()));
+  assert.ok(popupAreaRect && dialogRect && toolbarRect && controlRects.every(Boolean), "the centred add dialog and every toolbar control must have measurable geometry");
   assert.ok(Math.abs((dialogRect.x + dialogRect.width / 2) - (popupAreaRect.x + popupAreaRect.width / 2)) < 4, "the add popup must be centred horizontally in the Scene Studio editor area");
   assert.ok(Math.abs((dialogRect.y + dialogRect.height / 2) - (popupAreaRect.y + popupAreaRect.height / 2)) < 4, "the add popup must be centred vertically in the Scene Studio editor area");
-  assert.ok(dialogRect.bottom < toolbarRect.y, "the add popup must not cover the +, preview, voice or build controls");
+  const firstToolbarControlTop = Math.min(...controlRects.map((rect) => rect.y));
+  assert.ok(
+    dialogRect.bottom < firstToolbarControlTop,
+    `the add popup must not cover the +, preview, voice or build controls (dialog bottom=${dialogRect.bottom.toFixed(1)}px; first control top=${firstToolbarControlTop.toFixed(1)}px; toolbar top=${toolbarRect.y.toFixed(1)}px)`,
+  );
   await addDialog.screenshot({ path: resolve(output, "scene-studio-add-popup.png"), animations: "disabled" });
   await popupArea.click({ position: { x: 8, y: 8 } });
   await addDialog.waitFor({ state: "hidden" });
