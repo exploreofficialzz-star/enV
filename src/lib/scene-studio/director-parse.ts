@@ -235,7 +235,7 @@ function appearanceFromTokens(tokens: readonly Token[], start: number, end: numb
   const styleMatch = /\b(baldheaded|bald|short|long|curly|afro|natural|bun|ponytail|braids?|braided|cap|headscarf)\s+(?:[a-z]+\s+)?hair\b|\bhair\s+(?:is\s+)?(short|long|curly|afro|natural|braided|bald)\b|\b(wearing|with)\s+(?:a\s+)?(bun|ponytail|cap|headscarf)\b/.exec(after);
   const styleWord = styleMatch?.[1] ?? styleMatch?.[2] ?? styleMatch?.[4];
   if (styleWord) appearance.hair = hairStyle(styleWord);
-  else if (/\\bbaldheaded\\b|\\bbald\\b/.test(after)) appearance.hair = "bald";
+  else if (/\bbaldheaded\b|\bbald\b/.test(after)) appearance.hair = "bald";
 
   const colourPattern = Object.keys(COLOURS).sort((a, b) => b.length - a.length).map(escape).join("|");
   const garment = "(?:shirt|t[ -]?shirt|top|jacket|coat|dress|uniform|sweater|hoodie|jeans|trousers|pants|shorts)";

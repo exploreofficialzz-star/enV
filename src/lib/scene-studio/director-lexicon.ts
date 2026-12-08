@@ -179,7 +179,7 @@ export const DIMENSION_WORDS: Readonly<Record<LookDimensionName, readonly string
 export const SKY_WORDS: Readonly<Record<Exclude<EnvironmentPresetName, "none" | "studio">, readonly string[]>> = {
   day: ["day", "daytime", "sunny", "sunshine", "morning", "noon", "afternoon", "bright", "summer", "clear sky", "blue sky"],
   sunset: ["sunset", "sunrise", "dawn", "dusk", "evening", "golden hour", "twilight", "sundown"],
-  night: ["night", "nighttime", "midnight", "moonlit", "moonlight", "dark", "starry", "stars", "after dark"],
+  night: ["night", "nighttime", "midnight", "moonlit", "moonlight", "dark night", "dark sky", "dark scene", "dark setting", "darkness", "dark outside", "starry", "stars", "after dark"],
   overcast: ["overcast", "cloudy", "grey sky", "gray sky", "gloomy", "dull", "grey day", "gray day"],
 };
 

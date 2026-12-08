@@ -122,7 +122,9 @@ test("place, weather, sky, camera and format each come from their own words", ()
 
 test("explicit human appearance words are carried into the checked Brief", () => {
   const b = parseBrief("a 2D pencil drawing of a dark-skinned girl with long black hair wearing a red dress");
+  assert.notEqual(b.sky, "night", '"dark" in "dark-skinned" is not a night-time cue');
   assert.equal(b.subjects[0].appearance?.skin, "#6b4226");
+  assert.equal(parseBrief("a girl walking on a dark night").sky, "night");
   assert.equal(b.subjects[0].appearance?.hair, "long");
   assert.equal(b.subjects[0].appearance?.hairColor, "#1f1f24");
   assert.equal(b.subjects[0].appearance?.shirt, "#d64545");
