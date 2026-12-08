@@ -9,10 +9,12 @@ export function ResultPanel({
   items,
   extraText,
   filename = "env-result.txt",
+  autoComplete = true,
 }: {
   items: { label: string; value: string; hint?: string; primary?: boolean }[];
   extraText?: string;
   filename?: string;
+  autoComplete?: boolean;
 }) {
   const telemetry = useContext(ToolExecutionTelemetryContext);
   const blob = extraText ?? items.map((i) => `${i.label}: ${i.value}`).join("\n");
@@ -26,8 +28,8 @@ export function ResultPanel({
     }
   };
   useEffect(() => {
-    if (items.length > 0 || extraText) telemetry?.finish("success");
-  }, [items, extraText, telemetry]);
+    if (autoComplete && (items.length > 0 || extraText)) telemetry?.finish("success");
+  }, [items, extraText, telemetry, autoComplete]);
   if (items.length === 0 && !extraText) return null;
   return (
     <div className="mt-6 w-full min-w-0 space-y-3">
