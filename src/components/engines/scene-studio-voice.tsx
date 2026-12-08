@@ -86,6 +86,10 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
     activeState.status === "off" ? "Off" : "Loading";
 
   const playVoiceSample = async () => {
+    if (!controller) {
+      setTestMessage("Voice controls are still preparing.");
+      return;
+    }
     let audioContext: AudioContext | null = null;
     let source: AudioBufferSourceNode | null = null;
     setTesting(true);
@@ -191,7 +195,7 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
             </Button>
           )}
           {activeState?.status === "failed" && (
-            <Button size="sm" variant="outline" onClick={() => controller.install().catch(() => undefined)}>Retry</Button>
+            <Button size="sm" variant="outline" onClick={() => void controller?.install().catch(() => undefined)}>Retry</Button>
           )}
           {activePreference?.enabled && !busy && controller && (
             <Button size="sm" variant="ghost" onClick={() => controller.setEnabled(false)}>Off</Button>
