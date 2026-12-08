@@ -1,6 +1,5 @@
 /**
- * The voice switch for the Scene Studio screen: a checkbox, a voice picker and the download progress.
- * All rules live in src/lib/scene-studio/voice-controller.ts (tested in Node); this file only shows them.
+ * Scene Studio voice picker and download status. Controller behavior and speech synthesis stay in the tested voice modules.
  */
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
