@@ -159,7 +159,7 @@ export function GoogleSigningKeyGenerator() {
         </div>
 
       {error ? <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</div> : null}
-            <div className="flex gap-2">
+      <div className="flex gap-2">
         <Button type="button" variant="outline" className="min-h-10" onClick={() => setStage("details")} disabled={busy}>Back</Button>
         <Button type="button" onClick={() => void generate()} disabled={busy || !commonName.trim() || !storePassword || !keyPassword} className="min-h-10 flex-1">
           <ShieldCheck className="mr-2 size-4" aria-hidden="true" />{busy ? "Generating…" : "Generate key"}
