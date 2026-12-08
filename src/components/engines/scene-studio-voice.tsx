@@ -3,7 +3,6 @@
  * All rules live in src/lib/scene-studio/voice-controller.ts (tested in Node); this file only shows them.
  */
 import { useEffect, useState } from "react";
-import { Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { VOICE_PREFERENCE_KEY, VoiceController, detectVoiceEnvironment, parseVoicePreference, serializeVoicePreference, voiceSupport } from "@/lib/scene-studio/voice-controller";
@@ -46,7 +45,7 @@ export function useVoiceController(): VoiceController | null {
   return controller;
 }
 
-export function VoiceControls({ controller, alwaysShowVoicePicker = false }: { controller: VoiceController | null; alwaysShowVoicePicker?: boolean }) {
+export function VoiceControls({ controller }: { controller: VoiceController | null }) {
   const [state, setState] = useState<VoiceState | null>(null);
   const [preference, setPreference] = useState<VoicePreference | null>(null);
   const [testing, setTesting] = useState(false);
@@ -62,8 +61,7 @@ export function VoiceControls({ controller, alwaysShowVoicePicker = false }: { c
     });
   }, [controller]);
 
-  // A saved opt-in means the person wants voice available on this visit too. Reconnect the
-  // worker from the browser cache rather than leaving the checkbox on with no usable engine.
+  // A saved opt-in reconnects the worker from the browser cache on the next visit.
   useEffect(() => {
     if (controller && preference?.enabled && state?.status === "not-installed") {
       void controller.install().catch(() => undefined);
@@ -71,22 +69,28 @@ export function VoiceControls({ controller, alwaysShowVoicePicker = false }: { c
   }, [controller, preference?.enabled, state?.status]);
 
   if (!controller || !state || !preference) return null;
+
   const unsupported = state.status === "unsupported";
   const busy = state.status === "installing";
+  const statusText =
+    state.status === "ready" ? "Ready" :
+    state.status === "installing" ? `Downloading ${Math.round(state.fraction * 100)}%` :
+    state.status === "failed" ? "Failed" :
+    state.status === "unsupported" ? "Unavailable" :
+    state.status === "off" ? "Off" : "Loading";
 
   const playVoiceSample = async () => {
     let audioContext: AudioContext | null = null;
     let source: AudioBufferSourceNode | null = null;
     setTesting(true);
-    setTestMessage("Generating a voice sample…");
+    setTestMessage(null);
     try {
       const AudioContextConstructor = window.AudioContext;
-      if (typeof AudioContextConstructor !== "function") throw new Error("This browser cannot play generated audio.");
-      // Create/resume the audio context inside the button gesture so mobile browsers allow playback.
+      if (typeof AudioContextConstructor !== "function") throw new Error("Audio playback is unavailable in this browser.");
       audioContext = new AudioContextConstructor();
       await audioContext.resume();
       const engine = controller.engine();
-      if (!engine) throw new Error("The voice engine is not ready yet.");
+      if (!engine) throw new Error("Voice is not ready.");
       const spoken = await engine.speak({
         text: "This is a test of the Scene Studio voice.",
         voice: preference.voice === "auto" ? DEFAULT_KOKORO_VOICE : preference.voice,
@@ -94,22 +98,20 @@ export function VoiceControls({ controller, alwaysShowVoicePicker = false }: { c
         sampleRate: 24000,
         speaker: "Scene Studio sample",
       });
-      if (!spoken || spoken.samples.length === 0) throw new Error("The speech engine returned no audio. Check its model files and the selected voice.");
+      if (!spoken || spoken.samples.length === 0) throw new Error("No audio was generated.");
       let peak = 0;
       for (const sample of spoken.samples) peak = Math.max(peak, Math.abs(sample));
-      if (peak < 0.00001) throw new Error("The voice returned silence.");
+      if (peak < 0.00001) throw new Error("The generated audio is silent.");
       const buffer = audioContext.createBuffer(1, spoken.samples.length, spoken.sampleRate);
       buffer.getChannelData(0).set(spoken.samples);
       source = audioContext.createBufferSource();
       source.buffer = buffer;
       source.connect(audioContext.destination);
-      const ended = new Promise<void>((resolve) => {
+      await new Promise<void>((resolve) => {
         source!.onended = () => resolve();
+        source!.start();
       });
-      source.start();
-      setTestMessage("Playing voice sample…");
-      await ended;
-      setTestMessage("Voice test played successfully.");
+      setTestMessage("Played");
     } catch (error) {
       setTestMessage(error instanceof Error ? error.message : String(error));
     } finally {
@@ -120,58 +122,63 @@ export function VoiceControls({ controller, alwaysShowVoicePicker = false }: { c
   };
 
   return (
-    <div className="space-y-2 rounded-lg bg-surface-2 p-3">
-      <label className="flex items-start gap-2 text-sm text-fg">
-        <input
-          type="checkbox"
-          className="mt-0.5 size-4 accent-[var(--accent,currentColor)]"
-          checked={preference.enabled && !unsupported}
-          disabled={unsupported}
-          onChange={(e) => controller.setEnabled(e.target.checked)}
-        />
-        <span>
-          <Mic className="mr-1 inline size-3.5" />
-          Speak the dialogue with a voice
-          <span className="block text-xs text-muted">English dialogue is synthesized in this browser. First use downloads the speech engine and model; the words are not sent to a speech API.</span>
-        </span>
-      </label>
-      {(preference.enabled || alwaysShowVoicePicker) && !unsupported && (
-        <div className="space-y-2">
-          <label htmlFor="scene-studio-voice" className="block text-xs text-muted">
-            Voice for speakers the scene does not give their own voice
-          </label>
-          <Select id="scene-studio-voice" className="w-full" value={preference.voice} onChange={(e) => controller.setVoice(e.target.value)}>
-            <option value="auto">Automatic: a different voice for each speaker</option>
-            {KOKORO_VOICES.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.label}
-              </option>
-            ))}
-          </Select>
-        </div>
-      )}
+    <div className="space-y-3">
+      <label htmlFor="scene-studio-voice" className="sr-only">Voice</label>
+      <Select
+        id="scene-studio-voice"
+        aria-label="Voice"
+        className="w-full"
+        value={preference.voice}
+        onChange={(event) => controller.setVoice(event.target.value)}
+      >
+        <option value="auto">Automatic</option>
+        {KOKORO_VOICES.map((voice) => (
+          <option key={voice.id} value={voice.id}>{voice.label}</option>
+        ))}
+      </Select>
+
       {busy && (
-        <div className="h-2 overflow-hidden rounded-full bg-surface" aria-hidden="true">
-          <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${Math.round(state.fraction * 100)}%` }} />
+        <div
+          className="h-2 overflow-hidden rounded-full bg-surface-2"
+          role="progressbar"
+          aria-label="Voice download"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(state.fraction * 100)}
+        >
+          <div
+            className="h-full rounded-full bg-accent transition-[width]"
+            style={{ width: `${Math.round(state.fraction * 100)}%` }}
+          />
         </div>
       )}
-      <p role="status" aria-live="polite" className="text-xs text-muted">
-        {state.message}
-      </p>
-      {state.status === "ready" && (
-        <Button size="sm" variant="outline" disabled={testing} onClick={() => void playVoiceSample()}>
-          {testing ? "Testing voice…" : "Play voice sample"}
-        </Button>
-      )}
+
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-muted" role="status" aria-live="polite">{statusText}</span>
+        <div className="flex items-center gap-2">
+          {state.status === "ready" && (
+            <Button size="sm" variant="outline" disabled={testing} onClick={() => void playVoiceSample()}>
+              {testing ? "Playing…" : "Test"}
+            </Button>
+          )}
+          {state.status === "failed" && (
+            <Button size="sm" variant="outline" onClick={() => controller.install().catch(() => undefined)}>Retry</Button>
+          )}
+          {preference.enabled && !busy && (
+            <Button size="sm" variant="ghost" onClick={() => controller.setEnabled(false)}>Off</Button>
+          )}
+        </div>
+      </div>
+
       {testMessage && (
-        <p role="status" aria-live="polite" className="text-xs text-muted">
-          {testMessage}
-        </p>
+        <p role="status" aria-live="polite" className="text-xs text-muted">{testMessage}</p>
       )}
-      {state.status === "failed" && (
-        <Button size="sm" variant="outline" onClick={() => controller.install().catch(() => undefined)}>
-          Try again
-        </Button>
+
+      {(unsupported || state.status === "failed") && (
+        <details className="text-xs text-muted">
+          <summary className="cursor-pointer">Details</summary>
+          <p className="mt-2 whitespace-pre-wrap">{state.message}</p>
+        </details>
       )}
     </div>
   );
