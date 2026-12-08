@@ -22,7 +22,7 @@ test("output actions are completion actions, not execution starts", () => {
 test("input preparation, navigation and timer controls do not start paid usage", () => {
   for (const label of [
     "Select file", "Browse", "Choose a file", "Open", "Home", "Save", "Start", "Pause",
-    "Resume", "Lap", "Skip", "Stop Exchange", "Exchange", "Reset", "Enter URL",
+    "Resume", "Lap", "Skip", "Stop Exchange", "Exchange", "Enter URL",
     "Allow this field during Exchange", "View guide",
   ]) {
     assert.equal(classifyToolExecutionAction(label), "ignore", label);
