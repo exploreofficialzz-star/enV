@@ -574,8 +574,8 @@ function AudioEngineBody({ op, toolId = "" }: Props) {
       const a = document.createElement("a"); a.href = url; a.download = "env-joined-audio.wav"; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setResults([{ label: "Joined audio", value: `${files.length} files · ${(joined.duration).toFixed(2)} seconds`, primary: true, hint: "Exported as 16-bit PCM WAV." }]);
-      await ctx.close();
       telemetry?.finish("success");
+      await ctx.close();
     } catch (e) {
       telemetry?.finish("failure", "AUDIO_JOIN_FAILED");
       setResults([]); setError(e instanceof Error ? e.message : "Could not join the audio files.");
