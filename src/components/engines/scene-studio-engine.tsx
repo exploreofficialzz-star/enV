@@ -227,7 +227,7 @@ function SceneBuildPanel({
 
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-border)]" aria-label="Scene Studio build">
-      <style>{"
+      <style>{`
         @keyframes envSceneShimmer {
           from { transform: translateX(-125%) skewX(-14deg); }
           to { transform: translateX(320%) skewX(-14deg); }
@@ -246,7 +246,7 @@ function SceneBuildPanel({
         @media (prefers-reduced-motion: reduce) {
           .env-scene-shimmer::after { animation: none; }
         }
-      "}</style>
+      `}</style>
 
       <div className="relative overflow-hidden bg-black" style={scene ? { aspectRatio: String(scene.settings.width) + " / " + String(scene.settings.height) } : { aspectRatio: "16 / 9" }}>
         {result ? (
