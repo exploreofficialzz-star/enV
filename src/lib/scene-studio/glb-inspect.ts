@@ -15,6 +15,29 @@ export interface GlbAnimation {
   seconds: number;
   channels: number;
 }
+export interface GlbMaterial {
+  name: string;
+  alphaMode: string;
+  doubleSided: boolean;
+  baseColorFactor?: number[];
+  metallicFactor?: number;
+  roughnessFactor?: number;
+  hasBaseColorTexture: boolean;
+}
+export interface GlbMaterialBinding {
+  mesh: string;
+  primitive: number;
+  material?: string;
+}
+export interface GlbMorphTargetSet {
+  mesh: string;
+  names: string[];
+}
+export interface GlbAnimationChannel {
+  animation: string;
+  target: string;
+  path: string;
+}
 
 export interface GlbReport {
   /** True when the file is a structurally sound GLB 2.0 that the checks below found nothing blocking in. */
@@ -37,6 +60,14 @@ export interface GlbReport {
   joints: number;
   jointNames: string[];
   animations: GlbAnimation[];
+  /** Material names and their render-relevant PBR properties, read from the GLB JSON chunk. */
+  materialDetails: GlbMaterial[];
+  /** The actual material assigned to each mesh primitive; no body-part meaning is inferred from names. */
+  materialBindings: GlbMaterialBinding[];
+  /** Blend-shape names for each mesh. Unnamed targets receive stable target_N labels. */
+  morphTargets: GlbMorphTargetSet[];
+  /** Per-clip animated nodes and channel paths, including "weights" for facial/body morphs. */
+  animationChannels: GlbAnimationChannel[];
   /**
    * Extent of the meshes as the file declares it. For a skinned mesh this is the mesh's own space, before the skeleton's transform,
    * and many exporters leave such a model lying down (Z up), so no height is claimed: the engine measures the loaded model and
@@ -95,6 +126,10 @@ function empty(bytes: number): GlbReport {
     joints: 0,
     jointNames: [],
     animations: [],
+    materialDetails: [],
+    materialBindings: [],
+    morphTargets: [],
+    animationChannels: [],
   };
 }
 
@@ -193,6 +228,7 @@ export function inspectGlb(data: Uint8Array): GlbReport {
   const accessors = list(doc.accessors);
   const skins = list(doc.skins);
   const animations = list(doc.animations);
+  const materials = list(doc.materials);
   const buffers = list(doc.buffers);
   const images = list(doc.images);
   report.counts = {
@@ -245,6 +281,50 @@ export function inspectGlb(data: Uint8Array): GlbReport {
       report.jointNames = joints.map((j) => (typeof nodes[j]?.name === "string" ? (nodes[j]?.name as string) : `node${j}`));
     }
   }
+
+  report.materialDetails = materials.map((material, i) => {
+    const pbr = isObj(material.pbrMetallicRoughness) ? material.pbrMetallicRoughness : {};
+    const baseColorFactor = nums(pbr.baseColorFactor, 4);
+    return {
+      name: typeof material.name === "string" && material.name.trim() ? material.name : `material_${i}`,
+      alphaMode: typeof material.alphaMode === "string" ? material.alphaMode : "OPAQUE",
+      doubleSided: material.doubleSided === true,
+      ...(baseColorFactor ? { baseColorFactor } : {}),
+      ...(typeof pbr.metallicFactor === "number" ? { metallicFactor: pbr.metallicFactor } : {}),
+      ...(typeof pbr.roughnessFactor === "number" ? { roughnessFactor: pbr.roughnessFactor } : {}),
+      hasBaseColorTexture: isObj(pbr.baseColorTexture),
+    };
+  });
+  const materialNames = report.materialDetails.map((material) => material.name);
+  report.materialBindings = meshes.flatMap((mesh, meshIndex) => {
+    const name = typeof mesh.name === "string" && mesh.name.trim() ? mesh.name : `mesh_${meshIndex}`;
+    return list(mesh.primitives).map((primitive, primitiveIndex) => ({
+      mesh: name,
+      primitive: primitiveIndex,
+      ...(typeof primitive.material === "number" && materialNames[primitive.material] !== undefined
+        ? { material: materialNames[primitive.material] }
+        : {}),
+    }));
+  });
+  report.morphTargets = meshes.flatMap((mesh, meshIndex) => {
+    const primitives = list(mesh.primitives);
+    const targetCount = Math.max(0, ...primitives.map((primitive) => Array.isArray(primitive.targets) ? primitive.targets.length : 0));
+    if (targetCount === 0) return [];
+    const extras = isObj(mesh.extras) ? mesh.extras : {};
+    const targetNames = strings(extras.targetNames);
+    const name = typeof mesh.name === "string" && mesh.name.trim() ? mesh.name : `mesh_${meshIndex}`;
+    return [{ mesh: name, names: Array.from({ length: targetCount }, (_, i) => targetNames[i]?.trim() || `target_${i}`) }];
+  });
+  const nodeNames = nodes.map((node, i) => typeof node.name === "string" && node.name.trim() ? node.name : `node${i}`);
+  report.animationChannels = animations.flatMap((animation, animationIndex) => {
+    const animationName = typeof animation.name === "string" && animation.name.trim() ? animation.name : `animation${animationIndex}`;
+    return list(animation.channels).flatMap((channel) => {
+      const target = isObj(channel.target) ? channel.target : {};
+      const nodeIndex = typeof target.node === "number" ? target.node : -1;
+      const path = typeof target.path === "string" ? target.path : "unknown";
+      return nodeIndex >= 0 && nodeNames[nodeIndex] !== undefined ? [{ animation: animationName, target: nodeNames[nodeIndex], path }] : [];
+    });
+  });
 
   report.animations = animations.map((a, i) => {
     const samplers = list(a.samplers);

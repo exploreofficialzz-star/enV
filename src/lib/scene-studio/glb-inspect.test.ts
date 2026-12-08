@@ -20,6 +20,38 @@ test("a rigged human: counts, triangles, skeleton, clips and bounds are read fro
   assert.deepEqual(r.warnings, []);
 });
 
+test("materials, primitive assignments, morph target names and animated channel paths are inspected without guessing semantics", () => {
+  const doc = humanDoc();
+  const meshes = doc.meshes as Record<string, unknown>[];
+  meshes[0] = {
+    name: "HeroMesh",
+    extras: { targetNames: ["MouthSmile", "BlinkLeft"] },
+    primitives: [
+      { attributes: { POSITION: 0 }, indices: 1, material: 0, targets: [{ POSITION: 0 }, { POSITION: 0 }] },
+      { attributes: { POSITION: 0 }, indices: 1, material: 1 },
+    ],
+  };
+  doc.materials = [
+    { name: "Body_Material", pbrMetallicRoughness: { baseColorFactor: [0.8, 0.5, 0.3, 1], metallicFactor: 0.1, roughnessFactor: 0.7, baseColorTexture: { index: 0 } } },
+    { name: "Clothes_Material", alphaMode: "MASK", doubleSided: true, pbrMetallicRoughness: { baseColorFactor: [0.1, 0.2, 0.8, 1] } },
+  ];
+  const animations = doc.animations as Record<string, unknown>[];
+  const channels = animations[0].channels as Record<string, unknown>[];
+  channels.push({ sampler: 0, target: { node: 5, path: "weights" } });
+  const r = inspectGlb(makeGlb(doc, 100));
+  assert.deepEqual(r.materialDetails.map((m) => m.name), ["Body_Material", "Clothes_Material"]);
+  assert.equal(r.materialDetails[0].hasBaseColorTexture, true);
+  assert.deepEqual(r.materialDetails[0].baseColorFactor, [0.8, 0.5, 0.3, 1]);
+  assert.equal(r.materialDetails[1].alphaMode, "MASK");
+  assert.equal(r.materialDetails[1].doubleSided, true);
+  assert.deepEqual(r.materialBindings, [
+    { mesh: "HeroMesh", primitive: 0, material: "Body_Material" },
+    { mesh: "HeroMesh", primitive: 1, material: "Clothes_Material" },
+  ]);
+  assert.deepEqual(r.morphTargets, [{ mesh: "HeroMesh", names: ["MouthSmile", "BlinkLeft"] }]);
+  assert.ok(r.animationChannels.some((channel) => channel.animation === "CharacterArmature|Idle" && channel.target === "Head" && channel.path === "weights"));
+});
+
 test("not a usable file: each kind of damage is named, and nothing throws", () => {
   const good = humanGlb();
   const text = new TextEncoder().encode("hello world, this is not a model at all");
