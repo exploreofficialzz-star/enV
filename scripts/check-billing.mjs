@@ -689,6 +689,8 @@ assert.ok(pricingPage.includes("100 enV tokens = USD $1.00"));
 assert.match(pricingPage, /ad-supported on eligible Web tools/i);
 assert.doesNotMatch(pricingPage, /No advertising|no ad interruptions/i);
 assert.match(helpPage, /Web Wallet funding is enabled in production/);
+assert.match(helpPage, /guest access, live Wallet funding, approved token rates/);
+assert.doesNotMatch(helpPage, /token estimates, common errors|description: "Understand token terminology|offline token deductions are disabled in this release/i);
 assert.doesNotMatch(helpPage, /proposed usage and cost factors/i);
 assert.match(helpPage, /Eligible active Web tools can be used without creating an enV account/);
 assert.ok(helpPage.includes("100 enV tokens = USD $1.00"));

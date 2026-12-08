@@ -21,7 +21,7 @@ import { seoPageHead, pageSchema } from "@/lib/seo-metadata";
 export const Route = createFileRoute("/help")({
   head: () => seoPageHead({
     title: "enV Help Center | Tool Guides and Troubleshooting",
-    description: "Find answers about using enV tools, supported inputs, offline and connected workflows, accounts, privacy, token estimates, common errors, and contacting support.",
+    description: "Find answers about enV tools, supported inputs, guest access, live Wallet funding, approved token rates, offline workflows, privacy and support.",
     path: "/help",
     structuredData: pageSchema("enV Help Center", "Help articles and answers for enV tools, accounts, privacy, connectivity, and support.", "/help", "CollectionPage")
   }),
@@ -142,7 +142,7 @@ const topics = [
     id: "tokens-and-wallet",
     icon: Coins,
     title: "Tokens and wallet",
-    description: "Understand token terminology, costs, balances, and what is not live yet.",
+    description: "Understand the 100 enV tokens to USD $1.00 reference, approved tool rates, Wallet funding and usage balances.",
     items: [
       {
         question: "What is an enV Token?",
@@ -195,12 +195,12 @@ const topics = [
       {
         question: "What if I clear storage before syncing?",
         answer:
-          "Clearing browser or app storage can permanently remove local records, settings, cached assets, and work that has not synchronized. The server cannot reliably reconstruct information that never reached it, so clearing storage must not be treated as a way to cancel or prove the absence of usage. enV's offline token deductions are disabled in this release. Before clearing site data, export important work if possible and confirm that any sync indicator shows completion.",
+          "Clearing browser or app storage can permanently remove local records, settings, cached assets, and work that has not synchronized. The server cannot reliably reconstruct information that never reached it, so clearing storage must not be treated as a way to cancel or prove the absence of usage. enV's offline, device-based token deductions are disabled while the signed allowance and independent finalization checks remain incomplete. This is separate from online Web Wallet funding and approved Web tool-access charges, which are enabled. Before clearing site data, export important work if possible and confirm that any sync indicator shows completion.",
       },
       {
         question: "Can I spend wallet tokens while offline?",
         answer:
-          "Offline token deductions are disabled in this release. The proposed offline-wallet design requires bounded server-issued allowances and independent verification of the final usage journal before a charge could be finalized. A local record or client-reported checkpoint alone is not sufficient to authorize a final deduction.",
+          "Offline, device-based token deductions are not enabled. They require bounded server-issued allowances and independent verification of the final usage journal before a charge can be finalized. This restriction applies only to offline settlement; it does not disable online Web Wallet funding or online token charges for tools with approved tariffs. A local record or client-reported checkpoint alone is not sufficient to authorize an offline final deduction.",
       },
       {
         question: "Will my offline work automatically appear on every device?",
