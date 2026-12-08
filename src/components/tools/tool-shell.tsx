@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { disclaimerText } from "@/lib/content";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { ToolAccessGate, type ToolAccessFailureReason } from "@/components/tools/tool-access-gate";
-import { ADSTERRA_ACCESS_LOAD_TIMEOUT_MS } from "@/lib/ads/placement-access";
+import { ADSTERRA_ACCESS_LOAD_TIMEOUT_MS, waitForAdsterraPlacement } from "@/lib/ads/placement-access";
 import { ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT, getAdsterraTokenFallback, shouldUseAdsterraForAccess } from "@/lib/ads/access-mode";
 import { recordAnalyticsEvent, recordToolExecutionResult } from "@/lib/analytics/client";
 import { toolDocumentationPath } from "@/lib/tool-documentation";
@@ -201,26 +201,25 @@ export function ToolShell({
       return;
     }
     setAdsterraLoadFailed(false);
-    const onPlacementLoaded = () => {
+    let active = true;
+    void waitForAdsterraPlacement(
+      window,
+      ADSTERRA_ACCESS_LOAD_TIMEOUT_MS + 1_000,
+      () => document.querySelector('script[data-env-adsterra-loaded="true"]') !== null,
+    ).then((loaded) => {
+      if (!active) return;
+      if (!loaded) {
+        setAdsterraLoadFailed(true);
+        return;
+      }
       setAdsterraPlacementLoaded(true);
       setAdsterraLoadFailed(false);
       setToolAccessMode("ads");
       setToolAccessUnlocked(true);
       setToolAccessFailure(null);
       setAccessNotice(null);
-    };
-    const onPlacementFailed = () => setAdsterraLoadFailed(true);
-    window.addEventListener("env:adsterra-placement-loaded", onPlacementLoaded);
-    window.addEventListener("env:adsterra-placement-failed", onPlacementFailed);
-    const timeout = window.setTimeout(
-      () => setAdsterraLoadFailed(true),
-      ADSTERRA_ACCESS_LOAD_TIMEOUT_MS + 1_000,
-    );
-    return () => {
-      window.clearTimeout(timeout);
-      window.removeEventListener("env:adsterra-placement-loaded", onPlacementLoaded);
-      window.removeEventListener("env:adsterra-placement-failed", onPlacementFailed);
-    };
+    });
+    return () => { active = false; };
   }, [adAccessGateEnabled, adsterraAdsEnabled]);
 
   const clearAccessNotice = useCallback(() => {
@@ -372,6 +371,8 @@ export function ToolShell({
       if (response.ok) {
         tokenReservationRef.current = null;
         tokenReservationFinalizedRef.current = false;
+        // Re-arm the next explicit paid run after this reservation is settled/released.
+        setAccessAttemptNonce((value) => value + 1);
       } else {
         // Fail closed: don't allow a second paid run while settlement is unresolved.
         tokenReservationFinalizedRef.current = false;
@@ -729,14 +730,20 @@ export function ToolShell({
         }}
         onChangeCapture={(event) => {
           const target = event.target;
-          if (target instanceof HTMLInputElement && target.type === "file" && toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
-            blockToolAction(event);
+          if (target instanceof HTMLInputElement && target.type === "file") {
+            if (toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
+              blockToolAction(event);
+              return;
+            }
+            startToolExecution("file_input");
           }
         }}
         onDropCapture={(event) => {
           if (toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
             blockToolAction(event);
+            return;
           }
+          startToolExecution("file_drop");
         }}
       >
         {toolAccessGateRequired ? (

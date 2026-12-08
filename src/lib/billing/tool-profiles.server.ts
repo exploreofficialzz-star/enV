@@ -1,6 +1,6 @@
 /** Server-only index of provisional billing profiles generated from the master catalogue. */
-import profileIndex from "../../data/billing-profile-index.json";
-import runtimeExtensionIndex from "../../data/billing-profile-runtime-extensions.json";
+import profileIndex from "../../data/billing-profile-index.json" with { type: "json" };
+import runtimeExtensionIndex from "../../data/billing-profile-runtime-extensions.json" with { type: "json" };
 
 export interface ToolBillingProfile {
   toolId: string;
