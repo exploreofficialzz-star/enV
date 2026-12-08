@@ -577,9 +577,7 @@ export function SceneStudioEngine() {
 
   const showVoiceMenu = () => {
     setAttachmentMenuOpen(false);
-    const opening = !voiceMenuOpen;
-    if (opening) voiceController?.setEnabled(true);
-    setVoiceMenuOpen(opening);
+    setVoiceMenuOpen((open) => !open);
   };
 
   const showAddMenu = () => {
