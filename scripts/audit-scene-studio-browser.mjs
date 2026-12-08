@@ -134,7 +134,9 @@ try {
     assert.equal(await control.evaluate((element) => element.closest('section[aria-label="Scene input"]') !== null), true,
       "the plus, expand, microphone and build controls must be inside the same scene card");
   }
-  const toolbar = composer.locator("div.flex.items-center.gap-2.pt-1");
+  // Anchor geometry to the actual toolbar row that owns the + button. A broad class selector
+  // can match nested layout rows and make the overlap check compare the popup to the wrong box.
+  const toolbar = addButton.locator("xpath=..");
   assert.ok(await toolbar.count() > 0, "the toolbar must be inside the composer without a dividing border");
   assert.equal(await toolbar.evaluate((element) => element.className.includes("border-t")), false, "there must be no separator above the toolbar");
   const addRect = await addButton.boundingBox();
