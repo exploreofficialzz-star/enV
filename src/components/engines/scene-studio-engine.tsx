@@ -139,6 +139,11 @@ function SceneBuildPanel({
 
   const start = useCallback(async () => {
     if (!scene || !analysis.ok || simulation.status === "baking" || running) return;
+    if (analysis.spokenLines.length > 0 && !voice) {
+      setError("Scene Studio is still initializing its local voice controller. Try Build again in a moment.");
+      telemetry?.finish("failure", "VOICE_CONTROLLER_NOT_READY");
+      return;
+    }
     const controller = new AbortController();
     abortRef.current = controller;
     setError(null);
@@ -209,10 +214,10 @@ function SceneBuildPanel({
   }, [analysis, files, projectName, running, scene, simulation, telemetry, voice]);
 
   useEffect(() => {
-    if (!autoStart || !canStart || autoStarted.current) return;
+    if (!autoStart || !canStart || autoStarted.current || (analysis.spokenLines.length > 0 && !voice)) return;
     autoStarted.current = true;
     void start();
-  }, [autoStart, canStart, start]);
+  }, [analysis.spokenLines.length, autoStart, canStart, start, voice]);
 
   useEffect(() => {
     const video = videoRef.current;

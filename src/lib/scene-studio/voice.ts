@@ -102,6 +102,7 @@ export async function buildSpeechTimeline(
   sampleRate: number,
   signal?: AbortSignal,
   onProgress?: (completed: number, total: number, line: SpokenLine) => void,
+  onAudio?: (clip: SpeechClip) => void,
 ): Promise<SpeechTimeline> {
   const clips: SpeechClip[] = [];
   const durations: (number | undefined)[] = [];
@@ -124,8 +125,13 @@ export async function buildSpeechTimeline(
       notes.push(`The voice could not speak "${line.text.slice(0, 40)}": ${e instanceof Error ? e.message : String(e)}`);
     }
     if (audio && audio.samples.length > 0 && audio.sampleRate > 0) {
-      clips.push({ lineIndex: i, speaker: line.speaker, start: line.start, audio });
-      durations.push(audio.samples.length / audio.sampleRate);
+      const clip = { lineIndex: i, speaker: line.speaker, start: line.start, audio };
+      const audioDuration = audio.samples.length / audio.sampleRate;
+      clips.push(clip);
+      durations.push(audioDuration);
+      // The caller may immediately mix this PCM and clear clip.audio.samples to keep
+      // long projects from retaining every dialogue line in memory at the same time.
+      onAudio?.(clip);
     } else {
       durations.push(undefined);
       missing.add(line.speaker);
@@ -185,32 +191,40 @@ export interface MixSource {
 
 const PEAK = 0.98;
 
-/** Mono mix of all sources, `ceil(seconds × sampleRate)` samples long. */
-export function mixAudio(sources: readonly MixSource[], sampleRate: number, seconds: number): Float32Array {
-  const total = Math.max(0, Math.ceil(seconds * sampleRate));
-  const out = new Float32Array(total);
-  for (const s of sources) {
-    const n = s.samples.length;
-    if (n === 0 || !(s.sampleRate > 0) || !(s.volume > 0)) continue;
-    const first = Math.max(0, Math.ceil(s.start * sampleRate));
-    const lengthOut = (n / s.sampleRate) * sampleRate; // length of the source in output samples
-    const last = s.loop ? total : Math.min(total, Math.ceil(s.start * sampleRate + lengthOut));
-    for (let i = first; i < last; i++) {
-      let pos = (i / sampleRate - s.start) * s.sampleRate;
-      if (s.loop) pos = pos % n;
-      const a = Math.floor(pos);
-      const frac = pos - a;
-      const x = s.samples[a] ?? 0;
-      const y = a + 1 < n ? s.samples[a + 1] : s.loop ? s.samples[0] : x;
-      out[i] += (x + (y - x) * frac) * s.volume;
-    }
+/** Add one source into an existing mono buffer without normalising yet. */
+export function addMixSource(out: Float32Array, sampleRate: number, s: MixSource): void {
+  const n = s.samples.length;
+  if (n === 0 || !(sampleRate > 0) || !(s.sampleRate > 0) || !(s.volume > 0)) return;
+  const total = out.length;
+  const first = Math.max(0, Math.ceil(s.start * sampleRate));
+  const lengthOut = (n / s.sampleRate) * sampleRate;
+  const last = s.loop ? total : Math.min(total, Math.ceil(s.start * sampleRate + lengthOut));
+  for (let i = first; i < last; i++) {
+    let pos = (i / sampleRate - s.start) * s.sampleRate;
+    if (s.loop) pos = pos % n;
+    const a = Math.floor(pos);
+    const frac = pos - a;
+    const x = s.samples[a] ?? 0;
+    const y = a + 1 < n ? s.samples[a + 1] : s.loop ? s.samples[0] : x;
+    out[i] += (x + (y - x) * frac) * s.volume;
   }
+}
+
+/** Limit the final mix to a peak of 0.98, only turning audio down and never boosting it. */
+export function normalizeMix(out: Float32Array): void {
   let peak = 0;
-  for (let i = 0; i < total; i++) peak = Math.max(peak, Math.abs(out[i]));
+  for (let i = 0; i < out.length; i++) peak = Math.max(peak, Math.abs(out[i]));
   if (peak > PEAK) {
     const gain = PEAK / peak;
-    for (let i = 0; i < total; i++) out[i] *= gain;
+    for (let i = 0; i < out.length; i++) out[i] *= gain;
   }
+}
+
+/** Mono mix of all sources, `ceil(seconds × sampleRate)` samples long. */
+export function mixAudio(sources: readonly MixSource[], sampleRate: number, seconds: number): Float32Array {
+  const out = new Float32Array(Math.max(0, Math.ceil(seconds * sampleRate)));
+  for (const source of sources) addMixSource(out, sampleRate, source);
+  normalizeMix(out);
   return out;
 }
 

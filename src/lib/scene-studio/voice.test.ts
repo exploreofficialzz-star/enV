@@ -59,6 +59,27 @@ test("buildSpeechTimeline retimes captions to the real spoken length and keeps o
   assert.deepEqual(timeline.notes, []);
 });
 
+test("buildSpeechTimeline can stream each clip and release its PCM while preserving caption timing", async () => {
+  const lines = estimateSpokenLines([line("ana", "First line.", 0), line("ben", "Second line.", 3)]);
+  const consumed: number[] = [];
+  const timeline = await buildSpeechTimeline(
+    lines,
+    {},
+    fakeEngine(() => 1),
+    100,
+    undefined,
+    undefined,
+    (clip) => {
+      consumed.push(clip.audio.samples.length);
+      clip.audio.samples = new Float32Array(0);
+    },
+  );
+  assert.equal(consumed.length, 2);
+  assert.ok(consumed.every((length) => length > 0));
+  assert.ok(timeline.clips.every((clip) => clip.audio.samples.length === 0));
+  assert.ok(Math.abs(timeline.lines[0].end - 1) < 1e-9);
+});
+
 test("buildSpeechTimeline reports each long-video dialogue line in order", async () => {
   const lines = estimateSpokenLines([line("ana", "First line.", 0), line("ben", "Second line.", 3), line("ana", "Third line.", 6)]);
   const progress: string[] = [];
@@ -109,6 +130,16 @@ test("buildSpeechTimeline stops when cancelled", async () => {
 // ---- mixing ----------------------------------------------------------------------------------
 
 const source = (samples: number[], sampleRate: number, start: number, volume = 1, loop = false) => ({ samples: Float32Array.from(samples), sampleRate, start, volume, loop });
+
+test("addMixSource accumulates dialogue sources and normalizeMix clamps the final combined peak", async () => {
+  const { addMixSource, normalizeMix } = await import("./voice.ts");
+  const mixed = new Float32Array(4);
+  addMixSource(mixed, 10, source([0.7, 0.7, 0.7, 0.7], 10, 0));
+  addMixSource(mixed, 10, source([0.7, 0.7, 0.7, 0.7], 10, 0));
+  assert.ok(mixed[0] > 0.98, "sources accumulate before final normalisation");
+  normalizeMix(mixed);
+  assert.ok(Math.abs(mixed[0] - 0.98) < 1e-6);
+});
 
 test("mixAudio places a source at its start time and applies volume", () => {
   const out = mixAudio([source([0.5, 0.5, 0.5, 0.5], 10, 1, 0.5)], 10, 2);

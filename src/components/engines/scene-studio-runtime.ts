@@ -22,8 +22,8 @@ import type { MouthTrack } from "@/lib/scene-studio/lip-sync";
 import type { ObjectPlan } from "@/lib/scene-studio/object-plan";
 import type { SimPlayback } from "@/lib/scene-studio/sim-file";
 import type { Quality, Scene } from "@/lib/scene-studio/types";
-import { buildSpeechTimeline, hasSound, mixAudio, mouthTrackFor, SilentVoiceEngine } from "@/lib/scene-studio/voice";
-import type { MixSource, VoiceEngine } from "@/lib/scene-studio/voice";
+import { addMixSource, buildSpeechTimeline, hasSound, mouthTrackFor, normalizeMix, SilentVoiceEngine } from "@/lib/scene-studio/voice";
+import type { VoiceEngine } from "@/lib/scene-studio/voice";
 
 export interface PainterOptions {
   scene: Scene;
@@ -248,6 +248,7 @@ export async function exportSceneVideo(options: VideoExportOptions): Promise<Vid
   if (scene.export.format === "webm") notes.push("WebM is not available yet, so an MP4 video was made instead.");
 
   options.onStage("Preparing the voice and sound");
+  const mixed = new Float32Array(Math.max(0, Math.ceil(duration * SOUND_RATE)));
   const timeline = await buildSpeechTimeline(
     options.lines,
     scene.voices,
@@ -255,6 +256,19 @@ export async function exportSceneVideo(options: VideoExportOptions): Promise<Vid
     SOUND_RATE,
     signal,
     (completed, total, line) => options.onVoiceProgress?.(completed, total, line.speaker, line.text),
+    (clip) => {
+      if (options.voice) {
+        addMixSource(mixed, SOUND_RATE, {
+          samples: clip.audio.samples,
+          sampleRate: clip.audio.sampleRate,
+          start: clip.start,
+          volume: 1,
+          loop: false,
+        });
+      }
+      // Caption timing and visemes are retained on the clip; the large PCM buffer is not.
+      clip.audio.samples = new Float32Array(0);
+    },
   );
   notes.push(...timeline.notes);
   if (options.voice && options.lines.length > 0 && timeline.clips.length !== options.lines.length) {
@@ -265,17 +279,17 @@ export async function exportSceneVideo(options: VideoExportOptions): Promise<Vid
   }
   const spokenLines = timeline.lines;
   const mouths = mouthTrackFor(timeline);
-  const sources: MixSource[] = timeline.clips.map((c) => ({ samples: c.audio.samples, sampleRate: c.audio.sampleRate, start: c.start, volume: 1, loop: false }));
   for (const track of scene.audio) {
     const bytes = files.get(track.asset);
     const samples = bytes ? await decodeAudioFile(bytes) : null;
-    if (samples) sources.push({ samples, sampleRate: SOUND_RATE, start: track.start, volume: track.volume, loop: track.loop });
-    else notes.push(`The sound "${track.asset}" could not be used (${bytes ? "this browser cannot read it" : "it was not added"}), so it is left out.`);
+    if (samples) {
+      addMixSource(mixed, SOUND_RATE, { samples, sampleRate: SOUND_RATE, start: track.start, volume: track.volume, loop: track.loop });
+    } else {
+      notes.push(`The sound "${track.asset}" could not be used (${bytes ? "this browser cannot read it" : "it was not added"}), so it is left out.`);
+    }
   }
-  const mixed = mixAudio(sources, SOUND_RATE, duration);
-  // The final mix is now the single audio buffer needed by the encoder. Drop each
-  // per-line PCM clip and source reference so long projects do not retain both copies.
-  sources.length = 0;
+  normalizeMix(mixed);
+  // Each speech clip already released its PCM immediately after being mixed.
   timeline.clips.length = 0;
   const sound = hasSound(mixed);
   if (!sound) notes.push("The video has no sound: the scene has no sound files and no voice is installed.");
