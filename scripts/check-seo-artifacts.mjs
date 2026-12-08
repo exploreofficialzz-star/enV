@@ -88,6 +88,17 @@ const inventoryCell = (value) => String(value ?? "").replace(/\s+/g, " ").replac
 const seoMetadataSource = readFileSync(new URL("../src/lib/seo-metadata.ts", import.meta.url), "utf8");
 const rootRouteSource = readFileSync(new URL("../src/routes/__root.tsx", import.meta.url), "utf8");
 const homepageRouteSource = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
+const liveSeoSmokeSource = readFileSync(new URL("./check-live-seo.mjs", import.meta.url), "utf8");
+const homepageHeadBlock = homepageRouteSource.match(/head:\\s*\\(\\)\\s*=>\\s*seoPageHead\\(\\{([\\s\\S]*?)\\n\\s*\\}\\),/);
+assert.ok(homepageHeadBlock, "The homepage must declare its own SEO head metadata.");
+const homepageSeoTitle = homepageHeadBlock[1].match(/title:\\s*"([^"]+)"/)?.[1];
+const homepageSeoDescription = homepageHeadBlock[1].match(/description:\\s*"([^"]+)"/)?.[1];
+const liveSmokeTitle = liveSeoSmokeSource.match(/const EXPECTED_HOMEPAGE_TITLE = "([^"]+)";/)?.[1];
+const liveSmokeDescription = liveSeoSmokeSource.match(/const EXPECTED_HOMEPAGE_DESCRIPTION = "([^"]+)";/)?.[1];
+assert.ok(homepageSeoTitle && homepageSeoDescription, "The homepage SEO title and description must be explicit.");
+assert.equal(liveSmokeTitle, homepageSeoTitle, "The live production SEO smoke test must track the current homepage title.");
+assert.equal(liveSmokeDescription, homepageSeoDescription, "The live production SEO smoke test must track the current homepage description.");
+assert.ok(!homepageSeoTitle.includes("Online Tools, Productivity & Community") && !homepageSeoDescription.includes("social media content"), "Homepage metadata must not regress to the superseded generic positioning.");
 const aboutRouteSource = readFileSync(new URL("../src/routes/about.tsx", import.meta.url), "utf8");
 const categoryRouteSource = readFileSync(new URL("../src/routes/tools/$category/index.tsx", import.meta.url), "utf8");
 const blogIndexRouteSource = readFileSync(new URL("../src/routes/blog.index.tsx", import.meta.url), "utf8");
