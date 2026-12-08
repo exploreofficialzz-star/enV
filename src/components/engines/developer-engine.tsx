@@ -326,8 +326,11 @@ export function DeveloperEngine({ op, tool, initialInput }: Props) {
         const result = dedicated ?? legacyGeneric(op, input, secondary, flags);
         setOut(result);
       }
+      telemetry?.finish("success");
     } catch (e) {
       setOut("");
+      if (e instanceof Error && e.name === "AbortError") telemetry?.finish("cancelled", "DEVELOPER_RUN_CANCELLED");
+      else telemetry?.finish("failure", "DEVELOPER_RUN_FAILED");
       setError(e instanceof Error ? e.message : "Could not process this input.");
     } finally { regexAbort.current = null; setBusy(false); }
   };
