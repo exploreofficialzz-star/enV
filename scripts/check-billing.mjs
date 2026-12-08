@@ -64,7 +64,6 @@ const nativeWalletActivityRoute = await read("server/routes/api/billing/native-w
 const androidWalletApi = await read("apps/android/app/src/main/java/com/chastech/env/billing/OfflineWalletNativeApi.kt");
 const iosWalletApi = await read("apps/ios/enV/OfflineWalletNativeAPI.swift");
 const purchasesRoute = await read("server/routes/api/billing/purchases.post.ts");
-const pricingPage = await read("src/routes/pricing.tsx");
 const androidPricing = await read("apps/android/app/src/main/java/com/chastech/env/NativeInformationScreen.kt");
 const androidToolScreens = await read("apps/android/app/src/main/java/com/chastech/env/MainActivity.kt");
 const iosPricing = await read("apps/ios/enV/ContentViews.swift");
