@@ -89,19 +89,83 @@ for (const [browserName, browserType] of browserEntries) {
         await heading.waitFor({ state: "visible", timeout: 30000 });
         const toolInterface = page.locator("section.env-tool-interface[data-env-tool-id]").first();
         await toolInterface.waitFor({ state: "visible", timeout: 30000 });
-        await page.waitForFunction(() => {
-          const section = document.querySelector("section.env-tool-interface[data-env-tool-id]");
-          const content = section?.textContent?.trim() ?? "";
-          const control = section?.querySelector("input, textarea, select, button, [role='button'], [role='switch']");
-          return Boolean(section?.getAttribute("data-env-tool-id") && content.length > 12 && control);
-        }, undefined, { timeout: 30000 });
 
         const toolId = await toolInterface.getAttribute("data-env-tool-id");
         const title = (await heading.innerText()).trim();
-        const contentLength = (await toolInterface.innerText()).trim().length;
-        const interactiveControlCount = await toolInterface.locator(
-          "input, textarea, select, button, [role='button'], [role='switch']",
-        ).count();
+        let contentLength = 0;
+        let interactiveControlCount = 0;
+        if (href === "/tools/design/smartphone-prototype-lab") {
+          // This is intentionally a specialist 3D scene hosted in a same-origin iframe,
+          // not a generic form-based ToolShell. Verify the real embedded canvas and controls.
+          const embeddedScene = page.locator(
+            'iframe[title="Smartphone Prototype Lab interactive 3D production simulator"]',
+          );
+          await embeddedScene.waitFor({ state: "visible", timeout: 30000 });
+          const frameHandle = await embeddedScene.elementHandle();
+          const sceneFrame = await frameHandle?.contentFrame();
+          if (!sceneFrame) throw new Error("The Smartphone Prototype Lab scene iframe did not attach.");
+          await sceneFrame.waitForLoadState("domcontentloaded", { timeout: 30000 });
+          await sceneFrame.waitForFunction(() => {
+            const canvas = document.querySelector("#renderCanvas");
+            const parts = document.querySelector("#partList");
+            const loading = document.querySelector("#loading");
+            return Boolean(
+              canvas && canvas.getBoundingClientRect().width > 200
+              && canvas.getBoundingClientRect().height > 200
+              && (parts?.children.length ?? 0) > 0
+              && loading?.classList.contains("hidden"),
+            );
+          }, undefined, { timeout: 60000 });
+          const scene = await sceneFrame.evaluate(() => {
+            const canvas = document.querySelector("#renderCanvas");
+            const bodyText = document.body.innerText.trim();
+            return {
+              title: document.querySelector("h1")?.textContent?.trim() ?? "",
+              canvasWidth: canvas?.getBoundingClientRect().width ?? 0,
+              canvasHeight: canvas?.getBoundingClientRect().height ?? 0,
+              componentCount: document.querySelector("#partList")?.children.length ?? 0,
+              controlCount: document.querySelectorAll("button, input, select").length,
+              embeddedMode: document.documentElement.classList.contains("embedded"),
+              contentLength: bodyText.length,
+            };
+          });
+          assert.equal(scene.title, "Smartphone Prototype Lab", "The embedded scene should render its own specialist title.");
+          assert.ok(scene.canvasWidth > 200 && scene.canvasHeight > 200, "The Babylon canvas should occupy a visible scene viewport.");
+          assert.ok(scene.componentCount > 0, "The scene should populate its component inspector.");
+          assert.ok(scene.controlCount >= 10, "The scene should expose its interactive production and inspection controls.");
+          assert.equal(scene.embeddedMode, true, "The specialist scene should receive its embedded ToolShell presentation.");
+          await sceneFrame.locator("#assembleBtn").click();
+          await sceneFrame.waitForFunction(
+            () => (document.querySelector("#viewLabel")?.textContent ?? "").toUpperCase().includes("ASSEMBLED"),
+            undefined,
+            { timeout: 10000 },
+          );
+          await sceneFrame.locator("#explodeBtn").click();
+          await sceneFrame.waitForFunction(
+            () => (document.querySelector("#viewLabel")?.textContent ?? "").toUpperCase().includes("EXPLODED"),
+            undefined,
+            { timeout: 10000 },
+          );
+          await sceneFrame.locator('[data-display-mode="lcd"]').click();
+          await sceneFrame.waitForFunction(
+            () => (document.querySelector("#displayArchitectureLabel")?.textContent ?? "").toUpperCase().includes("LCD"),
+            undefined,
+            { timeout: 10000 },
+          );
+          contentLength = scene.contentLength;
+          interactiveControlCount = scene.controlCount;
+        } else {
+          await page.waitForFunction(() => {
+            const section = document.querySelector("section.env-tool-interface[data-env-tool-id]");
+            const content = section?.textContent?.trim() ?? "";
+            const control = section?.querySelector("input, textarea, select, button, [role='button'], [role='switch']");
+            return Boolean(section?.getAttribute("data-env-tool-id") && content.length > 12 && control);
+          }, undefined, { timeout: 30000 });
+          contentLength = (await toolInterface.innerText()).trim().length;
+          interactiveControlCount = await toolInterface.locator(
+            "input, textarea, select, button, [role='button'], [role='switch']",
+          ).count();
+        }
         const overflow = await page.evaluate(() => Math.max(
           document.documentElement.scrollWidth - document.documentElement.clientWidth,
           document.body.scrollWidth - document.body.clientWidth,
