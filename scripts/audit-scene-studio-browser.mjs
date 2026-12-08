@@ -107,13 +107,26 @@ try {
     })());
   });
 
-  await page.goto(origin + route, { waitUntil: "domcontentloaded", timeout: 120000 });
-  await page.locator("#scene-studio-words").waitFor({ state: "visible", timeout: 120000 });
+  await page.goto(origin + route, { waitUntil: "load", timeout: 120000 });
+  const promptField = page.locator("#scene-studio-words");
+  await promptField.waitFor({ state: "visible", timeout: 120000 });
   assert.ok(await page.getByRole("heading", { name: "Scene Studio", exact: true }).count() >= 1, "the real Scene Studio route and editor heading must be visible");
+  // The route can become visible before React hydrates. Filling a controlled textarea
+  // before its React props attach is lost when hydration restores the initial empty state.
+  await page.waitForFunction(() => {
+    const field = document.querySelector("#scene-studio-words");
+    return field instanceof HTMLTextAreaElement && Object.keys(field).some((key) => key.startsWith("__reactProps$"));
+  }, null, { timeout: 45000 });
   record("Real Scene Studio route", origin + route);
 
-  await page.locator("#scene-studio-words").fill(prompt);
-  await page.getByRole("button", { name: "Make my scene", exact: true }).click();
+  await promptField.fill(prompt);
+  const makeButton = page.getByRole("button", { name: "Make my scene", exact: true });
+  await page.waitForFunction((expected) => {
+    const field = document.querySelector("#scene-studio-words");
+    const button = [...document.querySelectorAll("button")].find((item) => item.textContent?.includes("Make my scene"));
+    return field instanceof HTMLTextAreaElement && field.value === expected && button instanceof HTMLButtonElement && !button.disabled;
+  }, prompt, { timeout: 15000 });
+  await makeButton.click();
   await page.locator("#scene-studio-text").waitFor({ state: "visible" });
   await page.waitForFunction(() => {
     const field = document.querySelector("#scene-studio-text");

@@ -205,6 +205,15 @@ test("every artistic look composes in every dimension and video format", () => {
   }
 });
 
+test("realistic 3D human prompts select a full-body model that matches the described person", () => {
+  const girl = make("a realistic 3D girl walking through a park");
+  assert.equal(girl.scene.objects.find((o: any) => o.id === "girl")?.asset, "library/people_human_02");
+  const man = make("a realistic 3D man walking through a park");
+  assert.equal(man.scene.objects.find((o: any) => o.id === "man")?.asset, "library/people_human_01");
+  const person = make("a realistic 3D person walking through a park");
+  assert.ok(["library/people_human_01", "library/people_human_02"].includes(person.scene.objects.find((o: any) => o.id === "person")?.asset));
+});
+
 test("realistic 3D human models keep their GLB asset and carry explicit appearance parameters", () => {
   const { scene, analysis } = make("a realistic 3D dark-skinned woman with long black hair wearing a red shirt and blue trousers");
   const woman = scene.objects.find((o: any) => o.id === "woman");

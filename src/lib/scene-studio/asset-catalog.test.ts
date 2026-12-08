@@ -44,6 +44,30 @@ test("asset search finds people, nature and animal-pack models", () => {
   assert.ok(searchSceneStudioAssets("", 12).length <= 12);
 });
 
+test("all six human files remain available, but only verified full-body rigs can represent people", () => {
+  const humanFiles = SCENE_STUDIO_ASSETS.filter((entry) => /^library\/people_human_0[1-6]$/.test(entry.id));
+  assert.equal(humanFiles.length, 6, "do not discard any of the six imported GLBs");
+  assert.deepEqual(
+    humanFiles.map((entry) => [entry.id, entry.role]),
+    [
+      ["library/people_human_01", "humanoid-body"],
+      ["library/people_human_02", "humanoid-body"],
+      ["library/people_human_03", "static-human-component"],
+      ["library/people_human_04", "static-human-component"],
+      ["library/people_human_05", "static-human-component"],
+      ["library/people_human_06", "static-human-component"],
+    ],
+  );
+  assert.equal(sceneStudioAssetForNoun("human", 0)?.id, "library/people_human_01");
+  assert.equal(sceneStudioAssetForNoun("human", 1)?.id, "library/people_human_02");
+  assert.equal(sceneStudioAssetForNoun("human", 5)?.id, "library/people_human_02");
+  assert.equal(sceneStudioAssetForNoun("girl")?.id, "library/people_human_02");
+  assert.equal(sceneStudioAssetForNoun("woman")?.id, "library/people_human_02");
+  assert.equal(sceneStudioAssetForNoun("boy")?.id, "library/people_human_01");
+  assert.equal(sceneStudioAssetForNoun("man")?.id, "library/people_human_01");
+  assert.match(sceneStudioAssetLabel(getSceneStudioAsset("library/people_human_03")!), /static character part/i);
+});
+
 test("model ids map only to committed GLBs at the pinned commit", () => {
   const id = "library/nature_batch2_0001_birchtree_1";
   assert.equal(sceneStudioAssetFile(id), "nature_batch2_0001_birchtree_1.glb");

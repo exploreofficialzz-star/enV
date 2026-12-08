@@ -5,19 +5,37 @@ interface RawAsset {
   bytes?: number; triangles?: string; rigged?: string | boolean; clips?: string[]; style?: string; tags?: string[];
 }
 interface RawIndex { generatedOn: string; lookup: RawAsset[] }
-export type SceneStudioAssetEntry = Readonly<RawAsset>;
+export type SceneStudioHumanRole = "humanoid-body" | "static-human-component";
+export type SceneStudioAssetEntry = Readonly<RawAsset & { role?: SceneStudioHumanRole }>;
 const index = assetLibraryIndex as RawIndex;
-export const SCENE_STUDIO_ASSETS: readonly SceneStudioAssetEntry[] = index.lookup.filter((a) => a.kind === "model");
+
+/**
+ * Roles verified from the checked-in GLB bytes by audit-scene-studio-human-assets.mjs.
+ * 01/02 have complete 65-joint humanoid skins; 03–06 are small static hair-material
+ * meshes with no skin or skeleton. Keep all six in the library, but never use a component
+ * mesh as the whole body of a person.
+ */
+const VERIFIED_HUMAN_ROLES: Readonly<Record<string, SceneStudioHumanRole>> = {
+  "library/people_human_01": "humanoid-body",
+  "library/people_human_02": "humanoid-body",
+  "library/people_human_03": "static-human-component",
+  "library/people_human_04": "static-human-component",
+  "library/people_human_05": "static-human-component",
+  "library/people_human_06": "static-human-component",
+};
+export const SCENE_STUDIO_ASSETS: readonly SceneStudioAssetEntry[] = index.lookup
+  .filter((a) => a.kind === "model")
+  .map((asset) => VERIFIED_HUMAN_ROLES[asset.id] ? { ...asset, role: VERIFIED_HUMAN_ROLES[asset.id] } : asset);
 export const SCENE_STUDIO_ASSET_COUNT = SCENE_STUDIO_ASSETS.length;
 export const SCENE_STUDIO_ASSET_CATALOG_VERSION = index.generatedOn;
 export const SCENE_STUDIO_ASSET_COMMIT = "97baabbd00e3fb4786e49fff86c28345b2f05f26";
 const byId = new Map(SCENE_STUDIO_ASSETS.map((asset) => [asset.id, asset]));
 const STOP = new Set(["a","an","and","are","as","at","by","create","for","from","generate","in","into","make","me","of","on","or","scene","show","the","then","through","to","video","with"]);
 const ALIASES: Readonly<Record<string, readonly string[]>> = {
-  boy:["human","people"], child:["human","people"], children:["human","people"], dog:["pug"], girl:["human","people"], forest:["tree","bush"],
+  boy:["human","people","male"], child:["human","people"], children:["human","people"], dog:["pug"], girl:["human","people","female"], forest:["tree","bush"],
   human:["people"], man:["human","people"], park:["tree","bush"], person:["human","people"], people:["human"], teacher:["human","people"],
   tree:["birchtree","pinetree","palmtree","commontree","deadtree"], trees:["birchtree","pinetree","palmtree","commontree","deadtree"],
-  woman:["human","people"], oak:["birchtree","commontree"], fir:["pinetree"], spruce:["pinetree"], shrub:["bush"],
+  woman:["human","people","female"], man:["human","people","male"], oak:["birchtree","commontree"], fir:["pinetree"], spruce:["pinetree"], shrub:["bush"],
   animal:["cow","horse","llama","pig","pug","sheep","zebra"], animals:["cow","horse","llama","pig","pug","sheep","zebra"],
   pet:["pug"], vegetation:["tree","bush","flower","grass"],
 };
@@ -89,10 +107,20 @@ export function searchSceneStudioAssets(query: string, limit = 16): SceneStudioA
 
 /** Selects from the full matching catalogue, not just the short result list shown in AI guidance. */
 export function sceneStudioAssetForNoun(query: string, variant = 0): SceneStudioAssetEntry | undefined {
-  const matches = rankedSceneStudioAssets(query);
+  let matches = rankedSceneStudioAssets(query);
+  const words = tokenize(query);
+  const humanNouns = new Set(["human", "people", "person", "girl", "boy", "child", "children", "woman", "man", "teacher", "male", "female", "humanoid"]);
+  if (words.some((word) => humanNouns.has(word))) {
+    // Components remain discoverable and addressable by ID, but are never selected as a whole person.
+    matches = matches.filter((asset) => asset.role === "humanoid-body");
+    const asksFemale = words.some((word) => ["girl", "woman", "female"].includes(word));
+    const asksMale = words.some((word) => ["boy", "man", "male"].includes(word));
+    if (asksFemale && !asksMale) matches = matches.filter((asset) => asset.id === "library/people_human_02");
+    else if (asksMale && !asksFemale) matches = matches.filter((asset) => asset.id === "library/people_human_01");
+  }
   if (matches.length === 0) return undefined;
-  const index = Math.max(0, Math.floor(variant)) % matches.length;
-  return matches[index];
+  const selected = Math.max(0, Math.floor(variant)) % matches.length;
+  return matches[selected];
 }
 
 export interface SceneStudioPromptNoun {
@@ -130,7 +158,8 @@ export function getSceneStudioAsset(id: string): SceneStudioAssetEntry | undefin
 
 export function sceneStudioAssetLabel(asset: SceneStudioAssetEntry): string {
   const raw = asset.id.replace(/^library\//, "").replace(/^nature_batch\d+_\d+_/, "").replace(/^people_/, "");
-  return raw.replace(/_/g, " ").replace(/\bbirchtree\b/gi, "birch tree").replace(/\bpinetree\b/gi, "pine tree").replace(/\b[a-z]/g, (v) => v.toUpperCase());
+  const label = raw.replace(/_/g, " ").replace(/\bbirchtree\b/gi, "birch tree").replace(/\bpinetree\b/gi, "pine tree").replace(/\b[a-z]/g, (v) => v.toUpperCase());
+  return asset.role === "static-human-component" ? label + " (static character part; not a full person)" : label;
 }
 
 export function sceneStudioAssetFile(id: string): string | null {
