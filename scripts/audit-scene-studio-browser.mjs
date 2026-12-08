@@ -129,6 +129,7 @@ try {
   const addRect = await addButton.boundingBox();
   assert.ok(addRect && addRect.width >= 52 && addRect.height >= 52, "the plus button must have a larger touch target");
   record("Single composer and larger controls", "one JSON-or-prompt field; +, expand, mic and build inside one card");
+  await page.screenshot({ path: resolve(output, "scene-studio-composer.png"), fullPage: true, animations: "disabled" });
 
   // The add menu must open centrally over the composer and dismiss when tapping outside.
   await addButton.click();
@@ -141,6 +142,7 @@ try {
   assert.ok(Math.abs((dialogRect.y + dialogRect.height / 2) - (cardRect.y + cardRect.height / 2)) < 4, "the add popup must be centred vertically inside the scene card");
   await page.getByRole("heading", { name: "Scene Studio", exact: true }).click();
   await addDialog.waitFor({ state: "hidden" });
+  await addDialog.screenshot({ path: resolve(output, "scene-studio-add-popup.png"), animations: "disabled" });
   record("Centred add popup and outside dismissal", "menu is centred on the composer and closes on outside tap");
 
   await expandButton.click();
@@ -289,15 +291,15 @@ try {
 
   await page.getByRole("button", { name: "Back" }).click();
   await input.waitFor({ state: "visible", timeout: 30000 });
-  const scene = JSON.parse(await input.inputValue());
-  assert.equal(scene.look?.dimension, "3d", "the Director must preserve the requested 3D dimension");
-  assert.equal(scene.look?.preset, "realistic", "the Director must preserve the requested realistic look");
-  const girl = scene.objects.find((object) => object.id === "girl");
-  const tree = scene.objects.find((object) => object.id === "tree");
-  assert.ok(girl?.asset?.startsWith("library/people_human_"), "the girl must resolve to a downloaded human GLB");
-  assert.ok(tree?.asset?.startsWith("library/"), "the tree must resolve to a catalogue GLB");
-  assert.equal(scene.dialogue?.length, 1, "the Director must preserve the spoken line");
-  assert.match(scene.dialogue[0].text, /hello there/i);
+  const sceneAfterBack = JSON.parse(await input.inputValue());
+  assert.equal(sceneAfterBack.look?.dimension, "3d", "the Director must preserve the requested 3D dimension");
+  assert.equal(sceneAfterBack.look?.preset, "realistic", "the Director must preserve the requested realistic look");
+  const girlAfterBack = sceneAfterBack.objects.find((object) => object.id === "girl");
+  const treeAfterBack = sceneAfterBack.objects.find((object) => object.id === "tree");
+  assert.ok(girlAfterBack?.asset?.startsWith("library/people_human_"), "the girl must resolve to a downloaded human GLB");
+  assert.ok(treeAfterBack?.asset?.startsWith("library/"), "the tree must resolve to a catalogue GLB");
+  assert.equal(sceneAfterBack.dialogue?.length, 1, "the Director must preserve the spoken line");
+  assert.match(sceneAfterBack.dialogue[0].text, /hello there/i);
   record("Director prompt mapping", "single input produced a realistic 3D scene with GLB-backed subjects and dialogue");
 
   assert.equal(report.pageErrors.length, 0, "Scene Studio must not throw JavaScript errors: " + report.pageErrors.join("; "));
