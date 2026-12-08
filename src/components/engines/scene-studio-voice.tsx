@@ -62,6 +62,14 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
     });
   }, [controller]);
 
+  // A saved opt-in means the person wants voice available on this visit too. Reconnect the
+  // worker from the browser cache rather than leaving the checkbox on with no usable engine.
+  useEffect(() => {
+    if (controller && preference?.enabled && state?.status === "not-installed") {
+      void controller.install().catch(() => undefined);
+    }
+  }, [controller, preference?.enabled, state?.status]);
+
   if (!controller || !state || !preference) return null;
   const unsupported = state.status === "unsupported";
   const busy = state.status === "installing";
@@ -86,7 +94,7 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
         sampleRate: 24000,
         speaker: "Scene Studio sample",
       });
-      if (!spoken || spoken.samples.length === 0) throw new Error(engine.report?.()[0] ?? "The voice did not return any audio.");
+      if (!spoken || spoken.samples.length === 0) throw new Error("The speech engine returned no audio. Check its model files and the selected voice.");
       let peak = 0;
       for (const sample of spoken.samples) peak = Math.max(peak, Math.abs(sample));
       if (peak < 0.00001) throw new Error("The voice returned silence.");
