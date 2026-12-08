@@ -165,7 +165,7 @@ try {
   await addDialog.screenshot({ path: resolve(output, "scene-studio-add-popup.png"), animations: "disabled" });
   // Click the unobstructed lower-right part of the real backdrop with the mouse directly.
   // Locator.click() auto-scrolls the overlay and can place its target under the sticky app header.
-  await page.mouse.click(popupAreaRect.x + popupAreaRect.width - 8, popupAreaRect.y + popupAreaRect.height - 8);
+  await page.mouse.click(popupAreaRect.x + popupAreaRect.width - 24, popupAreaRect.y + popupAreaRect.height / 2);
   await addDialog.waitFor({ state: "hidden" });
   record("Centred add popup and outside dismissal", "menu is centred on the composer and closes on outside tap");
 
@@ -182,7 +182,7 @@ try {
     "the expand preview must be centred vertically in the Scene Studio editor area");
   const previewDialogBottom = previewDialogRect.y + previewDialogRect.height;
   assert.ok(previewDialogBottom < toolbarRectForPreview.y, "the preview popup must not cover the toolbar controls");
-  await page.mouse.click(previewAreaRect.x + previewAreaRect.width - 8, previewAreaRect.y + previewAreaRect.height - 8);
+  await page.mouse.click(previewAreaRect.x + previewAreaRect.width - 24, previewAreaRect.y + previewAreaRect.height / 2);
   await previewDialog.waitFor({ state: "hidden" });
   record("Centred expand preview and outside dismissal", "preview opens in the composer centre and closes on outside tap");
 
