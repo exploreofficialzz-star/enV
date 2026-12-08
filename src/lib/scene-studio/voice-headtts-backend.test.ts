@@ -67,7 +67,7 @@ test("the vendored runtime starts a direct same-origin module worker and awaits 
 
   assert.match(core, /new URL\("\.\/worker-tts\.mjs", import\.meta\.url\)/);
   assert.match(core, /new Worker\(url, \{ type: ['"]module['"] \}\)/);
-  assert.match(utils, /export const traceMask\\s*=/);
+  assert.match(utils, /export const traceMask\s*=/);
   assert.match(utils, /return typeof Worker === "function"/);
   assert.doesNotMatch(utils, /new Worker\(["']blob:/);
   assert.match(worker, /voicePreloadConcurrency = 4/);
