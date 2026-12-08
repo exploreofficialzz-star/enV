@@ -11,6 +11,7 @@ import { runRegexStudio, buildRegexHighlightSegments, type RegexStudioMode } fro
 import { developerStudioExample } from "@/lib/engines/developer-studio-examples";
 import { decodeData as decodeSharedData, encodeData as encodeSharedData } from "@/lib/engines/developer-utils";
 import type { ToolMeta } from "@/types/tool";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 
 import { developerActionForLegacySlug, developerModeForLegacySlug, developerStudioForLegacySlug } from "@/lib/developer-studios-catalog";
 
