@@ -376,6 +376,10 @@ export function SceneStudioEngine() {
   const voiceController = useVoiceController();
 
   useEffect(() => {
+    if (voiceMenuOpen && voiceController) voiceController.setEnabled(true);
+  }, [voiceMenuOpen, voiceController]);
+
+  useEffect(() => {
     if (!attachmentMenuOpen && !voiceMenuOpen) return;
     const closeOutside = (event: PointerEvent) => {
       if (event.target instanceof Node && !composerRef.current?.contains(event.target)) {
