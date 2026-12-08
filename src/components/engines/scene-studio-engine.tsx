@@ -232,6 +232,7 @@ function SceneBuildPanel({
 
   const details = [
     ...reviewDetails,
+    ...(voiceNotice ? [voiceNotice] : []),
     ...(result?.notes ?? []),
     ...(result?.silent ? ["This video has no sound."] : []),
     ...(error ? [error] : []),
@@ -285,6 +286,11 @@ function SceneBuildPanel({
           <div className="env-scene-shimmer absolute inset-0 overflow-hidden bg-[linear-gradient(120deg,#080b10_0%,#171d27_42%,#202b39_50%,#101722_68%,#07090d_100%)]">
             <div className="absolute inset-0 animate-pulse bg-[radial-gradient(ellipse_at_25%_25%,rgba(255,255,255,.09),transparent_45%),radial-gradient(ellipse_at_75%_80%,rgba(31,190,159,.12),transparent_46%)]" />
             <div className="absolute bottom-3 left-3 rounded-full bg-black/55 px-3 py-1.5 text-xs font-medium text-white/75">{error ? "Failed" : stageLabel}</div>
+            {voiceNotice && (
+              <div className="absolute bottom-12 left-3 right-3 rounded-xl bg-black/75 px-3 py-2 text-center text-xs font-medium text-white/85">
+                Voice is taking longer than expected. Continuing without spoken dialogue.
+              </div>
+            )}
             <div
               className="absolute bottom-3 right-3 rounded-full bg-black/75 px-3 py-1.5 text-sm font-semibold tabular-nums text-white"
               role="progressbar"
