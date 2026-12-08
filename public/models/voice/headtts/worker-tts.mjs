@@ -254,6 +254,22 @@ async function loadLanguage(lang) {
 * @param {string} s Voice name.
 * @return {ArrayBuffer} Voice data.
 */
+async function verifyVoiceHash(voiceId, buffer) {
+  const expected = settings.voiceHashes?.[voiceId];
+  if (typeof expected !== "string" || !/^[0-9a-f]{64}$/i.test(expected)) {
+    throw new Error(`No valid pinned SHA-256 is configured for voice "${voiceId}".`);
+  }
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) throw new Error("This browser cannot verify voice downloads with SHA-256.");
+  const digest = await subtle.digest("SHA-256", buffer);
+  const actual = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  if (actual !== expected.toLowerCase()) {
+    const error = new Error(`The SHA-256 does not match for voice "${voiceId}" (downloaded data was refused).`);
+    error.retryable = true;
+    throw error;
+  }
+}
+
 async function loadVoice(s) {
   if ( voices.has(s) ) {
     return voices.get(s);
@@ -265,6 +281,7 @@ async function loadVoice(s) {
     if ( isTraceConnection ) utils.trace( 'Loading voice "' + path + '".' );
     const response = await fileReader(path);
     voice = response.buffer.slice(response.byteOffset, response.byteOffset + response.byteLength);
+    await verifyVoiceHash(s, voice);
   } else if ( !isNode && settings.voiceURL ) {
     const url = new URL(settings.voiceURL, self.location.href);
     url.pathname += (url.pathname.endsWith("/") ? "" : "/") + s + ".bin";
@@ -281,7 +298,9 @@ async function loadVoice(s) {
             response.status === 429 || response.status >= 500;
           throw error;
         }
-        voice = await response.arrayBuffer();
+        const downloaded = await response.arrayBuffer();
+        await verifyVoiceHash(s, downloaded);
+        voice = downloaded;
         break;
       } catch (error) {
         lastError = error;

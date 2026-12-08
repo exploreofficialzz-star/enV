@@ -4,8 +4,20 @@ import { readFileSync } from "node:fs";
 import { HEADTTS_LOCAL_BASE, HEADTTS_MODEL_ID, HEADTTS_PACKAGE_BASE, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, progressFraction } from "./voice-headtts-backend.ts";
 import type { HeadTtsPart } from "./voice-headtts-backend.ts";
 import { KOKORO_VOICES, KokoroVoiceEngine } from "./voice-kokoro.ts";
+import { KOKORO_VOICE_SHA256 } from "./voice-hashes.ts";
 
 const manifest = JSON.parse(readFileSync(new URL("../../../apps/shared/scene-studio/voice-models.json", import.meta.url), "utf8"));
+
+test("every selectable voice has the manifest-pinned SHA-256 used by the browser worker", () => {
+  const manifestVoiceHashes = Object.fromEntries(
+    manifest.files
+      .filter((file: { path: string }) => file.path.startsWith("voices/") && file.path.endsWith(".bin"))
+      .map((file: { path: string; sha256: string }) => [file.path.split("/").at(-1)!.replace(/\\.bin$/, ""), file.sha256]),
+  );
+  assert.equal(Object.keys(KOKORO_VOICE_SHA256).length, 28);
+  assert.deepEqual(KOKORO_VOICE_SHA256, manifestVoiceHashes);
+  assert.deepEqual(Object.keys(KOKORO_VOICE_SHA256).sort(), KOKORO_VOICES.map((voice) => voice.id).sort());
+});
 
 test("the vendored runtime starts a direct same-origin module worker and awaits every voice pack", () => {
   const core = readFileSync(new URL("../../../public/models/voice/headtts/headtts.mjs", import.meta.url), "utf8");
@@ -19,6 +31,10 @@ test("the vendored runtime starts a direct same-origin module worker and awaits 
   assert.match(worker, /voicePreloadConcurrency = 4/);
   assert.match(worker, /await loadVoice\(voiceId\)/);
   assert.match(worker, /cache: "force-cache"/);
+  assert.match(worker, /voiceHashes/);
+  assert.match(worker, /verifyVoiceHash/);
+  assert.match(worker, /crypto.*subtle/);
+  assert.match(worker, /SHA-256 does not match/);
   assert.match(worker, /after \$\{maxAttempts\} attempts/);
 });
 
@@ -125,6 +141,7 @@ test("the self-hosted override loads the matching HeadTTS module, worker and dic
   assert.equal(s.model, HEADTTS_MODEL_ID);
   assert.equal(s.voiceURL, KOKORO_VOICE_BASE);
   assert.deepEqual(s.voices, KOKORO_VOICES.map((voice) => voice.id), "entering Scene Studio must preload the complete selectable voice catalogue");
+  assert.deepEqual(s.voiceHashes, KOKORO_VOICE_SHA256, "every voice download must be checked against its pinned manifest hash");
   assert.equal(s.workerModule, null, "the local HeadTTS entrypoint resolves its same-origin worker from import.meta.url");
   assert.equal(s.transformersModule, TRANSFORMERS_MODULE_URL);
   assert.equal(s.dictionaryURL, new URL("dictionaries/", HEADTTS_PACKAGE_BASE).href);

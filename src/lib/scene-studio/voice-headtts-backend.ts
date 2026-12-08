@@ -4,6 +4,7 @@
  * a speech API. HeadTTS 1.4.0 requires Transformers.js 4.3.x; the worker and module URLs below are pinned together.
  */
 import { DEFAULT_KOKORO_VOICE, KOKORO_SAMPLE_RATE, KOKORO_VOICES, resampleLinear } from "./voice-kokoro.ts";
+import { KOKORO_VOICE_SHA256 } from "./voice-hashes.ts";
 import type { BackendSynthesis, BackendSynthesisRequest, SpeechBackend } from "./voice-kokoro.ts";
 
 /** Same value as `model.id` in voice-models.json (a test keeps them equal). */
@@ -168,6 +169,7 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         // Scene Studio calls this backend only after the studio is opened. Preload every listed voice
         // in that lazy entry path so selecting a voice later is an immediate worker-side switch.
         voices: KOKORO_VOICES.map((voice) => voice.id),
+        voiceHashes: KOKORO_VOICE_SHA256,
         languages: ["en-us"],
         audioSampleRate: KOKORO_SAMPLE_RATE,
         defaultVoice: DEFAULT_KOKORO_VOICE,
