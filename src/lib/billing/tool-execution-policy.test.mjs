@@ -16,13 +16,16 @@ test("real operation buttons start an execution", () => {
 test("output actions are completion actions, not execution starts", () => {
   assert.equal(classifyToolExecutionAction("Copy"), "output");
   assert.equal(classifyToolExecutionAction("Download"), "output");
+  assert.equal(classifyToolExecutionAction("Save"), "output");
+  assert.equal(classifyToolExecutionAction("Save vCard"), "output");
+  assert.equal(classifyToolExecutionAction("Exchange"), "execute");
   assert.equal(classifyToolExecutionAction("Save vCard"), "output");
 });
 
 test("input preparation, navigation and timer controls do not start paid usage", () => {
   for (const label of [
     "Select file", "Browse", "Choose a file", "Open", "Home", "Save", "Start", "Pause",
-    "Resume", "Lap", "Skip", "Stop Exchange", "Exchange", "Enter URL",
+    "Resume", "Lap", "Skip", "Stop Exchange", "Stop regex run", "Cancel processing", "Enter URL",
     "Allow this field during Exchange", "View guide",
   ]) {
     assert.equal(classifyToolExecutionAction(label), "ignore", label);
