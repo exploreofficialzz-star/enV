@@ -35,7 +35,7 @@ npm run typecheck
 npm run build
 ```
 
-`npm run build` creates the Vercel/Nitro production output. It deliberately does **not** mutate a database during a Vercel build. Authentication is disabled by default.
+`npm run build` creates the Vercel/Nitro production output. It deliberately does **not** mutate a database during a Vercel build. Local development keeps authentication disabled by default.
 
 
 ## Developer utilities audit
@@ -59,9 +59,9 @@ The repository is configured for Vercel through the Nitro Vercel preset in `vite
 
 The production install intentionally omits development-only packages; build-time tooling required by Vite and Nitro is declared in `dependencies`. The Node.js engine is pinned to major version 22.
 
-### Optional authentication
+### Production authentication and local setup
 
-Authentication is off by default. The app now has sign-in, sign-up, password-reset, and Better Auth API routes, but these screens do not make account creation live by themselves. Enable authentication only after completing the deployment setup below.
+The live envtools.store deployment currently has Better Auth enabled for email/password and Google sign-in. Apple sign-in is intentionally disabled. Local development and fresh deployments keep authentication off until their own credentials, callback URLs, database and mail settings are configured. Wallet funding and token-account access require a signed-in account; eligible Web guest access is described below.
 
 Required production settings:
 
@@ -79,18 +79,23 @@ Choose at least one identity method for the shared Account, sign-in and sign-up 
 
 The Web Account route and native Android/iOS Account entry points open the same responsive sign-in page, with sign-up and password recovery links available from that screen.
 
-Apply the committed SQL schema as a deliberate release operation with `npm run db:migrate` after setting `DATABASE_URL`; the build does not write to the production database. Use [the account authentication runbook](docs/account-auth-setup.md) for the full provider checklist. Verify migration completion, sender deliverability, exact OAuth callback URLs, password reset, verification expiry, session cookies, and logout in a staging deployment before enabling production auth. Do not enable a public provider flag until its server credentials and staging checks are complete.
+Apply the committed SQL schema as a deliberate release operation with `npm run db:migrate` after setting `DATABASE_URL`; the build does not write to the production database. Use [the account authentication runbook](docs/account-auth-setup.md) for the full provider checklist. For changes to the live authentication configuration, verify migration completion, sender deliverability, exact OAuth callback URLs, password reset, verification expiry, session cookies and logout in a staging deployment first. Do not enable a new public provider flag until its server credentials and staging checks are complete.
 
 Never commit secret values. Keep preview and production credentials separate and use secure environment settings. Local development intentionally ships with auth disabled until a developer opts in.
 
-## Monetization foundation (preview only)
+## Monetization and access (production)
 
-enV uses an advertising-free monetization policy and is being prepared for a shared usage-based token wallet across Web, Android and iOS. The proposed reference value is 100 tokens ≈ USD $1.00; rates are provisional, and remote AI/media work must be priced from measured usage and provider costs. Premium access is intended for frontier models and advanced workflows, not unlimited compute.
+**Production status — 8 December 2026:** Web Wallet funding and the approved Web tool-access billing path are enabled in the linked production deployment. Production launch, enforcement and refund/dispute controls, together with Paystack and Flutterwave approval switches, are enabled. Payment methods are resolved on the server for the customer's detected country and supported currency; an enabled global control does not mean every rail is available in every country.
 
-The initiation release adds the metering rules, generated billing profiles for the current 10,025-entry Web catalogue, preview quote endpoint, database ledger/reservation schema, authenticated wallet endpoint, and cross-platform pricing copy. **Live purchases and automatic deductions remain disabled.** Do not set billing launch flags to true until each payment adapter, store product, receipt/webhook verifier, cost audit, entitlement check and usage-metering integration has been implemented and tested.
+**Token reference: 100 enV tokens = USD $1.00.** One enV token has a USD $0.01 reference value. enV tokens are prepaid internal usage credits, not AI model tokens. The USD amount is a non-cash accounting reference, not withdrawable or transferable value. Purchased tokens do not expire.
 
-See [Monetization architecture and launch checklist](docs/monetization-architecture.md) and [tool-by-tool billing profile audit](docs/billing-tool-audit-2026-10-18.md). Validate changes with `npm run check:billing`; regenerate catalogue profiles with `npm run generate:billing-profiles`.
+Eligible active Web tools support guest use without creating an account. That guest path is ad-supported: the visitor must grant advertising consent and an eligible Adsterra placement must load before the tool unlocks. Advertising is limited to eligible Web tool pages, not every enV page or every tool. AI, Studios, Labs, sandbox and other excluded capabilities follow their own account/token access rules. Android and iOS do not inherit the Web Adsterra flow.
 
+Signed-in Web users can fund the enV Wallet using payment methods available for their detected country. Nigeria is routed through the configured Paystack merchant account. Eligible non-Nigerian country/currency profiles use Flutterwave V4 where the merchant and payment rail are enabled. The Wallet displays customer-facing methods and checkout currency; the server rechecks country, currency, merchant approval and the current FX quote before initializing payment.
+
+For billable tool access, the server resolves the exact owner-approved per-tool tariff, reserves the corresponding enV tokens before execution, settles the reservation after a successful result and releases it for failed or cancelled runs. A generic catalogue estimate is not automatically a live tariff. Cloud/provider-priced and AI work must have a measured, approved rate; a local-tool estimate is not copied onto an unpriced remote operation.
+
+Native Android and iOS remain separate products. Web checkout configuration does not establish Google Play Billing or Apple StoreKit availability, and Web advertising does not enable native ads. See the monetization architecture, payment-provider country routing and Adsterra guest-access guide. Validate changes with npm run check:billing; regenerate profiles only when the authoritative tool catalogue changes.
 ## Optional AI features
 
 enV can add optional AI help (captions, titles, regex/SQL/JSON explanations, image alt text, short audio transcripts) through a server-side layer that routes to OpenRouter, Groq and Gemini with cost-aware fallback. It stays off until you set at least one provider key, and every deterministic tool works without it. Setup, costs, privacy, operations and how to extend it are in [docs/ai-infrastructure.md](docs/ai-infrastructure.md); the variables are listed in `.env.example`. Run `npm run check:ai` after changing anything under `src/lib/ai`.
@@ -113,7 +118,7 @@ Native AI uses the same task contracts as the web layer: anonymous signed AI-ses
 
 ## Privacy and security
 
-The project does not require an account for its browser-based utilities. Keep file handling local to the browser unless a specific feature clearly requires server processing. Review changes to authentication, migrations, and external network requests carefully.
+Eligible Web tools can be used as a guest without creating an account, subject to explicit advertising-consent and ad-placement checks. Other tools and account features may require sign-in and approved token access. Keep file handling local to the browser unless a specific feature clearly requires server processing. Review changes to authentication, migrations, and external network requests carefully.
 
 
 ## Category 20 — AI micro-tools

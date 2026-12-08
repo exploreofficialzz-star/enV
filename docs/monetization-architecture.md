@@ -14,7 +14,7 @@
 6. The local operation-class tariff is available to the online access gate and charges only after a successful tool result. Cloud/provider-priced operations (including remote AI inference) remain unpriced until provider, retry, gateway/store, infrastructure and other variable costs can be measured. Do not copy a local per-operation rate onto a cloud/AI job.
 7. Premium is an entitlement for access to frontier models and genuinely advanced workflows; it is not unlimited computation. Metered work still consumes tokens.
 8. Purchased tokens are intended not to expire. Purchased and promotional tokens should be kept separately if promotions are later added. Store and jurisdictional terms apply.
-9. No real payment, top-up, voucher redemption, carrier-billing charge or token deduction is activated by these changes.
+9. Web Wallet top-ups and approved Web tool-access token deductions are active in the current production deployment. Native Google Play Billing and Apple StoreKit purchases are separate integrations and must not be inferred from the Web checkout status.
 
 ## Architecture
 
@@ -33,7 +33,7 @@
 - `server/routes/api/billing/purchases.post.ts`: server-side dispatch to Paystack only for customers in the configured Paystack merchant country, independently selected Flutterwave V4 methods only for non-Nigerian enabled country/currency profiles, or the existing Cryptomus adapter. Flutterwave is never a Paystack fallback. All routes remain fail-closed behind merchant approval, pricing and refund/dispute gates. See `docs/payment-provider-routing.md`.
 - `src/components/billing/tool-token-estimate.tsx`: Web tool-detail estimate, explicitly marked provisional and non-billable in this release.
 - Android/iOS/Web all consult the same online token-access whitelist; token amounts and reservation approval are resolved on the server. Offline signed allowances use a separate manifest and journal.
-- Production launch flags are enabled, but Nigerian checkout cannot initialize until `PAYSTACK_SECRET_KEY` is set in the production environment. Do not paste that secret into chat.
+- The current production launch and provider-approval controls are enabled. Paystack/Flutterwave credentials remain server-only. The Wallet resolves actual availability per detected country and currency; never infer a customer's checkout options from a global flag alone.
 
 ## Per-tool profile rules
 
@@ -62,7 +62,7 @@ Use these groupings to prioritize the audit. Do not treat them as final prices, 
 
 ## Quote and charge contract
 
-Before live billing is enabled, each chargeable handler must:
+For every new billable handler, tariff expansion or provider-priced workflow, preserve this charge contract:
 
 1. Resolve an authoritative server-side tool profile and pricing version; ignore any client-supplied cost, price, premium flag or token balance.
 2. Gather actual usage dimensions and a provider/infrastructure estimate before execution when a reliable estimate is possible.
@@ -95,17 +95,17 @@ Use a shared backend wallet and platform-specific purchase adapters:
 
 Do not accept arbitrary Apple/Google/Amazon/Steam gift-card codes as enV wallet funding, and do not treat a third-party airtime-top-up API as a gateway for converting existing mobile airtime to cash. Carrier billing is a separate operator-authorized payment rail. A universal one-cent transaction is not practical across all gateways; users should make fewer supported top-ups and then consume fractional tokens internally.
 
-## Launch gating checklist
+## Ongoing production release controls
 
-Do not switch `BILLING_LAUNCH_ENABLED` or `BILLING_ENFORCEMENT_ENABLED` to `true` merely as a configuration change. First:
+The current Web billing path is enabled. This checklist is a maintenance gate for new providers, currencies, payment rails, native-store adapters, newly billable tools and material changes to the ledger; it is not a claim that existing Web funding or approved Web token deductions are disabled.
 
-- Enable and harden authenticated accounts in the deployment and apply database migrations deliberately.
-- Finish handler-by-handler cost and execution audit, benchmark small/normal/heavy input sizes, collect current provider rates, and approve margin/rounding rules.
-- Implement and independently test each web/native purchase adapter, signature/store-receipt verification, webhook replay protection, refund processing, restore purchases, product ID mapping and settlement reconciliation.
-- Implement premium entitlement verification and connect server-side token reservations/settlement to every billable tool and AI-agent invocation.
-- Add operational limits, monitoring, financial dashboards, support processes and legal disclosures for supported jurisdictions.
-- Run production-like tests for double-taps, duplicate webhooks, failed or partial jobs, timeout/retry behavior, refund/chargeback, currency rounding, exhausted budgets, concurrent tasks and account deletion.
-- Confirm store review and regional alternative-billing requirements before each release.
+- Keep production credentials server-only, validate HTTPS callback origins and preserve same-origin and authenticated-user checks.
+- Re-audit per-tool execution paths, tariff approvals and input-size boundaries whenever a tool or engine changes.
+- For each new provider/currency, verify the merchant's written approval, supported country/currency, current FX quote, minimum transaction amount and local payment rails before exposing the option.
+- Preserve provider signature verification, webhook replay protection, amount/currency/reference matching, refund/chargeback reconciliation and idempotent ledger crediting.
+- Keep premium entitlement checks and server-side token reservations connected to every operation that is actually billable; do not infer a tariff from a catalogue category.
+- Monitor funding availability, pending purchase reconciliation, failed executions, refunds, chargebacks and ledger consistency through the production runbooks.
+- Keep native Google Play Billing and Apple StoreKit purchase paths separate from Web checkout and validate each native store transaction before enabling it.
 
 ## Verification
 
@@ -126,13 +126,13 @@ The AI runtime now persists metrics-only events in shadow mode. Proxy routes for
 
 `GET /api/billing/admin/usage` reports aggregate event counts and distinguishes estimated AI model-registry cost from actual provider invoice cost; actual cost remains null until invoice ingestion exists. Read `docs/billing-operations-runbook.md` for deployment migration, admin-token setup and interpretation details. On a production PostgreSQL/Neon deployment, apply migrations with `npm run db:migrate`; unlike the PGLite preview, Neon does not auto-apply migrations per request.
 
-Verification: `npm run check:billing`, `npm run check:production`, `npm run check:production-gating`, `npm run check:native-ui-parity` and `npm run check:processor` passed in this pass. Syntax transpilation passed for changed TypeScript files. Full `npm run typecheck`, `npm run build`, AI runtime tests and native compilation remain unverified because the supplied dependency installation is incomplete. Checkout and token deduction remain disabled.
+Verification: `npm run check:billing`, `npm run check:production`, `npm run check:production-gating`, `npm run check:native-ui-parity` and `npm run check:processor` passed in this pass. Syntax transpilation passed for changed TypeScript files. Full `npm run typecheck`, `npm run build`, AI runtime tests and native compilation remain unverified because the supplied dependency installation is incomplete. This is a historical note for the 18 October 2026 initiation snapshot. It does not describe the current production deployment. The 8 December 2026 Vercel production project reports a READY deployment from main, and its Web billing launch/enforcement/refund-dispute controls and Paystack/Flutterwave approvals are enabled. This copy/API audit did not initiate a live payment; use the current PR checks and the post-merge production deployment for this release.
 
 ## Wallet rewards and funding
 
 Migration `migrations/0007_wallet_rewards.sql` adds referral attribution and a ledger-backed reward-event record. Referral invitations and creator/video affiliate links are attributed to a signed-up account, but a reward is not granted for clicks, impressions, or client-reported views. The first qualifying payment must be verified by the configured provider; the referral, reward event, promotion-ledger entries, and purchase credit are processed in the same database transaction with idempotency keys. Video-affiliate referrals additionally require an HMAC-signed enV-issued attribution link bound to the referral code, so adding `source=video` to an ordinary invitation cannot unlock the extra creator-conversion reward. Default referral amounts and affiliate rate/cap are documented in `.env.example`; the price-per-token must be approved and explicitly configured. These defaults are development configuration, not a public financial offer.
 
-Paystack checkout initialization uses a server-side secret, the single USD token reference price, a server-generated USD-to-settlement-currency FX quote and supported token packs. The hosted checkout reference, paid amount, currency, status, and provider transaction ID must be re-verified with Paystack before the token ledger is credited. Webhooks require an HMAC-SHA512 signature checked with a timing-safe comparison. The launch and enforcement flags remain off by default. Do not turn them on until production authentication and PostgreSQL migrations, finance-approved pricing, Paystack merchant credentials, supported-country/currency behavior, refunds/chargebacks, monitoring and release tests have been completed.
+Paystack checkout initialization uses a server-side secret, the single USD token reference price, a server-generated USD-to-settlement-currency FX quote and supported token packs. The hosted checkout reference, paid amount, currency, status, and provider transaction ID must be re-verified with Paystack before the token ledger is credited. Webhooks require an HMAC-SHA512 signature checked with a timing-safe comparison. Fresh local and preview environments remain fail-closed by default. The current production Web environment has the launch and enforcement flags enabled. Never copy production secrets into previews; for a new provider, country or rail, complete merchant approval, supported-currency, refund/dispute, monitoring and release checks in staging first.
 
 Android/iOS wallet dashboards read the shared balance using a revocable paired-device session. Their purchase controls remain disabled until Google Play Billing / Apple StoreKit adapters and server-side receipt verification are separately implemented; the Web Paystack route is not used as a shortcut around digital-goods store policies.
 
@@ -149,12 +149,12 @@ The Web wallet now opens a payment-method chooser before checkout. The server pu
 
 ### Configuration and deliberate launch gates
 
-All of the following stay disabled or empty by default:
+Fresh local and preview environments must keep launch/provider gates closed until their own merchant, credentials, refund/dispute and currency checks pass. The linked production Web deployment has its approved launch and Paystack/Flutterwave controls enabled; do not copy its secrets or approvals into an unrelated deployment.
 
-- BILLING_LAUNCH_ENABLED and BILLING_ENFORCEMENT_ENABLED
-- PAYSTACK_PROVIDER_APPROVED and CRYPTOMUS_PROVIDER_APPROVED
-- No per-country token-price variables; the global reference remains 100 enV tokens = USD $1.00
-- Paystack secret credentials and Cryptomus merchant UUID/payment API key
+- Keep BILLING_LAUNCH_ENABLED, BILLING_ENFORCEMENT_ENABLED and BILLING_REFUND_DISPUTE_HANDLING_APPROVED false in a new environment until that environment is approved.
+- Keep Paystack/Flutterwave approval flags false until the actual merchant account and relevant country/currency rails are verified.
+- No per-country token-price variables; the global reference remains 100 enV tokens = USD $1.00.
+- Store provider credentials only as server-side secrets.
 
 Set the provider approval flags only after that provider has expressly approved the enV business model, the intended geography and payment rails, the global USD reference price and FX/minor-unit handling have been reviewed, the production domain/authentication/database are available, and end-to-end verification/refund/reconciliation checks have passed. A configured API key is not evidence of merchant approval. Cryptomus access and crypto acceptance in Nigeria also require the business's KYC, tax, AML, sanctions, consumer-disclosure and local legal review; this code does not establish legal eligibility.
 
@@ -172,5 +172,5 @@ The Web chooser is responsive and can be used in a mobile browser. Native Androi
 4. Add server-only credentials and the canonical HTTPS authentication URL in the production secret manager; register the Cryptomus webhook URL at /api/billing/cryptomus/webhook and the existing Paystack webhook URL in each provider dashboard.
 5. Test signed good/bad webhooks, stale/duplicate callbacks, amount/currency/reference mismatch, expiry, underpayment, overpayment, provider timeout, database failure after invoice creation, refunds/chargebacks, support/reconciliation and mobile-browser redirect flows.
 6. Complete Google Play Billing and Apple StoreKit product/receipt verification before enabling native-store purchases. Never embed gateway secrets in TypeScript clients, Android assets or iOS binaries.
-7. Only then set the global enforcement and launch flags and each provider approval gate to true. If any live prerequisites are absent, checkout remains closed and the UI must communicate that no payment was taken.
+7. Do not change the current production gates as part of routine copy or discovery releases. For a new deployment or provider, enable only the controls that passed its own complete staging and merchant-approval checks; if any required condition is missing, checkout remains closed and the UI must state that no payment was taken.
 
