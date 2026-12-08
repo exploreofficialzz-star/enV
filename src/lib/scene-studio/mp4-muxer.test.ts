@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Mp4Muxer } from "./mp4-muxer.ts";
 import type { ChunkInfo } from "./mp4-muxer.ts";
-import { decodeErrors, hasFfmpeg, makeAac, makeH264, probe } from "./test-media.ts";
+import { decodeErrors, hasFfmpeg, hasOpusEncoder, makeAac, makeH264, makeOpus, probe } from "./test-media.ts";
 
 const skip = !hasFfmpeg;
 const frameUs = (fps: number) => 1_000_000 / fps;
@@ -35,6 +35,27 @@ for (const fastStart of [true, false]) {
     assert.equal(text.indexOf("moov") < text.indexOf("mdat"), fastStart);
   });
 }
+
+test("video + Opus audio: ISO-BMFF Opus sample entry and dOps decode correctly", { skip: skip || !hasOpusEncoder }, () => {
+  const v = makeH264(2, 30, 320, 240);
+  const a = makeOpus(2, 1);
+  const mux = new Mp4Muxer({
+    video: { codec: "avc", width: 320, height: 240, avcC: v.avcC },
+    audio: { codec: "opus", sampleRate: 48000, channels: a.channels, opusHead: a.opusHead },
+  });
+  for (const c of videoChunks(v)) mux.addVideoChunk(c);
+  for (let i = 0; i < a.packets.length; i++) mux.addAudioChunk({ data: a.packets[i], isKey: true, timestampUs: i * 20_000, durationUs: 20_000 });
+  const bytes = mux.finish();
+  const info = probe(bytes);
+  const video = info.streams.find((s) => s.codec_type === "video")!;
+  const audio = info.streams.find((s) => s.codec_type === "audio")!;
+  assert.equal(video.codec_name, "h264");
+  assert.equal(audio.codec_name, "opus");
+  assert.equal(audio.sample_rate, "48000");
+  assert.equal(audio.channels, 1);
+  assert.ok(Math.abs(Number(video.duration) - Number(audio.duration)) < 0.15, `${video.duration} vs ${audio.duration}`);
+  assert.equal(decodeErrors(bytes), "");
+});
 
 test("video + AAC audio: both streams present, durations agree, decodes cleanly", { skip }, () => {
   const v = makeH264(2, 30, 320, 240);

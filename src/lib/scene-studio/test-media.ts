@@ -9,6 +9,7 @@ import { join } from "node:path";
 
 const works = (cmd: string) => spawnSync(cmd, ["-version"]).status === 0;
 export const hasFfmpeg = works("ffmpeg") && works("ffprobe");
+export const hasOpusEncoder = spawnSync("ffmpeg", ["-hide_banner", "-h", "encoder=libopus"]).status === 0;
 
 function inTempDir<T>(fn: (dir: string) => T): T {
   const dir = mkdtempSync(join(tmpdir(), "scene-studio-"));
@@ -114,6 +115,56 @@ export function makeAac(seconds: number, sampleRate: number, channels: number): 
     }
     const asc = (objectType << 11) | (freqIndex << 7) | (channelConfig << 3);
     return { sampleRate, channels, audioSpecificConfig: Uint8Array.of(asc >> 8, asc & 255), frames };
+  });
+}
+
+export interface OpusClip {
+  sampleRate: 48000;
+  channels: number;
+  opusHead: Uint8Array;
+  packets: Uint8Array[];
+}
+
+/** Produces real libopus packets and removes the surrounding Ogg pages for MP4 tests. */
+export function makeOpus(seconds: number, channels = 1): OpusClip {
+  if (!hasOpusEncoder) throw new Error("ffmpeg's libopus encoder is not installed.");
+  return inTempDir((dir) => {
+    const file = join(dir, "a.opus");
+    ffmpeg([
+      "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
+      "-ac", String(channels), "-t", String(seconds), "-c:a", "libopus",
+      "-application", "audio", "-frame_duration", "20", "-b:a", "96k", "-f", "ogg", file,
+    ]);
+    const bytes = readFileSync(file);
+    const packets: Uint8Array[] = [];
+    let pending: Uint8Array[] = [];
+    let offset = 0;
+    while (offset + 27 <= bytes.length) {
+      if (bytes.toString("ascii", offset, offset + 4) !== "OggS") throw new Error("Unexpected Ogg page while reading Opus test data.");
+      const segments = bytes[offset + 26];
+      const table = offset + 27;
+      const bodyStart = table + segments;
+      if (bodyStart > bytes.length) throw new Error("Truncated Ogg segment table.");
+      let bodyOffset = bodyStart;
+      for (let i = 0; i < segments; i++) {
+        const size = bytes[table + i];
+        if (bodyOffset + size > bytes.length) throw new Error("Truncated Ogg packet.");
+        pending.push(bytes.subarray(bodyOffset, bodyOffset + size));
+        bodyOffset += size;
+        if (size < 255) {
+          packets.push(cat(pending));
+          pending = [];
+        }
+      }
+      offset = bodyOffset;
+    }
+    if (pending.length || packets.length < 3) throw new Error("The Ogg Opus file ended with an incomplete packet.");
+    const opusHead = packets[0];
+    if (opusHead.length < 19 || Buffer.from(opusHead.subarray(0, 8)).toString("ascii") !== "OpusHead") {
+      throw new Error("The Ogg file did not begin with a valid OpusHead.");
+    }
+    if (opusHead[9] !== channels) throw new Error("The OpusHead channel count did not match the test request.");
+    return { sampleRate: 48000, channels, opusHead, packets: packets.slice(2) };
   });
 }
 

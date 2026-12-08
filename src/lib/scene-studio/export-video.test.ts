@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { avcCodecString, bitrateFor, checkExportSupport, exportMp4, makeWebCodecsAdapters } from "./export-video.ts";
 import type { AudioEncoderAdapter, ChunkInfo, FrameSource, VideoEncoderAdapter } from "./export-video.ts";
-import { decodeErrors, hasFfmpeg, makeAac, makeH264, probe } from "./test-media.ts";
+import { decodeErrors, hasFfmpeg, hasOpusEncoder, makeAac, makeH264, makeOpus, probe } from "./test-media.ts";
 import type { AacClip, H264Clip } from "./test-media.ts";
 
 const skip = !hasFfmpeg;
@@ -214,6 +214,7 @@ test("exportMp4 hands the audio encoder whole 1024-sample blocks covering exactl
     },
     async configure(c) {
       configured = c;
+      return { codec: "aac", sampleRate: c.sampleRate, channels: c.channels, frameSamples: 1024 };
     },
     async encode(samples, ts) {
       blocks.push({ length: samples.length, ts, sum: samples.reduce((a, b) => a + b, 0) });
@@ -253,6 +254,7 @@ test("exportMp4 ignores an audio encoder when there is no sound to add", async (
     onChunk() {},
     async configure() {
       touched = true;
+      return { codec: "aac", sampleRate: 8000, channels: 1, frameSamples: 1024 };
     },
     async encode() {
       touched = true;
@@ -288,7 +290,7 @@ function realVideo(clip: H264Clip): VideoEncoderAdapter {
 }
 
 function realAudio(clip: AacClip): AudioEncoderAdapter {
-  let cb: ((c: ChunkInfo, meta: { audioSpecificConfig?: Uint8Array }) => void) | null = null;
+  let cb: ((c: ChunkInfo, meta: { audioSpecificConfig?: Uint8Array; opusHead?: Uint8Array }) => void) | null = null;
   let next = 0;
   const us = (1024 / clip.sampleRate) * 1e6;
   const emit = (k: number) => cb?.({ data: clip.frames[k], isKey: true, timestampUs: Math.round(k * us), durationUs: Math.round(us) }, { audioSpecificConfig: k === 0 ? clip.audioSpecificConfig : undefined });
@@ -296,7 +298,9 @@ function realAudio(clip: AacClip): AudioEncoderAdapter {
     onChunk(c) {
       cb = c;
     },
-    async configure() {},
+    async configure() {
+      return { codec: "aac", sampleRate: clip.sampleRate, channels: clip.channels, frameSamples: 1024 };
+    },
     async encode() {
       if (next < clip.frames.length) emit(next++);
     },
@@ -306,6 +310,45 @@ function realAudio(clip: AacClip): AudioEncoderAdapter {
     close() {},
   };
 }
+
+test("end to end: Opus is retained as an MP4 audio track on AAC-limited platforms", { skip: skip || !hasOpusEncoder }, async () => {
+  const fps = 15;
+  const video = makeH264(2, fps, 320, 240, fps);
+  const opus = makeOpus(2, 1);
+  let callback: ((chunk: ChunkInfo, meta: { audioSpecificConfig?: Uint8Array; opusHead?: Uint8Array }) => void) | null = null;
+  let next = 0;
+  const opusEncoder: AudioEncoderAdapter = {
+    onChunk(cb) { callback = cb; },
+    async configure() {
+      return { codec: "opus", sampleRate: 48000, channels: 1, frameSamples: 960 };
+    },
+    async encode(_samples, timestampUs) {
+      const packet = opus.packets[next];
+      if (packet) {
+        callback?.({ data: packet, isKey: true, timestampUs, durationUs: 20_000 }, { opusHead: next === 0 ? opus.opusHead : undefined });
+        next++;
+      }
+    },
+    async flush() {},
+    close() {},
+  };
+  const bytes = await exportMp4({
+    source: source(video.samples.length, { fps }),
+    audio: { sampleRate: 48000, samples: new Float32Array(48000 * 2) },
+    quality: "medium",
+    video: realVideo(video),
+    audioEncoder: opusEncoder,
+    keyFrameEverySeconds: 1,
+  });
+  const info = probe(bytes);
+  const v = info.streams.find((s) => s.codec_type === "video")!;
+  const a = info.streams.find((s) => s.codec_type === "audio")!;
+  assert.equal(v.codec_name, "h264");
+  assert.equal(a.codec_name, "opus");
+  assert.equal(a.sample_rate, "48000");
+  assert.equal(a.channels, 1);
+  assert.equal(decodeErrors(bytes), "");
+});
 
 test("end to end: 2 s of real H.264 + AAC becomes an MP4 that ffprobe and ffmpeg accept", { skip }, async () => {
   const fps = 15;
@@ -473,6 +516,40 @@ test("makeWebCodecsAdapters reports an unsupported device and an encoder error i
   await assert.rejects(failing.video.encode({}, 0, true), /hardware encoder lost/);
 });
 
+test("makeWebCodecsAdapters selects Opus when AAC encoding is unavailable", async () => {
+  const opusHead = Uint8Array.of(0x4f, 0x70, 0x75, 0x73, 0x48, 0x65, 0x61, 0x64, 1, 1, 0x38, 0x01, 0x80, 0xbb, 0, 0, 0, 0, 0);
+  class OpusOnlyAudioEncoder extends FakeEncoderBase {
+    static override async isConfigSupported(config: any) {
+      return { supported: config.codec === "opus" };
+    }
+    encode(data: any) {
+      this.handlers.output(
+        { byteLength: 2, copyTo: (to: Uint8Array) => to.set([5, 6]), timestamp: data.init.timestamp, duration: 20_000, type: "key" },
+        this.seen.length === 0 ? { decoderConfig: { description: opusHead } } : {},
+      );
+      this.seen.push(data);
+    }
+  }
+  class FakeAudioData {
+    init: any;
+    constructor(init: any) { this.init = init; }
+    close() {}
+  }
+  const adapters = makeWebCodecsAdapters({ VideoEncoder: class {}, VideoFrame: class {}, AudioEncoder: OpusOnlyAudioEncoder, AudioData: FakeAudioData })!;
+  assert.ok(adapters.audio);
+  const chunks: { c: ChunkInfo; opusHead?: Uint8Array }[] = [];
+  adapters.audio.onChunk((c, meta) => chunks.push({ c, opusHead: meta.opusHead }));
+  const settings = await adapters.audio.configure({ sampleRate: 44100, channels: 1, bitrate: 96_000 });
+  assert.deepEqual(settings, { codec: "opus", sampleRate: 48000, channels: 1, frameSamples: 960 });
+  assert.equal(OpusOnlyAudioEncoder.last?.configuredWith.codec, "opus");
+  assert.equal(OpusOnlyAudioEncoder.last?.configuredWith.opus.format, "ogg");
+  assert.equal(OpusOnlyAudioEncoder.last?.configuredWith.opus.frameDuration, 20_000);
+  await adapters.audio.encode(new Float32Array(960), 0);
+  assert.deepEqual([...chunks[0].c.data], [5, 6]);
+  assert.deepEqual(chunks[0].opusHead, opusHead);
+  adapters.audio.close();
+});
+
 test("makeWebCodecsAdapters audio wrapper sends mono f32-planar blocks and maps the AAC config", async () => {
   const closedData: any[] = [];
   class FakeAudioEncoder extends FakeEncoderBase {
@@ -497,7 +574,8 @@ test("makeWebCodecsAdapters audio wrapper sends mono f32-planar blocks and maps 
   assert.ok(adapters.audio);
   const got: { c: ChunkInfo; asc?: Uint8Array }[] = [];
   adapters.audio.onChunk((c, meta) => got.push({ c, asc: meta.audioSpecificConfig }));
-  await adapters.audio.configure({ sampleRate: 44100, channels: 1, bitrate: 128_000 });
+  const settings = await adapters.audio.configure({ sampleRate: 44100, channels: 1, bitrate: 128_000 });
+  assert.deepEqual(settings, { codec: "aac", sampleRate: 44100, channels: 1, frameSamples: 1024 });
   const block = new Float32Array(1024);
   await adapters.audio.encode(block, 0);
   await adapters.audio.encode(block, 23220);
