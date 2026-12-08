@@ -26,6 +26,7 @@ import {
 } from "@/components/ads/adsterra-ad";
 import { hasApprovedToolAccessPrice, isAdsterraQualifiedTool, isApplicationOnline, isHybridAccessToolId } from "@/lib/ads/policy";
 import { getSelectedWebOfflineAllowanceId } from "@/lib/billing/offline-client";
+import { classifyToolExecutionAction } from "@/lib/billing/tool-execution-policy.mjs";
 import { ADSTERRA_CONSENT_STORAGE_KEY, getAdsterraConsent } from "@/lib/ads/adsterra";
 import type { PublicCommunityFeed } from "@/lib/community/public-feed.functions";
 import { ToolExecutionTelemetryContext, type ToolExecutionTelemetry, type ToolExecutionOutcome } from "@/components/tools/tool-execution-context";
@@ -98,6 +99,7 @@ export function ToolShell({
   }, []);
   const tokenReservationRef = useRef<string | null>(null);
   const tokenReservationFinalizedRef = useRef(false);
+  const pendingReservationOutcomeRef = useRef<ToolExecutionOutcome | null>(null);
   const lastOutputSmartlinkOpenedAtRef = useRef(0);
   const lastWalletAccessRefreshAtRef = useRef(0);
 
@@ -430,13 +432,12 @@ export function ToolShell({
   const toolViewedAtRef = useRef(Date.now());
   const executionStartedAtRef = useRef<number | null>(null);
   const executionFinishedRef = useRef(false);
-  const lastExecutionStartAtRef = useRef(0);
 
-  const startToolExecution = (entryPoint: string) => {
+  const startToolExecution = useCallback((entryPoint: string, options?: { onlyIfNotCompleted?: boolean }) => {
+    if (options?.onlyIfNotCompleted && executionFinishedRef.current) return false;
+    // A click, submit, or output action may report the same run. Never restart its clock.
+    if (executionStartedAtRef.current !== null && !executionFinishedRef.current) return true;
     const startedAt = Date.now();
-    // A submit button emits both click and submit events. Count that as one run.
-    if (entryPoint === "form_submit" && startedAt - lastExecutionStartAtRef.current < 1000) return;
-    lastExecutionStartAtRef.current = startedAt;
     executionStartedAtRef.current = startedAt;
     executionFinishedRef.current = false;
     toolStartedRef.current = true;
@@ -451,9 +452,22 @@ export function ToolShell({
       durationMs: Math.min(3600000, Math.max(0, startedAt - toolViewedAtRef.current)),
       properties: { entry_point: entryPoint },
     });
-  };
+    return true;
+  }, [tool.id]);
+
+  const invalidateToolExecution = useCallback(() => {
+    executionStartedAtRef.current = null;
+    executionFinishedRef.current = false;
+    toolStartedRef.current = false;
+    toolFinishedRef.current = false;
+    toolAbandonmentRecordedRef.current = false;
+    toolStartedAtRef.current = null;
+    if (toolInterfaceRef.current) delete toolInterfaceRef.current.dataset.envToolStartedAt;
+  }, []);
 
   const executionTelemetry = useMemo<ToolExecutionTelemetry>(() => ({
+    start: startToolExecution,
+    invalidate: invalidateToolExecution,
     finish: (outcome: ToolExecutionOutcome, errorCode?: string) => {
       const startedAt = executionStartedAtRef.current;
       if (startedAt === null || executionFinishedRef.current) return;
@@ -461,7 +475,7 @@ export function ToolShell({
       recordToolExecutionResult(tool.id, outcome, Date.now() - startedAt, "shared_result", errorCode);
       void finalizeTokenReservation(outcome);
     },
-  }), [tool.id, finalizeTokenReservation]);
+  }), [tool.id, finalizeTokenReservation, startToolExecution, invalidateToolExecution]);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isCssFullscreen, setIsCssFullscreen] = useState(false);
   const isMusicSandbox = ["song-metadata-analyzer", "audio-analyze-studio"].includes(tool.id);
