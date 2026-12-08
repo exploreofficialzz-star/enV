@@ -9,7 +9,7 @@ import { Select } from "@/components/ui/select";
 import { VOICE_PREFERENCE_KEY, VoiceController, detectVoiceEnvironment, parseVoicePreference, serializeVoicePreference, voiceSupport } from "@/lib/scene-studio/voice-controller";
 import type { VoicePreference, VoiceState } from "@/lib/scene-studio/voice-controller";
 import { defaultVoiceBackendFactory } from "@/lib/scene-studio/voice-headtts-backend";
-import { KOKORO_VOICES } from "@/lib/scene-studio/voice-kokoro";
+import { DEFAULT_KOKORO_VOICE, KOKORO_VOICES } from "@/lib/scene-studio/voice-kokoro";
 
 function readSavedPreference(): VoicePreference {
   try {
@@ -89,7 +89,7 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
       if (!engine) throw new Error("The voice engine is not ready yet.");
       const spoken = await engine.speak({
         text: "This is a test of the Scene Studio voice.",
-        voice: preference.voice === "auto" ? "default" : preference.voice,
+        voice: preference.voice === "auto" ? DEFAULT_KOKORO_VOICE : preference.voice,
         speed: 1,
         sampleRate: 24000,
         speaker: "Scene Studio sample",
