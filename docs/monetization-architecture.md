@@ -1,6 +1,6 @@
 # enV monetization architecture — initiation release
 
-**Status:** The Web Adsterra access gate, local-tool token reservations, and cross-platform native token gates are implemented in the current integration branch. Production token top-ups are still blocked until the Nigerian Paystack secret is configured; the branch is not production-merged.  
+**Status:** The current production Web deployment has enabled Adsterra-supported guest access for eligible active Web tools, Wallet funding, and approved online tool-token reservations and settlement. Nigeria uses the configured Paystack merchant account; supported customers outside Nigeria may receive Flutterwave V4 methods according to server-resolved country, currency and payment-method availability. Android/iOS advertising and native store billing remain separate integrations and must not be inferred from Web checkout status.  
 **Local tariff version:** `env-tool-access-local-catalog-v2`  
 **Coverage:** 9,804 active local tools have an online token price. 201 cloud/provider-priced profiles remain without a fixed price until actual variable costs are measured. The signed offline-allowance catalogue remains a separate 267-tool cohort; production `VITE_AD_ACCESS_TOOL_IDS` currently selects 66 of those IDs.
 
