@@ -254,7 +254,18 @@ export function composeScene(brief: Brief, options: { seed?: number } = {}): Com
         if (colour) o.color = colour;
       } else {
         o.style = "simple";
-        o.params = { height: r3(clamp((e.height ?? 1.75) * s, 0.5, 3)) };
+        const appearance = i.subject.appearance ?? {};
+        const appearanceKeys = (["skin", "hair", "hairColor", "shirt", "pants"] as const)
+          .filter((key) => appearance[key] !== undefined);
+        o.params = {
+          height: r3(clamp((e.height ?? 1.75) * s, 0.5, 3)),
+          skin: appearance.skin ?? "#e0b48f",
+          hair: appearance.hair ?? "short",
+          hairColor: appearance.hairColor ?? "#2b2118",
+          shirt: appearance.shirt ?? colour ?? "#f4b942",
+          pants: appearance.pants ?? "#2f3b52",
+          appearanceKeys,
+        };
         if (colour) o.color = colour;
         o.clip = "Idle";
       }

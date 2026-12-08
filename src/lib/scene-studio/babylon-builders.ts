@@ -24,6 +24,7 @@ import type { QualityPlan } from "./render-look.ts";
 import type { SceneObject, Vec3 } from "./types.ts";
 import { waveHeightAt } from "./water.ts";
 import { getSceneStudioAsset } from "./asset-catalog.ts";
+import { humanMaterialColour } from "./human-materials.ts";
 
 export interface AssetBytes {
   /** The file's bytes, or null when it is not available. */
@@ -457,9 +458,12 @@ interface Rig {
 function buildCharacter(kit: Kit, o: SceneObject, p: ObjectPlan): Rig {
   const H = num(p, "height");
   const look = STYLE_COLORS[o.style ?? "simple"] ?? STYLE_COLORS.simple;
-  const shirt = kit.tintable(`${o.id}-shirt`, o.color ?? look.shirt, { metallic: 0, roughness: 0.75, emissiveIntensity: 1, doubleSided: false });
-  const skin = pbr(kit.ctx, `${o.id}-skin`, "#e0b48f", { metallic: 0, roughness: 0.6, emissiveIntensity: 1, doubleSided: false });
-  const pants = pbr(kit.ctx, `${o.id}-pants`, look.pants, { metallic: 0, roughness: 0.8, emissiveIntensity: 1, doubleSided: false });
+  const shirt = kit.tintable(`${o.id}-shirt`, str(p, "shirt") || o.color || look.shirt, { metallic: 0, roughness: 0.75, emissiveIntensity: 1, doubleSided: false });
+  const skin = pbr(kit.ctx, `${o.id}-skin`, str(p, "skin") || "#e0b48f", { metallic: 0, roughness: 0.6, emissiveIntensity: 1, doubleSided: false });
+  const pants = pbr(kit.ctx, `${o.id}-pants`, str(p, "pants") || look.pants, { metallic: 0, roughness: 0.8, emissiveIntensity: 1, doubleSided: false });
+  const hairColor = str(p, "hairColor") || "#2b2118";
+  const hairStyle = str(p, "hair") || "short";
+  const hair = pbr(kit.ctx, `${o.id}-hair`, hairColor, { metallic: 0, roughness: 0.82, emissiveIntensity: 1, doubleSided: false });
   const limb = (parent: B.TransformNode, name: string, length: number, radius: number, mat: B.Material) => {
     const m = B.MeshBuilder.CreateCapsule(name, { height: length, radius, tessellation: 12 }, kit.ctx.scene);
     m.position.y = -length / 2;
@@ -504,15 +508,54 @@ function buildCharacter(kit: Kit, o: SceneObject, p: ObjectPlan): Rig {
   skull.material = skin;
   kit.mesh(skull, head);
   // The mouth: a small dark flattened ball on the front of the face (the character faces +Z). applyMouth sizes it every frame.
+  const eyeWhite = pbr(kit.ctx, `${o.id}-eye-white`, "#fffaf2", { metallic: 0, roughness: 0.35, emissiveIntensity: 1, doubleSided: false });
+  const pupil = pbr(kit.ctx, `${o.id}-pupil`, "#211b19", { metallic: 0, roughness: 0.4, emissiveIntensity: 1, doubleSided: false });
+  for (const side of [-1, 1]) {
+    const eye = B.MeshBuilder.CreateSphere(`${o.id}-eye`, { diameter: 0.018 * H, segments: 10 }, kit.ctx.scene);
+    eye.position.set(0.029 * H * side, 0.071 * H, 0.057 * H);
+    eye.material = eyeWhite;
+    kit.mesh(eye, head);
+    const dot = B.MeshBuilder.CreateSphere(`${o.id}-pupil`, { diameter: 0.008 * H, segments: 8 }, kit.ctx.scene);
+    dot.position.set(0.029 * H * side, 0.071 * H, 0.066 * H);
+    dot.material = pupil;
+    kit.mesh(dot, head);
+  }
+  const nose = B.MeshBuilder.CreateSphere(`${o.id}-nose`, { diameter: 0.012 * H, segments: 8 }, kit.ctx.scene);
+  nose.position.set(0, 0.046 * H, 0.067 * H);
+  nose.material = skin;
+  kit.mesh(nose, head);
   const mouth = B.MeshBuilder.CreateSphere(`${o.id}-mouth`, { diameter: 1, segments: 8 }, kit.ctx.scene);
   mouth.position.set(0, 0.021 * H, 0.0625 * H);
   mouth.material = pbr(kit.ctx, `${o.id}-mouthmat`, "#4a2323", { metallic: 0, roughness: 0.8, emissiveIntensity: 1, doubleSided: false });
   kit.mesh(mouth, head);
-  if (look.cap) {
+  if (hairStyle !== "bald" && hairStyle !== "cap") {
+    const top = B.MeshBuilder.CreateSphere(`${o.id}-hair-cap`, { diameter: hairStyle === "afro" ? 0.17 * H : 0.145 * H, segments: 16 }, kit.ctx.scene);
+    top.position.set(0, 0.098 * H, -0.004 * H);
+    top.scaling.y = hairStyle === "afro" ? 0.72 : 0.48;
+    top.material = hair;
+    kit.mesh(top, head);
+  }
+  if (hairStyle === "long") {
+    for (const side of [-1, 1]) {
+      const lock = B.MeshBuilder.CreateCapsule(`${o.id}-hair-lock`, { height: 0.16 * H, radius: 0.019 * H, tessellation: 10 }, kit.ctx.scene);
+      lock.position.set(0.06 * H * side, -0.035 * H, -0.002 * H);
+      lock.material = hair;
+      kit.mesh(lock, head);
+    }
+  } else if (hairStyle === "bun") {
+    const bun = B.MeshBuilder.CreateSphere(`${o.id}-hair-bun`, { diameter: 0.06 * H, segments: 12 }, kit.ctx.scene);
+    bun.position.set(0, 0.13 * H, -0.055 * H);
+    bun.material = hair;
+    kit.mesh(bun, head);
+  } else if (hairStyle === "cap" || look.cap) {
     const cap = B.MeshBuilder.CreateCylinder(`${o.id}-cap`, { height: 0.035 * H, diameter: 0.16 * H, tessellation: 24 }, kit.ctx.scene);
     cap.position.set(0, 0.105 * H, 0.01 * H);
-    cap.material = pbr(kit.ctx, `${o.id}-capmat`, look.cap, { metallic: 0, roughness: 0.7, emissiveIntensity: 1, doubleSided: false });
+    cap.material = hairStyle === "cap" ? hair : pbr(kit.ctx, `${o.id}-capmat`, look.cap ?? hairColor, { metallic: 0, roughness: 0.7, emissiveIntensity: 1, doubleSided: false });
     kit.mesh(cap, head);
+    const brim = B.MeshBuilder.CreateBox(`${o.id}-cap-brim`, { width: 0.12 * H, height: 0.012 * H, depth: 0.07 * H }, kit.ctx.scene);
+    brim.position.set(0, 0.092 * H, 0.055 * H);
+    brim.material = cap.material;
+    kit.mesh(brim, head);
   }
   const rig: Rig = { body, upper, head, hip: [legs[0].hip, legs[1].hip], knee: [legs[0].knee, legs[1].knee], shoulder: [arms[0].shoulder, arms[1].shoulder], elbow: [arms[0].elbow, arms[1].elbow], mouth, height: H };
   applyMouth(rig, undefined); // resting size now, so the first frame is never a one-unit-wide ball
@@ -610,6 +653,39 @@ async function loadModel(kit: Kit, o: SceneObject, p: ObjectPlan, fitHeight: num
       const material = m.material;
       if (material instanceof B.PBRMaterial) useStandardFalloff(material);
       else if (material instanceof B.MultiMaterial) for (const sub of material.subMaterials) if (sub instanceof B.PBRMaterial) useStandardFalloff(sub);
+    }
+    if (p.type === "character") {
+      const keys = Array.isArray(p.params.appearanceKeys) ? p.params.appearanceKeys.filter((value): value is string => typeof value === "string") : [];
+      const requested = new Set(keys);
+      const appearance = {
+        ...(requested.has("skin") ? { skin: str(p, "skin") } : {}),
+        ...(requested.has("hairColor") ? { hairColor: str(p, "hairColor") } : {}),
+        ...(requested.has("shirt") ? { shirt: str(p, "shirt") } : {}),
+        ...(requested.has("pants") ? { pants: str(p, "pants") } : {}),
+      };
+      const applied = new Set<string>();
+      const materials = new Set<B.Material>();
+      for (const mesh of result.meshes) {
+        if (mesh.material instanceof B.MultiMaterial) {
+          for (const sub of mesh.material.subMaterials) if (sub) materials.add(sub);
+        } else if (mesh.material) materials.add(mesh.material);
+      }
+      for (const material of materials) {
+        const mapped = humanMaterialColour(material.name, appearance);
+        if (!mapped) continue;
+        if (material instanceof B.PBRMaterial) material.albedoColor.copyFrom(c3(mapped.colour));
+        else if (material instanceof B.StandardMaterial) material.diffuseColor.copyFrom(c3(mapped.colour));
+        else continue;
+        applied.add(mapped.role);
+      }
+      const missing = [...requested].filter((key) => ["skin", "hairColor", "shirt", "pants"].includes(key)
+        && !applied.has(key === "hairColor" ? "hair" : key));
+      if (missing.length > 0) {
+        kit.ctx.notes.push("The model \"" + p.asset.name + "\" has no unambiguous material slot for: " + missing.join(", ") + ". Those requested colours were not applied; the model's original materials were preserved.");
+      }
+      if (requested.has("hair")) {
+        kit.ctx.notes.push("The model \"" + p.asset.name + "\" keeps its authored hair shape; this GLB does not expose a procedural hair-style control.");
+      }
     }
     for (const g of result.animationGroups) g.stop();
     return { kit, groups: result.animationGroups, driven: result.animationGroups.length === 0 ? humanoidDriver(bytes, result.transformNodes) : undefined };

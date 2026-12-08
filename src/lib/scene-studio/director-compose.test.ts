@@ -205,6 +205,20 @@ test("every artistic look composes in every dimension and video format", () => {
   }
 });
 
+test("realistic 3D human models keep their GLB asset and carry explicit appearance parameters", () => {
+  const { scene, analysis } = make("a realistic 3D dark-skinned woman with long black hair wearing a red shirt and blue trousers");
+  const woman = scene.objects.find((o: any) => o.id === "woman");
+  assert.equal(woman.type, "character");
+  assert.ok(String(woman.asset).startsWith("library/people_human_"));
+  assert.equal(woman.params.skin, "#6b4226");
+  assert.equal(woman.params.hair, "long");
+  assert.equal(woman.params.hairColor, "#1f1f24");
+  assert.equal(woman.params.shirt, "#d64545");
+  assert.equal(woman.params.pants, "#3865c8");
+  assert.deepEqual(woman.params.appearanceKeys, ["skin", "hair", "hairColor", "shirt", "pants"]);
+  assert.ok(analysis.ok, JSON.stringify(analysis.issues));
+});
+
 test("the Director applies explicit human appearance to the 1D/2D figure recipe", () => {
   const { scene, analysis } = make("a 2D ink drawing of a dark-skinned girl with long black hair wearing a red dress");
   const girl = scene.objects.find((o: any) => o.generator === "figure");
