@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const require = createRequire(import.meta.url);
@@ -70,6 +70,97 @@ for (const [browserName, browserType] of browserEntries) {
   const failedRoutes = routeChecks.filter((result) => result.status !== 200);
   assert.deepEqual(failedRoutes, [], "Every Design tool route should respond with HTTP 200");
   console.log("PASS Design tool route smoke test: " + routeChecks.length + " routes returned HTTP 200.");
+
+  // HTTP 200 is not proof that the engine interface rendered. Visit every route
+  // in Chromium, verify its real ToolShell and an interactive control, and check
+  // narrow-screen layout before the representative cross-browser workflows.
+  const renderedToolRouteResults = [];
+  if (browserName === "chromium") {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const href of hrefs) {
+      const beforePageErrors = failures.length;
+      try {
+        const toolResponse = await page.goto(baseUrl + href, {
+          waitUntil: "domcontentloaded",
+          timeout: 60000,
+        });
+        assert.ok(toolResponse && toolResponse.ok(), href + " should render successfully in Chromium.");
+        const heading = page.getByRole("heading", { level: 1 }).first();
+        await heading.waitFor({ state: "visible", timeout: 30000 });
+        const toolInterface = page.locator("section.env-tool-interface[data-env-tool-id]").first();
+        await toolInterface.waitFor({ state: "visible", timeout: 30000 });
+        await page.waitForFunction(() => {
+          const section = document.querySelector("section.env-tool-interface[data-env-tool-id]");
+          const content = section?.textContent?.trim() ?? "";
+          const control = section?.querySelector("input, textarea, select, button, [role='button'], [role='switch']");
+          return Boolean(section?.getAttribute("data-env-tool-id") && content.length > 12 && control);
+        }, undefined, { timeout: 30000 });
+
+        const toolId = await toolInterface.getAttribute("data-env-tool-id");
+        const title = (await heading.innerText()).trim();
+        const contentLength = (await toolInterface.innerText()).trim().length;
+        const interactiveControlCount = await toolInterface.locator(
+          "input, textarea, select, button, [role='button'], [role='switch']",
+        ).count();
+        const overflow = await page.evaluate(() => Math.max(
+          document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          document.body.scrollWidth - document.body.clientWidth,
+        ));
+        assert.ok(toolId, href + " must render a stable data-env-tool-id.");
+        assert.ok(title.length > 0, href + " must render a visible H1.");
+        assert.ok(contentLength > 12, href + " must render non-empty engine content.");
+        assert.ok(interactiveControlCount > 0, href + " must render at least one interactive tool control.");
+        assert.ok(overflow <= 1, href + " must fit a 390px mobile viewport without horizontal overflow.");
+        assert.deepEqual(
+          failures.slice(beforePageErrors),
+          [],
+          href + " must not emit uncaught browser errors while its tool engine renders.",
+        );
+        renderedToolRouteResults.push({
+          href,
+          status: "passed",
+          toolId,
+          title,
+          contentLength,
+          interactiveControlCount,
+          viewportWidth: 390,
+          horizontalOverflow: overflow,
+        });
+      } catch (error) {
+        renderedToolRouteResults.push({
+          href,
+          status: "failed",
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+
+    await writeFile(
+      resolve(outputDir, "design-tool-route-render-audit.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        generatedAt: new Date().toISOString(),
+        browser: browserName,
+        viewport: { width: 390, height: 844 },
+        advertisedToolCount: advertisedCount,
+        renderedToolRouteResults,
+        summary: {
+          passed: renderedToolRouteResults.filter((item) => item.status === "passed").length,
+          failed: renderedToolRouteResults.filter((item) => item.status === "failed").length,
+          complete: renderedToolRouteResults.length === advertisedCount
+            && renderedToolRouteResults.every((item) => item.status === "passed"),
+        },
+      }, null, 2) + "\n",
+    );
+    const failedRenderedRoutes = renderedToolRouteResults.filter((item) => item.status !== "passed");
+    assert.equal(renderedToolRouteResults.length, advertisedCount, "Every advertised Design route must receive a browser render result.");
+    assert.deepEqual(failedRenderedRoutes, [], "Every Design route must render its real interactive ToolShell at mobile width.");
+    console.log("PASS Design tool render audit: " + renderedToolRouteResults.length + " routes rendered an interactive tool interface at 390px.");
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const categoryResponse = await page.goto(baseUrl + "/tools/design", { waitUntil: "domcontentloaded", timeout: 60000 });
+    assert.ok(categoryResponse && categoryResponse.ok(), "Design category route should reopen after the tool render audit.");
+    await page.waitForLoadState("networkidle", { timeout: 30000 });
+  }
 
   const search = page.getByRole("textbox", { name: "Search design tools" });
   await search.focus();
