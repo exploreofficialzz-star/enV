@@ -711,7 +711,7 @@ export function ToolShell({
           const action = target.closest("button,a,[role=button]");
           if (!action || (action instanceof HTMLButtonElement && action.disabled)) return;
           const label = [action.getAttribute("aria-label"), action.getAttribute("title"), action.textContent].filter(Boolean).join(" ");
-          if (/\b(run|calculate|convert|generate|analy[sz]e|process|format|validate|inspect|scan|encode|decode|resize|compress|extract|transcribe|create|execute|search|lookup|compare|merge|split|apply|build|render|submit|start|output|result|estimate|draft|plan|organize|rename|find|export|archive|more)\b/i.test(label)) {
+          if (/\b(run|calculate|convert|generate|analy[sz]e|process|format|validate|inspect|scan|encode|decode|resize|compress|extract|transcribe|create|execute|search|lookup|compare|merge|split|apply|build|render|submit|start|output|result|estimate|draft|plan|organize|rename|find|export|archive|more|make|capture|record|take photo|remove background|create icon|cutout|chroma key)\b/i.test(label)) {
             if (toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
               blockToolAction(event);
               return;

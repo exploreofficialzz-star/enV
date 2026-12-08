@@ -22,6 +22,7 @@ import { FontPreview, StudioIconPreview, getStudioIcon, getBundledStudioIconName
 import { Logo } from "@/components/brand/logo";
 import { parseUxUiStudioChartData } from "@/lib/engines/ux-ui-studio-chart";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, CircleHelp, Copy, Download, FileJson, FileOutput, ImagePlus, LogOut, Maximize2, Minimize2, Redo2, Undo2,
@@ -1036,6 +1037,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function UxUiStudioEngine() {
+  const telemetry = useToolExecutionTelemetry();
   const initialDesign = useMemo(() => ({ name: "Untitled design", background: "#FFFFFF", elements: [] as DesignLayer[] }), []);
   const [target, setTarget] = useState<DeviceTarget>("mobile");
   const [preferredTarget, setPreferredTarget] = useState<DeviceTarget>("mobile");
@@ -1992,6 +1994,7 @@ export function UxUiStudioEngine() {
     findings.push(...auditUxUiStudioTextContrast(elements, background));
     setQaReport(findings);
     setShowQaReport(true);
+    telemetry?.finish("success");
     setNotice("Design QA completed: " + findings.length + " potential finding(s). Solid-color text contrast is included; gradients, images and complex rendered overlaps still need manual review. This is advisory, not conformance certification.");
   }
 
@@ -2449,8 +2452,10 @@ export function UxUiStudioEngine() {
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setNotice("PDF exported: " + (allDevices ? "mobile, tablet and desktop artboards" : "rendered artboard") + ", AI implementation prompt and complete JSON specification.");
+      telemetry?.finish("success");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "PDF export failed. Download the JSON spec as a backup.");
+      telemetry?.finish("failure", "UXUI_PDF_EXPORT_FAILED");
     } finally {
       if (allDevices) {
         setTarget(originalView.target); setCustomArtboard(originalView.customArtboard); setCustomWidth(originalView.customWidth); setCustomHeight(originalView.customHeight);
@@ -2605,7 +2610,11 @@ export function UxUiStudioEngine() {
       updateLayer(id, operation === "icon" ? {kind:"icon",iconName:"Custom silhouette",iconSvg:sanitizeIconMarkup(result.data).body,iconViewBox:`0 0 ${result.width} ${result.height}`,background:"transparent",imageDataUrl:"",padding:0} : {imageDataUrl:result.data,imageOriginalDataUrl:original,...(operation === "resize" ? { imageEditMaxEdge: Math.max(result.width, result.height) } : {}),...(operation === "cutout" || operation === "chroma" ? {background:"transparent"} : {})});
       if (operation === "icon") closeToolkit();
       setNotice(operation === "icon" ? "Editable silhouette icon created. Change its color in Color." : operation === "cutout" || operation === "chroma" ? "Removed " + Math.round(result.removedFraction * 100) + "% of background pixels. " + (result.warning || "Reapply from the original, or use Erase / Restore for fine repairs.") : "Image pixels resized.");
-    } catch(error) { setNotice(error instanceof Error ? error.message : "Could not edit this image."); }
+      telemetry?.finish("success");
+    } catch(error) {
+      setNotice(error instanceof Error ? error.message : "Could not edit this image.");
+      telemetry?.finish("failure", "UXUI_IMAGE_EDIT_FAILED");
+    }
     finally { setImageBusy(false); }
   }
   function renderToolkit(inline = false) { return (<div className={inline ? "uxui-inline-library" : "uxui-toolkit-overlay"} role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeToolkit(); }}><aside className="uxui-tools-drawer min-w-0 rounded-xl border border-border bg-surface p-3" role={inline ? "region" : "dialog"} aria-modal={inline ? undefined : true} aria-labelledby="uxui-toolkit-title">

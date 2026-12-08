@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Download, Music2, Trash2 } from "lucide-react";
 import { writeAudioConvertArchive } from "@/lib/media/audio-convert-archive";
 import { Button } from "@/components/ui/button";
@@ -227,6 +228,7 @@ function AudioTrackPreview({ file, active, onPlay, onPause }: {
 }
 
 export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
+  const telemetry = useToolExecutionTelemetry();
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const queueCountRef = useRef(0);
   const [importing, setImporting] = useState(false);
@@ -400,6 +402,7 @@ export function AudioConvertWorkspace({ initialFile }: { initialFile?: File }) {
     setNotice(stopAfterCurrentRef.current
       ? "Stopped after the current song. " + (previouslyReady + succeeded) + " songs are ready."
       : "Batch finished. " + (previouslyReady + succeeded) + " songs are ready.");
+    telemetry?.finish(succeeded > 0 ? "success" : "failure", succeeded > 0 ? undefined : "AUDIO_BATCH_CONVERSION_FAILED");
   };
 
   const downloadZip = () => {

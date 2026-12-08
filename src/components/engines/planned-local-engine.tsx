@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,10 +44,11 @@ function run(id:string, v:Record<string,string>){
 }
 
 export function PlannedLocalEngine({toolId}:{toolId:string}){
+ const telemetry = useToolExecutionTelemetry();
  const [a,setA]=useState("10"),[b,setB]=useState("2"),[c,setC]=useState("50"),[title,setTitle]=useState(""),[name,setName]=useState(""),[body,setBody]=useState(""),[date,setDate]=useState(""),[location,setLocation]=useState(""),[items,setItems]=useState(""),[url,setUrl]=useState(""),[seat,setSeat]=useState("General"),[code,setCode]=useState("ENV-001"),[status,setStatus]=useState("Attending");
  const values={a,b,c,title,name,body,date,location,items,url,seat,code,status};
  const [out,setOut]=useState(""); const [err,setErr]=useState("");
- const generate=()=>{try{setErr("");setOut(run(toolId,values));}catch(e){setOut("");setErr(e instanceof Error?e.message:"Invalid input.")}};
+ const generate=()=>{try{setErr("");setOut(run(toolId,values));telemetry?.finish("success");}catch(e){setOut("");setErr(e instanceof Error?e.message:"Invalid input.");telemetry?.finish("failure","LOCAL_TOOL_FAILED")}};
  const reset=()=>{setA("10");setB("2");setC("50");setTitle("");setName("");setBody("");setDate("");setLocation("");setItems("");setUrl("");setSeat("General");setCode("ENV-001");setStatus("Attending");setOut("");setErr("");};
  const event=/rsvp|invitation|countdown|schedule|agenda|event-qr|ticket-mockup|check-in|page-generator|interactive-card|memory-page|reveal-page|quiz-generator|surprise-page/.test(toolId);
  return <div className="space-y-5"><p className="text-sm text-muted-foreground">Client-side enV utility. No account or external service is required.</p>

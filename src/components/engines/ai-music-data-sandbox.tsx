@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import {
   ArrowDownToLine,
   ArrowRight,
@@ -124,6 +125,7 @@ function SandboxSplash({ onEnter, canEnter, error }: { onEnter: () => void; canE
   );
 }
 export function AiMusicDataSandbox() {
+  const telemetry = useToolExecutionTelemetry();
   const [workspace, setWorkspace] = useState<SandboxWorkspace | null>(null);
   const current = useRef<SandboxWorkspace | null>(null);
   const [view, setView] = useState<View>("home"),
@@ -535,9 +537,15 @@ export function AiMusicDataSandbox() {
         `music-sandbox-${exportKind}-${new Date().toISOString().slice(0, 10)}.zip`,
       );
       setNotice("Export downloaded. Keep a backup outside this browser.");
+      telemetry?.finish("success");
     } catch (e) {
-      if (control.signal.aborted) setNotice("Export cancelled. Your records are saved.");
-      else setError(errorText(e));
+      if (control.signal.aborted) {
+        setNotice("Export cancelled. Your records are saved.");
+        telemetry?.finish("cancelled", "SANDBOX_EXPORT_CANCELLED");
+      } else {
+        setError(errorText(e));
+        telemetry?.finish("failure", "SANDBOX_EXPORT_FAILED");
+      }
     } finally {
       setBusy("");
       operation.current = false;

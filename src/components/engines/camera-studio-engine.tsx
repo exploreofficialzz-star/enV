@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import {
   Camera,
   Check,
@@ -140,6 +141,7 @@ function isSecureCaptureContext() {
 }
 
 export function CameraStudioEngine() {
+  const telemetry = useToolExecutionTelemetry();
   const [mode, setMode] = useState<CaptureMode>("photo");
   const [facing, setFacing] = useState<FacingMode>("environment");
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
@@ -494,6 +496,7 @@ export function CameraStudioEngine() {
     const video = videoRef.current;
     if (!cameraStream || !video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth || !video.videoHeight) {
       setCameraError("The camera is still starting. Try again in a moment.");
+      telemetry?.finish("failure", "CAMERA_NOT_READY");
       return;
     }
     if (countdown !== null) return;
@@ -549,12 +552,14 @@ export function CameraStudioEngine() {
       });
       addToGallery("photo", blob);
       setNotice("Photo captured. Download it from Recent captures to save it to your device.");
+      telemetry?.finish("success");
     } catch (error) {
       setCameraError(error instanceof Error ? error.message : "The photo could not be captured.");
+      telemetry?.finish("failure", "PHOTO_CAPTURE_FAILED");
     } finally {
       if (mountedRef.current) setCountdown(null);
     }
-  }, [addToGallery, cameraStream, countdown, dualLayout, facing, look.css, timerSeconds]);
+  }, [addToGallery, cameraStream, countdown, dualLayout, facing, look.css, telemetry, timerSeconds]);
 
   const stopRecording = useCallback(() => {
     const recorder = recorderRef.current;
@@ -691,6 +696,7 @@ export function CameraStudioEngine() {
       };
       recorder.onerror = () => {
         if (mountedRef.current) setCameraError("Recording encountered an error. Check Recent captures for a recoverable clip.");
+        telemetry?.finish("failure", "VIDEO_RECORDING_FAILED");
       };
       recorder.onstop = () => {
         const actualType = recorder.mimeType || mimeType || "video/webm";
@@ -713,8 +719,10 @@ export function CameraStudioEngine() {
           setCameraError(null);
           addToGallery("video", recording);
           setNotice("Recording saved to Recent captures. Download it to keep a copy on your device.");
+          telemetry?.finish("success");
         } else {
           setCameraError("The recording did not produce a usable file. Try a shorter clip and check available storage.");
+          telemetry?.finish("failure", "VIDEO_RECORDING_EMPTY");
         }
       };
       recorder.start(500);
@@ -722,6 +730,7 @@ export function CameraStudioEngine() {
       setRecordingSeconds(0);
       setIsRecording(true);
     } catch (error) {
+      telemetry?.finish("failure", "VIDEO_RECORDING_START_FAILED");
       if (recordingCanvasFrameRef.current !== null) window.cancelAnimationFrame(recordingCanvasFrameRef.current);
       recordingCanvasFrameRef.current = null;
       recordingCanvasStreamRef.current?.getTracks().forEach((track) => track.stop());
@@ -732,7 +741,7 @@ export function CameraStudioEngine() {
     } finally {
       if (mountedRef.current) setCameraBusy(false);
     }
-  }, [addToGallery, dualLayout, facing, frameRate, look.css]);
+  }, [addToGallery, dualLayout, facing, frameRate, look.css, telemetry]);
 
   const applyVideoQuality = useCallback(async (quality: VideoQuality, fps: FrameRate) => {
     const track = streamRef.current?.getVideoTracks()[0];

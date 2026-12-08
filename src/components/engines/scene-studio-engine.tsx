@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Captions, Check, Copy, Download, FolderOpen, Info, Pause, Play, Save, Sparkles, Trash2, TriangleAlert, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -209,6 +210,7 @@ function PreviewPanel({ analysis, files, quality, simulation }: { analysis: Scen
 // ---- export ----------------------------------------------------------------------------------
 
 function ExportPanel({ analysis, files, projectName, voice, simulation }: { analysis: SceneAnalysis; files: ReadonlyMap<string, Uint8Array>; projectName: string; voice: VoiceController | null; simulation: SimulationState }) {
+  const telemetry = useToolExecutionTelemetry();
   const scene = analysis.scene;
   const [running, setRunning] = useState<{ stage: string; done: number; total: number } | null>(null);
   const [result, setResult] = useState<(VideoExportResult & { url: string; name: string }) | null>(null);
@@ -252,9 +254,15 @@ function ExportPanel({ analysis, files, projectName, voice, simulation }: { anal
       const url = URL.createObjectURL(new Blob([made.bytes as BlobPart], { type: "video/mp4" }));
       resultUrl.current = url;
       setResult({ ...made, url, name: downloadName(projectName, "mp4") });
+      telemetry?.finish("success");
     } catch (e) {
-      if (e instanceof Error && e.name === "AbortError") setError("The video was cancelled.");
-      else setError(errorText(e));
+      if (e instanceof Error && e.name === "AbortError") {
+        setError("The video was cancelled.");
+        telemetry?.finish("cancelled", "VIDEO_EXPORT_CANCELLED");
+      } else {
+        setError(errorText(e));
+        telemetry?.finish("failure", "VIDEO_EXPORT_FAILED");
+      }
     } finally {
       setRunning(null);
       abortRef.current = null;
@@ -320,6 +328,7 @@ function ExportPanel({ analysis, files, projectName, voice, simulation }: { anal
 // ---- the screen ------------------------------------------------------------------------------
 
 export function SceneStudioEngine() {
+  const telemetry = useToolExecutionTelemetry();
   const [text, setText] = useState("");
   const [analysisText, setAnalysisText] = useState("");
   const [files, setFiles] = useState<ReadonlyMap<string, Uint8Array>>(() => new Map());
@@ -363,8 +372,10 @@ export function SceneStudioEngine() {
     if (!result.ok) {
       setMade(null);
       flash("problem", result.notes.join(" "));
+      telemetry?.finish("failure", "SCENE_DIRECTOR_FAILED");
       return;
     }
+    telemetry?.finish("success");
     setReplaced(text.trim() !== "" && text !== result.text ? text : null);
     setText(result.text);
     setAnalysisText(result.text);
@@ -394,6 +405,7 @@ export function SceneStudioEngine() {
       applyDirectorResult(result);
     } catch (error) {
       flash("problem", `AI scene planning failed: ${errorText(error)}`);
+      telemetry?.finish("failure", "SCENE_AI_PLAN_FAILED");
     } finally {
       setBuildingWithAi(false);
     }
