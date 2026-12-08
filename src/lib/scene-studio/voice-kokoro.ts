@@ -212,6 +212,7 @@ export class KokoroVoiceEngine implements VoiceEngine {
   private readonly notes = new Set<string>();
   private loading: Promise<void> | null = null;
   private loadFailure: string | null = null;
+  private warmupFailure: string | null = null;
 
   constructor(backend: SpeechBackend, options: { leadSilenceSeconds?: number } = {}) {
     this.backend = backend;
@@ -228,11 +229,18 @@ export class KokoroVoiceEngine implements VoiceEngine {
       this.loading = (async () => {
         try {
           await this.backend.load(onProgress);
+        } catch (e) {
+          this.loadFailure = `The voice could not start: ${errorText(e)}`;
+          this.loading = null;
+          throw new Error(this.loadFailure);
+        }
+        try {
           // Do not report the voice as ready until a real synthesis succeeds. This also catches
           // a worker that connected successfully but could not load/use the model or default voice.
           await this.backend.synthesize({ text: "Ready.", voice: DEFAULT_KOKORO_VOICE, speed: 1 });
         } catch (e) {
-          this.loadFailure = `The voice could not start: ${errorText(e)}`;
+          this.warmupFailure = errorText(e);
+          this.loadFailure = `The voice could not start: ${this.warmupFailure}`;
           this.loading = null;
           throw new Error(this.loadFailure);
         }
@@ -246,6 +254,7 @@ export class KokoroVoiceEngine implements VoiceEngine {
     try {
       await this.prepare();
     } catch (e) {
+      if (this.warmupFailure) throw new Error(this.warmupFailure);
       this.notes.add(errorText(e));
       return null;
     }
