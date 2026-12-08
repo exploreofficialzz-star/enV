@@ -21,6 +21,28 @@ test("every selectable voice has the manifest-pinned SHA-256 used by the browser
   assert.deepEqual(Object.keys(KOKORO_VOICE_SHA256).sort(), KOKORO_VOICES.map((voice) => voice.id).sort());
 });
 
+test("HeadTTS utilities export every symbol the client and worker require during connect", async () => {
+  const utils = await import(new URL("../../../public/models/voice/headtts/utils.mjs", import.meta.url));
+  assert.deepEqual(utils.traceMask, {
+    connection: 1,
+    messages: 2,
+    events: 4,
+    g2p: 8,
+    language: 16,
+  });
+  assert.equal(typeof utils.isNode, "function");
+  assert.equal(typeof utils.isModuleWebWorkers, "function");
+  assert.equal(typeof utils.isWebGPU, "function");
+  assert.equal(typeof utils.deepCopy, "function");
+  assert.equal(typeof utils.trace, "function");
+  assert.equal(typeof utils.Deferred, "function");
+  assert.equal(typeof utils.b64ToArrayBuffer, "function");
+  assert.equal(typeof utils.encodeAudio, "function");
+  assert.equal(typeof utils.concatArrayBuffers, "function");
+  assert.equal(typeof utils.pcmToAudioBuffer, "function");
+  assert.equal(typeof utils.insertSilences, "function");
+});
+
 test("the vendored runtime starts a direct same-origin module worker and awaits every voice pack", () => {
   const core = readFileSync(new URL("../../../public/models/voice/headtts/headtts.mjs", import.meta.url), "utf8");
   const worker = readFileSync(new URL("../../../public/models/voice/headtts/worker-tts.mjs", import.meta.url), "utf8");
@@ -45,6 +67,7 @@ test("the vendored runtime starts a direct same-origin module worker and awaits 
 
   assert.match(core, /new URL\("\.\/worker-tts\.mjs", import\.meta\.url\)/);
   assert.match(core, /new Worker\(url, \{ type: ['"]module['"] \}\)/);
+  assert.match(utils, /export const traceMask\\s*=/);
   assert.match(utils, /return typeof Worker === "function"/);
   assert.doesNotMatch(utils, /new Worker\(["']blob:/);
   assert.match(worker, /voicePreloadConcurrency = 4/);
