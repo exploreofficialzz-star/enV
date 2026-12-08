@@ -295,7 +295,10 @@ export function VideoEngine({ op }: Props) {
       setError(null); setResults([]); setBusy(true); setProgress(0);
       const capabilityOnly = ["media-capability-checker", "media-runtime-inspector", "ffmpeg-runtime-checker", "media-backend-checker", "webcodecs-video-checker", "mediarecorder-support-checker", "video-codec-support-checker", "media-worker-support-checker"].includes(op);
       if (!capabilityOnly && needsFile && !file) throw new Error("Choose a video file first.");
-      if (!capabilityOnly && !file) return;
+      if (!capabilityOnly && !file) {
+        telemetry?.finish("cancelled", "VIDEO_OPERATION_NOT_STARTED");
+        return;
+      }
       if (op === "media-runtime-inspector") {
         const runtimes = detectMediaRuntimes();
         setResults(runtimes.map((item) => ({ label: item.kind === "browser" ? "Browser" : item.kind === "native" ? "Native Android/iOS bridge" : "Server", value: item.available ? "Available" : "Unavailable", primary: item.available, hint: item.reason })));
