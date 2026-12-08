@@ -143,6 +143,20 @@ try {
   await addDialog.waitFor({ state: "hidden" });
   record("Centred add popup and outside dismissal", "menu is centred on the composer and closes on outside tap");
 
+  await expandButton.click();
+  const previewDialog = composer.getByRole("dialog", { name: "Preview" });
+  await previewDialog.waitFor({ state: "visible" });
+  const previewDialogRect = await previewDialog.boundingBox();
+  const previewCardRect = await composer.boundingBox();
+  assert.ok(previewDialogRect && previewCardRect, "the preview popup must have measurable geometry");
+  assert.ok(Math.abs((previewDialogRect.x + previewDialogRect.width / 2) - (previewCardRect.x + previewCardRect.width / 2)) < 4,
+    "the expand preview must be centred horizontally inside the scene card");
+  assert.ok(Math.abs((previewDialogRect.y + previewDialogRect.height / 2) - (previewCardRect.y + previewCardRect.height / 2)) < 4,
+    "the expand preview must be centred vertically inside the scene card");
+  await page.getByRole("heading", { name: "Scene Studio", exact: true }).click();
+  await previewDialog.waitFor({ state: "hidden" });
+  record("Centred expand preview and outside dismissal", "preview opens in the composer centre and closes on outside tap");
+
   // Opening the mic is now the explicit voice opt-in and must start the first-use download.
   await micButton.click();
   const voiceDialog = composer.getByRole("dialog", { name: "Voice" });
