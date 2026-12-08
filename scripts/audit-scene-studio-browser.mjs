@@ -215,7 +215,7 @@ try {
   const cardRectAfterBuild = await buildCard.boundingBox();
   assert.ok(cardRectAfterBuild && frameRect.width > 0 && frameRect.height > 0, "the shimmer frame must render");
   assert.ok(frameRect.width > frameRect.height, "the requested 16:9-ish scene should display a landscape shimmer");
-  const progressRect = await progress.boundingBox();
+  const progressRect = await progress.evaluate((element) => element.getBoundingClientRect().toJSON());
   assert.ok(progressRect && progressRect.right >= frameRect.right - 34 && progressRect.right <= frameRect.right + 1,
     "the percentage must sit at the shimmer's right edge");
   assert.ok(progressRect.bottom >= frameRect.bottom - 36 && progressRect.bottom <= frameRect.bottom + 1,
