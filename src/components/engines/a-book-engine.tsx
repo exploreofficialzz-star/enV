@@ -651,7 +651,10 @@ export function ABookEngine() {
     telemetry?.start("export_note_markdown");
     try {
       const note = await flushCurrentDraft();
-      if (!note) return;
+      if (!note) {
+        telemetry?.finish("failure", "NOTE_NOT_AVAILABLE");
+        return;
+      }
       const markdown = `# ${note.title || "Untitled note"}\n\n${note.body}\n\n---\nNotebook: ${note.notebook}\nTags: ${note.tags.join(", ")}\nUpdated: ${new Date(note.updatedAt).toISOString()}\n`;
       localDownload(new Blob([markdown], { type: "text/markdown;charset=utf-8" }), `${safeName(note.title)}.md`);
       telemetry?.finish("success");
