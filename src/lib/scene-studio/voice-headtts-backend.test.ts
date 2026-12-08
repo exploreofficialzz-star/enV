@@ -12,7 +12,7 @@ test("every selectable voice has the manifest-pinned SHA-256 used by the browser
   const manifestVoiceHashes = Object.fromEntries(
     manifest.files
       .filter((file: { path: string }) => file.path.startsWith("voices/") && file.path.endsWith(".bin"))
-      .map((file: { path: string; sha256: string }) => [file.path.split("/").at(-1)!.replace(/\\.bin$/, ""), file.sha256]),
+      .map((file: { path: string; sha256: string }) => [file.path.split("/").at(-1)!.slice(0, -4), file.sha256]),
   );
   assert.equal(Object.keys(KOKORO_VOICE_SHA256).length, 28);
   assert.deepEqual(KOKORO_VOICE_SHA256, manifestVoiceHashes);
