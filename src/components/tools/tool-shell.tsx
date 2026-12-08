@@ -465,6 +465,9 @@ export function ToolShell({
   }, [tool.id]);
 
   const invalidateToolExecution = useCallback(() => {
+    // An active operation owns its completion signal. Editing after completion invalidates
+    // that output so the next copy/export can represent a new operation.
+    if (executionStartedAtRef.current !== null && !executionFinishedRef.current) return;
     executionStartedAtRef.current = null;
     executionFinishedRef.current = false;
     toolStartedRef.current = false;
