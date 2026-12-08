@@ -105,17 +105,53 @@ for (const [browserName, browserType] of browserEntries) {
           const sceneFrame = await frameHandle?.contentFrame();
           if (!sceneFrame) throw new Error("The Smartphone Prototype Lab scene iframe did not attach.");
           await sceneFrame.waitForLoadState("domcontentloaded", { timeout: 30000 });
-          await sceneFrame.waitForFunction(() => {
-            const canvas = document.querySelector("#renderCanvas");
-            const parts = document.querySelector("#partList");
-            const loading = document.querySelector("#loading");
-            return Boolean(
-              canvas && canvas.getBoundingClientRect().width > 200
-              && canvas.getBoundingClientRect().height > 200
-              && (parts?.children.length ?? 0) > 0
-              && loading?.classList.contains("hidden"),
+          try {
+            await sceneFrame.waitForFunction(() => {
+              const canvas = document.querySelector("#renderCanvas");
+              const parts = document.querySelector("#partList");
+              const loading = document.querySelector("#loading");
+              return Boolean(
+                canvas && canvas.getBoundingClientRect().width > 200
+                && canvas.getBoundingClientRect().height > 200
+                && (parts?.children.length ?? 0) > 0
+                && loading?.classList.contains("hidden"),
+              );
+            }, undefined, { timeout: 60000 });
+          } catch (error) {
+            const sceneDiagnostics = await sceneFrame.evaluate(() => {
+              const canvas = document.querySelector("#renderCanvas");
+              const loading = document.querySelector("#loading");
+              const parts = document.querySelector("#partList");
+              let webglAvailable = false;
+              try {
+                webglAvailable = Boolean(
+                  canvas instanceof HTMLCanvasElement
+                  && (canvas.getContext("webgl2") || canvas.getContext("webgl")),
+                );
+              } catch {
+                webglAvailable = false;
+              }
+              return {
+                babylonAvailable: typeof globalThis.BABYLON !== "undefined",
+                webglAvailable,
+                canvas: canvas ? {
+                  width: canvas.getBoundingClientRect().width,
+                  height: canvas.getBoundingClientRect().height,
+                } : null,
+                loadingClass: loading?.className ?? null,
+                componentCount: parts?.children.length ?? 0,
+                embeddedMode: document.documentElement.classList.contains("embedded"),
+                scriptSources: [...document.scripts].map((script) => script.src).filter(Boolean),
+                pageTitle: document.title,
+              };
+            }).catch((diagnosticError) => ({
+              diagnosticError: diagnosticError instanceof Error ? diagnosticError.message : String(diagnosticError),
+            }));
+            throw new Error(
+              (error instanceof Error ? error.message : String(error))
+              + " | Smartphone Prototype Lab readiness: " + JSON.stringify(sceneDiagnostics),
             );
-          }, undefined, { timeout: 60000 });
+          }
           const scene = await sceneFrame.evaluate(() => {
             const canvas = document.querySelector("#renderCanvas");
             const bodyText = document.body.innerText.trim();
