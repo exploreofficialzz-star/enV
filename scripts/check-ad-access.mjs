@@ -111,7 +111,7 @@ assert.match(gate, /accessUnlocked/, "The hidden access controller must prepare 
 assert.match(placementAccess, /ADSTERRA_ACCESS_LOAD_TIMEOUT_MS = 15_000/, "Adsterra access must use a bounded placement-load timeout.");
 assert.match(placementAccess, /removeEventListener/, "The placement-load waiter must remove its listener after success or timeout.");
 assert.match(placementAccess, /ADSTERRA_PLACEMENT_FAILED_EVENT/, "A failed provider script must not unlock ad-supported access.");
-assert.match(adsterraView, /dataEnvAdsterraLoaded = "true"/, "Loaded placement state must be observable if the script loaded before the gate subscribes.");
+assert.match(adsterraView, /dataset\.envAdsterraLoaded = "true"/, "Loaded placement state must be observable if the script loaded before the gate subscribes.");
 assert.match(shell, /waitForAdsterraPlacement\(/, "Ad-supported access unlocks only after the placement waiter confirms a successful load.");
 assert.match(shell, /setAccessAttemptNonce\(\(value\) => value \+ 1\)/, "A new token reservation is retried only after the user attempts a blocked action.");
 assert.match(gate, /accessAttemptNonce/, "The headless token checker must support a fresh attempt for a new user action.");
