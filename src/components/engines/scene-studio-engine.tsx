@@ -305,7 +305,7 @@ function ExportPanel({
   const renderingFrames = running?.stage === VIDEO_BUILD_STAGES[3];
   const percent = result
     ? 100
-    : renderingFrames && running.total > 0
+    : renderingFrames && running && running.total > 0
       ? Math.min(99, Math.round((running.done / running.total) * 100))
       : 0;
 
