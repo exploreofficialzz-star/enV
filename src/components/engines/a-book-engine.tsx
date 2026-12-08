@@ -469,9 +469,16 @@ export function ABookEngine() {
   function exportAnnotations() {
     const note = currentRef.current;
     if (!note) return;
-    const markdown = buildAnnotationsMarkdown({ title: note.title, notebook: note.notebook, body: note.body });
-    const name = (note.title.trim() || "note").replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "note";
-    localDownload(new Blob([markdown], { type: "text/markdown;charset=utf-8" }), name + "-annotations.md");
+    const started = telemetry?.start("export_note_annotations", { onlyIfNotCompleted: true }) ?? false;
+    try {
+      const markdown = buildAnnotationsMarkdown({ title: note.title, notebook: note.notebook, body: note.body });
+      const name = (note.title.trim() || "note").replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "note";
+      localDownload(new Blob([markdown], { type: "text/markdown;charset=utf-8" }), name + "-annotations.md");
+      if (started) telemetry?.finish("success");
+    } catch {
+      if (started) telemetry?.finish("failure", "ANNOTATIONS_EXPORT_FAILED");
+      setError("The annotations could not be exported.");
+    }
   }
 
   function insertQuote(quote: { text: string; page: number }) {
