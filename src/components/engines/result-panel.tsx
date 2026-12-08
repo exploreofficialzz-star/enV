@@ -29,7 +29,7 @@ export function ResultPanel({
   };
   useEffect(() => {
     if (autoComplete && (items.length > 0 || extraText)) telemetry?.finish("success");
-  }, [items, extraText, telemetry, autoComplete]);
+  }, [blob, telemetry, autoComplete]);
   if (items.length === 0 && !extraText) return null;
   return (
     <div className="mt-6 w-full min-w-0 space-y-3">
