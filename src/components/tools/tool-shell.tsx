@@ -798,6 +798,16 @@ export function ToolShell({
           startToolExecution("form_submit");
           openSmartlinkForOutputAction();
         }}
+        onKeyDownCapture={(event) => {
+          const target = event.target;
+          const enterOnInput = event.key === "Enter" && target instanceof HTMLInputElement && !["checkbox", "radio", "button", "submit", "file"].includes(target.type);
+          const explicitShortcut = event.key === "Enter" && (event.ctrlKey || event.metaKey);
+          // Engines can provide direct keyboard shortcuts or Enter-to-add handlers that
+          // run before a form submit event. The access gate must cover those paths too.
+          if ((enterOnInput || explicitShortcut) && toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
+            blockToolAction(event);
+          }
+        }}
         onChangeCapture={(event) => {
           const target = event.target;
           if (target instanceof HTMLInputElement && target.type === "file" && toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
