@@ -258,6 +258,9 @@ export async function exportSceneVideo(options: VideoExportOptions): Promise<Vid
     (completed, total, line) => options.onVoiceProgress?.(completed, total, line.speaker, line.text),
     (clip) => {
       if (options.voice) {
+        if (!hasSound(clip.audio.samples)) {
+          throw new Error(`The voice generated silent audio for "${options.lines[clip.lineIndex]?.text.slice(0, 42) ?? "a dialogue line"}". Retry the voice setup before exporting this scene.`);
+        }
         addMixSource(mixed, SOUND_RATE, {
           samples: clip.audio.samples,
           sampleRate: clip.audio.sampleRate,
