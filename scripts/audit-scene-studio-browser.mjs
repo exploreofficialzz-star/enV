@@ -164,8 +164,8 @@ try {
   await voiceDialog.getByText("Played", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
   record("Automatic Kokoro voice download and playback", "microphone click downloads the model, passes warm-up and plays synthesized audio");
 
-  await input.fill(prompt);
   await page.getByRole("button", { name: "Close menu" }).click();
+  await input.fill(prompt);
   await page.waitForFunction((expected) => {
     const field = document.querySelector("#scene-studio-input");
     const button = [...document.querySelectorAll("button")].find((item) => item.getAttribute("aria-label") === "Build video from this scene");
