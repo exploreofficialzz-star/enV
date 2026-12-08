@@ -21,7 +21,7 @@ import assetManifestJson from "../../../apps/shared/scene-studio/asset-manifest.
 import type { VoiceController } from "@/lib/scene-studio/voice-controller";
 import { exportSceneVideo } from "./scene-studio-runtime";
 import type { VideoExportResult } from "./scene-studio-runtime";
-import { playbackOf, simulationNotes, useSimulation } from "./scene-studio-physics";
+import { playbackOf, useSimulation } from "./scene-studio-physics";
 import type { SimulationState } from "./scene-studio-physics";
 import { useVoiceController, VoiceControls } from "./scene-studio-voice";
 
