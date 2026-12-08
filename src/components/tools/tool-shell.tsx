@@ -762,16 +762,32 @@ export function ToolShell({
           const action = target.closest("button,a,[role=button]");
           if (!action || (action instanceof HTMLButtonElement && action.disabled)) return;
           const label = [action.getAttribute("aria-label"), action.getAttribute("title"), action.textContent].filter(Boolean).join(" ");
-          if (/\b(run|calculate|convert|generate|analy[sz]e|process|format|validate|inspect|scan|encode|decode|resize|compress|extract|transcribe|create|execute|search|lookup|compare|merge|split|apply|build|render|submit|start|output|result|estimate|draft|plan|organize|rename|find|export|archive|more|make|capture|record|take photo|remove background|create icon|cutout|chroma key)\b/i.test(label)) {
-            if (toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
-              blockToolAction(event);
-              return;
-            }
+          const actionKind = classifyToolExecutionAction(label);
+          if ((actionKind === "execute" || actionKind === "output") && toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
+            blockToolAction(event);
+            return;
+          }
+          if (actionKind === "execute") {
             startToolExecution("action_button");
             openSmartlinkForOutputAction();
+          } else if (actionKind === "output") {
+            // Copy/download controls mark completion only after their own output action succeeds.
+            openSmartlinkForOutputAction();
+          } else if (actionKind === "edit") {
+            // Editing inputs or resetting options invalidates the previous output, not a new usage.
+            executionTelemetry.invalidate();
           }
         }}
         onSubmitCapture={(event) => {
+          const form = event.target instanceof HTMLFormElement ? event.target : null;
+          const submitEvent = event.nativeEvent as SubmitEvent;
+          const submitter = submitEvent.submitter instanceof HTMLElement
+            ? submitEvent.submitter
+            : form?.querySelector<HTMLElement>('button[type="submit"],input[type="submit"]') ?? null;
+          const label = submitter
+            ? [submitter.getAttribute("aria-label"), submitter.getAttribute("title"), submitter.textContent].filter(Boolean).join(" ")
+            : "";
+          if (classifyToolExecutionAction(label) !== "execute") return;
           if (toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
             blockToolAction(event);
             return;
@@ -781,20 +797,21 @@ export function ToolShell({
         }}
         onChangeCapture={(event) => {
           const target = event.target;
-          if (target instanceof HTMLInputElement && target.type === "file") {
-            if (toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
-              blockToolAction(event);
-              return;
-            }
-            startToolExecution("file_input");
+          if (target instanceof HTMLInputElement && target.type === "file" && toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
+            blockToolAction(event);
+            return;
           }
+          // File choice and form edits are preparation only. The engine's run/result
+          // signal determines when an actual paid operation starts and succeeds.
+          executionTelemetry.invalidate();
         }}
         onDropCapture={(event) => {
           if (toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
             blockToolAction(event);
             return;
           }
-          startToolExecution("file_drop");
+          // Dropping/selecting files does not itself mean that processing completed.
+          executionTelemetry.invalidate();
         }}
       >
         {toolAccessGateRequired ? (
