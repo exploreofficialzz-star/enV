@@ -121,7 +121,7 @@ try {
   assert.equal(inputStyle.radius, "0px", "the input must not draw another rounded rectangle inside the Scene Studio card");
   assert.ok(
     inputStyle.shadow === "none" ||
-      /^rgba\\(0, 0, 0, 0\\)\\s+0px 0px 0px 0px(?:,\\s*rgba\\(0, 0, 0, 0\\)\\s+0px 0px 0px 0px)*$/.test(inputStyle.shadow),
+      /^rgba\(0, 0, 0, 0\)\s+0px 0px 0px 0px(?:,\s*rgba\(0, 0, 0, 0\)\s+0px 0px 0px 0px)*$/.test(inputStyle.shadow),
     "the input must not draw a second inset card shadow",
   );
   assert.equal(await composer.getByText("Scene", { exact: true }).count(), 0, "the redundant Scene subheading must be removed");
