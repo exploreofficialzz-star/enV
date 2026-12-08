@@ -89,10 +89,10 @@ const seoMetadataSource = readFileSync(new URL("../src/lib/seo-metadata.ts", imp
 const rootRouteSource = readFileSync(new URL("../src/routes/__root.tsx", import.meta.url), "utf8");
 const homepageRouteSource = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
 const liveSeoSmokeSource = readFileSync(new URL("./check-live-seo.mjs", import.meta.url), "utf8");
-const homepageHeadBlock = homepageRouteSource.match(/head:\\s*\\(\\)\\s*=>\\s*seoPageHead\\(\\{([\\s\\S]*?)\\n\\s*\\}\\),/);
+const homepageHeadBlock = homepageRouteSource.match(/head:\s*\(\)\s*=>\s*seoPageHead\(\{([\s\S]*?)\n\s*\}\),/);
 assert.ok(homepageHeadBlock, "The homepage must declare its own SEO head metadata.");
-const homepageSeoTitle = homepageHeadBlock[1].match(/title:\\s*"([^"]+)"/)?.[1];
-const homepageSeoDescription = homepageHeadBlock[1].match(/description:\\s*"([^"]+)"/)?.[1];
+const homepageSeoTitle = homepageHeadBlock[1].match(/title:\s*"([^"]+)"/)?.[1];
+const homepageSeoDescription = homepageHeadBlock[1].match(/description:\s*"([^"]+)"/)?.[1];
 const liveSmokeTitle = liveSeoSmokeSource.match(/const EXPECTED_HOMEPAGE_TITLE = "([^"]+)";/)?.[1];
 const liveSmokeDescription = liveSeoSmokeSource.match(/const EXPECTED_HOMEPAGE_DESCRIPTION = "([^"]+)";/)?.[1];
 assert.ok(homepageSeoTitle && homepageSeoDescription, "The homepage SEO title and description must be explicit.");
