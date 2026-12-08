@@ -119,7 +119,11 @@ try {
     return { radius: style.borderRadius, shadow: style.boxShadow };
   });
   assert.equal(inputStyle.radius, "0px", "the input must not draw another rounded rectangle inside the Scene Studio card");
-  assert.equal(inputStyle.shadow, "none", "the input must not draw a second inset card shadow");
+  assert.ok(
+    inputStyle.shadow === "none" ||
+      /^rgba\\(0, 0, 0, 0\\)\\s+0px 0px 0px 0px(?:,\\s*rgba\\(0, 0, 0, 0\\)\\s+0px 0px 0px 0px)*$/.test(inputStyle.shadow),
+    "the input must not draw a second inset card shadow",
+  );
   assert.equal(await composer.getByText("Scene", { exact: true }).count(), 0, "the redundant Scene subheading must be removed");
 
   const addButton = composer.getByRole("button", { name: "Add files, photos, examples or project settings" });
