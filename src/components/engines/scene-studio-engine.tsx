@@ -758,7 +758,7 @@ export function SceneStudioEngine() {
             {(attachmentMenuOpen || voiceMenuOpen || expandedPreviewOpen) && (
               <div
                 data-scene-studio-popup-area="true"
-                className="absolute inset-x-3 top-3 bottom-[5.5rem] z-30 flex items-center justify-center rounded-2xl bg-black/35 p-3"
+                className="absolute inset-x-3 top-3 bottom-28 z-30 flex items-center justify-center rounded-2xl bg-black/35 p-3"
                 role="presentation"
                 onPointerDown={(event) => {
                   if (event.target === event.currentTarget) {
