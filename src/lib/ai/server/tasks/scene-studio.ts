@@ -132,7 +132,6 @@ export const sceneDirectorPlanTask = defineTask({
   attemptTimeoutMs: 30_000,
   maxOutputTokens: 2_800,
   temperature: 0.2,
-  cacheTtlSeconds: null,
   input: Input,
   output: Output,
   jsonSchema,
