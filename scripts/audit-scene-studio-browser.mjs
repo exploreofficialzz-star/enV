@@ -194,18 +194,20 @@ try {
 
   const webgl = await page.evaluate(() => window.__sceneStudioWebgl);
   assert.ok(webgl.success >= 2, "the browser must create both the WebGL probe and the Babylon render context: " + JSON.stringify(webgl));
-  const previewState = await preview.evaluate((canvas) => {
-    const gl = canvas.getContext("webgl2") || canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
-    return {
-      width: canvas.width,
-      height: canvas.height,
-      contextVersion: gl ? gl.getParameter(gl.VERSION) : null,
-      contextLost: gl ? gl.isContextLost() : true,
-    };
-  });
-  assert.ok(previewState.width >= 320 && previewState.height >= 180, "the preview canvas must have real output dimensions");
-  assert.match(String(previewState.contextVersion ?? ""), /^WebGL [12]\./, "the preview must retain its real WebGL rendering context");
-  assert.equal(previewState.contextLost, false, "the Babylon preview WebGL context must not be lost");
+  const previewState = await preview.evaluate((canvas) => ({
+    width: canvas.width,
+    height: canvas.height,
+    renderer: canvas.dataset.scene3dRenderer ?? null,
+    webglCanvasWidth: Number(canvas.dataset.scene3dCanvasWidth ?? 0),
+    webglCanvasHeight: Number(canvas.dataset.scene3dCanvasHeight ?? 0),
+    contextVersion: canvas.dataset.scene3dWebglVersion ?? null,
+    contextLost: canvas.dataset.scene3dWebglContextLost === "true",
+  }));
+  assert.ok(previewState.width >= 320 && previewState.height >= 180, "the composite preview canvas must have real output dimensions");
+  assert.equal(previewState.renderer, "babylon", "the preview must render 3D objects through Babylon, not only a flat fallback");
+  assert.ok(previewState.webglCanvasWidth >= 320 && previewState.webglCanvasHeight >= 180, "Babylon must render into a real 3D canvas");
+  assert.match(String(previewState.contextVersion ?? ""), /^WebGL [12]\./, "the internal Babylon canvas must retain a real WebGL rendering context");
+  assert.equal(previewState.contextLost, false, "the internal Babylon WebGL context must not be lost");
   const previewText = await page.locator('section[aria-label="Preview"]').innerText();
   assert.doesNotMatch(previewText, /could not be downloaded or imported|could not be drawn|stand-in box is shown|WebGL is switched off/i, "the preview must not silently fall back from Babylon or the downloaded models");
   record("Babylon WebGL preview", JSON.stringify({ webgl, previewState }));

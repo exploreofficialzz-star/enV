@@ -115,6 +115,15 @@ export class FramePainter {
     }
     this.renderer = await SceneRenderer.create({ scene, plans, assets: filesAsBytes(files), width, height, quality, transparent: scene.layers.some((l) => l.plane === "back") });
     await this.renderer.prepare(this.sampler(0));
+    // The user-facing canvas is a 2D composite (3D picture + layers + captions).
+    // Record diagnostics from the separate Babylon canvas that actually renders the 3D objects.
+    const glCanvas = this.renderer.canvas;
+    const gl = glCanvas.getContext("webgl2") ?? glCanvas.getContext("webgl");
+    this.canvas.dataset.scene3dRenderer = "babylon";
+    this.canvas.dataset.scene3dCanvasWidth = String(glCanvas.width);
+    this.canvas.dataset.scene3dCanvasHeight = String(glCanvas.height);
+    this.canvas.dataset.scene3dWebglVersion = gl ? String(gl.getParameter(gl.VERSION)) : "";
+    this.canvas.dataset.scene3dWebglContextLost = String(gl ? gl.isContextLost() : true);
     this.notes.push(...this.renderer.notes); // after the first frame, so a generator's own notes (a formula it could not read) are included
   }
 
