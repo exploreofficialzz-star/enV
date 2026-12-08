@@ -3,7 +3,7 @@ import { z } from "zod";
 import { AI_LIMITS } from "../../contracts.ts";
 import type { SceneDirectorPlanResult } from "../../contracts.ts";
 import { ENVIRONMENT_PRESETS, LOOK_DIMENSIONS, LOOK_PRESETS } from "../../../scene-studio/constants.ts";
-import { checkBrief } from "../../../scene-studio/director-brief.ts";
+import { checkBrief, SKIN_TONES } from "../../../scene-studio/director-brief.ts";
 import { CAMERA_WORDS, COLOURS, FORMAT_SIZES, NOUNS, PLACES, VERBS, WEATHER_WORDS } from "../../../scene-studio/director-lexicon.ts";
 import { cleanText, redactSecrets, UNTRUSTED_GUARD, wrapUntrusted } from "../security/sanitize.ts";
 import { defineTask } from "./define.ts";
@@ -89,6 +89,7 @@ const placeHints = PLACES.map((entry) => entry.words[0]).join(", ");
 const cameraHints = ["auto", ...Object.keys(CAMERA_WORDS)].join(", ");
 const behaviourHints = [...new Set(VERBS.map((entry) => entry.behaviour))].join(", ");
 const colourHints = Object.keys(COLOURS).join(", ");
+const skinToneHints = Object.keys(SKIN_TONES).join(", ");
 
 const briefSchema = strictObject({
   look: enumString(LOOK_PRESETS),
@@ -121,7 +122,7 @@ function omitNulls(value: unknown): unknown {
 export const sceneDirectorPlanTask = defineTask({
   kind: "structured",
   id: "scene.director.plan",
-  version: "2026-12-08.3",
+  version: "2026-12-08.4",
   description: "Turn an open-ended Scene Studio description into a structured, validated scene plan.",
   privacy: "standard",
   minQuality: "balanced",
@@ -148,7 +149,7 @@ export const sceneDirectorPlanTask = defineTask({
       "For 1D or line-art people, choose a stick/line figure. For 2D pencil, ink, flat or cartoon people, choose a drawn human representation. For realistic 2D and 3D scenes, retain the matching catalogue human subject so the renderer can use the GLB human assets. Do not substitute a different subject merely because a style was requested.",
       "Select noun IDs only from this catalogue. Prefer a close matching catalogue noun; do not invent noun IDs. If an exact model is absent, choose the closest supported noun and describe the missing detail in notes.",
       `Subject catalogue (id:words): ${nounHints}`,
-      `Places: ${placeHints}. Behaviours: ${behaviourHints}. Camera options: ${cameraHints}. Common colours: ${colourHints}.`,
+      `Places: ${placeHints}. Behaviours: ${behaviourHints}. Camera options: ${cameraHints}. Common colours: ${colourHints}. Human skin-tone labels: ${skinToneHints}; these map to natural skin shades and are not literal object colours.`,
       "Use the user's requested spoken dialogue in speech. Use generators for number lines, graphs, charts, flowcharts, timelines, titles or lower thirds when requested. Do not silently discard specific requirements; if unsupported, explain in notes.",
       "Use null for optional scalar/object fields that are not specified and empty arrays for unused collections. For a person, choose a sensible default pose only when no action is stated. Do not invent clothing, face detail or accessories.",
       "Reply with only a JSON object that matches the output schema, with a top-level brief property. Every property shown in the JSON schema is required; use null for unspecified optional properties. Use only valid enum values and keep every list within its schema limits.",

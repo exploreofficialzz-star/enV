@@ -5,6 +5,7 @@
  * for the same words.
  */
 import { MAX_GENERATORS, MAX_ITEM_CHARS, MAX_SPEECH, MAX_SPEECH_CHARS, MAX_SUBJECTS, emptyBrief, nameToId } from "./director-brief.ts";
+import { SKIN_TONES } from "./director-brief.ts";
 import type { Brief, BriefGenerator, BriefSubject, FigureAppearance } from "./director-brief.ts";
 import {
   CAMERA_WORDS, CHART_WORDS, COLOURS, DIMENSION_WORDS, FORMAT_WORDS, IGNORED_WORDS, LOOK_WORDS, MAX_COUNT, NOUNS, NUMBER_WORDS, PLACES, SIZE_WORDS, SKY_WORDS, WEATHER_WORDS, nounIndex, verbIndex,
@@ -159,10 +160,6 @@ function tokenize(work: string): Token[] {
 }
 
 /** Skin tones and hair colours are explicit art-direction values, not demographic inference. */
-const SKIN_TONES: Readonly<Record<string, string>> = {
-  fair: "#f1d8c5", pale: "#f0d6c4", light: "#e0b48f", medium: "#b77c55",
-  tan: "#ad744e", olive: "#947653", brown: "#8a5a3c", dark: "#6b4226", deep: "#3d2314", black: "#3d2314",
-};
 const HAIR_COLOURS: Readonly<Record<string, string>> = {
   black: "#1f1f24", brown: "#2b2118", blond: "#c9a24a", blonde: "#c9a24a",
   red: "#b84a35", ginger: "#a85d34", grey: "#888888", gray: "#888888",

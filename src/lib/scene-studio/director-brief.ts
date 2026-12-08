@@ -41,6 +41,12 @@ export interface FigureAppearance {
   pants?: string;
 }
 
+/** Named human skin tones are separate from generic object colours. */
+export const SKIN_TONES: Readonly<Record<string, string>> = {
+  fair: "#f1d8c5", pale: "#f0d6c4", light: "#e0b48f", medium: "#b77c55",
+  tan: "#ad744e", olive: "#947653", brown: "#8a5a3c", dark: "#6b4226", deep: "#3d2314", black: "#3d2314",
+};
+
 export interface BriefSpeech {
   /** A subject's name or noun, or "narrator". */
   speaker: string;
@@ -215,8 +221,9 @@ export function checkBrief(input: unknown): { brief: Brief; issues: SceneIssue[]
         if (typeof value !== "string") return undefined;
         const c = value.trim().toLowerCase();
         if (HEX.test(c)) return c;
-        if (Object.prototype.hasOwnProperty.call(COLOURS, c)) return COLOURS[c];
-        warn(`${path}.appearance.${key}`, "brief-appearance-colour", `"${value}" is not a recognised colour.`, "Use a named colour or #rrggbb.");
+        const palette = key === "skin" ? SKIN_TONES : COLOURS;
+        if (Object.prototype.hasOwnProperty.call(palette, c)) return palette[c];
+        warn(`${path}.appearance.${key}`, "brief-appearance-colour", `"${value}" is not a recognised colour.`, key === "skin" ? "Use a named skin tone or #rrggbb." : "Use a named colour or #rrggbb.");
         return undefined;
       };
       const skin = colour("skin");

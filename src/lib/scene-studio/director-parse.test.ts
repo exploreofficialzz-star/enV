@@ -120,6 +120,19 @@ test("place, weather, sky, camera and format each come from their own words", ()
   assert.equal(b.duration, 15);
 });
 
+test("AI-supplied named skin tones use the human palette, not generic object colours", () => {
+  const parsed = parseBrief("a girl walking");
+  const subject = parsed.subjects[0];
+  const checked = checkBrief({
+    ...parsed,
+    subjects: [{ ...subject, appearance: { skin: "dark", hair: "long", hairColor: "black", shirt: "red" } }],
+  });
+  assert.equal(checked.brief.subjects[0].appearance?.skin, "#6b4226");
+  assert.equal(checked.brief.subjects[0].appearance?.hairColor, "#1f1f24");
+  assert.equal(checked.brief.subjects[0].appearance?.shirt, "#d64545");
+  assert.deepEqual(checked.issues.filter((issue) => issue.severity === "error"), []);
+});
+
 test("explicit human appearance words are carried into the checked Brief", () => {
   const b = parseBrief("a 2D pencil drawing of a dark-skinned girl with long black hair wearing a red dress");
   assert.notEqual(b.sky, "night", '"dark" in "dark-skinned" is not a night-time cue');
