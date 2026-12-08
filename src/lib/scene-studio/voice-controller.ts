@@ -154,7 +154,7 @@ export class VoiceController {
   setEnabled(enabled: boolean): void {
     this.save({ ...this.preference, enabled });
     this.emit();
-    if (enabled && this.options.support.ok && !this.ready && !this.installing && !this.preference.installed) void this.install().catch(() => undefined);
+    if (enabled && this.options.support.ok && !this.ready && !this.installing) void this.install().catch(() => undefined);
   }
 
   setVoice(voice: string): void {
