@@ -352,7 +352,7 @@ try {
     }
   }
 
-  await context.setViewportSize({ width: 768, height: 1024 });
+  await page.setViewportSize({ width: 768, height: 1024 });
   activeCase = "responsive/tablet";
   try {
     await navigateToStudio(studios[0], studios[0].modes[0].mode);
@@ -362,7 +362,7 @@ try {
     report.failures.push({ case: activeCase, error: message });
   }
 
-  await context.setViewportSize({ width: 1280, height: 900 });
+  await page.setViewportSize({ width: 1280, height: 900 });
   activeCase = "responsive/desktop";
   try {
     await navigateToStudio(studios[1], studios[1].modes[0].mode);
