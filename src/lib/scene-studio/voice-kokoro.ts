@@ -254,7 +254,10 @@ export class KokoroVoiceEngine implements VoiceEngine {
     try {
       await this.prepare();
     } catch (e) {
-      if (this.warmupFailure) throw new Error(this.warmupFailure);
+      if (this.warmupFailure) {
+        this.notes.add(`The voice could not start: ${this.warmupFailure}`);
+        throw new Error(this.warmupFailure);
+      }
       this.notes.add(errorText(e));
       return null;
     }
