@@ -330,7 +330,7 @@ const quickLinks = [
   {
     to: "/token-guide",
     title: "Token Guide",
-    description: "Understand proposed usage and cost factors.",
+    description: "Understand the enV token reference, approved tool rates and how the live Wallet works.",
     icon: Coins,
   },
   {
