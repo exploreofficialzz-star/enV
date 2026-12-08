@@ -17,6 +17,9 @@ export default tseslint.config(
       // Pinned third-party worker/WASM distributions are verified by the OCR
       // asset manifest and real browser checks, rather than rewriting vendor code.
       "public/uxui/ocr/**",
+      // The pinned HeadTTS browser runtime is vendored under its MIT licence and
+      // validated through manifest checks, worker-source assertions and browser playback.
+      "public/models/voice/headtts/**",
       "src/routeTree.gen.ts",
     ],
   },
