@@ -100,9 +100,41 @@ try {
         report.glbResponses.push(entry);
         return entry;
       } catch (error) {
-        const entry = { url: response.url(), status: response.status(), error: error instanceof Error ? error.message : String(error) };
-        report.glbResponses.push(entry);
-        return entry;
+        // Chromium may evict a large response from its DevTools inspector cache before
+        // Playwright reads it (the 15.9 MB full-body human GLB can trigger this). The
+        // page request already succeeded; independently re-fetch the exact asset URL
+        // so this check still verifies the real GLB bytes instead of treating cache
+        // eviction as a broken model download.
+        const inspectorBodyError = error instanceof Error ? error.message : String(error);
+        try {
+          const independent = await fetch(response.url(), {
+            cache: "no-store",
+            signal: AbortSignal.timeout(60000),
+          });
+          if (!independent.ok) throw new Error("independent GLB re-check returned HTTP " + independent.status);
+          const bytes = Buffer.from(await independent.arrayBuffer());
+          const entry = {
+            url: response.url(),
+            status: response.status(),
+            recheckStatus: independent.status,
+            bytes: bytes.length,
+            magic: bytes.subarray(0, 4).toString("ascii"),
+            version: bytes.length >= 12 ? bytes.readUInt32LE(4) : 0,
+            bodySource: "independent-url-recheck",
+            inspectorBodyError,
+          };
+          report.glbResponses.push(entry);
+          return entry;
+        } catch (recheckError) {
+          const entry = {
+            url: response.url(),
+            status: response.status(),
+            error: inspectorBodyError,
+            independentRecheckError: recheckError instanceof Error ? recheckError.message : String(recheckError),
+          };
+          report.glbResponses.push(entry);
+          return entry;
+        }
       }
     })());
   });
@@ -153,6 +185,7 @@ try {
     const response = responses.find((item) => item.url?.endsWith("/" + filename));
     assert.ok(response, "the runtime must request " + filename);
     assert.equal(response.status, 200, filename + " must download successfully");
+    if (response.recheckStatus !== undefined) assert.equal(response.recheckStatus, 200, filename + " must pass the independent URL re-check");
     assert.equal(response.magic, "glTF", filename + " must be a GLB file");
     assert.equal(response.version, 2, filename + " must be GLB 2.0");
   }
