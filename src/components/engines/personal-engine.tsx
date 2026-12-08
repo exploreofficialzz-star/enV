@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ResultPanel } from "@/components/engines/result-panel";
 import { CopyButton } from "@/components/tools/copy-button";
 import { downloadText } from "@/lib/utils";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { calculatePersonalResult, type PersonalFamily } from "@/lib/personal-calculations";
 
 const STORAGE_PREFIX = "env:personal:";
@@ -48,11 +49,12 @@ function useLocalItems(key: string) {
   return [items, setItems] as const;
 }
 
-function addItem(text: string, setItems: Dispatch<SetStateAction<StoredItem[]>>) {
+function addItem(text: string, setItems: Dispatch<SetStateAction<StoredItem[]>>): boolean {
   const value = text.trim();
-  if (!value) return;
+  if (!value) return false;
   const randomId = globalThis.crypto?.randomUUID?.();
   setItems((items) => [...items, { id: randomId ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`, text: value, done: false, createdAt: new Date().toISOString() }]);
+  return true;
 }
 
 function formatCountdown(ms: number) {
@@ -135,7 +137,7 @@ function PersonalCalculator({ family }: { family: Family }) {
       <Field label={labels[2]}><Input inputMode="decimal" value={c} onChange={(e) => setC(e.target.value)} /></Field>
       <Field label={labels[3]}><Input inputMode="decimal" value={extra} onChange={(e) => setExtra(e.target.value)} /></Field>
     </div>
-    {invalid ? <p role="alert" className="text-sm text-destructive">Enter valid numbers in all fields.</p> : <ResultPanel items={result.items} />}
+    {invalid ? <p role="alert" className="text-sm text-destructive">Enter valid numbers in all fields.</p> : <ResultPanel items={result.items} autoComplete={false} />}
     <Button type="button" variant="outline" onClick={reset}>Reset</Button>
   </div>;
 }
@@ -170,13 +172,20 @@ function PersonalGenerator({ family }: { family: Family }) {
 }
 
 function PersonalTracker({ family }: { family: Family }) {
+  const telemetry = useToolExecutionTelemetry();
   const [items, setItems] = useLocalItems(`${family}:tracker`);
   const [text, setText] = useState("");
   const done = items.filter((i) => i.done).length;
   const reset = () => { setItems([]); setText(""); };
+  const add = () => {
+    const started = telemetry?.start("add_tracker_entry") ?? false;
+    const added = addItem(text, setItems);
+    if (started) telemetry?.finish(added ? "success" : "failure", added ? undefined : "EMPTY_TRACKER_ENTRY");
+    if (added) setText("");
+  };
   return <div className="space-y-5">
     <p className="text-sm text-muted">Track entries locally on this device. Data is persisted with browser local storage.</p>
-    <div className="flex gap-2"><Input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Add ${familyLabel(family).toLowerCase()} entry…`} onKeyDown={(e) => { if (e.key === "Enter") { addItem(text, setItems); setText(""); } }} /><Button type="button" onClick={() => { addItem(text, setItems); setText(""); }}>Add</Button></div>
+    <div className="flex gap-2"><Input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Add ${familyLabel(family).toLowerCase()} entry…`} onKeyDown={(e) => { if (e.key === "Enter") add(); }} /><Button type="button" onClick={add}>Add</Button></div>
     <div className="rounded-xl border border-border bg-surface-2 px-4 py-3 text-sm">{done} of {items.length} completed</div>
     <ItemList items={items} setItems={setItems} />
     <Button type="button" variant="outline" onClick={reset} disabled={!items.length}>Reset</Button>
@@ -184,14 +193,21 @@ function PersonalTracker({ family }: { family: Family }) {
 }
 
 function PersonalChecklist({ family }: { family: Family }) {
+  const telemetry = useToolExecutionTelemetry();
   const [items, setItems] = useLocalItems(`${family}:checklist`);
   const [text, setText] = useState("");
   const done = items.filter((i) => i.done).length;
   const output = items.map((i) => `[${i.done ? "x" : " "}] ${i.text}`).join("\n");
   const reset = () => { setItems([]); setText(""); };
+  const add = () => {
+    const started = telemetry?.start("add_checklist_item") ?? false;
+    const added = addItem(text, setItems);
+    if (started) telemetry?.finish(added ? "success" : "failure", added ? undefined : "EMPTY_CHECKLIST_ITEM");
+    if (added) setText("");
+  };
   return <div className="space-y-5">
     <p className="text-sm text-muted">Create and manage a persistent checklist for this workflow.</p>
-    <div className="flex gap-2"><Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a task…" onKeyDown={(e) => { if (e.key === "Enter") { addItem(text, setItems); setText(""); } }} /><Button type="button" onClick={() => { addItem(text, setItems); setText(""); }}>Add</Button></div>
+    <div className="flex gap-2"><Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a task…" onKeyDown={(e) => { if (e.key === "Enter") add(); }} /><Button type="button" onClick={add}>Add</Button></div>
     <div className="rounded-xl border border-border bg-surface-2 px-4 py-3 text-sm">{done} of {items.length} complete{items.length ? ` (${((done / items.length) * 100).toFixed(0)}%)` : ""}</div>
     <ItemList items={items} setItems={setItems} />
     <Button type="button" variant="outline" onClick={reset} disabled={!items.length}>Reset</Button>
@@ -214,24 +230,38 @@ function PersonalCountdown({ family }: { family: Family }) {
       <p className="text-sm text-muted">{familyLabel(family)} countdown</p>
       <div className="mt-3 font-mono text-3xl font-semibold sm:text-5xl" aria-live="polite">{!validTarget ? "Enter a valid date" : remaining > 0 ? formatCountdown(remaining) : "Time reached"}</div>
     </div>
-    {validTarget ? <ResultPanel items={[{ label: "Target", value: new Date(target).toLocaleString() }, { label: "Status", value: remaining > 0 ? "Counting down" : "Reached", primary: true }]} /> : <p role="alert" className="text-sm text-destructive">Choose a valid target date and time.</p>}
+    {validTarget ? <ResultPanel items={[{ label: "Target", value: new Date(target).toLocaleString() }, { label: "Status", value: remaining > 0 ? "Counting down" : "Reached", primary: true }]} autoComplete={false} /> : <p role="alert" className="text-sm text-destructive">Choose a valid target date and time.</p>}
     <Button type="button" variant="outline" onClick={reset}>Reset</Button>
   </div>;
 }
 
 function ItemList({ items, setItems }: { items: StoredItem[]; setItems: Dispatch<SetStateAction<StoredItem[]>> }) {
+  const telemetry = useToolExecutionTelemetry();
   if (!items.length) return <div className="rounded-xl border border-dashed border-border p-6 text-sm text-subtle">No entries yet.</div>;
   return <div className="space-y-2">{items.map((item) => <div key={item.id} className="flex items-center gap-3 rounded-xl border border-border p-3">
-    <input type="checkbox" checked={item.done} onChange={() => setItems((all) => all.map((x) => x.id === item.id ? { ...x, done: !x.done } : x))} aria-label={`Mark ${item.text} complete`} />
+    <input type="checkbox" checked={item.done} onChange={() => {
+      const started = telemetry?.start("update_checklist_item") ?? false;
+      setItems((all) => all.map((x) => x.id === item.id ? { ...x, done: !x.done } : x));
+      if (started) telemetry?.finish("success");
+    }} aria-label={`Mark ${item.text} complete`} />
     <span className={`min-w-0 flex-1 text-sm ${item.done ? "text-subtle line-through" : ""}`}>{item.text}</span>
-    <Button type="button" variant="ghost" size="sm" onClick={() => setItems((all) => all.filter((x) => x.id !== item.id))}>Remove</Button>
+    <Button type="button" variant="ghost" size="sm" onClick={() => {
+      const started = telemetry?.start("remove_checklist_item") ?? false;
+      setItems((all) => all.filter((x) => x.id !== item.id));
+      if (started) telemetry?.finish("success");
+    }}>Remove</Button>
   </div>)}</div>;
 }
 
 function TextOutput({ text, filename }: { text: string; filename: string }) {
+  const telemetry = useToolExecutionTelemetry();
   if (!text) return null;
   return <div className="space-y-3">
-    <div className="flex flex-wrap gap-2"><CopyButton text={text} /><Button type="button" variant="outline" size="sm" onClick={() => downloadText(text, filename)}>Download</Button></div>
+    <div className="flex flex-wrap gap-2"><CopyButton text={text} /><Button type="button" variant="outline" size="sm" onClick={() => {
+      const started = telemetry?.start("personal_output_download", { onlyIfNotCompleted: true }) ?? false;
+      try { downloadText(text, filename); if (started) telemetry?.finish("success"); }
+      catch { if (started) telemetry?.finish("failure", "PERSONAL_OUTPUT_DOWNLOAD_FAILED"); }
+    }}>Download</Button></div>
     <pre className="max-h-96 overflow-auto rounded-xl bg-ink p-4 font-mono text-xs leading-5 text-bg whitespace-pre-wrap">{text}</pre>
   </div>;
 }
