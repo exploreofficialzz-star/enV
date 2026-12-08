@@ -211,7 +211,7 @@ test("the default browser runner uses one pinned CDN release and the compatible 
   assert.equal(s.dictionaryURL, new URL("dictionaries/", HEADTTS_PACKAGE_BASE).href);
   assert.equal(s.transformersModule, TRANSFORMERS_MODULE_URL);
   assert.equal(s.voiceURL, KOKORO_VOICE_BASE);
-  assert.match(String(s.transformersModule), /transformers@4\.3\.0\/dist\/transformers\.min\.js$/);
+  assert.match(String(s.transformersModule), /transformers@4\.3\.2\/dist\/transformers\.min\.js$/);
   assert.equal(s.workerModule, null, "worker code is served locally, not imported through a Blob worker");
 });
 
