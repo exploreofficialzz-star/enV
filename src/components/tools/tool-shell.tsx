@@ -377,7 +377,6 @@ export function ToolShell({
         tokenReservationRef.current = null;
         tokenReservationFinalizedRef.current = false;
         pendingReservationOutcomeRef.current = null;
-        pendingReservationOutcomeRef.current = null;
         // Re-arm the next explicit paid operation after this one is reconciled.
         setAccessAttemptNonce((value) => value + 1);
         clearAccessNotice();
@@ -423,6 +422,7 @@ export function ToolShell({
       if (response.ok && tokenReservationRef.current === reservationId) {
         tokenReservationRef.current = null;
         tokenReservationFinalizedRef.current = false;
+        pendingReservationOutcomeRef.current = null;
       }
     }).catch(() => undefined);
   }, [tool.id]);
