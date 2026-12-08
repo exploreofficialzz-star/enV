@@ -191,13 +191,41 @@ function nextPersonNoun(tokens: readonly Token[], from: number, limit: number): 
 
 /** Extract only appearance attributes supported by the procedural figure renderer. */
 function appearanceFromTokens(tokens: readonly Token[], start: number, end: number): FigureAppearance | undefined {
-  const before = tokens.slice(Math.max(0, start - 5), start).map((t) => t.text).join(" ");
+  // Read enough text before the noun for descriptors such as "a highly detailed dark-skinned girl",
+  // but stop at the preceding person so their appearance cannot leak onto this subject.
+  let beforeStart = Math.max(0, start - 12);
+  for (let k = start - 1; k >= beforeStart; k--) {
+    const isPerson = (PHRASE_TOKENS.get(tokens[k].text) ?? []).some((phrase) => {
+      if (!phrase.every((word, offset) => tokens[k + offset]?.text === word)) return false;
+      const hit = NOUN_INDEX.map.get(phrase.join(" "));
+      return hit?.entry.role === "actor" || hit?.entry.role === "standin";
+    });
+    if (isPerson) { beforeStart = k + 1; break; }
+  }
+  const beforeTokens = tokens.slice(beforeStart, start);
   const stop = nextPersonNoun(tokens, end, end + 22);
-  const after = tokens.slice(end, stop).map((t) => t.text).join(" ");
+  const afterTokens = tokens.slice(end, stop);
+  const after = afterTokens.map((t) => t.text).join(" ");
   const appearance: FigureAppearance = {};
 
-  const skinMatch = /\b(fair|pale|light|medium|tan|olive|brown|dark|deep|black)(?:[- ]skinned|\s+skin)\b|\bskin(?:\s+tone)?\s+(?:is\s+)?(fair|pale|light|medium|tan|olive|brown|dark|deep|black)\b/.exec(`${before} ${after}`);
-  const skinWord = skinMatch?.[1] ?? skinMatch?.[2];
+  // Support both hyphenated and separate-word spellings: "dark-skinned", "dark skinned",
+  // "dark skin", and "skin tone is dark". Token matching is deliberate so punctuation and
+  // the parser's blanked-out look/dimension words cannot break the description.
+  const traitTokens = [...beforeTokens, ...afterTokens].map((t) => t.text.toLowerCase().replace(/[‐‑‒–—]/g, "-"));
+  let skinWord: string | undefined;
+  for (let k = 0; k < traitTokens.length; k++) {
+    const word = traitTokens[k];
+    const hyphenated = /^(fair|pale|light|medium|tan|olive|brown|dark|deep|black)-skinned$/.exec(word);
+    if (hyphenated) { skinWord = hyphenated[1]; break; }
+    if (Object.prototype.hasOwnProperty.call(SKIN_TONES, word) && (traitTokens[k + 1] === "skinned" || traitTokens[k + 1] === "skin")) {
+      skinWord = word; break;
+    }
+    if (word === "skin" || word === "skinned") {
+      const tail = traitTokens.slice(k + 1, k + 5);
+      const tone = tail.find((v) => Object.prototype.hasOwnProperty.call(SKIN_TONES, v));
+      if (tone) { skinWord = tone; break; }
+    }
+  }
   if (skinWord) appearance.skin = SKIN_TONES[skinWord];
 
   const hairColourMatch = /\b(black|brown|blond|blonde|red|ginger|grey|gray|white|silver)\s+hair\b|\bhair\s+(?:is\s+)?(black|brown|blond|blonde|red|ginger|grey|gray|white|silver)\b/.exec(after);
