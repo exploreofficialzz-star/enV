@@ -380,16 +380,17 @@ export function SceneStudioEngine() {
   }, [voiceMenuOpen, voiceController]);
 
   useEffect(() => {
-    if (!attachmentMenuOpen && !voiceMenuOpen) return;
+    if (!attachmentMenuOpen && !voiceMenuOpen && !expandedPreviewOpen) return;
     const closeOutside = (event: PointerEvent) => {
       if (event.target instanceof Node && !composerRef.current?.contains(event.target)) {
         setAttachmentMenuOpen(false);
         setVoiceMenuOpen(false);
+        setExpandedPreviewOpen(false);
       }
     };
     document.addEventListener("pointerdown", closeOutside);
     return () => document.removeEventListener("pointerdown", closeOutside);
-  }, [attachmentMenuOpen, voiceMenuOpen]);
+  }, [attachmentMenuOpen, voiceMenuOpen, expandedPreviewOpen]);
 
   useEffect(() => {
     const wait = text.length > 4000 ? 0 : 500;
@@ -696,7 +697,7 @@ export function SceneStudioEngine() {
               </p>
             )}
 
-            {(attachmentMenuOpen || voiceMenuOpen) && (
+            {(attachmentMenuOpen || voiceMenuOpen || expandedPreviewOpen) && (
               <div
                 className="absolute inset-0 z-50 flex items-center justify-center rounded-2xl bg-black/35 p-3"
                 role="presentation"
@@ -704,23 +705,24 @@ export function SceneStudioEngine() {
                   if (event.target === event.currentTarget) {
                     setAttachmentMenuOpen(false);
                     setVoiceMenuOpen(false);
+                    setExpandedPreviewOpen(false);
                   }
                 }}
               >
                 <section role="dialog" aria-modal="true"
-                  aria-label={voiceMenuOpen ? "Voice" : "Add to scene"}
+                  aria-label={voiceMenuOpen ? "Voice" : attachmentMenuOpen ? "Add to scene" : "Preview"}
                   className="max-h-[78vh] w-full max-w-sm space-y-3 overflow-y-auto rounded-2xl border border-border bg-surface p-4 shadow-2xl">
                   <header className="flex items-center justify-between gap-3">
-                    <h3 className="text-base font-semibold text-fg">{voiceMenuOpen ? "Voice" : "Add"}</h3>
+                    <h3 className="text-base font-semibold text-fg">{voiceMenuOpen ? "Voice" : attachmentMenuOpen ? "Add" : "Preview"}</h3>
                     <Button size="lg" variant="ghost" className="h-10 w-10 p-0" aria-label="Close menu"
-                      onClick={() => { setAttachmentMenuOpen(false); setVoiceMenuOpen(false); }}>
+                      onClick={() => { setAttachmentMenuOpen(false); setVoiceMenuOpen(false); setExpandedPreviewOpen(false); }}>
                       <X className="size-5" />
                     </Button>
                   </header>
 
                   {voiceMenuOpen ? (
                     <VoiceControls controller={voiceController} />
-                  ) : (
+                  ) : attachmentMenuOpen ? (
                     <div className="space-y-1">
                       <Button size="lg" variant="ghost" className="h-12 w-full justify-start" onClick={() => fileInput.current?.click()}><Upload /> Add files</Button>
                       <Button size="lg" variant="ghost" className="h-12 w-full justify-start" onClick={() => projectInput.current?.click()}><FolderOpen /> Open project</Button>
@@ -750,6 +752,14 @@ export function SceneStudioEngine() {
                         <Button size="lg" variant="ghost" className="h-12 w-full justify-start text-danger" disabled={text === ""} onClick={() => { setText(""); setAnalysisText(""); setMade(null); setMessage(null); setAttachmentMenuOpen(false); }}><Trash2 /> Clear</Button>
                       </div>
                     </div>
+                  ) : (
+                    <div className="max-h-[62vh] overflow-y-auto">
+                      {inputPreview !== "" && (
+                        inputIsJson
+                          ? <pre className="whitespace-pre-wrap break-words rounded-xl bg-surface-2 p-3 font-mono text-xs text-fg">{inputPreview}</pre>
+                          : <p className="whitespace-pre-wrap rounded-xl bg-surface-2 p-3 text-sm text-fg">{inputPreview}</p>
+                      )}
+                    </div>
                   )}
                 </section>
               </div>
@@ -762,25 +772,7 @@ export function SceneStudioEngine() {
       <input ref={projectInput} type="file" hidden accept=".zip,application/zip" onChange={(event) => void addFiles(event.target.files)} />
       <input ref={photoInput} type="file" multiple hidden accept="image/*" onChange={(event) => void addFiles(event.target.files)} />
 
-      {expandedPreviewOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-3" role="presentation"
-          onMouseDown={(event) => { if (event.target === event.currentTarget) setExpandedPreviewOpen(false); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="scene-studio-expanded-title"
-            className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl">
-            <header className="flex items-center justify-between gap-3 border-b border-border p-4">
-              <h3 id="scene-studio-expanded-title" className="font-semibold text-fg">Preview</h3>
-              <Button size="lg" variant="ghost" className="h-10 w-10 p-0" aria-label="Close scene preview" onClick={() => setExpandedPreviewOpen(false)}><X /></Button>
-            </header>
-            <div className="min-h-0 overflow-y-auto p-4">
-              {inputPreview !== "" && (
-                inputIsJson
-                  ? <pre className="max-h-[65vh] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-surface-2 p-3 font-mono text-xs text-fg">{inputPreview}</pre>
-                  : <p className="whitespace-pre-wrap rounded-xl bg-surface-2 p-3 text-sm text-fg">{inputPreview}</p>
-              )}
-            </div>
-          </section>
-        </div>
-      )}
+
     </div>
   );
 }
