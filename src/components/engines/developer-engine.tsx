@@ -329,7 +329,7 @@ export function DeveloperEngine({ op, tool, initialInput }: Props) {
       setError(e instanceof Error ? e.message : "Could not process this input.");
     } finally { regexAbort.current = null; setBusy(false); }
   };
-  const loadExample = () => { setInput(initialInput ?? example.input); setSecondary(example.secondary ?? ""); setFlags(example.flags ?? "g"); setReplacement(example.replacement ?? ""); setRegexMode("test"); setOut(""); setError(null); };
+  const loadExample = () => { setInput(initialInput ?? example.input); setSecondary(example.secondary ?? ""); setFlags(example.flags ?? "g"); setReplacement(example.replacement ?? ""); setOut(""); setError(null); };
   const handleEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => { if ((event.ctrlKey || event.metaKey) && event.key === "Enter") { event.preventDefault(); void run(); } };
   return <div className="space-y-4">
     <p className="text-xs text-muted" role="note"><span className="font-medium text-foreground">On-device processing.</span> This Developer workspace handles its input locally on this device.</p>
