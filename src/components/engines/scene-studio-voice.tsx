@@ -46,7 +46,7 @@ export function useVoiceController(): VoiceController | null {
   return controller;
 }
 
-export function VoiceControls({ controller }: { controller: VoiceController | null }) {
+export function VoiceControls({ controller, alwaysShowVoicePicker = false }: { controller: VoiceController | null; alwaysShowVoicePicker?: boolean }) {
   const [state, setState] = useState<VoiceState | null>(null);
   const [preference, setPreference] = useState<VoicePreference | null>(null);
   const [testing, setTesting] = useState(false);
@@ -135,12 +135,12 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
           <span className="block text-xs text-muted">English dialogue is synthesized in this browser. First use downloads the speech engine and model; the words are not sent to a speech API.</span>
         </span>
       </label>
-      {preference.enabled && !unsupported && (
-        <div className="grid grid-cols-[1fr_auto] items-center gap-3">
-          <label htmlFor="scene-studio-voice" className="text-xs text-muted">
+      {(preference.enabled || alwaysShowVoicePicker) && !unsupported && (
+        <div className="space-y-2">
+          <label htmlFor="scene-studio-voice" className="block text-xs text-muted">
             Voice for speakers the scene does not give their own voice
           </label>
-          <Select id="scene-studio-voice" className="w-56" value={preference.voice} onChange={(e) => controller.setVoice(e.target.value)}>
+          <Select id="scene-studio-voice" className="w-full" value={preference.voice} onChange={(e) => controller.setVoice(e.target.value)}>
             <option value="auto">Automatic: a different voice for each speaker</option>
             {KOKORO_VOICES.map((v) => (
               <option key={v.id} value={v.id}>
