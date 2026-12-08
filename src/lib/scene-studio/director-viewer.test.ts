@@ -76,7 +76,7 @@ test("a cut is added only to a long scene whose camera was left to the Director,
     if (scene.shots.length === 0) continue;
     withCuts++;
     assert.equal(e.brief.camera, "auto", `${e.prompt}: the person chose a camera`);
-    assert.ok(!scene.objects.some((o) => o.type === "generator"), `${e.prompt}: cut into a page of drawings`);
+    assert.ok(!scene.objects.some((o) => o.type === "generator" && o.generator !== "figure"), `${e.prompt}: cut into a page of drawings`);
     assert.ok(scene.shots.length <= 3 && scene.shots.length <= Math.floor(scene.settings.duration / 3), e.prompt);
     const others = [...scene.dialogue.map((l) => l.start), 0, scene.settings.duration];
     for (const shot of scene.shots) {

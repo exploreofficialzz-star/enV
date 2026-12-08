@@ -220,7 +220,7 @@ test("human representation follows the requested dimension without dropping the 
   const threeD = make("a girl runs in 3D");
   const threeDGirl = threeD.scene.objects.find((o: any) => o.id === "girl");
   assert.equal(threeDGirl.type, "character");
-  assert.match(threeDGirl.asset, /^library\\/people_human_/);
+  assert.ok(String(threeDGirl.asset).startsWith("library/people_human_"));
 
   const twoD = make("a 2D pencil sketch of a girl walking");
   const twoDGirl = twoD.scene.objects.find((o: any) => o.id === "girl");
