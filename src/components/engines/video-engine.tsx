@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorBanner } from "@/components/tools/error-banner";
 import { FileDropzone } from "@/components/tools/file-dropzone";
 import { ResultPanel } from "@/components/engines/result-panel";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { downloadBlob } from "@/lib/utils";
 import { browserCodecSupport, getMediaCapabilities } from "@/lib/media-runtime";
 
@@ -260,6 +261,7 @@ const browserVideoMediaController = new MediaJobController([{
 const serverVideoMediaController = new MediaJobController([createServerMediaAdapter()]);
 
 export function VideoEngine({ op }: Props) {
+  const telemetry = useToolExecutionTelemetry();
   const [file, setFile] = useState<File | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [replacementAudio, setReplacementAudio] = useState<File | null>(null);
@@ -288,6 +290,7 @@ export function VideoEngine({ op }: Props) {
   const needsFile = true;
 
   const run = async () => {
+    telemetry?.start("video_tool_run");
     try {
       setError(null); setResults([]); setBusy(true); setProgress(0);
       const capabilityOnly = ["media-capability-checker", "media-runtime-inspector", "ffmpeg-runtime-checker", "media-backend-checker", "webcodecs-video-checker", "mediarecorder-support-checker", "video-codec-support-checker", "media-worker-support-checker"].includes(op);
@@ -373,7 +376,12 @@ export function VideoEngine({ op }: Props) {
         else setResults(items);
         }
       }
-    } catch (e) { setError(e instanceof Error ? e.message : "The video operation failed."); }
+      telemetry?.finish("success");
+    } catch (e) {
+      if (e instanceof Error && e.name === "AbortError") telemetry?.finish("cancelled", "VIDEO_OPERATION_CANCELLED");
+      else telemetry?.finish("failure", "VIDEO_OPERATION_FAILED");
+      setError(e instanceof Error ? e.message : "The video operation failed.");
+    }
     finally { setBusy(false); }
   };
 
