@@ -30,7 +30,7 @@ test("input preparation, navigation and timer controls do not start paid usage",
 });
 
 test("editing controls invalidate prior output without starting a new operation", () => {
-  for (const label of ["Add element", "Remove", "Apply", "Change format", "Lock swatch", "Restore version"]) {
+  for (const label of ["Add element", "Remove", "Apply", "Change format", "Lock swatch", "Restore version", "Reset"]) {
     assert.equal(classifyToolExecutionAction(label), "edit", label);
   }
 });
