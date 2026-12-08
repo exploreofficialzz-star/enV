@@ -191,13 +191,6 @@ async function connect() {
           throw new Error(`Preloading language "${languageId}" failed: ${error?.message ?? String(error)}`);
         }
       })
-    ]);      ...settings.languages.map( async (x) => {
-        try {
-          loadLanguage(x);
-        } catch(error) {
-          // Ignore errors on pre-load
-        }
-      })
     ]);
     model = results[0];
     tokenizer = results[1];
