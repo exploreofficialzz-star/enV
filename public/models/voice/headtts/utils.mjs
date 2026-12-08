@@ -16,9 +16,107 @@ export function isNode() {
 * @return {boolean} If true, we support module web workers
 */
 export function isModuleWebWorkers() {
-  // The runtime now uses a same-origin module worker. Probing a blob URL here incorrectly
-  // rejects browsers whose CSP permits same-origin workers but blocks blob: workers.
+  // enV serves the worker from the same origin; do not probe blob: workers because
+  // a valid same-origin module worker may be allowed while blob: workers are blocked by CSP.
   return typeof Worker === "function";
+}
+
+/**
+* Test support for WebGPU
+* @return {boolean} If true, we support WebGPU
+*/
+export function isWebGPU() {
+  return !!(globalThis && globalThis.navigator && globalThis.navigator.gpu);
+}
+
+/**
+* Traceable subsystems
+*/
+export const traceMask = {
+  connection: 1,
+  messages: 2,
+  events: 4,
+  g2p: 8,
+  language: 16
+};
+
+/**
+* Make a deep copy
+* @param {any} o Object
+* @return {any} Copy of the object.
+*/
+export function deepCopy(o) {
+  return JSON.parse(JSON.stringify(o));
+}
+
+/**
+* Write console trace.
+*
+* @param {...any} outputs Output strings.
+*/
+export function trace( ...outputs ) {
+  const s = "HeadTTS [" + new Date().toISOString().slice(11, 23) + "] ";
+  console.log(s,...outputs);
+}
+
+/**
+* A utility class that creates a Promise along with its associated
+* resolve and reject methods, allowing manual control over the Promise.
+*/
+export class Deferred {
+  constructor() {
+    this.status = "pending";
+    this.promise = new Promise((resolve, reject) => {
+      this.resolve = (value) => {
+        this.status = "resolved";
+        resolve(value);
+      };
+      this.reject = (reason) => {
+        this.status = "rejected";
+        reject(reason);
+      };
+    });
+  }
+}
+
+// Create a lookup table for base64 decoding
+const b64Chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const b64Lookup = typeof Uint8Array === 'undefined' ? [] : new Uint8Array(256);
+for (let i = 0; i < b64Chars.length; i++) b64Lookup[b64Chars.charCodeAt(i)] = i;
+
+/**
+* Convert a Base64 MP3 chunk to ArrayBuffer.
+* @param {string} chunk Base64 encoded chunk
+* @return {ArrayBuffer} ArrayBuffer
+*/
+export function b64ToArrayBuffer(chunk) {
+
+  // Calculate the needed total buffer length
+  let bufLen = 3 * chunk.length / 4;
+  if (chunk[chunk.length - 1] === '=') {
+    bufLen--;
+    if (chunk[chunk.length - 2] === '=') {
+      bufLen--;
+    }
+  }
+
+  // Create the ArrayBuffer
+  const arrBuf = new ArrayBuffer(bufLen);
+  const arr = new Uint8Array(arrBuf);
+  let i, p = 0, c1, c2, c3, c4;
+
+  // Populate the buffer
+  for (i = 0; i < chunk.length; i += 4) {
+    c1 = b64Lookup[chunk.charCodeAt(i)];
+    c2 = b64Lookup[chunk.charCodeAt(i+1)];
+    c3 = b64Lookup[chunk.charCodeAt(i+2)];
+    c4 = b64Lookup[chunk.charCodeAt(i+3)];
+    arr[p++] = (c1 << 2) | (c2 >> 4);
+    arr[p++] = ((c2 & 15) << 4) | (c3 >> 2);
+    arr[p++] = ((c3 & 3) << 6) | (c4 & 63);
+  }
+
+  return arrBuf;
 }
 
 
