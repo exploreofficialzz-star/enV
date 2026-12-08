@@ -151,7 +151,7 @@ try {
   assert.ok(Math.abs((dialogRect.y + dialogRect.height / 2) - (popupAreaRect.y + popupAreaRect.height / 2)) < 4, "the add popup must be centred vertically in the Scene Studio editor area");
   assert.ok(dialogRect.bottom < toolbarRect.y, "the add popup must not cover the +, preview, voice or build controls");
   await addDialog.screenshot({ path: resolve(output, "scene-studio-add-popup.png"), animations: "disabled" });
-  await page.locator("h1").click();
+  await popupArea.click({ position: { x: 8, y: 8 } });
   await addDialog.waitFor({ state: "hidden" });
   record("Centred add popup and outside dismissal", "menu is centred on the composer and closes on outside tap");
 
@@ -167,7 +167,7 @@ try {
   assert.ok(Math.abs((previewDialogRect.y + previewDialogRect.height / 2) - (previewAreaRect.y + previewAreaRect.height / 2)) < 4,
     "the expand preview must be centred vertically in the Scene Studio editor area");
   assert.ok(previewDialogRect.bottom < toolbarRectForPreview.y, "the preview popup must not cover the toolbar controls");
-  await page.locator("h1").click();
+  await popupArea.click({ position: { x: 8, y: 8 } });
   await previewDialog.waitFor({ state: "hidden" });
   record("Centred expand preview and outside dismissal", "preview opens in the composer centre and closes on outside tap");
 
