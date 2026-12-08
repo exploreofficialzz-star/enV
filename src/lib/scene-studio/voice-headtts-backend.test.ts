@@ -22,7 +22,7 @@ test("every selectable voice has the manifest-pinned SHA-256 used by the browser
 });
 
 test("HeadTTS utilities export every symbol the client and worker require during connect", async () => {
-  const utils = await import(new URL("../../../public/models/voice/headtts/utils.mjs", import.meta.url));
+  const utils = await import(fileURLToPath(new URL("../../../public/models/voice/headtts/utils.mjs", import.meta.url)));
   assert.deepEqual(utils.traceMask, {
     connection: 1,
     messages: 2,
