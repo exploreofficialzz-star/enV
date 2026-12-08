@@ -75,6 +75,7 @@ function vCard(card: Partial<Profile>) {
 }
 
 function ReceivedContact({ participantId, card }: { participantId: string; card: Partial<Profile> }) {
+  const telemetry = useToolExecutionTelemetry();
   const contactCard = vCard(card);
   const filename = `${(card.fullName || "contact").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.vcf`;
   return <div key={participantId} className="rounded-xl border border-border p-4">
@@ -85,7 +86,11 @@ function ReceivedContact({ participantId, card }: { participantId: string; card:
       </div>
       <div className="flex gap-2">
         <CopyButton text={contactCard} />
-        <Button type="button" variant="outline" size="sm" onClick={() => downloadText(contactCard, filename, "text/vcard")}>Save vCard</Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => {
+          const shouldTrack = telemetry?.start("received_contact_export", { onlyIfNotCompleted: true }) ?? false;
+          try { downloadText(contactCard, filename, "text/vcard"); if (shouldTrack) telemetry?.finish("success"); }
+          catch { if (shouldTrack) telemetry?.finish("failure", "RECEIVED_CONTACT_EXPORT_FAILED"); }
+        }}>Save vCard</Button>
       </div>
     </div>
     <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
