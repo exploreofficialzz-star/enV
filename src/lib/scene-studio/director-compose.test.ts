@@ -222,6 +222,12 @@ test("human representation follows the requested dimension without dropping the 
   assert.equal(threeDGirl.type, "character");
   assert.ok(String(threeDGirl.asset).startsWith("library/people_human_"));
 
+  const realisticTwoD = make("a realistic 2D scene of a woman walking");
+  const realisticTwoDWoman = realisticTwoD.scene.objects.find((o: any) => o.id === "woman");
+  assert.equal(realisticTwoDWoman.type, "character");
+  assert.ok(String(realisticTwoDWoman.asset).startsWith("library/people_human_"));
+  assert.ok(realisticTwoD.analysis.ok, JSON.stringify(realisticTwoD.analysis.issues));
+
   const twoD = make("a 2D pencil sketch of a girl walking");
   const twoDGirl = twoD.scene.objects.find((o: any) => o.id === "girl");
   assert.equal(twoDGirl.type, "generator");

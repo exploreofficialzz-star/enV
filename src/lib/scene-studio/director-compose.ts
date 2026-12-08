@@ -219,7 +219,7 @@ export function composeScene(brief: Brief, options: { seed?: number } = {}): Com
     const catalogueModel = sceneStudioAssetForNoun(e.assetQuery ?? e.id, i.index);
     // A scene's dimension decides how a human is represented. The existing, rigged GLB
     // remains the 3D source; 1D/2D scenes use the shared, pose-matched vector figure generator.
-    const useDrawnFigure = e.type === "character" && dimension !== "3d";
+    const useDrawnFigure = e.type === "character" && (dimension === "1d" || (dimension === "2d" && brief.look !== "realistic"));
     if (catalogueModel && !useDrawnFigure) o.asset = catalogueModel.id;
     else delete o.asset;
     if (e.type === "asset") {
