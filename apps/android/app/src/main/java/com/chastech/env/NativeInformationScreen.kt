@@ -207,7 +207,7 @@ private fun NativeTokenGuide(catalog: com.chastech.env.data.Catalog) {
         Text("This is the documentary reference for token estimates throughout the catalogue. Search for a tool to review its classification, stated unit, available rate hypothesis, and measurement limits.", style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 20.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Reference conversion: 100 tokens ≈ $1.00 USD", style = MaterialTheme.typography.titleSmall)
+                Text("Reference conversion: 100 enV tokens = USD $1.00", style = MaterialTheme.typography.titleSmall)
                 Text("Internal accounting uses 1,000 milli-token subunits per token. Divide a profile's provisional subunits per unit by 1,000 to express tokens per stated unit.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Profiles generated from catalogue metadata are provisional classifications, not necessarily measured costs or user-specific quotes. If no numeric rate is available, the guide must not present that unknown amount as zero cost.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -1317,9 +1317,9 @@ private fun PricingInformation(onOpenWallet: () -> Unit) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     EnVIcon("ShieldCheck", tint = MaterialTheme.colorScheme.primary)
-                    Text("No advertising", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Normal)
+                    Text("Native ads are off", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Normal)
                 }
-                Text("enV uses token accounting to explain usage across local tools, cloud processing, media, and AI workflows. Metered work should show its applicable rate, usage estimate, and limits before you start.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("This is the native Android app: native ad placements are disabled. The separate enV Web experience offers ad-supported guest access on eligible active tools after advertising consent and successful placement load. Web ad settings do not turn on native ads.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Card(
@@ -1329,7 +1329,7 @@ private fun PricingInformation(onOpenWallet: () -> Unit) {
         ) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Token conversion reference", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Normal)
-                Text("100 tokens ≈ $1.00 USD", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurface)
+                Text("100 enV tokens = USD $1.00", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Normal, color = MaterialTheme.colorScheme.onSurface)
                 Text("Wallet accounting uses integer milli-tokens, allowing fractional-token amounts without floating-point rounding errors.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Any payment must show the applicable currency, total, terms, and provider details before confirmation.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Prices are listed in USD for reference. Before any purchase, the final currency and total will be shown.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

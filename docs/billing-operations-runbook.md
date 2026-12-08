@@ -1,12 +1,14 @@
 # enV billing operations runbook (shadow-metering phase)
 
-## Current status
+## Current production status — 8 December 2026
 
-- Real-money checkout: disabled.
-- Automatic token deduction: disabled.
-- Usage capture: best-effort, content-free, server-side.
-- AI costs from the model registry: estimates only, not provider invoices.
-- Proxy/self-hosted compute costs: unknown until a cost-allocation or invoice integration exists.
+- Web Wallet funding: enabled in production, with customer-facing methods resolved by detected country, currency, merchant configuration and current quote.
+- Web tool-access billing: enabled for tools with an owner-approved per-tool tariff. The server reserves tokens before execution, settles after success and releases failed/cancelled runs.
+- Token reference: **100 enV tokens = USD $1.00** (USD $0.01 per enV token). Purchased tokens do not expire; their USD reference is non-cash and not withdrawable or transferable.
+- Web guest access: eligible active Web tools can be used without an account after explicit Adsterra consent and successful placement load.
+- Generic catalogue estimates and AI model-registry costs are not provider invoices or approved per-tool tariffs. Unpriced cloud/AI operations must remain uncharged until measured and approved.
+- Offline token settlement and native Android/iOS store purchases are separate paths; their restrictions must not be presented as a disabled-Web-billing claim.
+- Cryptomus checkout remains disabled until its provider-specific refund reconciliation is complete.
 - Purchased-token and promotional-token distinction: should remain explicit when promotions are introduced.
 
 ## Country-aware provider routing
@@ -23,7 +25,7 @@ Flutterwave V4 uses OAuth client credentials (`FLW_CLIENT_ID` and `FLW_CLIENT_SE
 
 The user-country signal is for checkout routing only. It is not residency verification, KYC, tax determination or a guarantee that a provider supports the visitor's bank. Provider account configuration, settlement eligibility and channel activation remain authoritative.
 
-## Payment release blockers — keep checkout disabled
+## Provider-specific restrictions and release gates
 
 The Paystack and Flutterwave refund/dispute reconciliation paths are now implemented in the server code. They verify provider-issued refund or dispute records against the original enV purchase intent, transaction reference, amount and currency before changing the wallet. Webhook retries are idempotent. Partial and full refunds reverse the corresponding proportion of purchased token subunits. Available tokens are removed immediately; if some refunded value has already been spent, the remainder becomes a recovery debt on the account. New token usage is paused while that debt remains or while a dispute is unresolved. Future verified purchase credits first pay down recovery debt before becoming spendable.
 
@@ -31,16 +33,15 @@ Paystack refund callbacks are verified against the provider refund list for the 
 
 Cryptomus refund callbacks remain deliberately fail-closed with `CRYPTOMUS_REFUND_RECONCILIATION_REQUIRED`. Cryptomus checkout must stay disabled until its own provider-specific refund status lookup and recovery path are implemented and verified. Do not treat the shared wallet ledger as proof that every payment provider is ready.
 
-Keep all of these gates false until the corresponding tests and operator procedures are signed off:
+These gates remain closed in fresh local/preview deployments until that environment passes its own checks. In the current production deployment, Web billing and the approved Paystack/Flutterwave rails are enabled; Cryptomus remains disabled until its own provider-specific refund reconciliation is complete:
 
-- `BILLING_LAUNCH_ENABLED=false`
-- `BILLING_ENFORCEMENT_ENABLED=false`
-- `BILLING_REFUND_DISPUTE_HANDLING_APPROVED=false`
-- `PAYSTACK_PROVIDER_APPROVED=false`, `FLUTTERWAVE_PROVIDER_APPROVED=false`, and `CRYPTOMUS_PROVIDER_APPROVED=false` until each provider approves the exact business model, channels and markets.
+- For a new environment, default `BILLING_LAUNCH_ENABLED=false`, `BILLING_ENFORCEMENT_ENABLED=false` and `BILLING_REFUND_DISPUTE_HANDLING_APPROVED=false` until its own production review is complete.
+- Keep Paystack/Flutterwave approval false in a new deployment until its exact merchant account, currency and rails are verified. Do not copy production secrets or approval flags into previews.
+- Keep `CRYPTOMUS_PROVIDER_APPROVED=false` in production until its provider-specific refund status lookup and recovery path pass review.
 
 The additional refund/dispute gate specifically prevents new checkout from opening while refund events, partial refunds, chargebacks, provider retries and customer wallet recovery are not fully reconciled. It does not block verification of an already-created Paystack transaction: settlement must keep working if new checkout is paused, so customers who have already paid are not stranded by a kill switch.
 
-Before enabling real money, automated tests and provider sandbox/live-verification procedures must cover duplicate and out-of-order charge/refund/dispute notifications; success callbacks arriving before checkout-init finalization; failed, pending, partial and full refunds; dispute initiated/accepted/declined/won/lost transitions; webhook retries; concurrent reversals; restored disputes; and accounts that have already spent refunded credits. Confirm that the ledger and wallet balances remain consistent after every retry. Cryptomus refund cases remain on the blocked list until that provider-specific integration is implemented.
+Before enabling an additional provider, currency or payment rail in a new deployment, automated tests and provider sandbox/live-verification procedures must cover duplicate and out-of-order charge/refund/dispute notifications; success callbacks arriving before checkout-init finalization; failed, pending, partial and full refunds; dispute initiated/accepted/declined/won/lost transitions; webhook retries; concurrent reversals; restored disputes; and accounts that have already spent refunded credits. Confirm that the ledger and wallet balances remain consistent after every retry. Cryptomus refund cases remain on the blocked list until that provider-specific integration is implemented.
 
 Native Android/iOS digital token purchases are separately unavailable until Google Play Billing and Apple StoreKit purchase/restore/refund verification and product mapping are implemented. Do not use the web checkout as a native-app billing bypass.
 

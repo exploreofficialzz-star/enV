@@ -1749,7 +1749,7 @@ private struct NativeTokenGuideView: View {
             Text("This is the documentary reference for token estimates throughout the catalogue. Search for a tool to review its classification, stated unit, available rate hypothesis, and measurement limits.")
                 .font(.subheadline).foregroundStyle(Color.envMuted).fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 8) {
-                Text("Reference conversion: 100 tokens ≈ $1.00 USD").font(.subheadline.weight(.semibold)).foregroundStyle(Color.envInk)
+                Text("Reference conversion: 100 enV tokens = USD $1.00").font(.subheadline.weight(.semibold)).foregroundStyle(Color.envInk)
                 Text("Internal accounting uses 1,000 milli-token subunits per token. Divide a profile's provisional subunits per unit by 1,000 to express tokens per stated unit.")
                     .font(.footnote).foregroundStyle(Color.envMuted)
                 Text("Profiles generated from catalogue metadata are provisional classifications, not necessarily measured costs or user-specific quotes. If no numeric rate is available, the guide must not present that unknown amount as zero cost.")
@@ -3300,9 +3300,9 @@ private struct NativePricingInformationPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 10) {
-                Label("No advertising", systemImage: "checkmark.shield")
+                Label("Native ads are off", systemImage: "checkmark.shield")
                     .font(.envScaled(size: 17, weight: .semibold)).foregroundStyle(Color.envInk)
-                enVCharacterSpacedText("enV uses token accounting to explain usage across local tools, cloud processing, media, and AI workflows. Metered work should show its applicable rate, usage estimate, and limits before you start.")
+                enVCharacterSpacedText("This is the native iOS app: native ad placements are disabled. The separate enV Web experience offers ad-supported guest access on eligible active tools after advertising consent and successful placement load. Web ad settings do not turn on native ads.")
                     .font(.envScaled(size: 14, weight: .regular)).foregroundStyle(Color.envMuted)
             }
             .padding(18)
@@ -3312,7 +3312,7 @@ private struct NativePricingInformationPage: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 enVCharacterSpacedText("Token conversion reference").font(.envScaled(size: 15, weight: .medium)).foregroundStyle(Color.envMuted)
-                enVCharacterSpacedText("100 tokens ≈ $1.00 USD").font(.envScaled(size: 25, weight: .semibold)).foregroundStyle(Color.envInk)
+                enVCharacterSpacedText("100 enV tokens = USD $1.00").font(.envScaled(size: 25, weight: .semibold)).foregroundStyle(Color.envInk)
                 enVCharacterSpacedText("Wallet accounting uses integer milli-tokens, allowing fractional-token amounts without floating-point rounding errors.")
                     .font(.envScaled(size: 14, weight: .regular)).foregroundStyle(Color.envMuted)
                 enVCharacterSpacedText("Any payment must show the applicable currency, total, terms, and provider details before confirmation.")
