@@ -83,10 +83,6 @@ jobs:
         run: npm ci
       - name: Build production Web application
         run: npm run build
-      - name: Typecheck Web application
-        run: npm run typecheck
-      - name: Lint Web application
-        run: npm run lint
       - name: Install Chromium, Firefox and WebKit
         run: npx playwright install --with-deps chromium firefox webkit
       - name: Start production preview server
@@ -105,6 +101,10 @@ jobs:
           exit 1
       - name: Render every Design tool route and audit palette exports, page previews and gradient reorder
         run: npm run audit:design:browser -- --browser=all --base-url=http://127.0.0.1:8080
+      - name: Typecheck Web application
+        run: npm run typecheck
+      - name: Lint Web application
+        run: npm run lint
       - name: Upload Design browser evidence
         if: always()
         uses: actions/upload-artifact@v4
