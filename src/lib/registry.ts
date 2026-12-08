@@ -213,7 +213,7 @@ const sceneStudioTool: ToolMeta = {
   id: "scene-studio",
   name: "Scene Studio",
   slug: "scene-studio",
-  description: "Create local 2D and 3D animated scenes with structured scene data, validation, preview, captions, audio layers, project-bundle saving and MP4 export where browser support allows.",
+  description: "Make animated scenes from a prompt or JSON.",
   category: "video",
   subcategory: "Scene editing",
   keywords: ["scene studio", "3d", "2d", "animation", "video maker", "scene", "ai video", "chatbot", "json scene", "captions", "subtitles", "mp4", "render", "export video", "cinematic", "no code", "motion graphics", "babylon"],
