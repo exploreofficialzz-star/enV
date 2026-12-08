@@ -191,7 +191,7 @@ function opusSpecificBox(opusHead: Uint8Array, expectedChannels: number): Uint8A
       String.fromCharCode(...opusHead.subarray(0, 8)) !== "OpusHead") {
     throw new Error("The Opus encoder did not provide a valid OpusHead identification header.");
   }
-  const head = viewOf(opusHead);
+  const head = new DataView(opusHead.buffer, opusHead.byteOffset, opusHead.byteLength);
   const version = head.getUint8(8);
   const channels = head.getUint8(9);
   const mappingFamily = head.getUint8(18);
