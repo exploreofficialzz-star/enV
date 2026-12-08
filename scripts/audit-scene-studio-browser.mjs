@@ -225,15 +225,18 @@ try {
   await page.getByText("Voice test played successfully.", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
   record("Browser Kokoro voice", "the pinned HeadTTS runner loaded, synthesized speech, returned non-silent samples and played them");
 
-  const exportPanel = page.locator('section[aria-label="Make the video"]');
-  await exportPanel.getByRole("button", { name: "Make MP4", exact: true }).click();
+  const exportPanel = progressPanel;
   const video = exportPanel.locator("video");
   await video.waitFor({ state: "visible", timeout: 180000 });
   await page.waitForFunction(() => {
-    const element = document.querySelector('section[aria-label="Make the video"] video');
+    const element = document.querySelector('section[aria-label="Video build progress"] video');
     return element instanceof HTMLVideoElement && element.readyState >= 1 &&
       Number.isFinite(element.duration) && element.duration > 0;
   }, null, { timeout: 120000 });
+
+  const finalPercent = await exportPanel.getByRole("progressbar", { name: "Video build progress" }).getAttribute("aria-valuenow");
+  assert.equal(finalPercent, "100", "the percentage must reach 100 only after the MP4 has been finalized");
+  record("Build completed at 100%", "the MP4 is finalized before the progress indicator reports completion");
 
   const videoInfo = await video.evaluate(async (element) => {
     const response = await fetch(element.currentSrc);
@@ -269,6 +272,20 @@ try {
   assert.equal(downloadedBytes.subarray(4, 8).toString("ascii"), "ftyp", "the downloaded file must retain its MP4 container");
   await writeFile(resolve(output, "scene-studio-export.mp4"), downloadedBytes);
   record("MP4 download", download.suggestedFilename() + " (" + downloadedBytes.length + " bytes)");
+
+  await page.getByRole("button", { name: "Back to editor" }).click();
+  await page.locator("#scene-studio-input").waitFor({ state: "visible", timeout: 30000 });
+  const sceneText = await page.locator("#scene-studio-input").inputValue();
+  const scene = JSON.parse(sceneText);
+  assert.equal(scene.look?.dimension, "3d", "the single composer must turn the prompt into the requested 3D scene JSON");
+  assert.equal(scene.look?.preset, "realistic", "the Director must preserve the requested realistic look");
+  const girl = scene.objects.find((object) => object.id === "girl");
+  const tree = scene.objects.find((object) => object.id === "tree");
+  assert.ok(girl?.asset?.startsWith("library/people_human_"), "the girl must resolve to a downloaded human GLB");
+  assert.ok(tree?.asset?.startsWith("library/"), "the tree must resolve to a catalogue GLB");
+  assert.equal(scene.dialogue?.length, 1, "the Director must preserve the spoken line");
+  assert.match(scene.dialogue[0].text, /hello there/i);
+  record("Director prompt mapping", "the single composer produced a 3D realistic JSON scene with catalogue-backed girl and tree subjects plus dialogue");
 
   assert.equal(report.pageErrors.length, 0, "the Scene Studio browser route must not throw JavaScript errors: " + report.pageErrors.join("; "));
   record("Browser runtime errors", "none");
