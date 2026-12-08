@@ -404,7 +404,7 @@ test("makeWebCodecsAdapters returns null without VideoEncoder and video-only wit
 
 class FakeEncoderBase {
   static supported = true;
-  static async isConfigSupported() {
+  static async isConfigSupported(_config: any) {
     return { supported: FakeEncoderBase.supported };
   }
   state = "unconfigured";
