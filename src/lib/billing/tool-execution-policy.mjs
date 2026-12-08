@@ -10,6 +10,8 @@ const EDIT_ACTION = /\b(?:clear|add|remove|swap|change|edit|apply|lock|unlock|pi
 export function classifyToolExecutionAction(label) {
   const value = typeof label === "string" ? label.trim() : "";
   if (!value) return "ignore";
+  if (/^(?:stop|cancel|pause|resume|skip)\\b/i.test(value)) return "ignore";
+  if (/^exchange$/i.test(value)) return "execute";
   if (EXECUTION_ACTION.test(value)) return "execute";
   if (OUTPUT_ACTION.test(value)) return "output";
   if (EDIT_ACTION.test(value)) return "edit";
