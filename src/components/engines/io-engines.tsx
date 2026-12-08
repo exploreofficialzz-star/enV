@@ -7,6 +7,7 @@ import { ErrorBanner } from "@/components/tools/error-banner";
 import { FieldGrid, type UiField } from "@/components/engines/fields";
 import { initialValues } from "@/components/engines/initial-values";
 import { CodeResult } from "@/components/engines/result-panel";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { transforms } from "@/lib/engines/transforms";
 import { runDeveloperStudio } from "@/lib/engines/developer-studios";
 import { runCodec } from "@/lib/engines/codecs";
@@ -17,14 +18,19 @@ import { ResultPanel } from "@/components/engines/result-panel";
 import { Check, Clipboard, RotateCcw } from "lucide-react";
 
 function useRunner() {
+  const telemetry = useToolExecutionTelemetry();
   const [error, setError] = useState<string | null>(null);
   const [out, setOut] = useState("");
   const wrap = async (fn: () => string | Promise<string>) => {
+    telemetry?.start("local_text_or_generator_run");
     try {
       setError(null);
-      setOut(await fn());
+      const result = await fn();
+      setOut(result);
+      telemetry?.finish("success");
     } catch (e) {
       setOut("");
+      telemetry?.finish("failure", "LOCAL_TEXT_OR_GENERATOR_FAILED");
       setError(e instanceof Error ? e.message : "Something went wrong.");
     }
   };
