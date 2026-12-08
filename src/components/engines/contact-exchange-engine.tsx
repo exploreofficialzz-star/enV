@@ -203,6 +203,7 @@ export function ContactExchangeEngine() {
 
   const toggleExchange = () => {
     if (!nativeAvailable) {
+      telemetry?.finish("failure", "NATIVE_CONTACT_EXCHANGE_UNAVAILABLE");
       setNotice("Phone-to-phone Exchange is available in the enV Android/iOS app. The web version only configures and exports your card.");
       return;
     }
@@ -215,6 +216,7 @@ export function ContactExchangeEngine() {
       return;
     }
     if (!cardReady) {
+      telemetry?.finish("failure", "CONTACT_CARD_INCOMPLETE");
       setNotice("Add at least one value and enable that field before exchanging.");
       return;
     }
