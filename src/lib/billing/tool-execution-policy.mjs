@@ -1,6 +1,6 @@
-const EXECUTION_ACTION = /\\b(?:run|calculate|convert|generate|analy[sz]e|process|format|validate|inspect|scan|encode|decode|resize|compress|extract|transcribe|create|execute|search|lookup|compare|merge|split|build|render|submit|export|archive|make|capture|record|take photo|remove background|create icon|cutout|chroma key|organize|rename|find|estimate|draft|plan|check|test|rotate|exchange)\\b/i;
+const EXECUTION_ACTION = /\\b(?:run|calculate|convert|generate|analy[sz]e|process|format|validate|inspect|scan|encode|decode|resize|compress|extract|transcribe|create|execute|search|lookup|compare|merge|split|build|render|submit|export|archive|make|capture|record|take photo|remove background|create icon|cutout|chroma key|organize|rename|find|estimate|draft|plan|check|test|rotate|preview)\\b/i;
 const OUTPUT_ACTION = /\\b(?:copy|download)\\b/i;
-const EDIT_ACTION = /\\b(?:reset|clear|add|remove|swap|change|edit|apply|lock|unlock|pin|restore)\\b/i;
+const EDIT_ACTION = /\\b(?:clear|add|remove|swap|change|edit|apply|lock|unlock|pin|restore)\\b/i;
 
 /**
  * Classifies a tool-interface action without treating file selection, input editing,
