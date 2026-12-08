@@ -6,10 +6,11 @@ import { assistantChatTask } from "./assistant.ts";
 import type { RegisteredTask } from "./define.ts";
 import { jsonExplainTask, regexExplainTask, sqlExplainTask } from "./developer.ts";
 import { altTextTask, songMetadataAnalysisTask, transcribeTask } from "./media.ts";
+import { sceneDirectorPlanTask } from "./scene-studio.ts";
 
 export type TaskRegistry = ReadonlyMap<string, RegisteredTask>;
 
-export const ALL_TASKS: readonly RegisteredTask[] = [captionTask, titleTask, regexExplainTask, sqlExplainTask, jsonExplainTask, altTextTask, transcribeTask, songMetadataAnalysisTask, assistantChatTask];
+export const ALL_TASKS: readonly RegisteredTask[] = [captionTask, titleTask, regexExplainTask, sqlExplainTask, jsonExplainTask, altTextTask, transcribeTask, songMetadataAnalysisTask, assistantChatTask, sceneDirectorPlanTask];
 
 export function buildTaskRegistry(tasks: readonly RegisteredTask[] = ALL_TASKS): TaskRegistry {
   return new Map(tasks.map((task) => [task.id, task]));

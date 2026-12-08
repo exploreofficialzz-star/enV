@@ -34,5 +34,9 @@
   "audio.music.analyze": {
     "version": "2026-10-25.4",
     "hash": "cfd47efedb618249"
+  },
+  "scene.director.plan": {
+    "version": "2026-12-08.1",
+    "hash": "pending"
   }
 }

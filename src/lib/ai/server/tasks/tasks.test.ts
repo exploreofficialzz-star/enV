@@ -45,6 +45,7 @@ test("every structured task: schema is strict-compatible and its own example pas
     "image.alt.generate": { imageBase64: png(), mimeType: "image/png" },
     "audio.music.analyze": { audioBase64: mp3(), mimeType: "audio/mpeg", filename: "sample-afrobeats.mp3", sampledSeconds: 60 },
     "assistant.chat": { messages: [{ role: "user", content: "Help me organize a short work plan." }], candidates: [{ id: "work-planner", name: "Work Planner", description: "Organize daily work tasks.", category: "productivity" }] },
+    "scene.director.plan": { prompt: "A dark-skinned girl with long black hair walks through a rainy park in a 2D pencil style." },
   };
   for (const t of ALL_TASKS.filter((x) => x.structured)) {
     assert.deepEqual(strictSchemaProblems(t.jsonSchema!), [], t.id);

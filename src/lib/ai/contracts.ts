@@ -14,6 +14,7 @@ export const AI_TASK_IDS = [
   "video.transcript.generate",
   "audio.music.analyze",
   "assistant.chat",
+  "scene.director.plan",
 ] as const;
 export type AiTaskId = (typeof AI_TASK_IDS)[number];
 
@@ -43,6 +44,8 @@ export const AI_LIMITS = {
   assistantMessageCountMax: 12,
   assistantHistoryMax: 12_000,
   assistantReplyMax: 4_000,
+  scenePromptMax: 2_000,
+  sceneFeedbackMax: 4_000,
 } as const;
 
 export interface CaptionResult {
@@ -100,6 +103,10 @@ export interface AssistantChatResult {
   reply: string;
   recommendedToolIds: string[];
 }
+export interface SceneDirectorPlanResult {
+  /** A validated, compact Director Brief; never a raw scene file or executable code. */
+  brief: Record<string, unknown>;
+}
 
 export interface AiTaskResultMap {
   "creator.caption.generate": CaptionResult;
@@ -111,4 +118,5 @@ export interface AiTaskResultMap {
   "video.transcript.generate": TranscriptResult;
   "audio.music.analyze": MusicAnalysisResult;
   "assistant.chat": AssistantChatResult;
+  "scene.director.plan": SceneDirectorPlanResult;
 }

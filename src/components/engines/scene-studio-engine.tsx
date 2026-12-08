@@ -8,7 +8,9 @@ import type { AssetManifest } from "@/lib/scene-studio/assets";
 import { BUNDLE_LIMITS, checkLooseFile } from "@/lib/scene-studio/bundle";
 import { deflateRaw, inflateRaw } from "@/lib/scene-studio/bundle-streams";
 import { captionGroups, toSrt } from "@/lib/scene-studio/captions";
-import { directScene } from "@/lib/scene-studio/director";
+import { directScene, directSceneWithModel } from "@/lib/scene-studio/director";
+import type { DirectorModel } from "@/lib/scene-studio/director";
+import { runAiTask } from "@/lib/ai/client/ai-client";
 import { withSimReference } from "@/lib/scene-studio/physics-session";
 import { openProject, saveProject } from "@/lib/scene-studio/project";
 import { buildAiInstructions, buildFixRequest } from "@/lib/scene-studio/prompt";
@@ -327,6 +329,7 @@ export function SceneStudioEngine() {
   const [copied, setCopied] = useState<"ai" | "fix" | null>(null);
   // "Describe your scene": the words, what the Director said about what it made, and the scene it replaced (so it can be put back)
   const [words, setWords] = useState("");
+  const [buildingWithAi, setBuildingWithAi] = useState(false);
   const [made, setMade] = useState<{ summary: string; notes: string[] } | null>(null);
   const [replaced, setReplaced] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -356,8 +359,7 @@ export function SceneStudioEngine() {
     } else flash("problem", "Your browser blocked copying. Allow clipboard access for this site and try again.");
   };
 
-  const makeFromWords = () => {
-    const result = directScene(words, { library, uploads: uploadNames });
+  const applyDirectorResult = (result: ReturnType<typeof directScene>) => {
     if (!result.ok) {
       setMade(null);
       flash("problem", result.notes.join(" "));
@@ -368,6 +370,33 @@ export function SceneStudioEngine() {
     setAnalysisText(result.text);
     setMade({ summary: result.summary, notes: result.notes });
     setMessage(null);
+  };
+
+  const makeFromWords = () => {
+    applyDirectorResult(directScene(words, { library, uploads: uploadNames }));
+  };
+
+  const makeWithAi = async () => {
+    if (buildingWithAi || words.trim() === "") return;
+    setBuildingWithAi(true);
+    try {
+      const model: DirectorModel = {
+        name: "enV AI Scene Director",
+        async proposeBrief(prompt, feedback) {
+          const { result } = await runAiTask("scene.director.plan", {
+            prompt,
+            ...(feedback ? { feedback } : {}),
+          });
+          return JSON.stringify(result.brief);
+        },
+      };
+      const result = await directSceneWithModel(words, model, { library, uploads: uploadNames, maxRepairs: 1 });
+      applyDirectorResult(result);
+    } catch (error) {
+      flash("problem", `AI scene planning failed: ${errorText(error)}`);
+    } finally {
+      setBuildingWithAi(false);
+    }
   };
 
   const putOldSceneBack = () => {
@@ -463,7 +492,7 @@ export function SceneStudioEngine() {
     <div className="mx-auto w-full max-w-6xl space-y-3 sm:space-y-4">
       <header className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-semibold tracking-tight text-fg">Scene Studio</h2>
-        <span className="rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted">Local</span>
+        <span className="rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted">Local + optional AI</span>
       </header>
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(300px,.8fr)]">
@@ -489,12 +518,16 @@ export function SceneStudioEngine() {
               <Button size="sm" disabled={words.trim() === ""} onClick={makeFromWords}>
                 <Sparkles /> Make my scene
               </Button>
+              <Button size="sm" variant="outline" disabled={words.trim() === "" || buildingWithAi} onClick={makeWithAi}>
+                <Sparkles /> {buildingWithAi ? "Building with AI…" : "Build with AI"}
+              </Button>
               {replaced !== null && (
                 <Button size="sm" variant="ghost" onClick={putOldSceneBack}>
                   Put my old scene back
                 </Button>
               )}
             </div>
+            <p className="text-xs text-muted">“Make my scene” stays on this device. “Build with AI” sends your description to enV AI for a richer scene plan; if AI is unavailable, the local Director is used instead.</p>
             {made && (
               <div className="space-y-1 text-xs" role="status">
                 <p className="font-medium text-fg">{made.summary}</p>

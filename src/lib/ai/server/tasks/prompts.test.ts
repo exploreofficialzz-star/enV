@@ -19,6 +19,7 @@ const CANONICAL: Record<string, unknown> = {
   "video.transcript.generate": { audioBase64: mp3, mimeType: "audio/mpeg", language: "en" },
   "audio.music.analyze": { audioBase64: mp3, mimeType: "audio/mpeg", filename: "example-afrobeats.mp3", sampledSeconds: 60 },
   "assistant.chat": { messages: [{ role: "user", content: "What enV tool can help me organize my work?" }, { role: "assistant", content: "I can suggest a matching tool." }, { role: "user", content: "I'd like to plan a busy day." }], candidates: [{ id: "work-planner", name: "Work Planner", description: "Organize daily work tasks.", category: "productivity" }] },
+  "scene.director.plan": { prompt: "A dark-skinned girl with long black hair walks through a rainy park in a 2D pencil style." },
 };
 
 const SNAPSHOT = new URL("./prompt-snapshots.json", import.meta.url);
