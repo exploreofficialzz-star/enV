@@ -4,6 +4,7 @@ import type { MouseEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { copyToClipboard } from "@/lib/utils";
 import { recordAnalyticsEvent } from "@/lib/analytics/client";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 
 export function CopyButton({
   text,
@@ -13,6 +14,7 @@ export function CopyButton({
   label?: string;
 }) {
   const [ok, setOk] = useState(false);
+  const telemetry = useToolExecutionTelemetry();
   return (
     <Button
       type="button"
@@ -21,8 +23,12 @@ export function CopyButton({
       disabled={!text}
       onClick={async (event: MouseEvent<HTMLButtonElement>) => {
         const root = event.currentTarget.closest<HTMLElement>("[data-env-tool-id]");
-        const success = await copyToClipboard(text);
-        if (success) {
+        const shouldTrack = telemetry?.start("copy_result", { onlyIfNotCompleted: true }) ?? false;
+        let success = false;
+        try { success = await copyToClipboard(text); } catch { success = false; }
+        if (telemetry && shouldTrack) {
+          telemetry.finish(success ? "success" : "failure", success ? undefined : "COPY_FAILED");
+        } else if (!telemetry && success) {
           const toolId = root?.dataset.envToolId;
           const startedAt = Number(root?.dataset.envToolStartedAt);
           if (toolId) {
@@ -37,6 +43,8 @@ export function CopyButton({
             });
             if (root) delete root.dataset.envToolStartedAt;
           }
+        }
+        if (success) {
           setOk(true);
           setTimeout(() => setOk(false), 1400);
         }
