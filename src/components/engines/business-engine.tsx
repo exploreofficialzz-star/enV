@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import type { ToolMeta } from "@/types/tool";
 import { FileDropzone } from "@/components/tools/file-dropzone";
@@ -181,6 +182,7 @@ function BusinessStudioTabs({ op, onLoadExample }: { op: string; onLoadExample: 
 }
 
 export function BusinessEngine({ tool, initialMode }: { tool: ToolMeta; initialMode?: string }) {
+  const telemetry = useToolExecutionTelemetry();
   const requestedMode = initialMode && BUSINESS_OPERATIONS.has(initialMode) ? initialMode : undefined;
   const op = requestedMode ?? opFromId(tool.id);
   const [a, setA] = useState("1000");
@@ -226,6 +228,14 @@ export function BusinessEngine({ tool, initialMode }: { tool: ToolMeta; initialM
   const [website, setWebsite] = useState("");
   const [socialLink, setSocialLink] = useState("");
   const [copyMessage, setCopyMessage] = useState("");
+
+  const businessGenerationKey = JSON.stringify([a, b, c, d, e, tax, discount, targetProfit, monthlyContribution, meetingTitle, meetingDateTime, meetingLocation, prepNotes, discussionNotes, decisions, actionItems, nextMeeting, company, client, lineItems, currency, logoDataUrl, invoiceNo, documentDate, seed, audience, nameStyle, maxNameLength, nameBlacklist, ltvModel, grossMarginPct, monthlyChurnPct, attendees, meetingGoal, agendaItems, name, role, email, phone, website, socialLink]);
+  const [generatedKey, setGeneratedKey] = useState("");
+  const isGenerated = generatedKey === businessGenerationKey;
+  const generateBusinessOutput = () => {
+    setGeneratedKey(businessGenerationKey);
+    telemetry?.finish("success");
+  };
 
   const A = num(a);
   const B = num(b);
@@ -526,24 +536,25 @@ export function BusinessEngine({ tool, initialMode }: { tool: ToolMeta; initialM
         {isNameMode ? <div className="space-y-3 rounded-xl border p-4">
           <div className="text-sm font-semibold">Naming style</div>
           <div className="flex flex-wrap gap-2">{([ ["descriptive", "Descriptive"], ["compound", "Compound"], ["prefix-suffix", "Prefix / suffix"], ["short-brandable", "Short brandable"] ] as Array<[BusinessNameStyle, string]>).map(([style, label]) => <button key={style} type="button" aria-pressed={nameStyle === style} onClick={() => { setNameStyle(style); setGenerationOffset(0); }} className={`min-h-10 rounded-lg border px-3 py-2 text-sm ${nameStyle === style ? "border-primary bg-primary/10 font-semibold" : ""}`}>{label}</button>)}</div>
-          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => setGenerationOffset(0)} className="min-h-10 rounded-lg bg-primary px-4 py-2 text-primary-foreground">Generate</button><button type="button" onClick={() => setGenerationOffset((value) => value + 1)} className="min-h-10 rounded-lg border px-4 py-2">More names</button><a className="inline-flex min-h-10 items-center rounded-lg border px-3 py-2 text-sm" href="https://www.namecheap.com/domains/" target="_blank" rel="noreferrer">Check finalists at a registrar ↗</a></div>
+          <div className="flex flex-wrap gap-2"><button type="button" onClick={() => { setGenerationOffset(0); generateBusinessOutput(); }} className="min-h-10 rounded-lg bg-primary px-4 py-2 text-primary-foreground">Generate</button><button type="button" onClick={() => { setGenerationOffset((value) => value + 1); generateBusinessOutput(); }} className="min-h-10 rounded-lg border px-4 py-2">More names</button><a className="inline-flex min-h-10 items-center rounded-lg border px-3 py-2 text-sm" href="https://www.namecheap.com/domains/" target="_blank" rel="noreferrer">Check finalists at a registrar ↗</a></div>
           <p className="text-xs text-muted-foreground">Registrar link opens externally. enV does not claim domain availability or detect premium pricing.</p>
         </div> : null}
         {op === "slogan" || op === "sku" ? <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setGenerationOffset(0)} className="min-h-10 rounded-lg bg-primary px-4 py-2 text-primary-foreground">Generate</button>
-          <button type="button" onClick={() => setGenerationOffset((value) => value + 1)} className="min-h-10 rounded-lg border px-4 py-2">More</button>
+          <button type="button" onClick={() => { setGenerationOffset(0); generateBusinessOutput(); }} className="min-h-10 rounded-lg bg-primary px-4 py-2 text-primary-foreground">Generate</button>
+          <button type="button" onClick={() => { setGenerationOffset((value) => value + 1); generateBusinessOutput(); }} className="min-h-10 rounded-lg border px-4 py-2">More</button>
         </div> : null}
+        {!isNameMode && op !== "slogan" && op !== "sku" ? <button type="button" onClick={generateBusinessOutput} className="min-h-10 rounded-lg bg-primary px-4 py-2 text-primary-foreground">Generate</button> : null}
         <div id="business-content-output" className="rounded-2xl border p-5">
           <div className="mb-3 text-sm font-medium">Generated {title}{isNameMode || op === "slogan" ? ` · ${variants.length} ideas` : ""}</div>
-          <pre className="whitespace-pre-wrap text-sm leading-6">{output}</pre>
+          {isGenerated ? <pre className="whitespace-pre-wrap text-sm leading-6">{output}</pre> : <p className="text-sm text-muted-foreground">Generate to reveal the result.</p>}
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">
-          {(["agenda", "minutes", "meeting-agenda", "meeting-minutes"].includes(op)) ? <><button type="button" onClick={() => window.print()} className="min-h-10 rounded-lg border px-4 py-2">Print</button><button type="button" onClick={() => void downloadBusinessPdf(title, variants, `${safeFilename(title)}.pdf`).catch(() => setCopyMessage("PDF download failed. Please use Print instead."))} className="min-h-10 rounded-lg border px-4 py-2">Download PDF</button></> : null}
-          <button type="button" disabled={isNameMode && variants.length === 0} onClick={() => void copy(output)} className="min-h-10 rounded-lg bg-primary px-4 py-2 text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{isNameMode ? "Copy all names" : op === "slogan" ? "Copy all slogans" : "Copy output"}</button>
-          {op === "email-signature" ? <button type="button" onClick={() => void copy(signatureHtml)} className="min-h-10 rounded-lg border px-4 py-2">Copy email-safe HTML</button> : null}
+          {(["agenda", "minutes", "meeting-agenda", "meeting-minutes"].includes(op)) ? <><button type="button" disabled={!isGenerated} onClick={() => window.print()} className="min-h-10 rounded-lg border px-4 py-2 disabled:opacity-40">Print</button><button type="button" disabled={!isGenerated} onClick={() => void downloadBusinessPdf(title, variants, `${safeFilename(title)}.pdf`).catch(() => setCopyMessage("PDF download failed. Please use Print instead."))} className="min-h-10 rounded-lg border px-4 py-2">Download PDF</button></> : null}
+          <button type="button" disabled={!isGenerated || (isNameMode && variants.length === 0)} onClick={() => void copy(output)} className="min-h-10 rounded-lg bg-primary px-4 py-2 text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{isNameMode ? "Copy all names" : op === "slogan" ? "Copy all slogans" : "Copy output"}</button>
+          {op === "email-signature" ? <button type="button" disabled={!isGenerated} onClick={() => void copy(signatureHtml)} className="min-h-10 rounded-lg border px-4 py-2 disabled:opacity-40">Copy email-safe HTML</button> : null}
         </div>
-        {isNameMode ? <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{variants.map((variant, index) => <div key={`${variant}-${index}`} className="flex min-h-10 items-center justify-between gap-2 rounded-lg border px-3 py-2"><span className="min-w-0 break-words text-sm">{variant}</span><button type="button" onClick={() => void copy(variant)} className="min-h-10 shrink-0 rounded-md border px-3 py-2 text-xs">Copy</button></div>)}</div> : null}
-        {op === "email-signature" ? <div className="rounded-xl border p-4"><div className="mb-2 text-sm font-medium">HTML source (inline styles, no remote images)</div><pre className="overflow-x-auto whitespace-pre-wrap text-xs">{signatureHtml}</pre><p className="mt-2 text-xs text-muted-foreground">Paste instructions: copy the rendered signature where supported. Outlook may sanitize pasted HTML differently across desktop, web, and mobile; verify with a test email before using it widely.</p></div> : null}
+        {isNameMode && isGenerated ? <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{variants.map((variant, index) => <div key={`${variant}-${index}`} className="flex min-h-10 items-center justify-between gap-2 rounded-lg border px-3 py-2"><span className="min-w-0 break-words text-sm">{variant}</span><button type="button" onClick={() => void copy(variant)} className="min-h-10 shrink-0 rounded-md border px-3 py-2 text-xs">Copy</button></div>)}</div> : null}
+        {op === "email-signature" && isGenerated ? <div className="rounded-xl border p-4"><div className="mb-2 text-sm font-medium">HTML source (inline styles, no remote images)</div><pre className="overflow-x-auto whitespace-pre-wrap text-xs">{signatureHtml}</pre><p className="mt-2 text-xs text-muted-foreground">Paste instructions: copy the rendered signature where supported. Outlook may sanitize pasted HTML differently across desktop, web, and mobile; verify with a test email before using it widely.</p></div> : null}
         {copyMessage ? <div className="text-xs text-muted-foreground" role="status">{copyMessage}</div> : null}
         <div className="text-xs text-muted-foreground">
           Generated locally from your inputs. These suggestions do not verify trademarks, domain availability, social handles, cultural meaning, or audience fit. Validate finalists before commercial use.
@@ -559,6 +570,7 @@ export function BusinessEngine({ tool, initialMode }: { tool: ToolMeta; initialM
     return (
       <div className="space-y-5">
         <BusinessStudioTabs op={op} onLoadExample={loadExample} />
+        <button type="button" onClick={generateBusinessOutput} className="min-h-10 rounded-lg bg-primary px-4 py-2 text-primary-foreground">Calculate net pay</button>
         <BusinessPrintStyles />
         <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-3 text-sm font-medium">DEMO — illustrative payslip layout only. Verify local payroll, tax, and statutory requirements.</div>
         <div className="grid gap-3 md:grid-cols-2">
@@ -569,7 +581,7 @@ export function BusinessEngine({ tool, initialMode }: { tool: ToolMeta; initialM
           <Field label="Tax / statutory deductions" value={b} onChange={setB} />
           <Field label="Other deductions" value={c} onChange={setC} />
         </div>
-        <div id="business-payslip" className="rounded-2xl border p-6">
+        {isGenerated ? <div id="business-payslip" className="rounded-2xl border p-6">
           <h2 className="text-2xl font-bold">Payslip — DEMO</h2>
           <p className="text-muted-foreground">{company} · {invoiceNo}</p>
           <p className="my-4">Employee: <b>{client}</b></p>
@@ -579,11 +591,11 @@ export function BusinessEngine({ tool, initialMode }: { tool: ToolMeta; initialM
             <div className="flex justify-between"><span>Other deductions</span><b>−{money(Math.max(0, C))}</b></div>
             <div className="flex justify-between border-t pt-3 text-lg"><span>Net pay</span><b>{money(gross - deductions)}</b></div>
           </div>
-        </div>
+        </div> : <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">Calculate net pay to generate the payslip.</p>}
         <div className="sticky bottom-2 z-10 flex items-center justify-between gap-3 rounded-xl border bg-background/95 p-3 shadow-lg md:hidden"><span className="text-sm text-muted-foreground">Net pay</span><strong>{currency} {money(gross - deductions)}</strong></div>
         <div className="flex flex-wrap gap-2 print:hidden">
-          <button type="button" onClick={print} className="min-h-10 rounded-lg border px-4 py-2">Print</button>
-          <button type="button" onClick={() => void downloadBusinessPdf("Payslip - DEMO", ["Payslip - DEMO", `Employer: ${company}`, `Employee: ${client}`, `Pay period: ${invoiceNo}`, `Gross pay: ${money(gross)}`, `Tax / statutory deductions: ${money(Math.max(0, B))}`, `Other deductions: ${money(Math.max(0, C))}`, `Net pay: ${money(gross - deductions)}`, "DEMO ONLY - verify local payroll, tax, and statutory requirements."], `${safeFilename(client)}-payslip-demo.pdf`).catch(() => setCopyMessage("PDF download failed. Please try Print instead."))} className="rounded-lg bg-primary px-4 py-2 text-primary-foreground">Download PDF</button>
+          <button type="button" disabled={!isGenerated} onClick={print} className="min-h-10 rounded-lg border px-4 py-2 disabled:opacity-40">Print</button>
+          <button type="button" disabled={!isGenerated} onClick={() => void downloadBusinessPdf("Payslip - DEMO", ["Payslip - DEMO", `Employer: ${company}`, `Employee: ${client}`, `Pay period: ${invoiceNo}`, `Gross pay: ${money(gross)}`, `Tax / statutory deductions: ${money(Math.max(0, B))}`, `Other deductions: ${money(Math.max(0, C))}`, `Net pay: ${money(gross - deductions)}`, "DEMO ONLY - verify local payroll, tax, and statutory requirements."], `${safeFilename(client)}-payslip-demo.pdf`).catch(() => setCopyMessage("PDF download failed. Please try Print instead."))} className="rounded-lg bg-primary px-4 py-2 text-primary-foreground">Download PDF</button>
         </div>
         {copyMessage ? <p role="status" className="text-sm text-muted-foreground">{copyMessage}</p> : null}
       </div>
@@ -597,8 +609,8 @@ export function BusinessEngine({ tool, initialMode }: { tool: ToolMeta; initialM
     return (
       <div className="space-y-5">
         <BusinessStudioTabs op={op} onLoadExample={loadExample} />
+        <button type="button" onClick={generateBusinessOutput} className="min-h-10 rounded-lg bg-primary px-4 py-2 text-primary-foreground">Generate document</button>
         <BusinessPrintStyles />
-        
         <div className="grid gap-3 md:grid-cols-2">
           <TextField label="Business name" value={company} onChange={setCompany} />
           <TextField label={op.startsWith("receipt") ? "Received from" : op.startsWith("quotation") || op.startsWith("estimate") ? "Prepared for" : op.startsWith("purchase-order") ? "Supplier" : "Bill to / recipient"} value={client} onChange={setClient} />
@@ -612,7 +624,7 @@ export function BusinessEngine({ tool, initialMode }: { tool: ToolMeta; initialM
         <div className="space-y-3 rounded-xl border p-4"><div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Line items</h3><button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={() => setLineItems((items) => [...items, { description: "", quantity: "1", unitPrice: "0" }])}>Add line item</button></div>
           {lineItems.map((item, index) => <div key={index} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[minmax(0,2fr)_minmax(5rem,1fr)_minmax(7rem,1fr)_auto]"><label className="block space-y-1"><span className="text-xs font-medium">Description</span><input className="w-full rounded-lg border bg-background px-3 py-2" value={item.description} onChange={(event) => setLineItems((items) => items.map((row, i) => i === index ? { ...row, description: event.target.value } : row))} /></label><label className="block space-y-1"><span className="text-xs font-medium">Qty</span><input className="w-full rounded-lg border bg-background px-3 py-2" type="number" min="0" step="1" value={item.quantity} onChange={(event) => setLineItems((items) => items.map((row, i) => i === index ? { ...row, quantity: event.target.value } : row))} /></label><label className="block space-y-1"><span className="text-xs font-medium">Unit price</span><input className="w-full rounded-lg border bg-background px-3 py-2" type="number" min="0" step="0.01" value={item.unitPrice} onChange={(event) => setLineItems((items) => items.map((row, i) => i === index ? { ...row, unitPrice: event.target.value } : row))} /></label><button type="button" disabled={lineItems.length === 1} className="self-end rounded-lg border px-3 py-2 text-sm disabled:opacity-40" onClick={() => setLineItems((items) => items.filter((_, i) => i !== index))} aria-label={`Remove line item ${index + 1}`}>Remove</button></div>)}
         </div>
-        <div className="rounded-2xl border bg-muted/20 p-6" id="business-document">
+        {isGenerated ? <div className="rounded-2xl border bg-muted/20 p-6" id="business-document">
           <div className="flex items-start justify-between gap-4">
             <div>
               {logoDataUrl ? <img src={logoDataUrl} alt="Business logo" className="mb-3 max-h-16 max-w-40 object-contain" /> : null}
@@ -635,10 +647,10 @@ export function BusinessEngine({ tool, initialMode }: { tool: ToolMeta; initialM
             <div className="flex justify-between"><span>Tax ({money(documentTotals.taxRatePct)}%)</span><b>{currency} {money(documentTotals.tax)}</b></div>
             <div className="flex justify-between text-lg"><span>Total</span><b>{currency} {money(total)}</b></div>
           </div>
-        </div>
+        </div> : <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">Generate the document to preview and export it.</p>}
         <div className="flex flex-wrap gap-2 print:hidden">
-          <button type="button" onClick={print} className="rounded-lg border px-4 py-2">Print</button>
-          <button type="button" onClick={() => {
+          <button type="button" disabled={!isGenerated} onClick={print} className="rounded-lg border px-4 py-2 disabled:opacity-40">Print</button>
+          <button type="button" disabled={!isGenerated} onClick={() => {
             const lines = [title, `Business: ${company}`, `${op.startsWith("receipt") ? "Received from" : op.startsWith("quotation") || op.startsWith("estimate") ? "Prepared for" : op.startsWith("purchase-order") ? "Supplier" : "Bill to / recipient"}: ${client}`, `Document number: ${invoiceNo}`, `Date: ${documentDate}`, "", "Items:", ...lineItems.map((item, index) => `${index + 1}. ${item.description || "Item"} | Qty ${Math.max(0, num(item.quantity))} | Unit ${currency} ${money(Math.max(0, num(item.unitPrice)))} | Line ${currency} ${money(Math.max(0, num(item.quantity)) * Math.max(0, num(item.unitPrice)))}`), "", `Subtotal: ${currency} ${money(subtotal)}`, `Discount (${documentTotals.discountRatePct}%): ${currency} ${money(documentTotals.discount)}`, `Tax (${documentTotals.taxRatePct}%): ${currency} ${money(documentTotals.tax)}`, `TOTAL: ${currency} ${money(total)}`];
             return void downloadBusinessPdf(title, lines, `${safeFilename(invoiceNo || title)}.pdf`, logoDataUrl).catch(() => setCopyMessage("PDF download failed. Please try Print instead."));
           }} className="rounded-lg bg-primary px-4 py-2 text-primary-foreground">Download PDF</button>
@@ -655,8 +667,9 @@ export function BusinessEngine({ tool, initialMode }: { tool: ToolMeta; initialM
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {op === "break-even" ? <><Field label="Fixed costs" value={b} onChange={setB} /><Field label="Selling price per unit" value={a} onChange={setA} /><Field label="Variable cost per unit" value={c} onChange={setC} /><Field label="Target profit (optional)" value={targetProfit} onChange={setTargetProfit} /></> : op === "commission" ? <><Field label="Sales amount" value={a} onChange={setA} /><Field label="Commission rate (%)" value={b} onChange={setB} /></> : op === "customer-acquisition-cost" ? <><Field label="Customer acquisition spend" value={a} onChange={setA} /><Field label="New customers acquired" value={b} onChange={setB} step="1" /><Field label="Customer lifetime value (optional)" value={d} onChange={setD} /><Field label="Monthly contribution per new customer (optional)" value={monthlyContribution} onChange={setMonthlyContribution} /></> : op === "customer-lifetime-value" ? <><div className="md:col-span-2"><span className="mb-2 block text-sm font-medium">LTV model</span><div className="flex flex-wrap gap-2"><button type="button" aria-pressed={ltvModel === "simple"} onClick={() => setLtvModel("simple")} className={`min-h-10 rounded-lg border px-3 py-2 text-sm ${ltvModel === "simple" ? "border-primary bg-primary/10 font-semibold" : ""}`}>Simple / commerce</button><button type="button" aria-pressed={ltvModel === "saas"} onClick={() => setLtvModel("saas")} className={`min-h-10 rounded-lg border px-3 py-2 text-sm ${ltvModel === "saas" ? "border-primary bg-primary/10 font-semibold" : ""}`}>SaaS / subscription</button></div></div>{ltvModel === "simple" ? <><Field label="Average order value" value={a} onChange={setA} /><Field label="Purchases per period" value={b} onChange={setB} /><Field label="Customer lifespan (periods)" value={c} onChange={setC} /></> : <><Field label="Monthly ARPU (average revenue per account)" value={a} onChange={setA} /><Field label="Gross margin (%)" value={grossMarginPct} onChange={setGrossMarginPct} /><Field label="Monthly customer churn (%)" value={monthlyChurnPct} onChange={setMonthlyChurnPct} /></>}<Field label="Customer acquisition cost (optional)" value={d} onChange={setD} />{ltvModel === "simple" ? <Field label="Monthly contribution per customer (optional)" value={monthlyContribution} onChange={setMonthlyContribution} /> : <p className="text-sm text-muted-foreground">Payback uses monthly ARPU × gross margin. Lifetime value requires a monthly churn rate above 0%.</p>}</> : op === "cash-flow" ? <><Field label="Cash inflows" value={a} onChange={setA} /><Field label="Cash outflows" value={b} onChange={setB} /><Field label="Opening cash balance" value={c} onChange={setC} /></> : op === "roi" ? <><Field label="Total value received (before subtracting investment)" value={a} onChange={setA} /><Field label="Initial investment" value={b} onChange={setB} /></> : op === "salary" ? <><Field label="Gross annual salary" value={a} onChange={setA} /></> : ["pricing", "markup"].includes(op) ? <><Field label="Unit cost" value={a} onChange={setA} /><Field label="Markup rate (%)" value={b} onChange={setB} /></> : ["margin", "profit"].includes(op) ? <><Field label="Revenue" value={a} onChange={setA} /><Field label="Total costs" value={b} onChange={setB} /></> : op === "discount" ? <><Field label="Original price" value={a} onChange={setA} /><Field label="Discount rate (%)" value={b} onChange={setB} /></> : op === "recurring-revenue" ? <><Field label="Monthly recurring revenue (MRR)" value={a} onChange={setA} /><Field label="Annual growth rate (%)" value={b} onChange={setB} /></> : op === "inventory" ? <><Field label="Units in stock" value={a} onChange={setA} step="1" /><Field label="Cost per unit" value={b} onChange={setB} /><Field label="Reorder quantity" value={c} onChange={setC} step="1" /></> : op === "expense" ? <><Field label="Operating expenses" value={a} onChange={setA} /><Field label="Payroll" value={b} onChange={setB} /><Field label="Marketing" value={c} onChange={setC} /><Field label="Software / tools" value={d} onChange={setD} /><Field label="Other expenses" value={e} onChange={setE} /></> : <><Field label="Revenue / amount" value={a} onChange={setA} /><Field label="Cost / investment" value={b} onChange={setB} /><Field label="Rate / variable cost" value={c} onChange={setC} /><Field label="Additional value" value={d} onChange={setD} /><Field label="Additional value" value={e} onChange={setE} /></>}
       </div>
+      <button type="button" onClick={generateBusinessOutput} className="min-h-10 rounded-lg bg-primary px-4 py-2 text-primary-foreground">Calculate</button>
       <BusinessPrintStyles />
-      <div id="business-calculation-results" className="space-y-4">
+      {isGenerated ? <div id="business-calculation-results" className="space-y-4">
         <h2 className="text-xl font-semibold">{title} results</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {calculation.metrics.map((metric) => <Metric key={metric.label} {...metric} />)}
@@ -668,10 +681,10 @@ export function BusinessEngine({ tool, initialMode }: { tool: ToolMeta; initialM
         <div className="text-xs text-muted-foreground">
           Business estimates are illustrative and depend on the assumptions you enter. They are not accounting, tax, legal, or investment advice.
         </div>
-      </div>
+      </div> : <p className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">Calculate to generate results.</p>}
       <div className="flex flex-wrap gap-2 print:hidden">
-        <button type="button" onClick={print} className="rounded-lg border px-4 py-2">Print results</button>
-        <button type="button" onClick={() => void downloadBusinessPdf(title, [title, ...calculation.metrics.map((metric) => `${metric.label}: ${metric.value}${metric.note ? ` (${metric.note})` : ""}`), "", `Formula / method: ${calculation.formula}`, "", "Illustrative estimate only; not accounting, tax, legal, or investment advice."], `${safeFilename(title)}-results.pdf`).catch(() => setCopyMessage("PDF download failed. Please try Print instead."))} className="rounded-lg bg-primary px-4 py-2 text-primary-foreground">Download results PDF</button>
+        <button type="button" disabled={!isGenerated} onClick={print} className="rounded-lg border px-4 py-2 disabled:opacity-40">Print results</button>
+        <button type="button" disabled={!isGenerated} onClick={() => void downloadBusinessPdf(title, [title, ...calculation.metrics.map((metric) => `${metric.label}: ${metric.value}${metric.note ? ` (${metric.note})` : ""}`), "", `Formula / method: ${calculation.formula}`, "", "Illustrative estimate only; not accounting, tax, legal, or investment advice."], `${safeFilename(title)}-results.pdf`).catch(() => setCopyMessage("PDF download failed. Please try Print instead."))} className="rounded-lg bg-primary px-4 py-2 text-primary-foreground">Download results PDF</button>
       </div>
       {copyMessage ? <p role="status" className="text-sm text-muted-foreground">{copyMessage}</p> : null}
     </div>

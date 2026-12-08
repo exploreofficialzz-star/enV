@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CopyButton } from "@/components/tools/copy-button";
 import { ResultPanel } from "@/components/engines/result-panel";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Select } from "@/components/ui/select";
 import {
   type ContrastTarget,
@@ -854,6 +855,7 @@ export function AccessibilityEngine({ toolId }: { toolId: string }) {
 }
 
 function AccessibilityStudioForm({ toolId, kind, initialAction, studioName }: { toolId: string; kind: Kind; initialAction: Action; studioName: string }) {
+  const telemetry = useToolExecutionTelemetry();
   const [action, setAction] = useState<Action>(initialAction);
   const [fg, setFg] = useState("#000000"); const [bg, setBg] = useState("#ffffff");
   const [text, setText] = useState(""); const [size, setSize] = useState("16px"); const [lineHeight, setLineHeight] = useState("1.5");
@@ -874,8 +876,16 @@ function AccessibilityStudioForm({ toolId, kind, initialAction, studioName }: { 
   ];
   const runAxe = async () => {
     setAxeRunning(true);
-    setAxeReport(await scanMarkupWithAxe(html));
-    setAxeRunning(false);
+    try {
+      const report = await scanMarkupWithAxe(html);
+      setAxeReport(report);
+      telemetry?.finish("success");
+    } catch {
+      setAxeReport("");
+      telemetry?.finish("failure", "ACCESSIBILITY_SCAN_FAILED");
+    } finally {
+      setAxeRunning(false);
+    }
   };
   const reset = () => {
     setFg("#000000");

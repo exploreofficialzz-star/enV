@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { BlobWriter, ZipWriter } from "@zip.js/zip.js";
 import { Archive, Check, Copy, FileSearch, FolderOpen, Search, ShieldCheck, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -114,6 +115,7 @@ function inputFiles(event: React.ChangeEvent<HTMLInputElement>): File[] {
 }
 
 export function FileWorkspaceEngine({ toolId }: { toolId: string }) {
+  const telemetry = useToolExecutionTelemetry();
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
   const [files, setFiles] = useState<File[]>([]);
@@ -212,8 +214,10 @@ export function FileWorkspaceEngine({ toolId }: { toolId: string }) {
       const archive = await createZip(entries);
       downloadBlob(archive, "enV-organized-files.zip");
       setStatus("Organized archive created. Original files were not changed.");
+      telemetry?.finish("success");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The selected files could not be organized.");
+      telemetry?.finish("failure", "FILE_ORGANIZATION_FAILED");
     } finally {
       setBusy(false);
     }
@@ -246,8 +250,10 @@ export function FileWorkspaceEngine({ toolId }: { toolId: string }) {
       const archive = await createZip(renamed.map((item) => ({ path: item.name, file: item.file })));
       downloadBlob(archive, "enV-renamed-files.zip");
       setStatus("Renamed copies exported. Original files remain unchanged.");
+      telemetry?.finish("success");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The renamed files could not be exported.");
+      telemetry?.finish("failure", "FILE_RENAME_EXPORT_FAILED");
     } finally {
       setBusy(false);
     }
@@ -275,8 +281,10 @@ export function FileWorkspaceEngine({ toolId }: { toolId: string }) {
       ]);
       setReport(rows.length ? rows : ["No identical files were found in the selected set."]);
       setStatus(groups.length + " verified duplicate group(s) found.");
+      telemetry?.finish("success");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Duplicate verification failed.");
+      telemetry?.finish("failure", "DUPLICATE_SCAN_FAILED");
     } finally {
       setBusy(false);
     }
@@ -303,6 +311,7 @@ export function FileWorkspaceEngine({ toolId }: { toolId: string }) {
     ];
     setReport(rows);
     setStatus("Folder inventory ready. Files were only read, not changed.");
+    telemetry?.finish("success");
   }
 
   async function searchFiles() {
@@ -327,8 +336,10 @@ export function FileWorkspaceEngine({ toolId }: { toolId: string }) {
       }
       setReport(rows.length ? rows : ["No filename or text matches were found."]);
       setStatus("Search complete. Very large text files above 8 MB were skipped for browser safety.");
+      telemetry?.finish("success");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "File search failed.");
+      telemetry?.finish("failure", "FILE_SEARCH_FAILED");
     } finally {
       setBusy(false);
     }
@@ -364,8 +375,10 @@ export function FileWorkspaceEngine({ toolId }: { toolId: string }) {
         return acc;
       }, {});
       setStatus(Object.entries(counts).map(([key, count]) => key + ": " + count).join(" · "));
+      telemetry?.finish("success");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The selected folders could not be compared.");
+      telemetry?.finish("failure", "FOLDER_COMPARE_FAILED");
     } finally {
       setBusy(false);
     }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import type { LucideIcon } from "lucide-react";
 import {
   Activity,
@@ -48,6 +49,7 @@ type ToolState = {
 
 /** Shared state/validation only. Each operation below owns its actual screen layout. */
 function useCreatorTool(op: string): ToolState {
+  const telemetry = useToolExecutionTelemetry();
   const fields = useMemo(() => creatorFieldsFor(op), [op]);
   const [values, setValues] = useState<Values>(() => initialValues(fields as UiField[]));
   const [out, setOut] = useState("");
@@ -64,9 +66,11 @@ function useCreatorTool(op: string): ToolState {
     try {
       setError(null);
       setOut(runCreatorTool(op, values));
+      telemetry?.finish("success");
     } catch (e) {
       setOut("");
       setError(e instanceof Error ? e.message : "Could not run this tool. Check the inputs and try again.");
+      telemetry?.finish("failure", "INPUT_VALIDATION_FAILED");
     }
   };
   const reset = () => {

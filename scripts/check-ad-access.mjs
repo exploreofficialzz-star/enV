@@ -58,7 +58,7 @@ assert.match(shell, /\|\| tokenReservationRef\.current/, "A token-funded reserva
 assert.match(shell, /toolAccessMode !== "ads" \|\| adsterraAdsEnabled/, "Disabling fallback must revoke an ads-only access unlock.");
 assert.doesNotMatch(shell, /recordBrowserAdSupportedVisit|showAdFreeOffer|AdFreeAfterThreeVisitsDialog/, "Ad-supported tool access must not have a visit-based cutoff or upsell.");
 assert.doesNotMatch(gate, /AdFreeAfterThreeVisitsDialog|three eligible visits|3 ad-supported visits|current visit stays free/i, "Tool access must remain available on the ad-supported path without a visit quota prompt.");
-assert.match(shell, /window\.addEventListener\("env:adsterra-placement-loaded"/, "The tool gate must unlock only after a successful ad-placement load.");
+assert.match(shell, /waitForAdsterraPlacement\(/, "The tool gate must wait for the Adsterra placement result and replay cached successful loads.");
 assert.match(shell, /getAdsterraConsent/, "Advertising consent must be read from the standard Privacy preferences.");
 assert.match(shell, /getAdsterraTokenFallback/, "Tool access must read the Settings ad-fallback preference.");
 assert.match(shell, /autoUseTokens=\{Boolean\(accessUser && tokenAccessAvailable && applicationOnline\)\}/, "Approved token prices must be attempted automatically for signed-in online users.");
@@ -110,7 +110,9 @@ assert.match(gate, /onAccessFailure/, "The hidden access controller must report 
 assert.match(gate, /accessUnlocked/, "The hidden access controller must prepare a new reservation after a paid run finishes.");
 assert.match(placementAccess, /ADSTERRA_ACCESS_LOAD_TIMEOUT_MS = 15_000/, "Adsterra access must use a bounded placement-load timeout.");
 assert.match(placementAccess, /removeEventListener/, "The placement-load waiter must remove its listener after success or timeout.");
-assert.match(shell, /window\.addEventListener\("env:adsterra-placement-loaded"/, "Ad-supported access unlocks silently after the permitted placement reports loaded.");
+assert.match(placementAccess, /ADSTERRA_PLACEMENT_FAILED_EVENT/, "A failed provider script must not unlock ad-supported access.");
+assert.match(adsterraView, /dataEnvAdsterraLoaded = "true"/, "Loaded placement state must be observable if the script loaded before the gate subscribes.");
+assert.match(shell, /waitForAdsterraPlacement\(/, "Ad-supported access unlocks only after the placement waiter confirms a successful load.");
 assert.match(shell, /setAccessAttemptNonce\(\(value\) => value \+ 1\)/, "A new token reservation is retried only after the user attempts a blocked action.");
 assert.match(gate, /accessAttemptNonce/, "The headless token checker must support a fresh attempt for a new user action.");
 assert.match(gate, /onUseTokens/, "The access gate must preserve the approved token route.");
@@ -274,4 +276,14 @@ assert.match(rollout, /AdMob.*remains? disabled/i, "The rollout guide must keep 
 assert.match(rollout, /native token-access gate/i, "The rollout guide must describe native token gates separately from advertising.");
 assert.match(rollout, /not a documented per-user rewarded-video completion callback/, "The rollout guide must not misrepresent Adsterra aggregate reporting as rewarded completion.");
 
-console.log("PASS: Adsterra Web consent and placements, independent approved token gates on Web/Android/iOS, and separate fail-closed offline allowances.");
+
+const approvedTokenToolIds = approvals.profiles
+  .filter((profile) => profile.adFreeAccessEnabled === true)
+  .map((profile) => profile.toolId)
+  .sort();
+assert.equal(approvals.toolCount, approvals.profiles.length, "The server-side approval count must match its tariff rows.");
+assert.equal(sharedTokenTools.toolCount, approvedTokenToolIds.length, "The Web/Android/iOS token-access manifest must export every approved price.");
+assert.deepEqual(sharedTokenTools.toolIds, approvedTokenToolIds, "The client token gate and server-side approved-price registry must contain exactly the same tool IDs.");
+assert.match(shell, /setAccessAttemptNonce\(\(value\) => value \+ 1\)/, "A settled reservation must re-arm token access for the next run.");
+
+console.log("PASS: Adsterra Web consent and placements, synchronised approved token gates on Web/Android/iOS, and separate fail-closed offline allowances.");

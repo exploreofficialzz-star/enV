@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Button } from "@/components/ui/button";
 import { ErrorBanner } from "@/components/tools/error-banner";
 import { FileDropzone } from "@/components/tools/file-dropzone";
@@ -23,9 +24,11 @@ export function ImageToolsEngine({ op }: { op: string }) {
   const [scale, setScale] = useState("1");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string[]>([]);
+  const telemetry = useToolExecutionTelemetry();
 
   async function run() {
     setError(null); setInfo([]);
+    let failed = false;
     try {
       if (op === "image-comparison") {
         if (files.length !== 2) throw new Error("Choose exactly two images to compare.");
@@ -61,7 +64,12 @@ export function ImageToolsEngine({ op }: { op: string }) {
       const dataUrl = canvas.toDataURL("image/png");
       const html = `<!doctype html><html><head><meta charset="utf-8"><title>enV Image Print Layout</title><style>@page{margin:10mm}body{margin:0;display:flex;justify-content:center;align-items:flex-start}img{max-width:100%;height:auto;display:block}</style></head><body><img src="${dataUrl}" alt="Printable image"></body></html>`;
       downloadBlob(new Blob([html], { type: "text/html" }), "env-image-print-layout.html"); setInfo([`Image: ${canvas.width} × ${canvas.height}`, "Printable HTML generated locally."]); return;
-    } catch (e) { setError(e instanceof Error ? e.message : "Image operation failed."); }
+    } catch (e) {
+      failed = true;
+      setError(e instanceof Error ? e.message : "Image operation failed.");
+    } finally {
+      telemetry?.finish(failed ? "failure" : "success", failed ? "IMAGE_OPERATION_FAILED" : undefined);
+    }
   }
 
   const multiple = op === "image-comparison";

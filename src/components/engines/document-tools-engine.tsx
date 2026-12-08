@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Button } from "@/components/ui/button";
 import { ErrorBanner } from "@/components/tools/error-banner";
 import { FileDropzone } from "@/components/tools/file-dropzone";
@@ -13,8 +14,22 @@ const label = (id: string) => id.replace(/-/g, " ").replace(/\b\w/g, c => c.toUp
 
 export function DocumentToolsEngine({ op }: { op: string }) {
   const [files, setFiles] = useState<File[]>([]); const [out, setOut] = useState<{ blob: Blob; name: string; preview?: string } | null>(null); const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false);
+  const telemetry = useToolExecutionTelemetry();
   const multiple = /merger|comparison|splitter/.test(op);
-  const run = async () => { setBusy(true); setErr(null); setOut(null); try { if (!LOCAL.has(op)) throw new Error("This document operation still requires the enV document backend."); setOut(await runLocalDocument(op, files)); } catch (e) { setErr(e instanceof Error ? e.message : "Document operation failed."); } finally { setBusy(false); } };
+  const run = async () => {
+    setBusy(true); setErr(null); setOut(null);
+    let failed = false;
+    try {
+      if (!LOCAL.has(op)) throw new Error("This document operation still requires the enV document backend.");
+      setOut(await runLocalDocument(op, files));
+    } catch (e) {
+      failed = true;
+      setErr(e instanceof Error ? e.message : "Document operation failed.");
+    } finally {
+      setBusy(false);
+      telemetry?.finish(failed ? "failure" : "success", failed ? "DOCUMENT_OPERATION_FAILED" : undefined);
+    }
+  };
   return (
     <div className="space-y-4">
       {!LOCAL.has(op) ? <p className="text-sm text-muted">This operation sends the selected files to the enV document processor.</p> : null}

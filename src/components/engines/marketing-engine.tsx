@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +18,7 @@ function Field({ id, label, children, full = false }: { id: string; label: strin
 
 export function MarketingEngine({ toolId }: Props) {
   const parsed = useMemo(() => { try { return { value: parseMarketingToolId(toolId), error: null as string | null }; } catch (e) { return { value: null, error: e instanceof Error ? e.message : "Unsupported marketing tool." }; } }, [toolId]);
+  const telemetry = useToolExecutionTelemetry();
   const { topic, action } = parsed.value ?? { topic: "Marketing", action: "generator" as MarketingAction };
   const [audience, setAudience] = useState(""); const [goal, setGoal] = useState(""); const [offer, setOffer] = useState(""); const [channel, setChannel] = useState(""); const [notes, setNotes] = useState("");
   const [budget, setBudget] = useState("100"); const [clicks, setClicks] = useState("1000"); const [leads, setLeads] = useState("50"); const [sales, setSales] = useState("10"); const [revenue, setRevenue] = useState("500");
@@ -29,6 +31,14 @@ export function MarketingEngine({ toolId }: Props) {
     }
   }, [action, audience, budget, channel, clicks, goal, leads, notes, offer, revenue, sales, topic, parsed.value]);
   const isCalc = action === "calculator";
+  const generationKey = JSON.stringify([toolId, audience, goal, offer, channel, notes, budget, clicks, leads, sales, revenue]);
+  const [generatedKey, setGeneratedKey] = useState("");
+  const shownOutput = generatedKey === generationKey ? output : "";
+  const generate = () => {
+    if (parsed.error || calculateError || !output) { telemetry?.finish("failure", "INPUT_VALIDATION_FAILED"); return; }
+    setGeneratedKey(generationKey);
+    telemetry?.finish("success");
+  };
   const calculateError = useMemo(() => {
     if (!parsed.value || !isCalc) return null;
     try { buildMarketingOutput(topic, action, { audience, goal, offer, channel, notes, budget: Number(budget), clicks: Number(clicks), leads: Number(leads), sales: Number(sales), revenue: Number(revenue) }); return null; }
@@ -46,7 +56,7 @@ export function MarketingEngine({ toolId }: Props) {
       <Field id="marketing-notes" label="Notes / context" full><Textarea id="marketing-notes" className="min-h-28" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Add facts, constraints, claims, dates or other context…" /></Field>
     </div>
     <ErrorBanner message={parsed.error ?? calculateError} />
-    <div className="flex flex-wrap gap-2"><CopyButton text={output} /><Button type="button" variant="outline" size="sm" disabled={!output} onClick={() => downloadText(output, `env-${toolId}.txt`)}>Download</Button><Button type="button" variant="ghost" size="sm" onClick={reset}>Reset</Button></div>
-    {output ? <pre className="max-h-[32rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink p-4 font-mono text-xs leading-5 text-bg">{output}</pre> : null}
+    <div className="flex flex-wrap gap-2"><Button type="button" onClick={generate}>Generate</Button><CopyButton text={shownOutput} /><Button type="button" variant="outline" size="sm" disabled={!shownOutput} onClick={() => downloadText(shownOutput, `env-${toolId}.txt`)}>Download</Button><Button type="button" variant="ghost" size="sm" onClick={reset}>Reset</Button></div>
+    {shownOutput ? <pre className="max-h-[32rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink p-4 font-mono text-xs leading-5 text-bg">{shownOutput}</pre> : null}
   </div>;
 }

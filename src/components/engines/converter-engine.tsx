@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { ArrowDownUp, Clock3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +26,7 @@ const PAPER_QUICK_IDS = ["a4", "letter", "a3", "legal", "a5"] as const;
 const DPI_PRESETS = [72, 96, 150, 300, 600] as const;
 
 function PaperSizeConverter({ mode }: { mode: Mode }) {
+  const telemetry = useToolExecutionTelemetry();
   const sizes = Object.values(paperSizes);
   const [paperId, setPaperId] = useState("a4");
   const [firstId, setFirstId] = useState("a4");
@@ -57,6 +59,7 @@ function PaperSizeConverter({ mode }: { mode: Mode }) {
         <div className="space-y-1.5"><Label htmlFor="paper-first">First paper size</Label>{sizeOptions("paper-first", firstId, setFirstId, "First paper size")}</div>
         <div className="space-y-1.5"><Label htmlFor="paper-second">Second paper size</Label>{sizeOptions("paper-second", secondId, setSecondId, "Second paper size")}</div>
       </div>
+      <Button type="button" onClick={() => telemetry?.finish("success")}>Compare sizes</Button>
       <div className="overflow-x-auto"><table className="w-full text-left text-sm">
         <caption className="mb-2 text-left text-xs text-subtle">Compare paper dimensions</caption>
         <thead><tr className="text-xs text-subtle"><th className="py-2 font-medium">Dimension</th><th className="py-2 font-medium">{first.name}</th><th className="py-2 font-medium">{second.name}</th><th className="py-2 font-medium">Difference (mm)</th></tr></thead>
@@ -73,6 +76,7 @@ function PaperSizeConverter({ mode }: { mode: Mode }) {
     return <div className="space-y-5">
       <p className="text-sm text-subtle">{MODE_COPY[mode]}</p>
       <div className="flex flex-wrap gap-2">{PAPER_QUICK_IDS.map((id) => <Button key={id} type="button" variant="outline" onClick={() => setPaperId(id)}>{paperSizes[id]!.name}</Button>)}</div>
+      <Button type="button" onClick={() => telemetry?.finish("success")}>Generate dimensions</Button>
       <div className="rounded-lg bg-surface-2 p-4" role="status"><p className="font-medium">{paper.name}</p><p className="mt-1 text-sm">{paper.widthMm} × {paper.heightMm} mm ({widthIn(paper.widthMm)} × {widthIn(paper.heightMm)} in)</p></div>
     </div>;
   }
@@ -87,12 +91,14 @@ function PaperSizeConverter({ mode }: { mode: Mode }) {
   return <div className="max-w-xl space-y-5">
     <p className="text-sm text-subtle">{MODE_COPY[mode]}</p>
     <div className="space-y-1.5"><Label htmlFor="paper-size">Paper size</Label>{sizeOptions("paper-size", paperId, setPaperId, "Paper size")}</div>
+    <Button type="button" onClick={() => telemetry?.finish("success")}>Generate dimensions</Button>
     <div className="rounded-lg bg-surface-2 p-4" role="status"><p className="font-medium">{paper.name}</p><p className="mt-1 text-sm">{paper.widthMm} × {paper.heightMm} mm ({widthIn(paper.widthMm)} × {widthIn(paper.heightMm)} in)</p></div>
     <p className="text-xs text-subtle">Paper standards have two dimensions and are shown as references rather than treated as one-dimensional units.</p>
   </div>;
 }
 
 function DpiConverter({ mode }: { mode: Mode }) {
+  const telemetry = useToolExecutionTelemetry();
   const [fields, setFields] = useState<DpiFields>({ pixels: "2480", inches: "8.266666667", dpi: "300" });
   const pixels = Number(fields.pixels);
   const inches = Number(fields.inches);
@@ -132,6 +138,7 @@ function DpiConverter({ mode }: { mode: Mode }) {
       <label className="space-y-1.5"><Label htmlFor="dpi-inches">Print width (in)</Label><Input id="dpi-inches" inputMode="decimal" value={fields.inches} onChange={(event) => updateField("inches", event.target.value)} /></label>
       <label className="space-y-1.5"><Label htmlFor="dpi-value">DPI / PPI</Label><Input id="dpi-value" inputMode="decimal" value={fields.dpi} onChange={(event) => updateField("dpi", event.target.value)} /></label>
     </div>
+    <Button type="button" onClick={() => telemetry?.finish(valid ? "success" : "failure", valid ? undefined : "INPUT_VALIDATION_FAILED")}>Convert DPI</Button>
     {!valid ? <ErrorBanner message={fields.dpi.trim() && Number(fields.dpi) <= 0 ? "DPI / PPI must be greater than 0." : "Enter nonnegative pixels and print width with a positive DPI / PPI value."} /> : null}
     {valid ? <div className="rounded-lg bg-surface-2 p-4 text-sm" role="status">{formatUnitValue(pixels)} pixels at {formatUnitValue(dpi)} DPI = {formatUnitValue(inches)} in ({formatUnitValue(inches * 25.4)} mm).</div> : null}
     {mode === "quick" ? <div className="flex flex-wrap gap-2" aria-label="Common DPI presets">{DPI_PRESETS.map((value) => <Button key={value} type="button" variant="outline" onClick={() => updateField("dpi", String(value))}>{value} DPI</Button>)}</div> : null}
@@ -143,6 +150,7 @@ function DpiConverter({ mode }: { mode: Mode }) {
 }
 
 export function ConverterEngine({ system, mode = "standard" }: { system: string; mode?: Mode }) {
+  const telemetry = useToolExecutionTelemetry();
   const def = systems[system];
   const units = def?.units ?? [];
   const [amount, setAmount] = useState("1");
@@ -200,7 +208,7 @@ export function ConverterEngine({ system, mode = "standard" }: { system: string;
   const quickPairs = units.slice(0, Math.min(units.length, 8)).flatMap((unit, index) => units.slice(index + 1, Math.min(units.length, index + 3)).map(other => [unit, other] as const)).slice(0, 8);
 
   return <div className="space-y-5">
-    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-subtle">{MODE_COPY[mode]}</p>{text ? <Button variant="outline" size="sm" onClick={saveHistory}><Clock3 className="mr-2 size-4"/>Save conversion</Button> : null}</div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-subtle">{MODE_COPY[mode]}</p>{text ? <div className="flex flex-wrap gap-2"><Button type="button" onClick={() => telemetry?.finish("success")}>Convert</Button><Button variant="outline" size="sm" onClick={saveHistory}><Clock3 className="mr-2 size-4"/>Save conversion</Button></div> : null}</div>
     <div className="grid gap-4 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
       <div className="space-y-1.5"><Label htmlFor="from-amount">From</Label><Input id="from-amount" inputMode="decimal" value={amount} onChange={event=>setAmount(event.target.value)} /><Select value={from} onChange={event=>setFrom(event.target.value)} aria-label="From unit">{units.map(unit=><option key={unit.id} value={unit.id}>{unit.label}</option>)}</Select></div>
       <Button type="button" variant="outline" size="icon" className="mx-auto" aria-label="Swap units" onClick={()=>{setFrom(to);setTo(from)}}><ArrowDownUp className="size-4"/></Button>

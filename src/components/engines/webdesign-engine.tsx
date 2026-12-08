@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,6 +10,7 @@ import { buildWebDesignOutput, parseWebDesignToolId } from "./webdesign-engine-u
 
 export function WebDesignEngine({ toolId }: { toolId: string }) {
   const parsed = useMemo(() => { try { return { value: parseWebDesignToolId(toolId), error: null }; } catch (e) { return { value: null, error: e instanceof Error ? e.message : "Unsupported web-design tool." }; } }, [toolId]);
+  const telemetry = useToolExecutionTelemetry();
   const [project, setProject] = useState("enV project");
   const [primary, setPrimary] = useState("#0d9f8a");
   const [text, setText] = useState("#202124");
@@ -25,6 +27,14 @@ export function WebDesignEngine({ toolId }: { toolId: string }) {
     if (!parsed.value) return parsed.error;
     try { buildWebDesignOutput(parsed.value.family, parsed.value.workflow, { project, primary, text, font, maxWidth: Number(maxWidth), spacing: Number(spacing), columns: Number(columns), radius: Number(radius) }); return null; } catch (e) { return e instanceof Error ? e.message : "Invalid web-design inputs."; }
   }, [parsed.value, parsed.error, project, primary, text, font, maxWidth, spacing, columns, radius]);
+  const generationKey = JSON.stringify([toolId, project, primary, text, font, maxWidth, spacing, columns, radius]);
+  const [generatedKey, setGeneratedKey] = useState("");
+  const shownOutput = generatedKey === generationKey ? output : "";
+  const generate = () => {
+    if (error || !output) { telemetry?.finish("failure", "INPUT_VALIDATION_FAILED"); return; }
+    setGeneratedKey(generationKey);
+    telemetry?.finish("success");
+  };
   const reset = () => { setProject("enV project"); setPrimary("#0d9f8a"); setText("#202124"); setFont("system-ui, sans-serif"); setMaxWidth("1200"); setSpacing("8"); setColumns("3"); setRadius("12"); };
   return <div className="space-y-5">
     <p className="text-sm text-muted">Generate practical web-design code and checklists locally. Nothing is uploaded or published.</p>
@@ -39,7 +49,7 @@ export function WebDesignEngine({ toolId }: { toolId: string }) {
       <div className="flex flex-col gap-1.5"><Label htmlFor="wd-radius">Radius (px)</Label><Input id="wd-radius" type="number" min="0" max="64" value={radius} onChange={(e) => setRadius(e.target.value)} /></div>
     </div>
     <ErrorBanner message={error} />
-    <div className="flex flex-wrap gap-2"><CopyButton text={output} /><Button type="button" variant="outline" size="sm" disabled={!output} onClick={() => downloadText(output, `env-${toolId}.txt`)}>Download</Button><Button type="button" variant="ghost" size="sm" onClick={reset}>Reset</Button></div>
-    {output ? <pre className="max-h-[34rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink p-4 font-mono text-xs leading-5 text-bg">{output}</pre> : null}
+    <div className="flex flex-wrap gap-2"><Button type="button" onClick={generate}>Generate</Button><CopyButton text={shownOutput} /><Button type="button" variant="outline" size="sm" disabled={!shownOutput} onClick={() => downloadText(shownOutput, `env-${toolId}.txt`)}>Download</Button><Button type="button" variant="ghost" size="sm" onClick={reset}>Reset</Button></div>
+    {shownOutput ? <pre className="max-h-[34rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink p-4 font-mono text-xs leading-5 text-bg">{shownOutput}</pre> : null}
   </div>;
 }

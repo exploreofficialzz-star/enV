@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Button } from "@/components/ui/button";
 import { ErrorBanner } from "@/components/tools/error-banner";
 import { FileDropzone } from "@/components/tools/file-dropzone";
@@ -22,14 +23,16 @@ export function TranscriptionEngine({ mode, format }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [output, setOutput] = useState<string>("");
   const [downloadUrl, setDownloadUrl] = useState<Blob | null>(null);
+  const telemetry = useToolExecutionTelemetry();
 
   const run = async () => {
     setError(null); setOutput(""); setDownloadUrl(null);
-    if (!file) { setError(`Choose an ${mode} file first.`); return; }
-    const url = endpoint();
-    if (!url) { setError("The enV transcription service is not configured. Set VITE_TRANSCRIBE_URL to a running transcription endpoint."); return; }
+    let failed = false;
     setBusy(true);
     try {
+      if (!file) throw new Error(`Choose an ${mode} file first.`);
+      const url = endpoint();
+      if (!url) throw new Error("The enV transcription service is not configured. Set VITE_TRANSCRIBE_URL to a running transcription endpoint.");
       if (url === apiUrl("/api/backend") && file.size > 4 * 1024 * 1024) {
         throw new Error("The Render API gateway accepts transcription files up to 4 MB. Use a smaller file or configure a larger Render upload limit.");
       }
@@ -51,8 +54,12 @@ export function TranscriptionEngine({ mode, format }: Props) {
       setOutput(text);
       setDownloadUrl(blob);
     } catch (e) {
+      failed = true;
       setError(e instanceof Error ? e.message : "Transcription failed.");
-    } finally { setBusy(false); }
+    } finally {
+      setBusy(false);
+      telemetry?.finish(failed ? "failure" : "success", failed ? "TRANSCRIPTION_FAILED" : undefined);
+    }
   };
 
   const accept = mode === "audio" ? "audio/*,.mp3,.wav,.m4a,.ogg,.flac,.webm" : "video/*,.mp4,.webm,.mov,.m4v,.ogv";

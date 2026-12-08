@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,6 +9,7 @@ import { downloadText } from "@/lib/utils";
 import { buildEcommerceOutput, parseEcommerceToolId } from "./ecommerce-engine-utils";
 
 export function EcommerceEngine({ toolId }: { toolId: string }) {
+  const telemetry = useToolExecutionTelemetry();
   const parsed = useMemo(() => {
     try { return { value: parseEcommerceToolId(toolId), error: null }; }
     catch (error) { return { value: null, error: error instanceof Error ? error.message : "Unsupported E-commerce tool." }; }
@@ -52,6 +54,15 @@ export function EcommerceEngine({ toolId }: { toolId: string }) {
     try { buildEcommerceOutput(parsed.value.family, parsed.value.workflow, values); return null; }
     catch (cause) { return cause instanceof Error ? cause.message : "Invalid E-commerce inputs."; }
   }, [parsed.value, parsed.error, name, code, customer, cost, price, quantity, tax, discount, stock, dailySales, leadTime, shipping, packaging, feePercent, advertising, targetMargin, safetyStock, weight, distance]);
+
+  const generationKey = JSON.stringify([toolId, name, code, customer, cost, price, quantity, tax, discount, stock, dailySales, leadTime, shipping, packaging, feePercent, advertising, targetMargin, safetyStock, weight, distance]);
+  const [generatedKey, setGeneratedKey] = useState("");
+  const shownResult = generatedKey === generationKey ? result : "";
+  const generate = () => {
+    if (error || !result) { telemetry?.finish("failure", "INPUT_VALIDATION_FAILED"); return; }
+    setGeneratedKey(generationKey);
+    telemetry?.finish("success");
+  };
 
   const reset = () => {
     setName("Sample Product"); setCode("SKU-001"); setCustomer("Customer");
@@ -103,13 +114,14 @@ export function EcommerceEngine({ toolId }: { toolId: string }) {
 
       <ErrorBanner message={error} />
       <div className="flex flex-wrap gap-2">
-        <CopyButton text={result} />
-        <Button type="button" variant="outline" size="sm" disabled={!result} onClick={() => downloadText(result, `env-${toolId}.txt`)}>Download</Button>
+        <Button type="button" onClick={generate}>Generate</Button>
+        <CopyButton text={shownResult} />
+        <Button type="button" variant="outline" size="sm" disabled={!shownResult} onClick={() => downloadText(shownResult, `env-${toolId}.txt`)}>Download</Button>
         <Button type="button" variant="ghost" size="sm" onClick={reset}>Reset</Button>
       </div>
-      {result ? (isMockup
-        ? <div className="space-y-3"><iframe title={`${toolId} preview`} sandbox="" srcDoc={result} className="h-[32rem] w-full rounded-xl border bg-white" /><details><summary className="cursor-pointer text-sm font-medium">View generated HTML</summary><pre className="mt-2 max-h-[24rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink p-4 font-mono text-xs leading-5 text-bg">{result}</pre></details></div>
-        : <pre className="max-h-[34rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink p-4 font-mono text-xs leading-5 text-bg">{result}</pre>) : null}
+      {shownResult ? (isMockup
+        ? <div className="space-y-3"><iframe title={`${toolId} preview`} sandbox="" srcDoc={shownResult} className="h-[32rem] w-full rounded-xl border bg-white" /><details><summary className="cursor-pointer text-sm font-medium">View generated HTML</summary><pre className="mt-2 max-h-[24rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink p-4 font-mono text-xs leading-5 text-bg">{shownResult}</pre></details></div>
+        : <pre className="max-h-[34rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink p-4 font-mono text-xs leading-5 text-bg">{shownResult}</pre>) : null}
     </div>
   );
 }

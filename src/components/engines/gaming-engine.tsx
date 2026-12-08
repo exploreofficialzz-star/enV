@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,6 +10,7 @@ import { buildGamingOutput, parseGamingToolId } from "./gaming-engine-utils";
 
 export function GamingEngine({ toolId }: { toolId: string }) {
   const parsed = useMemo(() => { try { return { value: parseGamingToolId(toolId), error: null }; } catch (e) { return { value: null, error: e instanceof Error ? e.message : "Unsupported gaming tool." }; } }, [toolId]);
+  const telemetry = useToolExecutionTelemetry();
   const [name, setName] = useState("My Game"); const [base, setBase] = useState(10); const [modifier, setModifier] = useState(0);
   const [quantity, setQuantity] = useState(1); const [sides, setSides] = useState(6); const [level, setLevel] = useState(1);
   const [players, setPlayers] = useState(2); const [rounds, setRounds] = useState(1); const [notes, setNotes] = useState("");
@@ -16,6 +18,14 @@ export function GamingEngine({ toolId }: { toolId: string }) {
   const input = { name, base, modifier, quantity, sides, level, players, rounds, notes, entries: entriesText.split("\n") };
   const result = useMemo(() => { if (!parsed.value) return ""; try { return buildGamingOutput(parsed.value.family, parsed.value.workflow, input); } catch { return ""; } }, [parsed.value, name, base, modifier, quantity, sides, level, players, rounds, notes, entriesText]);
   const error = useMemo(() => { if (!parsed.value) return parsed.error; try { buildGamingOutput(parsed.value.family, parsed.value.workflow, input); return null; } catch (e) { return e instanceof Error ? e.message : "Invalid gaming inputs."; } }, [parsed.value, parsed.error, name, base, modifier, quantity, sides, level, players, rounds, notes, entriesText]);
+  const generationKey = JSON.stringify([toolId, name, base, modifier, quantity, sides, level, players, rounds, notes, entriesText]);
+  const [generatedKey, setGeneratedKey] = useState("");
+  const shownResult = generatedKey === generationKey ? result : "";
+  const generate = () => {
+    if (error || !result) { telemetry?.finish("failure", "INPUT_VALIDATION_FAILED"); return; }
+    setGeneratedKey(generationKey);
+    telemetry?.finish("success");
+  };
   const reset = () => { setName("My Game"); setBase(10); setModifier(0); setQuantity(1); setSides(6); setLevel(1); setPlayers(2); setRounds(1); setNotes(""); setEntriesText("Alpha\nBeta\nGamma\nDelta"); };
   const workflow = parsed.value?.workflow;
   return <div className="space-y-5"><p className="text-sm text-muted-foreground">Gaming utility runs locally in enV. Generated trackers save progress in the exported page's browser storage.</p>
@@ -32,7 +42,7 @@ export function GamingEngine({ toolId }: { toolId: string }) {
       {(workflow === "planner" || workflow === "tracker" || workflow === "bracket-generator") && <div className="sm:col-span-2"><Label htmlFor="gaming-entries">Entries (one per line)</Label><textarea id="gaming-entries" className="min-h-28 w-full rounded-md border bg-background px-3 py-2 text-sm" value={entriesText} onChange={e=>setEntriesText(e.target.value)} /></div>}
     </div>
     <ErrorBanner message={error} />
-    <div className="flex flex-wrap gap-2"><CopyButton text={result}/><Button type="button" variant="outline" size="sm" disabled={!result} onClick={()=>downloadText(result,`env-${toolId}.html`)}>Download</Button><Button type="button" variant="ghost" size="sm" onClick={reset}>Reset</Button></div>
-    {result ? <pre className="max-h-[34rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink p-4 font-mono text-xs leading-5 text-bg">{result}</pre> : null}
+    <div className="flex flex-wrap gap-2"><Button type="button" onClick={generate}>Generate</Button><CopyButton text={shownResult}/><Button type="button" variant="outline" size="sm" disabled={!shownResult} onClick={()=>downloadText(shownResult,`env-${toolId}.html`)}>Download</Button><Button type="button" variant="ghost" size="sm" onClick={reset}>Reset</Button></div>
+    {shownResult ? <pre className="max-h-[34rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink p-4 font-mono text-xs leading-5 text-bg">{shownResult}</pre> : null}
   </div>;
 }

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,6 +10,7 @@ import { buildInteractiveOutput, parseInteractiveToolId } from "./interactive-en
 
 export function InteractiveEngine({ toolId }: { toolId: string }) {
   const parsed = useMemo(() => { try { return { value: parseInteractiveToolId(toolId), error: null }; } catch (e) { return { value: null, error: e instanceof Error ? e.message : "Unsupported interactive tool." }; } }, [toolId]);
+  const telemetry = useToolExecutionTelemetry();
   const [title, setTitle] = useState("My Interactive Experience");
   const [recipient, setRecipient] = useState("Guest");
   const [body, setBody] = useState("Welcome! I made this page for you.");
@@ -18,6 +20,14 @@ export function InteractiveEngine({ toolId }: { toolId: string }) {
   const input = { title, recipient, body, optionA, optionB, date };
   const result = useMemo(() => { if (!parsed.value) return ""; try { return buildInteractiveOutput(parsed.value.family, parsed.value.workflow, input); } catch { return ""; } }, [parsed.value, title, recipient, body, optionA, optionB, date]);
   const error = useMemo(() => { if (!parsed.value) return parsed.error; try { buildInteractiveOutput(parsed.value.family, parsed.value.workflow, input); return null; } catch (e) { return e instanceof Error ? e.message : "Invalid interactive inputs."; } }, [parsed.value, parsed.error, title, recipient, body, optionA, optionB, date]);
+  const generationKey = JSON.stringify([toolId, title, recipient, body, optionA, optionB, date]);
+  const [generatedKey, setGeneratedKey] = useState("");
+  const shownResult = generatedKey === generationKey ? result : "";
+  const generate = () => {
+    if (error || !result) { telemetry?.finish("failure", "INPUT_VALIDATION_FAILED"); return; }
+    setGeneratedKey(generationKey);
+    telemetry?.finish("success");
+  };
   const reset = () => { setTitle("My Interactive Experience"); setRecipient("Guest"); setBody("Welcome! I made this page for you."); setOptionA("Yes"); setOptionB("Maybe later"); setDate(""); };
   const family = parsed.value?.family;
   const needsOptions = family === "choice" || family === "decision" || family === "yes-no";
@@ -31,7 +41,7 @@ export function InteractiveEngine({ toolId }: { toolId: string }) {
       {needsDate ? <div><Label htmlFor="interactive-date">Target date/time</Label><Input id="interactive-date" type="datetime-local" value={date} onChange={e=>setDate(e.target.value)} /></div> : null}
     </div>
     <ErrorBanner message={error} />
-    <div className="flex flex-wrap gap-2"><CopyButton text={result}/><Button type="button" variant="outline" size="sm" disabled={!result} onClick={()=>downloadText(result,`env-${toolId}.html`)}>Download</Button><Button type="button" variant="ghost" size="sm" onClick={reset}>Reset</Button></div>
-    {result ? <pre className="max-h-[34rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink p-4 font-mono text-xs leading-5 text-bg">{result}</pre> : null}
+    <div className="flex flex-wrap gap-2"><Button type="button" onClick={generate}>Generate</Button><CopyButton text={shownResult}/><Button type="button" variant="outline" size="sm" disabled={!shownResult} onClick={()=>downloadText(shownResult,`env-${toolId}.html`)}>Download</Button><Button type="button" variant="ghost" size="sm" onClick={reset}>Reset</Button></div>
+    {shownResult ? <pre className="max-h-[34rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink p-4 font-mono text-xs leading-5 text-bg">{shownResult}</pre> : null}
   </div>;
 }

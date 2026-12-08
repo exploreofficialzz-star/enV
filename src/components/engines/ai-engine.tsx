@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Button } from "@/components/ui/button";
 import { FieldGrid, type UiField } from "@/components/engines/fields";
 import { ErrorBanner } from "@/components/tools/error-banner";
@@ -161,9 +162,18 @@ export function AiEngine({ op }: { op: string }) {
   const [out, setOut] = useState("");
   const [generated, setGenerated] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const telemetry = useToolExecutionTelemetry();
   const runTool = () => {
-    try { setError(null); const next = run(op, values); setOut(next); setGenerated(next); }
-    catch (e) { setError(e instanceof Error ? e.message : "Could not run AI micro-tool."); }
+    try {
+      setError(null);
+      const next = run(op, values);
+      setOut(next);
+      setGenerated(next);
+      telemetry?.finish("success");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not run AI micro-tool.");
+      telemetry?.finish("failure", "AI_TOOL_FAILED");
+    }
   };
   return <div className="space-y-4">
     <div className="rounded-lg border border-border/60 bg-muted/30 p-3 text-sm text-subtle">Runs on this device with deterministic templates. Your text stays here; this is not a cloud LLM.</div>

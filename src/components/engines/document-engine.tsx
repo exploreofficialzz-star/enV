@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ErrorBanner } from "@/components/tools/error-banner";
@@ -11,12 +12,13 @@ export function DocumentEngine({ op }: { op: string }) {
   const [input, setInput] = useState("mitosis:cell division that produces two genetically identical daughter cells\nphotosynthesis:process plants use to convert light energy into chemical energy");
   const [cards, setCards] = useState<Flashcard[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const telemetry = useToolExecutionTelemetry();
 
   if (op !== "flashcards") return <p className="text-sm text-muted">This document tool is not wired yet.</p>;
 
   const generate = () => {
-    try { setCards(parseFlashcards(input)); setError(null); }
-    catch (e) { setCards([]); setError(e instanceof Error ? e.message : "Could not generate flashcards."); }
+    try { setCards(parseFlashcards(input)); setError(null); telemetry?.finish("success"); }
+    catch (e) { setCards([]); setError(e instanceof Error ? e.message : "Could not generate flashcards."); telemetry?.finish("failure", "INPUT_VALIDATION_FAILED"); }
   };
   const text = cards.length ? flashcardsToText(cards) : "";
 

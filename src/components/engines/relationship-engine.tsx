@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,6 +10,7 @@ import { buildRelationshipOutput, parseRelationshipToolId, scoreRelationshipQuiz
 
 export function RelationshipEngine({ toolId }: { toolId: string }) {
   const parsed = useMemo(() => { try { return { value: parseRelationshipToolId(toolId), error: null }; } catch (e) { return { value: null, error: e instanceof Error ? e.message : "Unsupported relationship tool." }; } }, [toolId]);
+  const telemetry = useToolExecutionTelemetry();
   const [person, setPerson] = useState("Your Name");
   const [otherPerson, setOtherPerson] = useState("Their Name");
   const [details, setDetails] = useState("I’m grateful for the memories we share and would like to make another thoughtful one together.");
@@ -18,6 +20,14 @@ export function RelationshipEngine({ toolId }: { toolId: string }) {
   const input = { person, otherPerson, details, tone, date, answers };
   const result = useMemo(() => { if (!parsed.value) return ""; try { return buildRelationshipOutput(parsed.value.family, parsed.value.workflow, input); } catch { return ""; } }, [parsed.value, person, otherPerson, details, tone, date, answers]);
   const error = useMemo(() => { if (!parsed.value) return parsed.error; try { buildRelationshipOutput(parsed.value.family, parsed.value.workflow, input); return null; } catch (e) { return e instanceof Error ? e.message : "Invalid relationship inputs."; } }, [parsed.value, parsed.error, person, otherPerson, details, tone, date, answers]);
+  const generationKey = JSON.stringify([toolId, person, otherPerson, details, tone, date, answers]);
+  const [generatedKey, setGeneratedKey] = useState("");
+  const shownResult = generatedKey === generationKey ? result : "";
+  const generate = () => {
+    if (error || !result) { telemetry?.finish("failure", "INPUT_VALIDATION_FAILED"); return; }
+    setGeneratedKey(generationKey);
+    telemetry?.finish("success");
+  };
   const reset = () => { setPerson("Your Name"); setOtherPerson("Their Name"); setDetails("I’m grateful for the memories we share and would like to make another thoughtful one together."); setTone("warm"); setDate(""); setAnswers(["", "", "", "", ""]); };
   const isQuiz = parsed.value?.workflow === "quiz";
   const questions = isQuiz ? 5 : 0;
@@ -32,7 +42,7 @@ export function RelationshipEngine({ toolId }: { toolId: string }) {
     </div>
     {isQuiz ? <p className="text-xs text-muted-foreground">Quiz completion: {scoreRelationshipQuiz(parsed.value!.family, answers)}%</p> : null}
     <ErrorBanner message={error} />
-    <div className="flex flex-wrap gap-2"><CopyButton text={result}/><Button type="button" variant="outline" size="sm" disabled={!result} onClick={()=>downloadText(result,`env-${toolId}.html`)}>Download</Button><Button type="button" variant="ghost" size="sm" onClick={reset}>Reset</Button></div>
-    {result ? <pre className="max-h-[34rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink p-4 font-mono text-xs leading-5 text-bg">{result}</pre> : null}
+    <div className="flex flex-wrap gap-2"><Button type="button" onClick={generate}>Generate</Button><CopyButton text={shownResult}/><Button type="button" variant="outline" size="sm" disabled={!shownResult} onClick={()=>downloadText(shownResult,`env-${toolId}.html`)}>Download</Button><Button type="button" variant="ghost" size="sm" onClick={reset}>Reset</Button></div>
+    {shownResult ? <pre className="max-h-[34rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink p-4 font-mono text-xs leading-5 text-bg">{shownResult}</pre> : null}
   </div>;
 }

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Archive, Check, FileArchive, FilePlus2, FolderOpen, LoaderCircle, Trash2 } from "lucide-react";
 import { BlobReader, ZipReader, ZipWriter, type FileEntry } from "@zip.js/zip.js";
 import { FileDropzone } from "@/components/tools/file-dropzone";
@@ -63,6 +64,7 @@ function isPickerPermissionError(error: unknown): boolean {
 }
 
 export function ZipArchiveEngine() {
+  const telemetry = useToolExecutionTelemetry();
   const [mode, setMode] = useState<"compress" | "extract">("compress");
   const [files, setFiles] = useState<File[]>([]);
   const [archive, setArchive] = useState<File | null>(null);
@@ -108,6 +110,7 @@ export function ZipArchiveEngine() {
     setStatus("");
     setProgress(0);
     setBusy(true);
+    let failed = false;
     let output: WritableStream<Uint8Array> | null = null;
     let hasDiskHandle = false;
     const bufferedChunks: Uint8Array[] = [];
@@ -170,10 +173,12 @@ export function ZipArchiveEngine() {
       if (!hasDiskHandle) downloadBlob(blobFromChunks(bufferedChunks, "application/zip"), `${archiveName.trim() || "enV-archive"}.zip`);
       setFiles([]);
     } catch (cause) {
+      failed = true;
       try { await output?.abort?.(cause); } catch { /* The browser may already have closed the stream. */ }
       setError(errorMessage(cause));
     } finally {
       setBusy(false);
+      telemetry?.finish(failed ? "failure" : "success", failed ? "ZIP_CREATE_FAILED" : undefined);
     }
   }
 
@@ -199,6 +204,7 @@ export function ZipArchiveEngine() {
     setStatus("");
     setProgress(0);
     setBusy(true);
+    let failed = false;
     let reader: ZipReader<BlobReader> | null = null;
     try {
       let destination: DirectoryHandle | null = null;
@@ -292,10 +298,12 @@ export function ZipArchiveEngine() {
       setProgress(100);
       setStatus("Extraction completed. Your files were saved locally.");
     } catch (cause) {
+      failed = true;
       setError(errorMessage(cause));
     } finally {
       try { await reader?.close(); } catch { /* Ignore reader cleanup errors after the result is known. */ }
       setBusy(false);
+      telemetry?.finish(failed ? "failure" : "success", failed ? "ZIP_EXTRACT_FAILED" : undefined);
     }
   }
 

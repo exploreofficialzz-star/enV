@@ -111,6 +111,7 @@ function appendBannerScript(
     }, 15_000);
     script.addEventListener("load", () => {
       window.clearTimeout(loadTimeout);
+      script.dataset.envAdsterraLoaded = "true";
       window.dispatchEvent(new CustomEvent("env:adsterra-placement-loaded", {
         detail: { placementId: unit.placementId },
       }));
@@ -247,6 +248,7 @@ export function AdsterraNativeBanner() {
     const script = document.createElement("script");
     script.async = true;
     script.setAttribute("data-cfasync", "false");
+    script.dataset.envAdsterraPlacement = ADSTERRA_NATIVE_BANNER.placementId;
     script.src = ADSTERRA_NATIVE_BANNER.src;
     const fail = () => {
       if (!active || failureHandled) return;
@@ -271,6 +273,7 @@ export function AdsterraNativeBanner() {
       window.clearTimeout(loadTimeout);
       if (failureHandled) return;
       failureHandled = true;
+      script.dataset.envAdsterraLoaded = "true";
       window.dispatchEvent(new CustomEvent("env:adsterra-placement-loaded", {
         detail: { placementId: ADSTERRA_NATIVE_BANNER.placementId },
       }));

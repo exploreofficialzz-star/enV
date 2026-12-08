@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Button } from "@/components/ui/button";
 import { FieldGrid, type UiField } from "@/components/engines/fields";
 import { ErrorBanner } from "@/components/tools/error-banner";
@@ -18,6 +19,7 @@ export function EventTemplateEngine({ toolId }: { toolId: string }) {
   const [values, setValues] = useState(() => initialEventValues(toolId));
   const [output, setOutput] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const telemetry = useToolExecutionTelemetry();
   if (!template) return null;
 
   const isStaticPage = template.operation === "rsvp" || template.operation === "check-in";
@@ -25,9 +27,11 @@ export function EventTemplateEngine({ toolId }: { toolId: string }) {
     try {
       setOutput(generateEventTemplate(toolId, values));
       setError(null);
+      telemetry?.finish("success");
     } catch (caught) {
       setOutput("");
       setError(caught instanceof Error ? caught.message : "Could not generate the event template.");
+      telemetry?.finish("failure", "INPUT_VALIDATION_FAILED");
     }
   };
   const reset = () => {

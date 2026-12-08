@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { PDFDocument, degrees, rgb, StandardFonts } from "pdf-lib";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/tools/copy-button";
@@ -33,12 +34,14 @@ export function PdfEngine({ op }: { op: string }) {
   const [password, setPassword] = useState(""); const [title, setTitle] = useState(""); const [author, setAuthor] = useState("");
   const [output, setOutput] = useState<Uint8Array | null>(null); const [outputName, setOutputName] = useState("env-pdf.pdf");
   const [info, setInfo] = useState<string[]>([]); const [error, setError] = useState<string | null>(null);
+  const telemetry = useToolExecutionTelemetry();
   const label = useMemo(() => op.replaceAll("-", " ").replace(/\b\w/g, x => x.toUpperCase()), [op]);
   const needsFiles = op !== "print-layout";
   const multiple = op === "merge" || op === "images-to-pdf";
 
   async function run() {
     setError(null); setOutput(null); setInfo([]);
+    let failed = false;
     try {
       if (!files.length && op !== "print-layout") throw new Error("Choose at least one PDF file.");
       if (!["images-to-pdf","print-layout"].includes(op) && files.some(f => f.type && f.type !== "application/pdf" && !f.name.toLowerCase().endsWith(".pdf"))) throw new Error("This tool expects PDF files.");
@@ -79,7 +82,12 @@ export function PdfEngine({ op }: { op: string }) {
       if (op === "flatten") { const bytes=await src.save({useObjectStreams:true}); setOutput(bytes); setOutputName(`${baseName(files[0].name)}-flattened.pdf`); setInfo(["PDF was rewritten losslessly. Interactive form flattening is not performed by this browser-only version."]); return; }
       if (op === "print-layout") { const out=await PDFDocument.create(); const p=out.addPage([595,842]); const font=await out.embedFont(StandardFonts.Helvetica); p.drawText("enV Print Layout",{x:40,y:790,size:18,font}); p.drawText("Use this page as a clean A4 print template.",{x:40,y:760,size:11,font}); const bytes=await out.save(); setOutput(bytes); setOutputName("env-print-layout.pdf"); return; }
       throw new Error("This PDF operation is not available yet.");
-    } catch(e) { setError(e instanceof Error ? e.message : "PDF operation failed."); }
+    } catch(e) {
+      failed = true;
+      setError(e instanceof Error ? e.message : "PDF operation failed.");
+    } finally {
+      telemetry?.finish(failed ? "failure" : "success", failed ? "PDF_OPERATION_FAILED" : undefined);
+    }
   }
 
   const accept = op === "images-to-pdf" ? "image/png,image/jpeg,.png,.jpg,.jpeg" : "application/pdf,.pdf";

@@ -1,5 +1,6 @@
 import { Children, cloneElement, isValidElement, useEffect, useId, useMemo, useState } from "react";
 import type { ChangeEvent, ReactNode } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -50,11 +51,20 @@ export function CelebrationEngine({ toolId }: { toolId: string }) {
     ...parsed, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
     theme: "classic", photos: [],
   });
+  const telemetry = useToolExecutionTelemetry();
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
   const [now, setNow] = useState(Date.now());
   useEffect(() => { setReady(true); }, []);
   const result = useMemo(() => buildCelebration(values), [values]);
+  const generationKey = JSON.stringify(values);
+  const [generatedKey, setGeneratedKey] = useState("");
+  const showOutput = generatedKey === generationKey;
+  const generate = () => {
+    if (error) { telemetry?.finish("failure", "INPUT_VALIDATION_FAILED"); return; }
+    setGeneratedKey(generationKey);
+    telemetry?.finish("success");
+  };
   const countdown = parsed.experience === "countdown" ? celebrationCountdown(values, now) : null;
   const update = (key: keyof CelebrationInput, value: string | string[]) =>
     setValues((current) => ({ ...current, [key]: value }));
@@ -173,19 +183,20 @@ export function CelebrationEngine({ toolId }: { toolId: string }) {
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Preview</p>
+        <Button type="button" onClick={generate}>Generate</Button>
       </div>
-      <iframe
+      {showOutput ? <iframe
         title={title + " — exported page preview"}
         srcDoc={result.html}
         sandbox="allow-scripts"
         loading="lazy"
         className="h-[420px] w-full rounded-xl border border-border bg-background"
-      />
+      /> : <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">Generate this celebration page to preview and export it.</p>}
     </div>
     <div className="flex flex-wrap gap-2">
-      <CopyButton text={result.text} />
-      <Button type="button" variant="outline" onClick={() => downloadText(result.html, "env-" + toolId + ".html", "text/html")}>Download page</Button>
-      <Button type="button" variant="outline" onClick={() => downloadText(result.text, "env-" + toolId + ".txt", "text/plain")}>Download text</Button>
+      {showOutput ? <CopyButton text={result.text} /> : null}
+      <Button type="button" variant="outline" disabled={!showOutput} onClick={() => downloadText(result.html, "env-" + toolId + ".html", "text/html")}>Download page</Button>
+      <Button type="button" variant="outline" disabled={!showOutput} onClick={() => downloadText(result.text, "env-" + toolId + ".txt", "text/plain")}>Download text</Button>
       <Button type="button" variant="ghost" onClick={() => {
         setValues({ ...parsed, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", theme: "classic", photos: [] });
         setError("");
