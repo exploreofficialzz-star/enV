@@ -39,6 +39,9 @@ export function useVoiceController(): VoiceController | null {
       onPreferenceChange: savePreference,
     });
     setController(made);
+    // The voice runtime is lazy at the feature boundary: download it only after Scene Studio opens,
+    // but finish preparing the full catalogue before the user needs to switch between listed voices.
+    void made.preloadVoiceCatalogue().catch(() => undefined);
     return () => made.dispose();
   }, []);
   return controller;
@@ -77,6 +80,7 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
     state.status === "installing" ? `Downloading ${Math.round(state.fraction * 100)}%` :
     state.status === "failed" ? "Failed" :
     state.status === "unsupported" ? "Unavailable" :
+    state.status === "off" && controller.isPrepared ? "Voices ready · Off" :
     state.status === "off" ? "Off" : "Loading";
 
   const playVoiceSample = async () => {

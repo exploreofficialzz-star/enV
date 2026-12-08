@@ -361,19 +361,19 @@ function SceneBuildPanel({
 
       {result && (
         <>
-          <div className="flex min-h-16 items-center gap-3 border-t border-border px-3 py-2.5 sm:px-4">
+          <div className="flex min-h-12 items-center gap-3 border-t border-border px-3 py-2 sm:px-4">
             <Button
-              size="lg"
+              size="sm"
               variant="secondary"
-              className="h-12 w-12 shrink-0 rounded-full p-0"
+              className="h-10 w-10 shrink-0 rounded-full p-0"
               aria-label={playing ? "Pause video" : "Play video"}
               onClick={togglePlayback}
             >
-              {playing ? <Pause className="size-6" /> : <Play className="size-6" />}
+              {playing ? <Pause className="size-5" /> : <Play className="size-5" />}
             </Button>
             <span className="text-sm tabular-nums text-muted" aria-live="off">{timeLabel(playhead)} / {timeLabel(duration)}</span>
             <div className="ml-auto">
-              <Button size="lg" onClick={() => saveBytes(result.bytes, result.name, "video/mp4")}>
+              <Button size="sm" onClick={() => saveBytes(result.bytes, result.name, "video/mp4")}>
                 <Download /> Export
               </Button>
             </div>
@@ -667,8 +667,8 @@ export function SceneStudioEngine() {
         <>
           <header className="flex items-center justify-between gap-3">
             <h2 className="text-xl font-semibold tracking-tight text-fg">Scene Studio</h2>
-            <Button size="lg" variant="ghost" className="h-12 w-12 p-0" aria-label="Back" onClick={() => setView("compose")}>
-              <ChevronLeft className="size-6" />
+            <Button size="sm" variant="ghost" className="h-10 w-10 p-0" aria-label="Back" onClick={() => setView("compose")}>
+              <ChevronLeft className="size-5" />
             </Button>
           </header>
           <SceneBuildPanel
@@ -709,24 +709,24 @@ export function SceneStudioEngine() {
             {analysis && shown.errors > 0 && <p role="status" className="text-xs text-danger">Check scene</p>}
 
             <div className="flex items-center gap-2 pt-1">
-              <Button size="lg" variant="ghost" className="h-16 w-16 shrink-0 rounded-xl p-0 [&_svg]:size-8"
+              <Button size="sm" variant="ghost" className="h-11 w-11 shrink-0 rounded-xl p-0 [&_svg]:size-5"
                 aria-label="Add files, photos, examples or project settings"
                 aria-expanded={attachmentMenuOpen} onClick={showAddMenu}>
-                <Plus className="size-8" strokeWidth={2.6} />
+                <Plus className="size-5" strokeWidth={2.4} />
               </Button>
 
               <div className="ml-auto flex items-center gap-1.5">
-                <Button size="lg" variant="ghost" className="h-16 w-16 shrink-0 rounded-xl p-0 [&_svg]:size-8"
+                <Button size="sm" variant="ghost" className="h-11 w-11 shrink-0 rounded-xl p-0 [&_svg]:size-5"
                   aria-label="Preview your scene text" onClick={showExpandedPreview}>
-                  <Maximize2 className="size-8" strokeWidth={2.6} />
+                  <Maximize2 className="size-5" strokeWidth={2.4} />
                 </Button>
-                <Button size="lg" variant="ghost" className="h-16 w-16 shrink-0 rounded-xl p-0 [&_svg]:size-8"
+                <Button size="sm" variant="ghost" className="h-11 w-11 shrink-0 rounded-xl p-0 [&_svg]:size-5"
                   aria-label="Choose a dialogue voice" aria-expanded={voiceMenuOpen} onClick={showVoiceMenu}>
-                  <Mic className="size-8" strokeWidth={2.6} />
+                  <Mic className="size-5" strokeWidth={2.4} />
                 </Button>
-                <Button size="lg" className="h-16 w-16 shrink-0 rounded-full p-0 [&_svg]:size-8"
+                <Button size="sm" className="h-11 w-11 shrink-0 rounded-full p-0 [&_svg]:size-5"
                   aria-label="Build video from this scene" disabled={text.trim() === ""} onClick={startBuild}>
-                  <ArrowUp className="size-8" strokeWidth={2.6} />
+                  <ArrowUp className="size-5" strokeWidth={2.4} />
                 </Button>
               </div>
             </div>
@@ -773,7 +773,7 @@ export function SceneStudioEngine() {
                   className="max-h-full w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-border bg-surface p-4 shadow-2xl">
                   <header className="flex items-center justify-between gap-3">
                     <h3 className="text-base font-semibold text-fg">{voiceMenuOpen ? "Voice" : attachmentMenuOpen ? "Add" : "Preview"}</h3>
-                    <Button size="lg" variant="ghost" className="h-10 w-10 p-0" aria-label="Close menu"
+                    <Button size="sm" variant="ghost" className="h-10 w-10 p-0" aria-label="Close menu"
                       onClick={() => { setAttachmentMenuOpen(false); setVoiceMenuOpen(false); setExpandedPreviewOpen(false); }}>
                       <X className="size-5" />
                     </Button>
@@ -783,9 +783,9 @@ export function SceneStudioEngine() {
                     <VoiceControls controller={voiceController} />
                   ) : attachmentMenuOpen ? (
                     <div className="space-y-1">
-                      <Button size="lg" variant="ghost" className="h-12 w-full justify-start" onClick={() => fileInput.current?.click()}><Upload /> Add files</Button>
-                      <Button size="lg" variant="ghost" className="h-12 w-full justify-start" onClick={() => projectInput.current?.click()}><FolderOpen /> Open project</Button>
-                      <Button size="lg" variant="ghost" className="h-12 w-full justify-start" onClick={() => photoInput.current?.click()}><ImageIcon /> Add photo</Button>
+                      <Button size="sm" variant="ghost" className="h-10 w-full justify-start" onClick={() => fileInput.current?.click()}><Upload /> Add files</Button>
+                      <Button size="sm" variant="ghost" className="h-10 w-full justify-start" onClick={() => projectInput.current?.click()}><FolderOpen /> Open project</Button>
+                      <Button size="sm" variant="ghost" className="h-10 w-full justify-start" onClick={() => photoInput.current?.click()}><ImageIcon /> Add photo</Button>
                       <div className="space-y-2 border-t border-border pt-3">
                         <label className="block text-xs font-medium text-muted" htmlFor="scene-studio-quality">Preview quality</label>
                         <Select id="scene-studio-quality" className="w-full" value={previewQuality} onChange={(event) => setPreviewQuality(event.target.value as Quality)}>
@@ -795,20 +795,20 @@ export function SceneStudioEngine() {
                       <div className="space-y-2 border-t border-border pt-3">
                         <label className="block text-xs font-medium text-muted" htmlFor="scene-studio-project-name">Project name</label>
                         <input id="scene-studio-project-name" value={projectName} onChange={(event) => setProjectName(event.target.value)}
-                          className="h-11 w-full rounded-lg bg-surface-2 px-3 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" />
-                        <Button size="lg" variant="ghost" className="h-12 w-full justify-start" disabled={text.trim() === ""} onClick={() => void saveZip()}><Save /> Save project</Button>
-                        {hasDialogue && <Button size="lg" variant="ghost" className="h-12 w-full justify-start" onClick={saveCaptions}><Captions /> Save captions</Button>}
+                          className="h-10 w-full rounded-lg bg-surface-2 px-3 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" />
+                        <Button size="sm" variant="ghost" className="h-10 w-full justify-start" disabled={text.trim() === ""} onClick={() => void saveZip()}><Save /> Save project</Button>
+                        {hasDialogue && <Button size="sm" variant="ghost" className="h-10 w-full justify-start" onClick={saveCaptions}><Captions /> Save captions</Button>}
                       </div>
                       <div className="grid grid-cols-2 gap-2 border-t border-border pt-3">
-                        <Button size="lg" variant="outline" className="h-12" onClick={() => chooseExample("3d")}>3D</Button>
-                        <Button size="lg" variant="outline" className="h-12" onClick={() => chooseExample("2d")}>2D</Button>
-                        <Button size="lg" variant="outline" className="h-12" onClick={() => chooseExample("pencil")}>Pencil</Button>
-                        <Button size="lg" variant="outline" className="h-12" onClick={() => chooseExample("lesson")}>Maths</Button>
+                        <Button size="sm" variant="outline" className="h-10" onClick={() => chooseExample("3d")}>3D</Button>
+                        <Button size="sm" variant="outline" className="h-10" onClick={() => chooseExample("2d")}>2D</Button>
+                        <Button size="sm" variant="outline" className="h-10" onClick={() => chooseExample("pencil")}>Pencil</Button>
+                        <Button size="sm" variant="outline" className="h-10" onClick={() => chooseExample("lesson")}>Maths</Button>
                       </div>
                       <div className="space-y-1 border-t border-border pt-3">
-                        <Button size="lg" variant="ghost" className="h-12 w-full justify-start" onClick={() => void copy("ai")}><Sparkles /> {copied === "ai" ? "Copied" : "Copy instructions"}</Button>
-                        <Button size="lg" variant="ghost" className="h-12 w-full justify-start" disabled={!analysis || shown.issues.length === 0} onClick={() => void copy("fix")}><Copy /> {copied === "fix" ? "Copied" : "Copy fix"}</Button>
-                        <Button size="lg" variant="ghost" className="h-12 w-full justify-start text-danger" disabled={text === ""} onClick={() => { setText(""); setAnalysisText(""); setMade(null); setMessage(null); setAttachmentMenuOpen(false); }}><Trash2 /> Clear</Button>
+                        <Button size="sm" variant="ghost" className="h-10 w-full justify-start" onClick={() => void copy("ai")}><Sparkles /> {copied === "ai" ? "Copied" : "Copy instructions"}</Button>
+                        <Button size="sm" variant="ghost" className="h-10 w-full justify-start" disabled={!analysis || shown.issues.length === 0} onClick={() => void copy("fix")}><Copy /> {copied === "fix" ? "Copied" : "Copy fix"}</Button>
+                        <Button size="sm" variant="ghost" className="h-10 w-full justify-start text-danger" disabled={text === ""} onClick={() => { setText(""); setAnalysisText(""); setMade(null); setMessage(null); setAttachmentMenuOpen(false); }}><Trash2 /> Clear</Button>
                       </div>
                     </div>
                   ) : (

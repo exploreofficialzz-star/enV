@@ -162,8 +162,9 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         dtypeWasm: "q8",
         voiceURL: KOKORO_VOICE_BASE,
         dictionaryURL: abs("dictionaries/"),
-        // The base voice is needed for the warm-up; scene-specific voices are explicitly prepared before export.
-        voices: [DEFAULT_KOKORO_VOICE],
+        // Scene Studio calls this backend only after the studio is opened. Preload every listed voice
+        // in that lazy entry path so selecting a voice later is an immediate worker-side switch.
+        voices: KOKORO_VOICES.map((voice) => voice.id),
         languages: ["en-us"],
         audioSampleRate: KOKORO_SAMPLE_RATE,
         defaultVoice: DEFAULT_KOKORO_VOICE,

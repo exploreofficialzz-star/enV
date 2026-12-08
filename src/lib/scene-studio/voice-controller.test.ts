@@ -87,6 +87,33 @@ test("many callers share one install and a second install does nothing", async (
   assert.equal(made, 1);
 });
 
+test("opening Scene Studio preloads the catalogue without enabling speech; selecting a voice is immediate", async () => {
+  let made = 0;
+  const c = new VoiceController({
+    backendFactory: async () => (made++, backend()),
+    support: okSupport,
+    preference: { enabled: false, voice: "auto", installed: false },
+  });
+
+  const preload = c.preloadVoiceCatalogue();
+  assert.equal(c.state.status, "installing");
+  await preload;
+
+  assert.equal(c.isPrepared, true);
+  assert.equal(c.currentPreference.enabled, false);
+  assert.equal(c.state.status, "off");
+  assert.equal(c.engine(), undefined);
+
+  c.setVoice("am_adam");
+  assert.equal(c.currentPreference.voice, "am_adam");
+  assert.equal(made, 1, "choosing a listed voice must not start another download");
+
+  c.setEnabled(true);
+  assert.equal(c.state.status, "ready");
+  assert.ok(c.engine());
+  assert.equal(made, 1, "enabling speech reuses the already-prepared catalogue");
+});
+
 test("a failed install shows plain words, leaves the voice unusable, and can be retried", async () => {
   let attempt = 0;
   const c = new VoiceController({

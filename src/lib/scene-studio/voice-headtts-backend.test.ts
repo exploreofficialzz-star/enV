@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { HEADTTS_MODEL_ID, HEADTTS_PACKAGE_BASE, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, progressFraction } from "./voice-headtts-backend.ts";
 import type { HeadTtsPart } from "./voice-headtts-backend.ts";
-import { KokoroVoiceEngine } from "./voice-kokoro.ts";
+import { KOKORO_VOICES, KokoroVoiceEngine } from "./voice-kokoro.ts";
 
 const manifest = JSON.parse(readFileSync(new URL("../../../apps/shared/scene-studio/voice-models.json", import.meta.url), "utf8"));
 
@@ -109,7 +109,7 @@ test("the self-hosted override loads the matching HeadTTS module, worker and dic
   const s = FakeHeadTTS.last!.settings;
   assert.equal(s.model, HEADTTS_MODEL_ID);
   assert.equal(s.voiceURL, KOKORO_VOICE_BASE);
-  assert.deepEqual(s.voices, ["af_bella"], "the initial download must preload only the default voice");
+  assert.deepEqual(s.voices, KOKORO_VOICES.map((voice) => voice.id), "entering Scene Studio must preload the complete selectable voice catalogue");
   assert.equal(s.workerModule, "http://localhost/models/voice/modules/worker-tts.mjs");
   assert.equal(s.transformersModule, TRANSFORMERS_MODULE_URL);
   assert.equal(s.dictionaryURL, "http://localhost/models/voice/dictionaries/");

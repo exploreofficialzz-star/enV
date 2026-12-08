@@ -137,13 +137,20 @@ export class VoiceController {
   get state(): VoiceState {
     const { support } = this.options;
     if (!support.ok) return { status: "unsupported", fraction: 0, message: support.reason };
-    if (!this.preference.enabled) return { status: "off", fraction: 0, message: "The voice is off. Videos are made without a spoken voice." };
     if (this.installing) return {
       status: "installing",
       fraction: this.fraction,
       message: this.fraction >= 1
-        ? "The speech model has downloaded. Starting and warming the local voice engine…"
-        : `Downloading the speech engine and model: ${percent(this.fraction)}. The browser can reuse cached files next time.`,
+        ? "The speech model and voice packs have downloaded. Starting the local voice engine…"
+        : `Downloading the speech engine and all 28 voice packs: ${percent(this.fraction)}. The browser can reuse cached files next time.`,
+    };
+    if (this.failure) return { status: "failed", fraction: 0, message: this.failure };
+    if (!this.preference.enabled) return {
+      status: "off",
+      fraction: 0,
+      message: this.ready
+        ? "The voice is off. All 28 voices are ready to select; videos are made without spoken dialogue until voice is enabled."
+        : "The voice is off. The full voice catalogue loads automatically when Scene Studio opens.",
     };
     if (this.ready) return {
       status: "ready",
@@ -152,16 +159,20 @@ export class VoiceController {
         ? "The voice is ready. Speech is synthesized in this browser, with WebGPU preferred and WASM available as a fallback."
         : "The voice is ready. Speech is synthesized in this browser on the quantized WASM path.",
     };
-    if (this.failure) return { status: "failed", fraction: 0, message: this.failure };
     return {
       status: "not-installed",
       fraction: 0,
-      message: this.preference.installed ? "The speech model is cached by this browser and loads when you make a video." : "The speech model is not cached yet. Turn it on to download it once.",
+      message: this.preference.installed ? "The speech model and voice catalogue are cached by this browser." : "The speech model and voice catalogue will load when Scene Studio opens.",
     };
   }
 
   get currentPreference(): VoicePreference {
     return this.preference;
+  }
+
+  /** True when the speech runtime and the complete voice catalogue are ready on this device. */
+  get isPrepared(): boolean {
+    return this.ready;
   }
 
   subscribe(listener: (state: VoiceState) => void): () => void {
@@ -193,6 +204,14 @@ export class VoiceController {
     const valid = voice === "auto" || KOKORO_VOICES.some((k) => k.id === voice);
     this.save({ ...this.preference, voice: valid ? voice : "auto" });
     this.emit();
+  }
+
+  /**
+   * Preload the speech runtime and every catalogue voice when Scene Studio is opened.
+   * This does not enable spoken dialogue; it only makes voice selection immediate later.
+   */
+  preloadVoiceCatalogue(): Promise<void> {
+    return this.install();
   }
 
   /** Download and start the model. Many callers share one run. Rejects with plain words when it cannot. */
