@@ -458,7 +458,7 @@ export class Mp4Muxer {
       payload += c.bytes;
     }
 
-    const ftyp = box("ftyp", ascii("isom"), u32(512), ascii("isom"), ascii("iso2"), ascii("avc1"), ascii("mp41"));
+    const ftyp = box("ftyp", ascii("isom"), u32(512), ascii("isom"), ascii("iso2"), ascii("iso6"), ascii("avc1"), ascii("mp41"));
     // The size of moov depends only on whether offsets are 32 or 64 bit, never on their values, so it can be measured first.
     const place = (wide: boolean) => {
       const moovLength = moov(layouts, 0, wide).length;

@@ -243,11 +243,17 @@ try {
       duration: element.duration,
       bytes: bytes.length,
       container: String.fromCharCode(...bytes.subarray(4, 8)),
+      audioSampleEntry: (() => {
+        const text = new TextDecoder("latin1").decode(bytes);
+        return text.includes("mp4a") ? "aac" : text.includes("Opus") ? "opus" : null;
+      })(),
     };
   });
   assert.ok(videoInfo.src.startsWith("blob:"), "the app must produce a local video output");
   assert.ok(videoInfo.bytes > 1000, "the MP4 output must contain encoded data");
   assert.equal(videoInfo.container, "ftyp", "the exported file must be an MP4 container");
+  assert.ok(videoInfo.audioSampleEntry === "aac" || videoInfo.audioSampleEntry === "opus",
+    "the exported MP4 must contain the synthesized speech audio track");
   const exportText = await exportPanel.innerText();
   assert.doesNotMatch(exportText, /could not be downloaded or imported|could not be drawn|stand-in box is shown|WebGL is switched off/i, "MP4 export must not replace the requested GLBs with stand-ins");
   assert.doesNotMatch(exportText, /This video has no sound|voice was left out|No speech could be made/i, "MP4 export must contain the synthesized dialogue audio");

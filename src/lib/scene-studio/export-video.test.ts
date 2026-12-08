@@ -519,8 +519,13 @@ test("makeWebCodecsAdapters reports an unsupported device and an encoder error i
 test("makeWebCodecsAdapters selects Opus when AAC encoding is unavailable", async () => {
   const opusHead = Uint8Array.of(0x4f, 0x70, 0x75, 0x73, 0x48, 0x65, 0x61, 0x64, 1, 1, 0x38, 0x01, 0x80, 0xbb, 0, 0, 0, 0, 0);
   class OpusOnlyAudioEncoder extends FakeEncoderBase {
+    static last: OpusOnlyAudioEncoder | null = null;
     static override async isConfigSupported(config: any) {
       return { supported: config.codec === "opus" };
+    }
+    constructor(handlers: any) {
+      super(handlers);
+      OpusOnlyAudioEncoder.last = this;
     }
     encode(data: any) {
       this.handlers.output(
