@@ -125,13 +125,14 @@ test("ensureReady does nothing when the voice is off, and never throws when it f
   assert.equal(failing.engine(), undefined);
 });
 
-test("an already installed voice waits until a video is made instead of loading at once", () => {
+test("a previously installed voice reinitializes its cached worker as soon as the user enables it", async () => {
   let made = 0;
   const c = new VoiceController({ backendFactory: async () => (made++, backend()), support: okSupport, preference: { enabled: false, voice: "auto", installed: true } });
+  assert.equal(c.state.status, "off");
   c.setEnabled(true);
-  assert.equal(made, 0);
-  assert.equal(c.state.status, "not-installed");
-  assert.match(c.state.message, /installed on this device/);
+  await c.install();
+  assert.equal(made, 1);
+  assert.equal(c.state.status, "ready");
 });
 
 test("the chosen voice replaces only lines that use the default voice", async () => {
