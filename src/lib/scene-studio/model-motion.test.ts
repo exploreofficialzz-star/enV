@@ -22,8 +22,14 @@ test("a rig with no clips and no compatible driver goes to the built-in characte
   assert.deepEqual(chooseModelMotion([], "Walk", false), { source: "built-in" });
 });
 
-test("missing model clips prefer a real idle clip before the shared rig pose", () => {
+test("a compatible humanoid prefers the requested shared action over an unrelated idle clip", () => {
   assert.deepEqual(chooseModelMotion(["Idle_Neutral", "Dance"], "Run", true), {
+    source: "shared-pose",
+  });
+});
+
+test("without a compatible rig, a real idle clip is the model-safe fallback", () => {
+  assert.deepEqual(chooseModelMotion(["Idle_Neutral", "Dance"], "Run", false), {
     source: "model-clip-fallback", clipName: "Idle_Neutral",
   });
 });

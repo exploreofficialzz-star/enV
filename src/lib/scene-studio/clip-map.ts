@@ -90,6 +90,14 @@ function pick(names: readonly string[], wanted: string): string | undefined {
  * The clip name inside the model to play for a request, or undefined when the model has no clips at all.
  * A request for a clip the model lacks plays its Idle instead (and nothing when it has no Idle either).
  */
+/** Picks only a matching action; unlike pickClipName, it does not silently substitute Idle. */
+export function pickRequestedClipName(names: readonly string[], wanted: string | undefined): string | undefined {
+  if (names.length === 0) return undefined;
+  const asked = wanted && wanted.trim() ? wanted : "Idle";
+  return pick(names, asked);
+}
+
+/** Preserves the established user-facing rule: missing actions can fall back to Idle. */
 export function pickClipName(names: readonly string[], wanted: string | undefined): string | undefined {
   if (names.length === 0) return undefined;
   const asked = wanted && wanted.trim() ? wanted : "Idle";

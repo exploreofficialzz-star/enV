@@ -1,4 +1,4 @@
-import { pickClipName } from "./clip-map.ts";
+import { pickRequestedClipName } from "./clip-map.ts";
 
 export type ModelMotionChoice =
   | { source: "model-clip"; clipName: string }
@@ -17,15 +17,11 @@ export function chooseModelMotion(
   requested: string | undefined,
   hasHumanoidDriver: boolean,
 ): ModelMotionChoice {
-  const matched = pickClipName(clipNames, requested);
-  if (matched) {
-    const asked = requested?.trim().toLowerCase() || "idle";
-    return {
-      source: matched.toLowerCase() === asked ? "model-clip" : "model-clip-fallback",
-      clipName: matched,
-    };
-  }
+  const matched = pickRequestedClipName(clipNames, requested);
+  if (matched) return { source: "model-clip", clipName: matched };
   if (hasHumanoidDriver) return { source: "shared-pose" };
+  const idle = pickRequestedClipName(clipNames, "Idle");
+  if (idle) return { source: "model-clip-fallback", clipName: idle };
   if (clipNames.length > 0) return { source: "model-clip-fallback", clipName: clipNames[0]! };
   return { source: "built-in" };
 }

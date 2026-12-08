@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CLIP_WORDS, builtInClip, clipCoverage, clipLabel, clipWords, pickClipName } from "./clip-map.ts";
+import { CLIP_WORDS, builtInClip, clipCoverage, clipLabel, clipWords, pickClipName, pickRequestedClipName } from "./clip-map.ts";
 import { CLIP_NAMES } from "./character-poses.ts";
 
 const QUATERNIUS_STYLE = ["CharacterArmature|Idle", "CharacterArmature|Walk", "CharacterArmature|Run", "CharacterArmature|Wave", "CharacterArmature|Sit_Idle", "CharacterArmature|Death"];
@@ -71,6 +71,12 @@ test("other words that mean the same thing are found", () => {
   assert.equal(pickClipName(["Tread", "Rest"], "Swim"), "Tread");
   assert.equal(pickClipName(["Tumble", "Rest"], "Fall"), "Tumble");
   assert.equal(pickClipName(["Seated", "Rest"], "Sit"), "Seated");
+});
+
+test("strict requested clip lookup never substitutes Idle for a missing action", () => {
+  assert.equal(pickRequestedClipName(["Armature|Idle"], "Run"), undefined);
+  assert.equal(pickRequestedClipName(["Armature|Running"], "Run"), "Armature|Running");
+  assert.equal(pickRequestedClipName(["Armature|Idle"], "Idle"), "Armature|Idle");
 });
 
 test("a clip the model lacks plays its Idle instead, never nothing and never a wrong clip", () => {
