@@ -176,7 +176,7 @@ export function constrainSceneDimension(scene: Row, dimension: LookDimensionName
       const direction = velocity[0] !== 0 ? velocity[0] : ((kept.indexOf(object) % 2 === 0) ? 1 : -1);
       const distance = velocity[0] !== 0
         ? velocity[0] * Math.max(1, Number(record(scene.settings)?.duration ?? 4))
-        : direction * clamp(Math.abs(snapshot.position?.[1] ?? 0) * 0.6, 0.6, spanX * 0.2);
+        : direction * clamp(Math.abs(snapshot?.position?.[1] ?? 0) * 0.6, 0.6, spanX * 0.2);
       const endX = clamp(start[0] + distance, centerX - spanX / 2 + 0.25, centerX + spanX / 2 - 0.25);
       if (Math.abs(endX - start[0]) > 0.01) {
         animations.push({ target: object.id, property: "position", easing: "linear", keyframes: [
