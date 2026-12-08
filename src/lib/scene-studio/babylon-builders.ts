@@ -25,6 +25,7 @@ import type { SceneObject, Vec3 } from "./types.ts";
 import { waveHeightAt } from "./water.ts";
 import { getSceneStudioAsset } from "./asset-catalog.ts";
 import { humanMaterialColour } from "./human-materials.ts";
+import { chooseModelMotion } from "./model-motion.ts";
 
 export interface AssetBytes {
   /** The file's bytes, or null when it is not available. */
@@ -688,7 +689,14 @@ async function loadModel(kit: Kit, o: SceneObject, p: ObjectPlan, fitHeight: num
       }
     }
     for (const g of result.animationGroups) g.stop();
-    return { kit, groups: result.animationGroups, driven: result.animationGroups.length === 0 ? humanoidDriver(bytes, result.transformNodes) : undefined };
+    const driven = p.type === "character" ? humanoidDriver(bytes, result.transformNodes) : undefined;
+    // A character with neither usable clips nor a compatible humanoid rig must go through
+    // the engine's built-in character builder below, not remain frozen in the GLB bind pose.
+    if (p.type === "character" && result.animationGroups.length === 0 && !driven) {
+      kit.ctx.notes.push("The model \"" + p.asset.name + "\" has no usable animation clips or compatible humanoid rig, so the built-in animated character was used instead.");
+      return null;
+    }
+    return { kit, groups: result.animationGroups, driven };
   } catch {
     return null;
   } finally {
@@ -716,34 +724,46 @@ function findGroup(groups: readonly B.AnimationGroup[], clip: string | undefined
 }
 
 function modelUpdater(model: LoadedModel): BuiltObject["update"] {
-  const started = new Set<B.AnimationGroup>();
-  const driven = model.driven;
-  if (driven) {
-    // the same clips as the built-in character, aimed onto this model's bones: only turns, plus the hips' place
-    return (state) => {
+  let active: B.AnimationGroup | undefined;
+  const noted = new Set<string>();
+  return (state) => {
+    const choice = chooseModelMotion(model.groups.map((group) => group.name), state.clip, model.driven !== undefined);
+    if (choice.source === "model-clip" || choice.source === "model-clip-fallback") {
+      const group = model.groups.find((candidate) => candidate.name === choice.clipName);
+      if (group) {
+        if (active !== group) {
+          active?.stop();
+          group.start(false, 1, group.from, group.to, false);
+          group.pause();
+          active = group;
+        }
+        const fps = group.targetedAnimations[0]?.animation.framePerSecond ?? 60;
+        const length = (group.to - group.from) / fps;
+        const t = length > 0 ? state.clipTime % length : 0;
+        group.goToFrame(group.from + t * fps);
+        if (choice.source === "model-clip-fallback" && !noted.has(choice.clipName)) {
+          noted.add(choice.clipName);
+          model.kit.ctx.notes.push("The requested movement \"" + (state.clip ?? "Idle") + "\" is not available on this model; its \"" + choice.clipName + "\" animation is used instead.");
+        }
+        return;
+      }
+    }
+    if (choice.source === "shared-pose" && model.driven) {
+      active?.stop();
+      active = undefined;
       const clip = resolveClip(state.clip);
-      const pose = poseHumanoid(driven.humanoid, clip, poseFor(clip, state.clipTime));
-      driven.joints.forEach((node, i) => {
+      const pose = poseHumanoid(model.driven.humanoid, clip, poseFor(clip, state.clipTime));
+      model.driven.joints.forEach((node, i) => {
         if (!node) return;
         const q = pose.rotations[i]!;
         if (node.rotationQuaternion) node.rotationQuaternion.copyFromFloats(q[0], q[1], q[2], q[3]);
         else node.rotationQuaternion = new B.Quaternion(q[0], q[1], q[2], q[3]);
       });
-      driven.joints[driven.humanoid.map.hips]?.position.copyFromFloats(pose.hipsTranslation[0], pose.hipsTranslation[1], pose.hipsTranslation[2]);
-    };
-  }
-  return (state) => {
-    const group = findGroup(model.groups, state.clip);
-    if (!group) return;
-    if (!started.has(group)) {
-      group.start(false, 1, group.from, group.to, false);
-      group.pause();
-      started.add(group);
+      model.driven.joints[model.driven.humanoid.map.hips]?.position.copyFromFloats(pose.hipsTranslation[0], pose.hipsTranslation[1], pose.hipsTranslation[2]);
+      return;
     }
-    const fps = group.targetedAnimations[0]?.animation.framePerSecond ?? 60;
-    const length = (group.to - group.from) / fps;
-    const t = length > 0 ? state.clipTime % length : 0;
-    group.goToFrame(group.from + t * fps);
+    // This is only possible for a non-character model; character GLBs without any motion path
+    // are rejected in loadModel so buildCharacter() supplies the animated fallback.
   };
 }
 
