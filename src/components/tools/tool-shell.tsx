@@ -347,6 +347,7 @@ export function ToolShell({
       }
       tokenReservationRef.current = payload.data.reservationId;
       tokenReservationFinalizedRef.current = false;
+      pendingReservationOutcomeRef.current = null;
       return {
         ok: true as const,
         reservationId: payload.data.reservationId,
@@ -362,6 +363,7 @@ export function ToolShell({
     const reservationId = tokenReservationRef.current;
     if (!reservationId || tokenReservationFinalizedRef.current) return;
     tokenReservationFinalizedRef.current = true;
+    pendingReservationOutcomeRef.current = outcome;
     const action = outcome === "success" ? "settle" : "release";
     try {
       const response = await fetch("/api/billing/tool-access", {
@@ -370,33 +372,40 @@ export function ToolShell({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ action, toolId: tool.id, reservationId }),
       });
-      if (response.ok) {
+      const payload = await response.json().catch(() => null) as { ok?: boolean; message?: string } | null;
+      if (response.ok && payload?.ok === true) {
         tokenReservationRef.current = null;
         tokenReservationFinalizedRef.current = false;
-        // Re-arm the next explicit paid run after this reservation is settled/released.
+        pendingReservationOutcomeRef.current = null;
+        pendingReservationOutcomeRef.current = null;
+        // Re-arm the next explicit paid operation after this one is reconciled.
         setAccessAttemptNonce((value) => value + 1);
+        clearAccessNotice();
       } else {
-        // Fail closed: don't allow a second paid run while settlement is unresolved.
+        // Keep both the reservation and its intended outcome so retry/pagehide cannot
+        // accidentally release a successful operation.
         tokenReservationFinalizedRef.current = false;
+        setAccessNotice(payload?.message ?? "Your completed tool use is awaiting wallet confirmation. We will retry reconciliation when you return to this page.");
       }
-      if (reservationId) {
-        setToolAccessUnlocked(false);
-        setToolAccessMode(null);
-      }
+      setToolAccessUnlocked(false);
+      setToolAccessMode(null);
     } catch {
-      // Keep the reservation attached until pagehide can attempt a release.
+      // A lost response is ambiguous: retry the same idempotent settle/release action.
+      // Never convert a successful execution into a release just because the network failed.
       tokenReservationFinalizedRef.current = false;
-      if (reservationId) {
-        setToolAccessUnlocked(false);
-        setToolAccessMode(null);
-      }
+      setAccessNotice(outcome === "success"
+        ? "Your completed tool use is awaiting wallet confirmation. Reconnect and return to finish reconciliation."
+        : "Your tool session is awaiting wallet reconciliation. No successful result has been charged.");
+      setToolAccessUnlocked(false);
+      setToolAccessMode(null);
     }
-  }, [tool.id]);
+  }, [tool.id, clearAccessNotice]);
 
   const grantToolAccess = useCallback((mode: "ads" | "tokens", reservationId?: string) => {
     if (mode === "tokens" && reservationId && tokenReservationRef.current !== reservationId) {
       tokenReservationRef.current = reservationId;
       tokenReservationFinalizedRef.current = false;
+      pendingReservationOutcomeRef.current = null;
     }
     setToolAccessFailure(null);
     clearAccessNotice();
@@ -515,28 +524,56 @@ export function ToolShell({
     setForceAdsterraFallback(false);
     tokenReservationRef.current = null;
     tokenReservationFinalizedRef.current = false;
+    pendingReservationOutcomeRef.current = null;
   }, [tool.id, recordRecent, clearAccessNotice]);
 
   useEffect(() => {
-    const releaseUnusedReservation = () => {
+    const reconcileReservationOnExit = () => {
       const reservationId = tokenReservationRef.current;
-      if (!reservationId || tokenReservationFinalizedRef.current) return;
+      if (!reservationId) return;
+      // If an execution already finished, repeat that exact settlement decision.
+      // Only a reservation with no recorded result is released as abandoned.
+      const outcome = pendingReservationOutcomeRef.current ?? "cancelled";
+      const action = outcome === "success" ? "settle" : "release";
       tokenReservationFinalizedRef.current = true;
-      tokenReservationRef.current = null;
       void fetch("/api/billing/tool-access", {
         method: "POST",
         credentials: "same-origin",
         keepalive: true,
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "release", toolId: tool.id, reservationId }),
-      }).catch(() => undefined);
+        body: JSON.stringify({ action, toolId: tool.id, reservationId }),
+      }).then(async (response) => {
+        const payload = await response.json().catch(() => null) as { ok?: boolean } | null;
+        if (response.ok && payload?.ok === true && tokenReservationRef.current === reservationId) {
+          tokenReservationRef.current = null;
+          tokenReservationFinalizedRef.current = false;
+          pendingReservationOutcomeRef.current = null;
+        } else {
+          tokenReservationFinalizedRef.current = false;
+        }
+      }).catch(() => { tokenReservationFinalizedRef.current = false; });
     };
-    window.addEventListener("pagehide", releaseUnusedReservation);
+    window.addEventListener("pagehide", reconcileReservationOnExit);
     return () => {
-      window.removeEventListener("pagehide", releaseUnusedReservation);
-      releaseUnusedReservation();
+      window.removeEventListener("pagehide", reconcileReservationOnExit);
+      reconcileReservationOnExit();
     };
   }, [tool.id]);
+
+  useEffect(() => {
+    const retryPendingFinalization = () => {
+      if (document.visibilityState !== "visible") return;
+      const outcome = pendingReservationOutcomeRef.current;
+      if (!outcome || !tokenReservationRef.current || tokenReservationFinalizedRef.current) return;
+      void finalizeTokenReservation(outcome);
+    };
+    window.addEventListener("focus", retryPendingFinalization);
+    document.addEventListener("visibilitychange", retryPendingFinalization);
+    return () => {
+      window.removeEventListener("focus", retryPendingFinalization);
+      document.removeEventListener("visibilitychange", retryPendingFinalization);
+    };
+  }, [finalizeTokenReservation]);
 
   useEffect(() => {
     const onExecutionResult = (event: Event) => {
