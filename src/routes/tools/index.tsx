@@ -119,8 +119,6 @@ function Tools() {
             />
           </div>
         </div>
-        <p className="mt-2 text-muted">Explore specialist workspaces for development, design, business and creative production, alongside productivity, document workflows and focused tools for specific tasks.</p>
-
         <section aria-label="Filter and sort tools" className="mt-6 rounded-xl border border-border bg-surface p-4 shadow-[var(--shadow-border)]">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-semibold">
@@ -197,9 +195,6 @@ function Tools() {
               </select>
             </label>
           </div>
-          <p className="mt-3 text-xs leading-5 text-muted">
-            Platform availability comes from enV’s native execution matrix (classification, not individual tool test evidence). Processing and sign-in filters use catalogue-declared flags; “New-labelled” uses the catalogue’s new marker, not a publication date. No verified-offline or AI filter is shown because those claims are not yet supported by complete per-tool evidence.
-          </p>
         </section>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-sm text-muted" aria-live="polite">
