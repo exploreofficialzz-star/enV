@@ -13,14 +13,13 @@ import { directScene } from "@/lib/scene-studio/director";
 import { withSimReference } from "@/lib/scene-studio/physics-session";
 import { openProject, saveProject } from "@/lib/scene-studio/project";
 import { buildAiInstructions, buildFixRequest } from "@/lib/scene-studio/prompt";
-import { analyseScene, downloadName, EXAMPLE_SCENES, extraNotes, fileSizeLabel, frameAtElapsed, issueSummary, previewSize, timeLabel } from "@/lib/scene-studio/studio-session";
+import { analyseScene, downloadName, EXAMPLE_SCENES, extraNotes, fileSizeLabel, issueSummary, timeLabel } from "@/lib/scene-studio/studio-session";
 import type { SceneAnalysis } from "@/lib/scene-studio/studio-session";
-import type { SimPlayback } from "@/lib/scene-studio/sim-file";
 import type { Quality, Scene } from "@/lib/scene-studio/types";
 import { viewerCheck, viewerSummary } from "@/lib/scene-studio/viewer-lint";
 import assetManifestJson from "../../../apps/shared/scene-studio/asset-manifest.json";
 import type { VoiceController } from "@/lib/scene-studio/voice-controller";
-import { exportSceneVideo, FramePainter } from "./scene-studio-runtime";
+import { exportSceneVideo } from "./scene-studio-runtime";
 import type { VideoExportResult } from "./scene-studio-runtime";
 import { playbackOf, simulationNotes, useSimulation } from "./scene-studio-physics";
 import type { SimulationState } from "./scene-studio-physics";
@@ -68,145 +67,7 @@ function saveBytes(bytes: Uint8Array, fileName: string, mime: string): void {
 
 const PICKABLE = ".glb,.png,.jpg,.jpeg,.webp,.hdr,.wav,.mp3,.ogg,.m4a,.txt,.md,.json,.zip";
 
-// ---- preview ---------------------------------------------------------------------------------
-
-function PreviewPanel({ analysis, files, quality, simulation, autoPlay = false }: { analysis: SceneAnalysis; files: ReadonlyMap<string, Uint8Array>; quality: Quality; simulation: SimulationState; autoPlay?: boolean }) {
-  const scene = analysis.scene;
-  const hostRef = useRef<HTMLDivElement>(null);
-  const painterRef = useRef<FramePainter | null>(null);
-  const frameRef = useRef(0);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notes, setNotes] = useState<string[]>([]);
-  const [frame, setFrame] = useState(0);
-  const [playing, setPlaying] = useState(autoPlay);
-  const fps = scene?.settings.fps ?? 30;
-  const frames = Math.max(1, analysis.frameCount);
-  const sim: SimPlayback | null = playbackOf(simulation);
-  const working = simulation.status === "baking";
-
-  const show = useCallback((f: number) => {
-    frameRef.current = f;
-    setFrame(f);
-    try {
-      painterRef.current?.paint(f);
-    } catch (e) {
-      setPlaying(false);
-      setError(`The preview stopped: ${errorText(e)}`);
-    }
-  }, []);
-
-  // build the picture whenever the scene, the added files or the preview quality change
-  useEffect(() => {
-    setPlaying(false);
-    // the picture is built once the physics (if the scene has any) has been worked out
-    if (!scene || !analysis.ok || working) {
-      setLoading(false);
-      return;
-    }
-    let cancelled = false;
-    let created: FramePainter | null = null;
-    setError(null);
-    setLoading(true);
-    const host = hostRef.current;
-    const size = previewSize(scene.settings.width, scene.settings.height, Math.min(960, host?.clientWidth || 640));
-    FramePainter.create({ scene, plans: analysis.plans, files, width: size.width, height: size.height, quality, lines: analysis.spokenLines, sim: sim ?? undefined })
-      .then((painter) => {
-        if (cancelled) {
-          painter.dispose();
-          return;
-        }
-        created = painter;
-        painterRef.current = painter;
-        painter.canvas.style.cssText = "display:block;width:100%;height:auto;border-radius:0.5rem;background:#000";
-        painter.canvas.setAttribute("aria-label", "Scene preview");
-        hostRef.current?.replaceChildren(painter.canvas);
-        setNotes(painter.notes);
-        setLoading(false);
-        show(Math.min(frameRef.current, frames - 1));
-        setPlaying(autoPlay);
-      })
-      .catch((e: unknown) => {
-        if (cancelled) return;
-        setError(`The preview could not be built: ${errorText(e)}`);
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-      created?.dispose();
-      if (painterRef.current === created) painterRef.current = null;
-      hostRef.current?.replaceChildren();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [analysis, autoPlay, files, quality, sim, working]);
-
-  useEffect(() => {
-    if (!playing || !scene) return;
-    const startedAt = performance.now() - (frameRef.current / fps) * 1000;
-    let raf = 0;
-    const tick = (now: number) => {
-      const f = frameAtElapsed((now - startedAt) / 1000, fps, frames);
-      if (f !== frameRef.current) show(f);
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [playing, scene, fps, frames, show]);
-
-  const ready = !!scene && analysis.ok;
-  return (
-    <section className="min-w-0 space-y-3" aria-label="Preview">
-      <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-[var(--shadow-border)]">
-        <div className="relative bg-black" style={scene ? { aspectRatio: `${scene.settings.width} / ${scene.settings.height}` } : { aspectRatio: "16 / 9" }}>
-          <div ref={hostRef} className="absolute inset-0 [&>canvas]:h-full [&>canvas]:w-full [&>canvas]:rounded-none" />
-          {!ready && <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-white/70">Paste a scene on the right and it will play here.</div>}
-          {ready && working && (
-            <div className="absolute inset-0 grid place-items-center bg-black/60 text-sm text-white/80" role="status">
-              Working out the physics… {simulation.status === "baking" ? Math.round(simulation.fraction * 100) : 0}%
-            </div>
-          )}
-          {ready && !working && loading && <div className="absolute inset-0 grid place-items-center bg-black/60 text-sm text-white/80" role="status">Building your scene…</div>}
-        </div>
-        <div className="flex flex-wrap items-center gap-3 border-t border-border px-3 py-2.5">
-          <Button size="sm" variant="secondary" disabled={!ready || loading || working} onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause" : "Play"}>
-            {playing ? <Pause /> : <Play />}
-            {playing ? "Pause" : "Play"}
-          </Button>
-          <input
-            type="range"
-            className="min-w-0 flex-1 accent-[var(--color-accent)]"
-            min={0}
-            max={Math.max(0, frames - 1)}
-            value={Math.min(frame, frames - 1)}
-            disabled={!ready || loading || working}
-            aria-label="Move through the scene"
-            onChange={(e) => {
-              setPlaying(false);
-              show(Number(e.target.value));
-            }}
-          />
-          <span className="text-xs tabular-nums text-muted" aria-live="off">
-            {timeLabel(frame / fps)} / {timeLabel(frames / fps)}
-          </span>
-        </div>
-      </div>
-      {error && (
-        <p role="alert" className="rounded-lg border border-danger/40 bg-surface px-3 py-2 text-sm text-danger">
-          {error}
-        </p>
-      )}
-      {[...notes, ...simulationNotes(simulation)].length > 0 && (
-        <ul className="space-y-1 rounded-lg bg-surface-2 px-3 py-2 text-xs text-muted">
-          {[...notes, ...simulationNotes(simulation)].map((n, i) => (
-            <li key={i}>{n}</li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-// ---- export ----------------------------------------------------------------------------------
+// ---- video build ------------------------------------------------------------------------------
 
 const VIDEO_BUILD_STAGES = [
   "Checking that this device can make the video",
@@ -215,7 +76,7 @@ const VIDEO_BUILD_STAGES = [
   "Making the video",
 ] as const;
 
-function ExportPanel({
+function SceneBuildPanel({
   analysis,
   files,
   projectName,
@@ -223,6 +84,8 @@ function ExportPanel({
   simulation,
   autoStart,
   canStart,
+  reviewStatus,
+  reviewDetails,
 }: {
   analysis: SceneAnalysis;
   files: ReadonlyMap<string, Uint8Array>;
@@ -231,14 +94,20 @@ function ExportPanel({
   simulation: SimulationState;
   autoStart: boolean;
   canStart: boolean;
+  reviewStatus: string;
+  reviewDetails: string[];
 }) {
   const telemetry = useToolExecutionTelemetry();
   const scene = analysis.scene;
   const [running, setRunning] = useState<{ stage: string; done: number; total: number } | null>(null);
   const [result, setResult] = useState<(VideoExportResult & { url: string; name: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [playhead, setPlayhead] = useState(0);
+  const [duration, setDuration] = useState(scene?.settings.duration ?? analysis.frameCount / Math.max(1, scene?.settings.fps ?? 30));
   const abortRef = useRef<AbortController | null>(null);
   const resultUrl = useRef<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const autoStarted = useRef(false);
 
   useEffect(
@@ -250,11 +119,14 @@ function ExportPanel({
   );
 
   const start = useCallback(async () => {
-    if (!scene || !analysis.ok || simulation.status === "baking") return;
+    if (!scene || !analysis.ok || simulation.status === "baking" || running) return;
     const controller = new AbortController();
     abortRef.current = controller;
     setError(null);
     setResult(null);
+    setPlaying(false);
+    setPlayhead(0);
+    setDuration(scene.settings.duration);
     if (resultUrl.current) {
       URL.revokeObjectURL(resultUrl.current);
       resultUrl.current = null;
@@ -276,14 +148,14 @@ function ExportPanel({
         onStage: (stage) => setRunning((state) => ({ stage, done: 0, total: state?.total ?? analysis.frameCount })),
         onProgress: (done, total) => setRunning((state) => ({ stage: state?.stage ?? VIDEO_BUILD_STAGES[3], done, total })),
       });
-      if (voice && voice.state.status === "failed") made.notes.unshift("The voice was left out of this video: " + voice.state.message);
+      if (voice && voice.state.status === "failed") made.notes.unshift("Voice: " + voice.state.message);
       const url = URL.createObjectURL(new Blob([made.bytes as BlobPart], { type: "video/mp4" }));
       resultUrl.current = url;
       setResult({ ...made, url, name: downloadName(projectName, "mp4") });
       telemetry?.finish("success");
     } catch (cause) {
       if (cause instanceof Error && cause.name === "AbortError") {
-        setError("The video build was cancelled. You can start it again.");
+        setError("Build cancelled.");
         telemetry?.finish("cancelled", "VIDEO_EXPORT_CANCELLED");
       } else {
         setError(errorText(cause));
@@ -293,7 +165,7 @@ function ExportPanel({
       setRunning(null);
       abortRef.current = null;
     }
-  }, [analysis, files, projectName, scene, simulation, telemetry, voice]);
+  }, [analysis, files, projectName, running, scene, simulation, telemetry, voice]);
 
   useEffect(() => {
     if (!autoStart || !canStart || autoStarted.current) return;
@@ -301,109 +173,183 @@ function ExportPanel({
     void start();
   }, [autoStart, canStart, start]);
 
-  const stageIndex = running ? Math.max(0, VIDEO_BUILD_STAGES.indexOf(running.stage as (typeof VIDEO_BUILD_STAGES)[number])) : -1;
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const update = () => {
+      setPlayhead(Number.isFinite(video.currentTime) ? video.currentTime : 0);
+      setDuration(Number.isFinite(video.duration) && video.duration > 0 ? video.duration : (scene?.settings.duration ?? 0));
+    };
+    video.addEventListener("timeupdate", update);
+    video.addEventListener("durationchange", update);
+    video.addEventListener("loadedmetadata", update);
+    return () => {
+      video.removeEventListener("timeupdate", update);
+      video.removeEventListener("durationchange", update);
+      video.removeEventListener("loadedmetadata", update);
+    };
+  }, [result?.url, scene?.settings.duration]);
+
   const renderingFrames = running?.stage === VIDEO_BUILD_STAGES[3];
   const percent = result
     ? 100
     : renderingFrames && running && running.total > 0
-      ? Math.min(99, Math.round((running.done / running.total) * 100))
+      ? Math.min(99, Math.floor((running.done / running.total) * 100))
       : 0;
+  const stageLabel = running?.stage === VIDEO_BUILD_STAGES[0]
+    ? "Starting"
+    : running?.stage === VIDEO_BUILD_STAGES[1]
+      ? "Voice"
+      : running?.stage === VIDEO_BUILD_STAGES[2]
+        ? "Preparing"
+        : running
+          ? "Rendering"
+          : "Preparing";
+
+  const togglePlayback = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      void video.play().catch((cause: unknown) => setError(errorText(cause)));
+    } else {
+      video.pause();
+    }
+  };
+
+  const details = [
+    ...reviewDetails,
+    ...(result?.notes ?? []),
+    ...(result?.silent ? ["This video has no sound."] : []),
+    ...(error ? [error] : []),
+    ...(voice?.state.status === "failed" ? [voice.state.message] : []),
+  ];
+  const uniqueDetails = [...new Set(details.filter(Boolean))];
 
   return (
-    <section className="flex min-h-[220px] min-w-0 flex-col space-y-3 rounded-2xl border border-border bg-surface p-3 shadow-[var(--shadow-border)] sm:p-4" aria-label="Video build progress">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-base font-semibold text-fg">{result ? "Your video is ready" : "Building your video"}</h3>
-          {scene && <p className="mt-1 text-xs text-muted">{scene.settings.width}×{scene.settings.height} · {scene.settings.fps} fps · {scene.settings.duration}s</p>}
-        </div>
-        {running ? (
-          <Button variant="outline" size="sm" onClick={() => abortRef.current?.abort()}>
-            <X /> Cancel
-          </Button>
+    <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-border)]" aria-label="Scene Studio build">
+      <style>{"
+        @keyframes envSceneShimmer {
+          from { transform: translateX(-125%) skewX(-14deg); }
+          to { transform: translateX(320%) skewX(-14deg); }
+        }
+        .env-scene-shimmer::after {
+          content: '';
+          position: absolute;
+          top: -35%;
+          bottom: -35%;
+          left: 0;
+          width: 38%;
+          background: linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent);
+          animation: envSceneShimmer 1.7s ease-in-out infinite;
+          pointer-events: none;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .env-scene-shimmer::after { animation: none; }
+        }
+      "}</style>
+
+      <div className="relative overflow-hidden bg-black" style={scene ? { aspectRatio: String(scene.settings.width) + " / " + String(scene.settings.height) } : { aspectRatio: "16 / 9" }}>
+        {result ? (
+          <video
+            key={result.url}
+            ref={videoRef}
+            src={result.url}
+            playsInline
+            preload="metadata"
+            className="absolute inset-0 h-full w-full bg-black object-contain"
+            aria-label="Scene video"
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+            onEnded={() => setPlaying(false)}
+            onTimeUpdate={(event) => setPlayhead(event.currentTarget.currentTime)}
+            onLoadedMetadata={(event) => {
+              const value = event.currentTarget.duration;
+              if (Number.isFinite(value) && value > 0) setDuration(value);
+            }}
+          />
         ) : (
-          <Button size="sm" variant="outline" disabled={!canStart} onClick={() => void start()}>
-            <ArrowUp /> {result ? "Build again" : error ? "Try again" : "Start build"}
-          </Button>
+          <div className="env-scene-shimmer absolute inset-0 overflow-hidden bg-[linear-gradient(120deg,#080b10_0%,#171d27_42%,#202b39_50%,#101722_68%,#07090d_100%)]">
+            <div className="absolute inset-0 animate-pulse bg-[radial-gradient(ellipse_at_25%_25%,rgba(255,255,255,.09),transparent_45%),radial-gradient(ellipse_at_75%_80%,rgba(31,190,159,.12),transparent_46%)]" />
+            <div className="absolute bottom-3 left-3 rounded-full bg-black/55 px-3 py-1.5 text-xs font-medium text-white/75">{error ? "Failed" : stageLabel}</div>
+            <div
+              className="absolute bottom-3 right-3 rounded-full bg-black/75 px-3 py-1.5 text-sm font-semibold tabular-nums text-white"
+              role="progressbar"
+              aria-label="Video build progress"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent}
+            >
+              {percent}%
+            </div>
+            {running && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="absolute right-3 top-3 h-10 w-10 rounded-full bg-black/45 p-0 text-white hover:bg-black/70 hover:text-white"
+                aria-label="Cancel build"
+                onClick={() => abortRef.current?.abort()}
+              >
+                <X className="size-5" />
+              </Button>
+            )}
+            {error && (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/55">
+                <Button size="sm" variant="outline" onClick={() => void start()}>Retry</Button>
+              </div>
+            )}
+          </div>
         )}
       </div>
 
-      {autoStart && !canStart && !running && !result && (
-        <div role="status" className="flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-3 text-sm text-muted">
-          <LoaderCircle className="size-4 animate-spin" />
-          Preparing the scene and its physics before video rendering…
-        </div>
-      )}
-
-      {running && (
-        <div className="space-y-3" role="status" aria-live="polite">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2 text-sm text-fg">
-              <LoaderCircle className="size-4 shrink-0 animate-spin text-accent" />
-              <span className="truncate">{running.stage}</span>
-            </div>
-            <strong className="shrink-0 text-lg tabular-nums text-fg">{percent}%</strong>
-          </div>
-          <div
-            className="h-2.5 overflow-hidden rounded-full bg-surface-2"
-            role="progressbar"
-            aria-label="Video build progress"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={percent}
-          >
-            <div className={"h-full rounded-full bg-accent transition-[width] duration-500 ease-out " + (running && !renderingFrames ? "w-1/3 animate-pulse" : "")} style={running && !renderingFrames ? undefined : { width: percent + "%" }} />
-          </div>
-          <p className="text-xs text-muted">
-            {renderingFrames && running.total > 0
-              ? running.done + " of " + running.total + " frames rendered"
-              : result
-                ? "All frames rendered and the MP4 was finalized"
-                : "Preparing scene, physics, voice and video encoder"}
-          </p>
-          <ol className="grid flex-1 content-start gap-2">
-            {VIDEO_BUILD_STAGES.map((stage, index) => {
-              const complete = !!result || (!!running && index < stageIndex);
-              const active = !!running && index === stageIndex;
-              return (
-                <li key={stage} className="flex min-w-0 items-center gap-2 rounded-lg bg-surface-2 px-3 py-2 text-xs">
-                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-surface text-muted">
-                    {complete ? <Check className="size-3.5 text-ok" /> : active ? <LoaderCircle className="size-3.5 animate-spin text-accent" /> : index + 1}
-                  </span>
-                  <span className={active ? "font-medium text-fg" : complete ? "text-muted" : "text-subtle"}>
-                    {stage}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      )}
-
-      {error && (
-        <p role="alert" className="rounded-lg border border-danger/40 px-3 py-2 text-sm text-danger">
-          {error}
-        </p>
-      )}
-
-      {result && !running && (
-        <div className="space-y-3">
-          <video src={result.url} controls playsInline className="w-full rounded-xl bg-black" aria-label="Finished scene video" />
-          <div className="flex flex-wrap items-center gap-3">
-            <Button size="sm" onClick={() => saveBytes(result.bytes, result.name, "video/mp4")}>
-              <Download /> Save {result.name} ({fileSizeLabel(result.bytes.length)})
+      {result && (
+        <>
+          <div className="flex min-h-16 items-center gap-3 border-t border-border px-3 py-2.5 sm:px-4">
+            <Button
+              size="lg"
+              variant="secondary"
+              className="h-12 w-12 shrink-0 rounded-full p-0"
+              aria-label={playing ? "Pause video" : "Play video"}
+              onClick={togglePlayback}
+            >
+              {playing ? <Pause className="size-6" /> : <Play className="size-6" />}
             </Button>
-            {result.silent && <span className="text-xs text-muted">This video has no sound.</span>}
+            <span className="text-sm tabular-nums text-muted" aria-live="off">{timeLabel(playhead)} / {timeLabel(duration)}</span>
+            <div className="ml-auto">
+              <Button size="lg" onClick={() => saveBytes(result.bytes, result.name, "video/mp4")}>
+                <Download /> Export
+              </Button>
+            </div>
           </div>
-          {result.notes.length > 0 && (
-            <ul className="space-y-1 rounded-lg bg-surface-2 px-3 py-2 text-xs text-muted">
-              {result.notes.map((note, index) => <li key={index}>{note}</li>)}
-            </ul>
+
+          <div className="space-y-2 border-t border-border px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-semibold text-fg">Scene review</h3>
+              <span className="text-xs text-muted">{reviewStatus}</span>
+            </div>
+          </div>
+
+          {uniqueDetails.length > 0 && (
+            <details className="border-t border-border px-4 py-3 text-sm">
+              <summary className="cursor-pointer select-none font-medium text-muted">Details</summary>
+              <ul className="mt-2 space-y-2 text-xs text-muted">
+                {uniqueDetails.map((detail, index) => <li key={index}>{detail}</li>)}
+              </ul>
+            </details>
           )}
-        </div>
+        </>
+      )}
+
+      {!result && error && (
+        <details className="border-t border-border px-4 py-3 text-sm">
+          <summary className="cursor-pointer select-none font-medium text-muted">Details</summary>
+          <p className="mt-2 whitespace-pre-wrap text-xs text-muted">{error}</p>
+        </details>
       )}
     </section>
   );
 }
+
+// ---- the screen ------------------------------------------------------------------------------
 
 // ---- the screen ------------------------------------------------------------------------------
 // ---- the screen ------------------------------------------------------------------------------
