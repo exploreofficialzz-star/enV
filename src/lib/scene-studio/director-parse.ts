@@ -196,15 +196,15 @@ function appearanceFromTokens(tokens: readonly Token[], start: number, end: numb
   const after = tokens.slice(end, stop).map((t) => t.text).join(" ");
   const appearance: FigureAppearance = {};
 
-  const skinMatch = /\\b(fair|pale|light|medium|tan|olive|brown|dark|deep|black)(?:[- ]skinned|\\s+skin)\\b|\\bskin(?:\\s+tone)?\\s+(?:is\\s+)?(fair|pale|light|medium|tan|olive|brown|dark|deep|black)\\b/.exec(`${before} ${after}`);
+  const skinMatch = /\b(fair|pale|light|medium|tan|olive|brown|dark|deep|black)(?:[- ]skinned|\s+skin)\b|\bskin(?:\s+tone)?\s+(?:is\s+)?(fair|pale|light|medium|tan|olive|brown|dark|deep|black)\b/.exec(`${before} ${after}`);
   const skinWord = skinMatch?.[1] ?? skinMatch?.[2];
   if (skinWord) appearance.skin = SKIN_TONES[skinWord];
 
-  const hairColourMatch = /\\b(black|brown|blond|blonde|red|ginger|grey|gray|white|silver)\\s+hair\\b|\\bhair\\s+(?:is\\s+)?(black|brown|blond|blonde|red|ginger|grey|gray|white|silver)\\b/.exec(after);
+  const hairColourMatch = /\b(black|brown|blond|blonde|red|ginger|grey|gray|white|silver)\s+hair\b|\bhair\s+(?:is\s+)?(black|brown|blond|blonde|red|ginger|grey|gray|white|silver)\b/.exec(after);
   const hairColourWord = hairColourMatch?.[1] ?? hairColourMatch?.[2];
   if (hairColourWord) appearance.hairColor = HAIR_COLOURS[hairColourWord];
 
-  const styleMatch = /\\b(baldheaded|bald|short|long|curly|afro|natural|bun|ponytail|braids?|braided|cap|headscarf)\\s+(?:[a-z]+\\s+)?hair\\b|\\bhair\\s+(?:is\\s+)?(short|long|curly|afro|natural|braided|bald)\\b|\\b(wearing|with)\\s+(?:a\\s+)?(bun|ponytail|cap|headscarf)\\b/.exec(after);
+  const styleMatch = /\b(baldheaded|bald|short|long|curly|afro|natural|bun|ponytail|braids?|braided|cap|headscarf)\s+(?:[a-z]+\s+)?hair\b|\bhair\s+(?:is\s+)?(short|long|curly|afro|natural|braided|bald)\b|\b(wearing|with)\s+(?:a\s+)?(bun|ponytail|cap|headscarf)\b/.exec(after);
   const styleWord = styleMatch?.[1] ?? styleMatch?.[2] ?? styleMatch?.[4];
   if (styleWord) appearance.hair = hairStyle(styleWord);
   else if (/\\bbaldheaded\\b|\\bbald\\b/.test(after)) appearance.hair = "bald";
