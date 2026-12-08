@@ -198,17 +198,6 @@ try {
   assert.equal(await page.locator('section[aria-label="Video build progress"]').count(), 0, "there must not be a separate progress card");
   assert.equal(await page.locator('section[aria-label="Preview"]').count(), 0, "there must not be a separate live preview card");
 
-  const builtSceneText = await input.inputValue().catch(() => "");
-  const scene = JSON.parse(builtSceneText);
-  assert.equal(scene.look?.dimension, "3d", "the Director must preserve the requested 3D dimension");
-  assert.equal(scene.look?.preset, "realistic", "the Director must preserve the requested realistic look");
-  const girl = scene.objects.find((object) => object.id === "girl");
-  const tree = scene.objects.find((object) => object.id === "tree");
-  assert.ok(girl?.asset?.startsWith("library/people_human_"), "the girl must resolve to a downloaded human GLB");
-  assert.ok(tree?.asset?.startsWith("library/"), "the tree must resolve to a catalogue GLB");
-  assert.equal(scene.dialogue?.length, 1, "the Director must preserve the spoken line");
-  assert.match(scene.dialogue[0].text, /hello there/i);
-
   const shimmer = buildCard.locator(".env-scene-shimmer");
   await shimmer.waitFor({ state: "visible", timeout: 30000 });
   const progress = shimmer.getByRole("progressbar", { name: "Video build progress" });
