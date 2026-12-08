@@ -5,6 +5,7 @@ import { ABookRail } from "@/components/engines/a-book-rail";
 import { extractPdfTextLocally, extractSelectedPdfTextLocally } from "@/lib/a-book/pdf-reader";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { Button } from "@/components/ui/button";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { FileDropzone } from "@/components/tools/file-dropzone";
 import {
   addAttachments,
@@ -112,6 +113,7 @@ function noteFingerprint(note: ABookNote): string {
 }
 
 export function ABookEngine() {
+  const telemetry = useToolExecutionTelemetry();
   const [notes, setNotes] = useState<ABookNote[]>([]);
   const [current, setCurrent] = useState<ABookNote | null>(null);
   const [attachments, setAttachments] = useState<ABookAttachment[]>([]);
@@ -396,6 +398,7 @@ export function ABookEngine() {
   const pdfAttachments = attachments.filter((file) => file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"));
 
   async function createNewNote() {
+    telemetry?.start("create_note");
     try {
       await flushCurrentDraft();
       setShowTrash(false);
@@ -405,7 +408,9 @@ export function ABookEngine() {
       setMobilePanel("editor");
       setShowWelcome(false);
       setError("");
+      telemetry?.finish("success");
     } catch (cause) {
+      telemetry?.finish("failure", "NOTE_CREATE_FAILED");
       setError(cause instanceof Error ? cause.message : "Could not create a local note.");
     }
   }
@@ -489,12 +494,15 @@ export function ABookEngine() {
 
   async function attachFiles(files: File[] | FileList | null) {
     if (!current || !files?.length) return;
+    telemetry?.start("attach_note_files");
     try {
       const imported = await addAttachments(current.id, Array.from(files));
       setAttachments(await listAttachments(current.id));
       setStorageMessage(`Saved ${imported.length} files on this device`);
       setError("");
+      telemetry?.finish("success");
     } catch (cause) {
+      telemetry?.finish("failure", "NOTE_ATTACHMENT_FAILED");
       setError(cause instanceof Error ? cause.message : "The file could not be saved locally. Check available device storage.");
     }
   }
@@ -505,6 +513,7 @@ export function ABookEngine() {
     operation: (signal: AbortSignal) => Promise<void>,
   ): Promise<void> {
     if (pdfAbortController.current) return;
+    telemetry?.start("a_book_pdf_operation");
     const controller = new AbortController();
     pdfAbortController.current = controller;
     setPdfBusy(true);
@@ -512,10 +521,13 @@ export function ABookEngine() {
     setError("");
     try {
       await operation(controller.signal);
+      telemetry?.finish("success");
     } catch (cause) {
       if (controller.signal.aborted || (cause instanceof DOMException && cause.name === "AbortError")) {
+        telemetry?.finish("cancelled", "PDF_OPERATION_CANCELLED");
         setPdfInfo("PDF processing cancelled.");
       } else {
+        telemetry?.finish("failure", "PDF_OPERATION_FAILED");
         setPdfInfo("PDF processing failed.");
         setError(cause instanceof Error ? cause.message : fallback);
       }
@@ -636,17 +648,21 @@ export function ABookEngine() {
   }
 
   async function exportCurrentMarkdown() {
+    telemetry?.start("export_note_markdown");
     try {
       const note = await flushCurrentDraft();
       if (!note) return;
       const markdown = `# ${note.title || "Untitled note"}\n\n${note.body}\n\n---\nNotebook: ${note.notebook}\nTags: ${note.tags.join(", ")}\nUpdated: ${new Date(note.updatedAt).toISOString()}\n`;
       localDownload(new Blob([markdown], { type: "text/markdown;charset=utf-8" }), `${safeName(note.title)}.md`);
+      telemetry?.finish("success");
     } catch (cause) {
+      telemetry?.finish("failure", "NOTE_EXPORT_FAILED");
       setError(cause instanceof Error ? cause.message : "The note could not be saved for export.");
     }
   }
 
   async function exportNotesJson() {
+    telemetry?.start("export_library_backup");
     try {
       await flushCurrentDraft();
       const library = await listNotes({ includeArchived: true, includeDeleted: true });
@@ -658,13 +674,16 @@ export function ABookEngine() {
       localDownload(archive, "a-book-backup.abook");
       setStorageMessage("Full local backup exported");
       setError("");
+      telemetry?.finish("success");
     } catch (cause) {
+      telemetry?.finish("failure", "LIBRARY_BACKUP_EXPORT_FAILED");
       setError(cause instanceof Error ? cause.message : "The local library backup could not be exported.");
     }
   }
 
   async function importNotes(file: File | undefined) {
     if (!file) return;
+    telemetry?.start("import_library_backup");
     try {
       await flushCurrentDraft();
       if (!file.name.toLowerCase().endsWith(".json")) {
@@ -680,7 +699,9 @@ export function ABookEngine() {
         setError("");
         setStorageMessage(`Imported ${count} legacy notes locally`);
       }
+      telemetry?.finish("success");
     } catch (cause) {
+      telemetry?.finish("failure", "LIBRARY_BACKUP_IMPORT_FAILED");
       setError(cause instanceof Error ? cause.message : "The A book backup could not be imported.");
     }
     if (importInput.current) importInput.current.value = "";
