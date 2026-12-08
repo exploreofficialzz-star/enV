@@ -702,8 +702,8 @@ assert.match(androidNativeInfo, /Native ads are off/);
 assert.ok(androidNativeInfo.includes("100 enV tokens = USD $1.00"));
 assert.match(iosNativeInfo, /Native ads are off/);
 assert.ok(iosNativeInfo.includes("100 enV tokens = USD $1.00"));
-assert.match(androidPricing, /100 tokens ≈ \\$1\\.00 USD/);
-assert.match(iosPricing, /100 tokens ≈ \\$1\\.00 USD/);
+assert.ok(androidPricing.includes("100 enV tokens = USD $1.00"));
+assert.ok(iosPricing.includes("100 enV tokens = USD $1.00"));
 assert.doesNotMatch(androidNativeInfo, /No advertising/);
 assert.doesNotMatch(iosNativeInfo, /No advertising/);
 for (const file of [pricingPage, androidPricing, iosPricing]) {
