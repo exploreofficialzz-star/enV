@@ -109,6 +109,9 @@ export function GoogleSigningKeyGenerator() {
         ))}
       </div>
 
+      {error && stage !== "security" ? <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</div> : null}
+      {notice ? <div className="rounded-lg border border-border bg-surface-2 p-3 text-sm" role="status">{notice}</div> : null}
+
       {stage === "details" ? <div className="space-y-3">
         <h3 className="text-sm font-semibold">Key details</h3>
         <div className="grid grid-cols-2 gap-2">
@@ -156,9 +159,7 @@ export function GoogleSigningKeyGenerator() {
         </div>
 
       {error ? <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</div> : null}
-      {notice ? <div className="rounded-lg border border-border bg-surface-2 p-3 text-sm" role="status">{notice}</div> : null}
-
-      <div className="flex gap-2">
+            <div className="flex gap-2">
         <Button type="button" variant="outline" className="min-h-10" onClick={() => setStage("details")} disabled={busy}>Back</Button>
         <Button type="button" onClick={() => void generate()} disabled={busy || !commonName.trim() || !storePassword || !keyPassword} className="min-h-10 flex-1">
           <ShieldCheck className="mr-2 size-4" aria-hidden="true" />{busy ? "Generating…" : "Generate key"}
