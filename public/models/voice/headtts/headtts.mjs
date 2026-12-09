@@ -328,7 +328,7 @@ class HeadTTS {
 
             // Setup
             const endpointSetup = {};
-            [ "transformersModule", "model", "styleDim", "frameRate",
+            [ "transformersModule", "model", "revision", "styleDim", "frameRate",
               "languages", "dictionaryURL", "voiceURL", "voices", "voiceHashes",
               "audioSampleRate", "deltaStart", "deltaEnd", "trace" ].forEach( x => {
               if ( this.settings[x] !== undefined ) {
