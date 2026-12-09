@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  DEFAULT_FEMALE_KOKORO_VOICE,
   DEFAULT_KOKORO_VOICE,
+  DEFAULT_MALE_KOKORO_VOICE,
+  DEFAULT_SCENE_KOKORO_VOICES,
   KOKORO_VOICES,
   KokoroVoiceEngine,
   LEAD_SILENCE_SECONDS,
@@ -48,6 +51,14 @@ test("prepareVoices synthesizes each distinct optional voice once and reports pr
     "af_bella", "am_adam", "bf_emma",
   ]);
   assert.deepEqual(progress, ["am_adam", "bf_emma"]);
+});
+
+test("the automatic startup voices are one female and one male catalogue entry", () => {
+  const female = KOKORO_VOICES.find((voice) => voice.id === DEFAULT_FEMALE_KOKORO_VOICE);
+  const male = KOKORO_VOICES.find((voice) => voice.id === DEFAULT_MALE_KOKORO_VOICE);
+  assert.equal(female?.gender, "female");
+  assert.equal(male?.gender, "male");
+  assert.deepEqual(DEFAULT_SCENE_KOKORO_VOICES, [DEFAULT_FEMALE_KOKORO_VOICE, DEFAULT_MALE_KOKORO_VOICE]);
 });
 
 test("every catalogue voice id is unique and the default is in the list", () => {
