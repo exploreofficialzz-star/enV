@@ -65,14 +65,14 @@ test("the vendored runtime starts a direct same-origin module worker and awaits 
     );
   }
 
-  assert.match(core, /new URL\("\.\/worker-tts\.mjs\?v=20261209-voice-runtime-1", import\.meta\.url\)/);
+  assert.match(core, /new URL\("\.\/worker-tts\.mjs\?v=20261209-voice-runtime-2", import\.meta\.url\)/);
   assert.match(core, /const traceMask = utils\.traceMask \?\?/);
   assert.match(core, /traceMask\.connection/);
   assert.doesNotMatch(core, /traceMask\.connect\b/);
   assert.match(core, /ev\.data\?\.type === "error"/);
   assert.match(worker, /void connect\(\)\.catch/);
   assert.match(worker, /type: "error"/);
-  assert.match(worker, /utils\.mjs\?v=20261209-voice-runtime-1/);
+  assert.match(worker, /utils\.mjs\?v=20261209-voice-runtime-2/);
   assert.match(core, /new Worker\(url, \{ type: ['"]module['"] \}\)/);
   assert.match(utils, /export const traceMask\s*=/);
   assert.match(utils, /return typeof Worker === "function"/);
@@ -85,6 +85,8 @@ test("the vendored runtime starts a direct same-origin module worker and awaits 
   assert.match(worker, /crypto.*subtle/);
   assert.match(worker, /SHA-256 does not match/);
   assert.match(worker, /after \$\{maxAttempts\} attempts/);
+  assert.match(worker, /Speech synthesis failed:/);
+  assert.match(worker, /finally \{[\s\S]*isProcessing = false/);
 });
 
 const audioBuffer = (channels: number[][], sampleRate = 24000) => ({
@@ -134,7 +136,7 @@ test("timing is dropped entirely when any sentence lacks it, so it is never half
   assert.equal(joined.samples.length, 480);
 });
 
-test("parts that are not audio or have none are skipped, and no audio at all is a clear error", () => {
+test("worker synthesis errors are reported immediately instead of timing out", () => {\n  assert.throws(() => combineParts([{ type: "error", data: { error: "ONNX inference failed: out of memory" } }]), /ONNX inference failed: out of memory/);\n  assert.throws(() => combineParts([{ type: "audio", data: { audio: audioBuffer([[0.1]]) } }, { type: "error", data: { error: "second chunk failed" } }]), /second chunk failed/);\n});\n\ntest("parts that are not audio or have none are skipped, and no audio at all is a clear error", () => {
   const ok: HeadTtsPart = { type: "audio", data: { audio: audioBuffer([[0.3, 0.3]]) } };
   assert.equal(combineParts([{ type: "progress" }, ok, { type: "audio", data: {} }]).samples.length, 2);
   assert.throws(() => combineParts([{ type: "audio", data: {} }]), /no audio/);
@@ -197,7 +199,7 @@ test("the self-hosted override loads the matching HeadTTS module, worker and dic
   assert.equal(s.transformersModule, TRANSFORMERS_MODULE_URL);
   assert.equal(s.dictionaryURL, new URL("dictionaries/", HEADTTS_PACKAGE_BASE).href);
   assert.deepEqual(s.endpoints, ["wasm"]);
-  assert.equal(s.dtypeWasm, "q8");
+  assert.equal(s.dtypeWasm, "q4");
   assert.equal(s.dtypeWebgpu, "q8");
   assert.equal(s.splitLength, 500);
   const out = await backend.synthesize({ text: "hello big world", voice: "af_bella", speed: 1.25 });
@@ -241,6 +243,25 @@ test("a voice setup request that never resolves is timed out and its worker is c
   await assert.rejects(backend.synthesize({ text: "hello", voice: "af_bella", speed: 1 }), /not been started/i);
 });
 
+test("cold-start Ready synthesis gets its own longer timeout and warms the default voice only once", async () => {
+  class SlowWarmupHeadTTS extends FakeHeadTTS {
+    async synthesize(req: { input: string }): Promise<HeadTtsPart[]> {
+      if (req.input === "Ready.") await new Promise((resolve) => setTimeout(resolve, 15));
+      return super.synthesize(req);
+    }
+  }
+  const backend = createHeadTtsBackend({
+    importModule: async () => ({ HeadTTS: SlowWarmupHeadTTS }),
+    synthesisTimeoutMs: 5,
+    warmupTimeoutMs: 80,
+  });
+  await backend.load(() => undefined);
+  await backend.synthesize({ text: "Ready.", voice: DEFAULT_KOKORO_VOICE, speed: 1 });
+  await backend.prepareVoice?.(DEFAULT_KOKORO_VOICE);
+  assert.deepEqual(FakeHeadTTS.last!.synthesizedInputs, ["Ready."]);
+  backend.dispose();
+});
+
 test("a synthesis request that never resolves is timed out and cannot hold a later video build", async () => {
   class HangingSynthesisHeadTTS extends FakeHeadTTS {
     async synthesize(_request: { input: string }): Promise<HeadTtsPart[]> {
@@ -275,7 +296,7 @@ test("WebGPU is preferred with a quantized WASM fallback", async () => {
   await backend.load(() => undefined);
   assert.deepEqual(FakeHeadTTS.last!.settings.endpoints, ["webgpu", "wasm"]);
   assert.equal(FakeHeadTTS.last!.settings.dtypeWebgpu, "q8");
-  assert.equal(FakeHeadTTS.last!.settings.dtypeWasm, "q8");
+  assert.equal(FakeHeadTTS.last!.settings.dtypeWasm, "q4");
 });
 
 test("a worker onerror during connect is treated as a failed install, not a false ready state", async () => {
