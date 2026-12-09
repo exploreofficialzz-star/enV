@@ -316,9 +316,11 @@ test("a previously installed voice reinitializes its cached worker as soon as th
   assert.equal(c.state.status, "ready");
 });
 
-test("the chosen voice replaces only lines that use the default voice", async () => {
+test("the chosen voice replaces only default lines, while manually downloaded scene voices remain explicit", async () => {
   const c = new VoiceController({ backendFactory: async () => backend(), support: okSupport, preference: { enabled: true, voice: "am_adam", installed: false } });
   await c.install();
+  await c.downloadVoice("bf_emma");
+  assert.equal(c.isVoicePrepared("bf_emma"), true);
   const calls = (c as unknown as { kokoro: { backend: ReturnType<typeof backend> } }).kokoro.backend.calls;
   const engine = c.engine()!;
   await engine.speak({ text: "plain", voice: "default", speed: 1, sampleRate: 1000, speaker: "ana" });
