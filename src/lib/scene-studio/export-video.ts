@@ -64,6 +64,27 @@ const AAC_FRAME = 1024;
 const OPUS_FRAME = 960; // 20 ms at Opus's 48 kHz decoding rate
 const AUDIO_BITRATE = 128_000;
 
+/**
+ * WebCodecs' raw Opus packet format ("opus") does not have to return a decoder description.
+ * MP4 still needs a dOps box, so provide the default mono/stereo Opus identification header
+ * when the browser omits one. The muxer converts its little-endian fields into dOps.
+ */
+export function makeOpusIdentificationHeader(channels: number, inputSampleRate = 48_000): Uint8Array {
+  if (!Number.isInteger(channels) || channels < 1 || channels > 2) {
+    throw new Error("The MP4 Opus fallback header supports mono or stereo audio only.");
+  }
+  if (!Number.isInteger(inputSampleRate) || inputSampleRate < 1) {
+    throw new Error("The Opus input sample rate must be a positive whole number.");
+  }
+  const header = new Uint8Array(19);
+  header.set(new TextEncoder().encode("OpusHead"), 0);
+  header[8] = 1; // OpusHead version
+  header[9] = channels;
+  // pre-skip, output gain and mapping family are zero for raw WebCodecs Opus packets.
+  new DataView(header.buffer).setUint32(12, inputSampleRate, true);
+  return header;
+}
+
 /** Bits per second for a quality level: bits-per-pixel-per-frame × pixels × fps, kept between 0.5 and 40 Mbps. */
 export function bitrateFor(quality: ExportQuality, width: number, height: number, fps: number): number {
   const raw = Math.round(BITS_PER_PIXEL[quality] * width * height * fps);
@@ -312,7 +333,9 @@ export function makeWebCodecsAdapters(g: BrowserGlobals): { video: VideoEncoderA
         },
         {
           codec: "opus" as const,
-          config: { codec: "opus", sampleRate: 48000, numberOfChannels: cfg.channels, bitrate: cfg.bitrate, opus: { format: "ogg", frameDuration: 20_000, application: "audio" } },
+          // MP4 carries raw Opus packets in its Opus sample entry. Ogg encapsulation
+          // is a different bitstream format and is rejected by several Chromium builds.
+          config: { codec: "opus", sampleRate: 48000, numberOfChannels: cfg.channels, bitrate: cfg.bitrate, opus: { format: "opus", frameDuration: 20_000, application: "audio", signal: "voice" } },
           settings: { codec: "opus" as const, sampleRate: 48000, channels: cfg.channels, frameSamples: OPUS_FRAME },
         },
       ];
@@ -335,7 +358,11 @@ export function makeWebCodecsAdapters(g: BrowserGlobals): { video: VideoEncoderA
                 { data, timestampUs: chunk.timestamp, durationUs: chunk.duration ?? frameDuration, isKey: true },
                 candidate.codec === "aac"
                   ? { audioSpecificConfig: description ? new Uint8Array(description as ArrayBuffer) : undefined }
-                  : { opusHead: description ? new Uint8Array(description as ArrayBuffer) : undefined },
+                  : {
+                      opusHead: description
+                        ? new Uint8Array(description as ArrayBuffer)
+                        : makeOpusIdentificationHeader(candidate.settings.channels, candidate.settings.sampleRate),
+                    },
               );
             },
             error: (e: Error) => {
