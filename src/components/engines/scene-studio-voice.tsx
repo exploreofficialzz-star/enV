@@ -131,8 +131,15 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
       source = audioContext.createBufferSource();
       source.buffer = buffer;
       source.connect(audioContext.destination);
-      await new Promise<void>((resolve) => {
-        source!.onended = () => resolve();
+      await new Promise<void>((resolve, reject) => {
+        const timeoutMs = Math.max(5_000, Math.ceil(buffer.duration * 1_000) + 5_000);
+        const timer = window.setTimeout(() => {
+          reject(new Error("Audio was generated, but browser playback did not finish. Check the output device and try Test again."));
+        }, timeoutMs);
+        source!.onended = () => {
+          window.clearTimeout(timer);
+          resolve();
+        };
         source!.start();
       });
       setTestMessage("Played");
