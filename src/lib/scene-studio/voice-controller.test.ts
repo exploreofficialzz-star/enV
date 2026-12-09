@@ -193,6 +193,35 @@ test("a failed scene voice setup invalidates the dead worker and permits a clean
   assert.equal(factories, 2, "retry must create a fresh HeadTTS backend and worker");
 });
 
+test("prepareForScene applies one setup deadline across all scene voices", async () => {
+  const b = backend();
+  let receivedSignal: AbortSignal | undefined;
+  b.prepareVoice = async (_voice, signal) => {
+    receivedSignal = signal;
+    return new Promise<never>((_resolve, reject) => {
+      signal?.addEventListener("abort", () => {
+        const error = new Error("voice setup request stopped");
+        error.name = "AbortError";
+        reject(error);
+      }, { once: true });
+    });
+  };
+  const c = new VoiceController({
+    backendFactory: async () => b,
+    support: okSupport,
+    preference: { enabled: true, voice: "auto", installed: true },
+  });
+  await c.install();
+  const lines = estimateSpokenLines([
+    { speaker: "ana", text: "First speaker.", start: 0 },
+    { speaker: "ben", text: "Second speaker.", start: 2 },
+  ]);
+  await assert.rejects(c.prepareForScene(lines, {}, undefined, undefined, 20), /exceeded the 1-second setup budget/i);
+  assert.equal(receivedSignal?.aborted, true, "the stuck speaker setup must receive the scene deadline cancellation");
+  assert.equal(c.state.status, "failed");
+  assert.equal(c.engine(), undefined, "the dead worker must not remain marked ready");
+});
+
 test("a failed dialogue synthesis invalidates the worker instead of leaving a false Ready state", async () => {
   const b = backend();
   const synthesize = b.synthesize.bind(b);
