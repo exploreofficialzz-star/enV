@@ -196,17 +196,17 @@ test("speed is held to 0.5 to 2 and blank text is not spoken", async () => {
   assert.equal(await engine.speak({ text: "   ", voice: "default", speed: 1, sampleRate: 1000 }), null);
 });
 
-test("a voice that is not installed is swapped for the default one, once, with a note", async () => {
+test("an unavailable male voice uses the prepared male default, once, with a note", async () => {
   const backend = new FakeBackend();
   backend.missingVoices.add("bm_lewis");
   const engine = new KokoroVoiceEngine(backend);
   const a = await engine.speak({ text: "one", voice: "bm_lewis", speed: 1, sampleRate: 1000 });
   const b = await engine.speak({ text: "two", voice: "bm_lewis", speed: 1, sampleRate: 1000 });
   assert.ok(a && b);
-  assert.deepEqual(backend.calls.filter((c) => c.text === "one").map((c) => c.voice), ["bm_lewis", DEFAULT_KOKORO_VOICE]);
+  assert.deepEqual(backend.calls.filter((c) => c.text === "one").map((c) => c.voice), ["bm_lewis", DEFAULT_MALE_KOKORO_VOICE]);
   const notes = engine.report();
   assert.equal(notes.length, 1);
-  assert.match(notes[0], /bm_lewis.*not installed/);
+  assert.match(notes[0], /bm_lewis.*not installed.*am_adam/);
 });
 
 test("other synthesis errors are not hidden", async () => {
