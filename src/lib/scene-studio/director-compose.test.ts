@@ -143,6 +143,12 @@ test("speech: lines are timed one after another, voices are set, captions are on
   assert.ok(short.notes.some((n) => n.includes("longer than")));
 });
 
+test("explicit prompt voice choices reach the generated scene for each named speaker", () => {
+  const result = make('Anna says "Hello there." Ben says "Hi there." Use a British female voice for Anna and a male voice for Ben.');
+  assert.equal(result.scene.voices.anna.voice, "british female");
+  assert.equal(result.scene.voices.ben.voice, "male");
+});
+
 test("drawings: each gets a place on the page, a start time, and the page is not crowded", () => {
   const { scene, analysis } = make("a maths lesson: graph of y = x^2 - 3 from -4 to 4, then a number line from -5 to 5 marking 0 and 3, then a bar chart of cats 4, dogs 7");
   const gens = scene.objects.filter((o: any) => o.type === "generator");
