@@ -136,7 +136,12 @@ test("timing is dropped entirely when any sentence lacks it, so it is never half
   assert.equal(joined.samples.length, 480);
 });
 
-test("worker synthesis errors are reported immediately instead of timing out", () => {\n  assert.throws(() => combineParts([{ type: "error", data: { error: "ONNX inference failed: out of memory" } }]), /ONNX inference failed: out of memory/);\n  assert.throws(() => combineParts([{ type: "audio", data: { audio: audioBuffer([[0.1]]) } }, { type: "error", data: { error: "second chunk failed" } }]), /second chunk failed/);\n});\n\ntest("parts that are not audio or have none are skipped, and no audio at all is a clear error", () => {
+test("worker synthesis errors are reported immediately instead of timing out", () => {
+  assert.throws(() => combineParts([{ type: "error", data: { error: "ONNX inference failed: out of memory" } }]), /ONNX inference failed: out of memory/);
+  assert.throws(() => combineParts([{ type: "audio", data: { audio: audioBuffer([[0.1]]) } }, { type: "error", data: { error: "second chunk failed" } }]), /second chunk failed/);
+});
+
+test("parts that are not audio or have none are skipped, and no audio at all is a clear error", () => {
   const ok: HeadTtsPart = { type: "audio", data: { audio: audioBuffer([[0.3, 0.3]]) } };
   assert.equal(combineParts([{ type: "progress" }, ok, { type: "audio", data: {} }]).samples.length, 2);
   assert.throws(() => combineParts([{ type: "audio", data: {} }]), /no audio/);
