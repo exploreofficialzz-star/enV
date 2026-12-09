@@ -322,7 +322,7 @@ assert.equal(organization.brand?.["@id"], brandEntity?.["@id"], "Organization mu
 assert.equal(brandEntity?.alternateName, undefined, "Search aliases belong on the WebSite entity, not the Brand entity.");
 assert.ok(organization.sameAs.includes("https://x.com/chAstechllc"));
 assert.ok(brandEntity?.sameAs.includes("https://x.com/envtoolz"));
-assert.deepEqual(websiteEntity?.alternateName, ["enV tools", "enV platform", "enV online tools", "envtools", "envtools.store"]);
+assert.deepEqual(websiteEntity?.alternateName, ["enV tools", "enV platform", "enV online tools", "enV social", "enV social tools", "envtools", "envtools.store"]);
 const serializedWebsite = JSON.stringify(website);
 assert.ok(serializedWebsite.includes('"name":"enV"'));
 assert.doesNotMatch(serializedWebsite, /enV Digital Toolkit|enV Browser Toolkit|enV by chAs Technologies LLC/);
