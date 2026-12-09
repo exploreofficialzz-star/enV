@@ -292,7 +292,29 @@ try {
   const testVoiceButton = voiceDialog.getByRole("button", { name: "Test", exact: true });
   await testVoiceButton.click();
   await voiceDialog.getByText("Played", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
-  record("Automatic Kokoro voice download and playback", "microphone click downloads the model, passes warm-up and plays synthesized audio");
+  record("Default female voice synthesis and playback", "the automatically prepared female voice generated non-silent samples and completed browser audio playback");
+
+  await voiceSelect.selectOption("am_adam");
+  await page.waitForFunction(() => {
+    const dialog = document.querySelector('[role="dialog"][aria-label="Voice"]');
+    return dialog?.querySelector('select#scene-studio-voice')?.value === "am_adam" &&
+      [...dialog.querySelectorAll("button")].some((button) => button.textContent?.trim() === "Test");
+  }, null, { timeout: 15000 });
+  await voiceDialog.getByRole("button", { name: "Test", exact: true }).click();
+  await voiceDialog.getByText("Played", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
+  record("Default male voice synthesis and playback", "the automatically prepared male voice generated non-silent samples and completed browser audio playback");
+
+  await voiceSelect.selectOption("bf_emma");
+  const optionalDownload = voiceDialog.getByRole("button", { name: "Download", exact: true });
+  await optionalDownload.waitFor({ state: "visible", timeout: 15000 });
+  await optionalDownload.click();
+  await voiceDialog.getByText("Voice downloaded and synthesis verified. You can test it now.", { exact: true })
+    .waitFor({ state: "visible", timeout: 180000 });
+  await voiceDialog.getByRole("button", { name: "Test", exact: true }).click();
+  await voiceDialog.getByText("Played", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
+  record("Optional voice manual download and playback", "a third voice was not preloaded; it downloaded only after the user selected Download, then passed synthesis and playback");
+
+  await voiceSelect.selectOption("auto");
 
   await page.getByRole("button", { name: "Close menu" }).click();
   await input.fill(prompt);
