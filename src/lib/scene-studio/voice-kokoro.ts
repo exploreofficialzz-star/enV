@@ -364,17 +364,32 @@ export class KokoroVoiceEngine implements VoiceEngine {
     }
     const speed = clampSpeed(req.speed);
     const requestedVoice = resolveKokoroVoice(req.voice, req.speaker);
-    const voice = this.voiceFallbacks.get(requestedVoice) ?? requestedVoice;
+    const gender = KOKORO_VOICES.find((item) => item.id === requestedVoice)?.gender ?? "female";
+    const fallback = gender === "male" ? DEFAULT_MALE_KOKORO_VOICE : DEFAULT_FEMALE_KOKORO_VOICE;
+    let voice = this.voiceFallbacks.get(requestedVoice);
+
+    // Never fetch an optional voice as a side effect of scene rendering or speech synthesis.
+    // Only prepareExactVoice(), called by the explicit Download action, can add it to this set.
+    if (!voice && this.preparedVoices.has(requestedVoice)) {
+      voice = requestedVoice;
+    } else if (!voice) {
+      if (!this.preparedVoices.has(fallback)) {
+        throw new Error(`The prepared ${gender} default voice "${fallback}" is not available.`);
+      }
+      voice = fallback;
+      this.voiceFallbacks.set(requestedVoice, fallback);
+      this.notes.add(
+        `The voice "${requestedVoice}" has not been downloaded. The prepared ${gender} voice "${fallback}" was used instead. Choose Download to install it.`,
+      );
+    }
+
     let result: BackendSynthesis;
     try {
       result = await this.synthesizeQueued({ text: req.text, voice, speed }, req.signal);
     } catch (first) {
-      const fallback = KOKORO_VOICES.find((item) => item.id === requestedVoice)?.gender === "male"
-        ? DEFAULT_MALE_KOKORO_VOICE
-        : DEFAULT_FEMALE_KOKORO_VOICE;
       if (req.signal?.aborted || (first instanceof Error && first.name === "AbortError") ||
           voice === fallback || !isMissingVoiceError(first)) throw first;
-      this.notes.add(`The voice "${voice}" is not installed, so the prepared ${KOKORO_VOICES.find((item) => item.id === fallback)?.gender ?? "default"} voice "${fallback}" was used for it.`);
+      this.notes.add(`The voice "${voice}" is not installed, so the prepared ${gender} voice "${fallback}" was used for it.`);
       this.voiceFallbacks.set(requestedVoice, fallback);
       result = await this.synthesizeQueued({ text: req.text, voice: fallback, speed }, req.signal);
     }
