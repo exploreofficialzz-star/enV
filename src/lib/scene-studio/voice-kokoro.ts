@@ -146,8 +146,8 @@ export interface SpeechBackend {
   /** Download (first use) and start the model. `onProgress` gets 0 to 1. Resolves when the model can speak. */
   load(onProgress: (fraction: number) => void): Promise<void>;
   /** Resolve/cache a voice embedding before a long dialogue render begins. */
-  prepareVoice?(voice: string): Promise<void>;
-  synthesize(req: BackendSynthesisRequest): Promise<BackendSynthesis>;
+  prepareVoice?(voice: string, signal?: AbortSignal): Promise<void>;
+  synthesize(req: BackendSynthesisRequest, signal?: AbortSignal): Promise<BackendSynthesis>;
   dispose(): void;
 }
 
@@ -205,6 +205,7 @@ export function toSpokenAudio(s: BackendSynthesis, sampleRate: number, lead = LE
 
 const clampSpeed = (v: number) => (Number.isFinite(v) ? Math.min(2, Math.max(0.5, v)) : 1);
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const isMissingVoiceError = (e: unknown) => /not installed|not available|not found|\\b404\\b|failed to fetch|fetch failed/i.test(errorText(e));
 
 export class KokoroVoiceEngine implements VoiceEngine {
   readonly id = "kokoro";
@@ -273,10 +274,11 @@ export class KokoroVoiceEngine implements VoiceEngine {
       const prepareVoice = this.backend.prepareVoice;
       if (prepareVoice) {
         try {
-          await prepareVoice.call(this.backend, voice);
+          await prepareVoice.call(this.backend, voice, signal);
         } catch (cause) {
-          if (voice === DEFAULT_KOKORO_VOICE || !/voice|404|fetch/i.test(errorText(cause))) throw cause;
-          await prepareVoice.call(this.backend, DEFAULT_KOKORO_VOICE);
+          if (signal?.aborted || (cause instanceof Error && cause.name === "AbortError") ||
+              voice === DEFAULT_KOKORO_VOICE || !isMissingVoiceError(cause)) throw cause;
+          await prepareVoice.call(this.backend, DEFAULT_KOKORO_VOICE, signal);
           this.voiceFallbacks.set(voice, DEFAULT_KOKORO_VOICE);
           this.notes.add(`The voice "${voice}" could not be loaded, so "${DEFAULT_KOKORO_VOICE}" will be used for that speaker.`);
         }
@@ -302,12 +304,13 @@ export class KokoroVoiceEngine implements VoiceEngine {
     const voice = this.voiceFallbacks.get(requestedVoice) ?? requestedVoice;
     let result: BackendSynthesis;
     try {
-      result = await this.backend.synthesize({ text: req.text, voice, speed });
+      result = await this.backend.synthesize({ text: req.text, voice, speed }, req.signal);
     } catch (first) {
-      if (voice === DEFAULT_KOKORO_VOICE || !/voice/i.test(errorText(first))) throw first;
+      if (req.signal?.aborted || (first instanceof Error && first.name === "AbortError") ||
+          voice === DEFAULT_KOKORO_VOICE || !isMissingVoiceError(first)) throw first;
       this.notes.add(`The voice "${voice}" is not installed, so "${DEFAULT_KOKORO_VOICE}" was used for it.`);
       this.voiceFallbacks.set(requestedVoice, DEFAULT_KOKORO_VOICE);
-      result = await this.backend.synthesize({ text: req.text, voice: DEFAULT_KOKORO_VOICE, speed });
+      result = await this.backend.synthesize({ text: req.text, voice: DEFAULT_KOKORO_VOICE, speed }, req.signal);
     }
     return toSpokenAudio(result, req.sampleRate, this.lead);
   }
