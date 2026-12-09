@@ -7,6 +7,7 @@ import { ErrorBanner } from "@/components/tools/error-banner";
 import { FieldGrid, type UiField } from "@/components/engines/fields";
 import { initialValues } from "@/components/engines/initial-values";
 import { CodeResult } from "@/components/engines/result-panel";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { transforms } from "@/lib/engines/transforms";
 import { runDeveloperStudio } from "@/lib/engines/developer-studios";
 import { runCodec } from "@/lib/engines/codecs";
@@ -17,14 +18,19 @@ import { ResultPanel } from "@/components/engines/result-panel";
 import { Check, Clipboard, RotateCcw } from "lucide-react";
 
 function useRunner() {
+  const telemetry = useToolExecutionTelemetry();
   const [error, setError] = useState<string | null>(null);
   const [out, setOut] = useState("");
   const wrap = async (fn: () => string | Promise<string>) => {
+    telemetry?.start("local_text_or_generator_run");
     try {
       setError(null);
-      setOut(await fn());
+      const result = await fn();
+      setOut(result);
+      telemetry?.finish("success");
     } catch (e) {
       setOut("");
+      telemetry?.finish("failure", "LOCAL_TEXT_OR_GENERATOR_FAILED");
       setError(e instanceof Error ? e.message : "Something went wrong.");
     }
   };
@@ -470,6 +476,7 @@ const DATE_FIELDS: Record<string, UiField[]> = {
 };
 
 export function DateTimeEngine({ op }: { op: string }) {
+  const telemetry = useToolExecutionTelemetry();
   const fields = DATE_FIELDS[op] ?? [{ name: "value", label: "Date", type: "date" }];
   const [opts, setOpts] = useState(() => initialValues(fields));
   const [error, setError] = useState<string | null>(null);
@@ -523,9 +530,12 @@ export function DateTimeEngine({ op }: { op: string }) {
         e.preventDefault();
         try {
           setError(null);
-          setItems(runDateTime(op, opts));
+          const result = runDateTime(op, opts);
+          setItems(result);
+          telemetry?.finish("success");
         } catch (err) {
           setItems([]);
+          telemetry?.finish("failure", "DATETIME_CALCULATION_FAILED");
           setError(err instanceof Error ? err.message : "Could not compute that date.");
         }
       }}
@@ -632,6 +642,7 @@ const SEO_FIELDS: Record<string, UiField[]> = {
 };
 
 export function SeoEngine({ op }: { op: string }) {
+  const telemetry = useToolExecutionTelemetry();
   const fields = SEO_FIELDS[op] ?? [{ name: "title", label: "Title", type: "text" }];
   const [opts, setOpts] = useState(() => initialValues(fields));
   const [error, setError] = useState<string | null>(null);
@@ -647,8 +658,10 @@ export function SeoEngine({ op }: { op: string }) {
           const r = runSeo(op, opts);
           setCode(r.code);
           setPreview(r.preview ?? "");
+          telemetry?.finish("success");
         } catch (err) {
           setCode("");
+          telemetry?.finish("failure", "SEO_GENERATION_FAILED");
           setError(err instanceof Error ? err.message : "Could not generate that snippet.");
         }
       }}

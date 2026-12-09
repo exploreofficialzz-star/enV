@@ -11,6 +11,7 @@ import { runRegexStudio, buildRegexHighlightSegments, type RegexStudioMode } fro
 import { developerStudioExample } from "@/lib/engines/developer-studio-examples";
 import { decodeData as decodeSharedData, encodeData as encodeSharedData } from "@/lib/engines/developer-utils";
 import type { ToolMeta } from "@/types/tool";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 
 import { developerActionForLegacySlug, developerModeForLegacySlug, developerStudioForLegacySlug } from "@/lib/developer-studios-catalog";
 
@@ -259,6 +260,7 @@ function actionLabel(op: string): string {
 }
 
 export function DeveloperEngine({ op, tool, initialInput }: Props) {
+  const telemetry = useToolExecutionTelemetry();
   const example = useMemo(() => developerStudioExample(op), [op]);
   const [input, setInput] = useState(initialInput ?? "");
   const [secondary, setSecondary] = useState("");
@@ -324,8 +326,11 @@ export function DeveloperEngine({ op, tool, initialInput }: Props) {
         const result = dedicated ?? legacyGeneric(op, input, secondary, flags);
         setOut(result);
       }
+      telemetry?.finish("success");
     } catch (e) {
       setOut("");
+      if (e instanceof Error && e.name === "AbortError") telemetry?.finish("cancelled", "DEVELOPER_RUN_CANCELLED");
+      else telemetry?.finish("failure", "DEVELOPER_RUN_FAILED");
       setError(e instanceof Error ? e.message : "Could not process this input.");
     } finally { regexAbort.current = null; setBusy(false); }
   };

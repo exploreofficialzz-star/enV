@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CopyButton } from "@/components/tools/copy-button";
 import { ResultPanel } from "@/components/engines/result-panel";
 import { downloadText } from "@/lib/utils";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 
 import {
   buildCommunication,
@@ -23,15 +24,21 @@ import {
 } from "./communication-engine-utils";
 
 function Output({ text, filename, html, calendar, gsm7 }: { text: string; filename: string; html?: string; calendar?: string; gsm7?: string }) {
+  const telemetry = useToolExecutionTelemetry();
+  const saveOutput = (content: string, name: string, mime?: string) => {
+    const started = telemetry?.start("communication_output_download", { onlyIfNotCompleted: true }) ?? false;
+    try { downloadText(content, name, mime); if (started) telemetry?.finish("success"); }
+    catch { if (started) telemetry?.finish("failure", "COMMUNICATION_OUTPUT_DOWNLOAD_FAILED"); }
+  };
   return <div className="space-y-3">
     <div className="flex flex-wrap gap-2">
       <CopyButton text={text} />
-      <Button type="button" variant="outline" size="sm" onClick={() => downloadText(text, filename)}>Download</Button>
-      {html ? <Button type="button" variant="outline" size="sm" onClick={() => downloadText(html, filename.replace(/\.txt$/, ".html"), "text/html")}>Download HTML</Button> : null}
-      {calendar ? <Button type="button" variant="outline" size="sm" onClick={() => downloadText(calendar, filename.replace(/\.txt$/, ".ics"), "text/calendar")}>Save calendar (.ics)</Button> : null}
+      <Button type="button" variant="outline" size="sm" onClick={() => saveOutput(text, filename)}>Download</Button>
+      {html ? <Button type="button" variant="outline" size="sm" onClick={() => saveOutput(html, filename.replace(/\.txt$/, ".html"), "text/html")}>Download HTML</Button> : null}
+      {calendar ? <Button type="button" variant="outline" size="sm" onClick={() => saveOutput(calendar, filename.replace(/\.txt$/, ".ics"), "text/calendar")}>Save calendar (.ics)</Button> : null}
       {gsm7 ? <>
         <CopyButton text={gsm7} />
-        <Button type="button" variant="outline" size="sm" onClick={() => downloadText(gsm7, filename.replace(/\.txt$/, "-gsm7.txt"))}>Download GSM-7 version</Button>
+        <Button type="button" variant="outline" size="sm" onClick={() => saveOutput(gsm7, filename.replace(/\.txt$/, "-gsm7.txt"))}>Download GSM-7 version</Button>
         <span className="self-center text-xs text-muted">GSM-7 compatible alternative · {getSmsMetrics(gsm7).segments} segment(s)</span>
       </> : null}
     </div>
@@ -196,7 +203,7 @@ function BaseForm({ kind, action }: { kind: Kind; action: Action }) {
         { label: "Encoding", value: sms.encoding },
         { label: "Segments", value: sms.segments + " · " + sms.units + " units" },
       ] : []),
-    ]} />
+    ]} autoComplete={false} />
     {checks.length ? <div className="rounded-xl border border-border p-3" role="status">
       <p className="mb-2 text-sm font-medium">Review before use</p>
       <ul className="space-y-1 text-sm text-muted">{checks.map((check) => <li key={check}>• {check}</li>)}</ul>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ErrorBanner } from "@/components/tools/error-banner";
 import { ResultPanel } from "@/components/engines/result-panel";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { downloadBlob } from "@/lib/utils";
 import {
   DEVICE_HELPER_DOWNLOAD_PATH,
@@ -109,6 +110,7 @@ function describeSource(detected: UrlMediaProvider, url: string) {
 }
 
 export function UrlMediaEngine({ provider, initialMode = "video" }: { provider: UrlMediaProvider; initialMode?: Mode }) {
+  const telemetry = useToolExecutionTelemetry();
   const [url, setUrl] = useState("");
   const [mode, setMode] = useState<Mode>(initialMode);
   const [videoFormat, setVideoFormat] = useState<UrlMediaVideoFormat>("mp4");
@@ -177,6 +179,7 @@ export function UrlMediaEngine({ provider, initialMode = "video" }: { provider: 
   }
 
   async function previewUrl() {
+    telemetry?.start("url_media_preview");
     setError(null); setPreview(null);
     const valid = validateUrl();
     if (!valid) return;
@@ -186,12 +189,15 @@ export function UrlMediaEngine({ provider, initialMode = "video" }: { provider: 
     setPreviewBusy(true);
     try {
       setPreview(await inspectUrlMedia(valid.trimmed, valid.detected, nextController.signal));
+      telemetry?.finish("success");
     } catch (err) {
-      if ((err as Error)?.name !== "AbortError") setError(err instanceof Error ? err.message : "Unable to inspect this URL.");
+      if ((err as Error)?.name === "AbortError") telemetry?.finish("cancelled", "URL_MEDIA_PREVIEW_CANCELLED");
+      else setError(err instanceof Error ? err.message : "Unable to inspect this URL.");
     } finally { setPreviewBusy(false); setController(null); }
   }
 
   async function run() {
+    telemetry?.start("url_media_download");
     setError(null); setOutput(null); setProgress(0); setTransfer(null);
     const valid = validateUrl();
     if (!valid) return;
@@ -230,7 +236,8 @@ export function UrlMediaEngine({ provider, initialMode = "video" }: { provider: 
       downloadBlob(blob, name);
       setOutput({ size: blob.size, type: blob.type || "application/octet-stream", name });
     } catch (err) {
-      if ((err as Error)?.name !== "AbortError") setError(err instanceof Error ? err.message : "Download failed.");
+      if ((err as Error)?.name === "AbortError") telemetry?.finish("cancelled", "URL_MEDIA_DOWNLOAD_CANCELLED");
+      else setError(err instanceof Error ? err.message : "Download failed.");
     } finally { setBusy(false); setController(null); }
   }
 

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorBanner } from "@/components/tools/error-banner";
 import { FileDropzone } from "@/components/tools/file-dropzone";
 import { ResultPanel } from "@/components/engines/result-panel";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { downloadBlob } from "@/lib/utils";
 import { createServerMediaAdapter } from "@/lib/media/media-backends";
 import { MediaJobController } from "@/lib/media/media-runtime";
@@ -341,6 +342,7 @@ export function AudioEngine({ op, toolId = "", initialMode }: Props) {
 }
 
 function AudioEngineBody({ op, toolId = "" }: Props) {
+  const telemetry = useToolExecutionTelemetry();
   const platform = platformFromOp(op);
   const [duration, setDuration] = useState("180");
   const [bitrate, setBitrate] = useState("320");
@@ -417,6 +419,7 @@ function AudioEngineBody({ op, toolId = "" }: Props) {
   };
 
   const runServerAudio = async () => {
+    telemetry?.start("audio_server_conversion");
     try {
       setError(null); setResults([]);
       if (op === "server-merge") {
@@ -424,6 +427,7 @@ function AudioEngineBody({ op, toolId = "" }: Props) {
         const job = await serverAudioMediaController.run({ toolId: op, operation: "server-media:audio-merge", params: { inputs: files, fileNames: files.map((file) => file.name), outputName: "env-merged-audio.wav" } });
         downloadBlob(job.blob, "env-merged-audio.wav");
         setResults([{ label: "Merged audio", value: fmtBytes(job.blob.size), primary: true, hint: "Merged by the configured enV FFmpeg media processor." }]);
+        telemetry?.finish("success");
         return;
       }
       if (!localFile) throw new Error("Choose an audio file first.");
@@ -444,25 +448,36 @@ function AudioEngineBody({ op, toolId = "" }: Props) {
       const label = selected.label;
       downloadBlob(job.blob, `${localFile.name.replace(/\.[^.]+$/, "")}.${extension}`);
       setResults([{ label, value: fmtBytes(job.blob.size), primary: true, hint: "Processed by the configured enV FFmpeg media processor." }]);
-    } catch (e) { setResults([]); setError(e instanceof Error ? e.message : "The audio conversion failed."); }
+      telemetry?.finish("success");
+    } catch (e) {
+      telemetry?.finish("failure", "AUDIO_SERVER_CONVERSION_FAILED");
+      setResults([]); setError(e instanceof Error ? e.message : "The audio conversion failed.");
+    }
   };
 
   const runLocal = async () => {
+    telemetry?.start("audio_local_operation");
     try {
       setError(null); setResults([]);
       if (op === "webcodecs-audio") {
         const supported = typeof AudioEncoder !== "undefined" && typeof AudioDecoder !== "undefined";
         setResults([{ label: "WebCodecs audio", value: supported ? "Supported" : "Not supported", primary: supported, hint: supported ? "AudioEncoder and AudioDecoder are available in this browser." : "This browser does not expose both WebCodecs audio APIs." }]);
+        telemetry?.finish("success");
         return;
       }
       if (!localFile) throw new Error("Choose an audio file first.");
       const result = await runLocalAudioOperation(op, localFile, Number(startSeconds), Number(endSeconds), { fadeSeconds: Number(fadeSeconds), noiseStrength: Number(noiseStrength) / 100, gateDb: Number(gateDb), humHz: Number(humHz) === 60 ? 60 : 50, silenceDb: Number(silenceDb), eqLow: Number(eqLow), eqMid: Number(eqMid), eqHigh: Number(eqHigh), rate: op === "resample-local" ? Number(resampleRate) : op === "audio-tempo-change" ? Number(tempoRate) : Number(localRate), channels: Number(channels), gainPercent: Number(volume), lufsTarget: Number(lufsTarget) });
       if (result.kind === "info") setResults(result.items);
       else { downloadBlob(result.blob, result.name); setResults([{ label: result.label, value: fmtBytes(result.blob.size), primary: true, hint: "Processed locally and exported as WAV/PNG." }]); }
-    } catch (e) { setResults([]); setError(e instanceof Error ? e.message : "The audio operation failed."); }
+      telemetry?.finish("success");
+    } catch (e) {
+      telemetry?.finish("failure", "AUDIO_LOCAL_OPERATION_FAILED");
+      setResults([]); setError(e instanceof Error ? e.message : "The audio operation failed.");
+    }
   };
 
   const calculate = () => {
+    telemetry?.start("audio_calculation");
     try {
       setError(null);
       const d = Number(duration), br = Number(bitrate), sr = Number(sampleRate), ch = Number(channels), bd = Number(bits);
@@ -525,10 +540,15 @@ function AudioEngineBody({ op, toolId = "" }: Props) {
         items.push({ label: "Loudness reference", value: platform === "spotify" ? "−14 LUFS normalization reference" : "No single universal target; check the current platform workflow." });
       }
       setResults(items);
-    } catch (e) { setResults([]); setError(e instanceof Error ? e.message : "Could not calculate."); }
+      telemetry?.finish("success");
+    } catch (e) {
+      telemetry?.finish("failure", "AUDIO_CALCULATION_FAILED");
+      setResults([]); setError(e instanceof Error ? e.message : "Could not calculate.");
+    }
   };
 
   const joinAudio = async () => {
+    telemetry?.start("audio_join");
     try {
       setError(null);
       if (files.length < 2) throw new Error("Choose at least two audio files.");
@@ -554,8 +574,12 @@ function AudioEngineBody({ op, toolId = "" }: Props) {
       const a = document.createElement("a"); a.href = url; a.download = "env-joined-audio.wav"; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setResults([{ label: "Joined audio", value: `${files.length} files · ${(joined.duration).toFixed(2)} seconds`, primary: true, hint: "Exported as 16-bit PCM WAV." }]);
+      telemetry?.finish("success");
       await ctx.close();
-    } catch (e) { setResults([]); setError(e instanceof Error ? e.message : "Could not join the audio files."); }
+    } catch (e) {
+      telemetry?.finish("failure", "AUDIO_JOIN_FAILED");
+      setResults([]); setError(e instanceof Error ? e.message : "Could not join the audio files.");
+    }
   };
 
   if (SERVER_AUDIO_OPS.has(op)) return <div className="space-y-5">

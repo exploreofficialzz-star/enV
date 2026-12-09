@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FieldGrid } from "@/components/engines/fields";
 import { initialValues } from "@/components/engines/initial-values";
 import { ResultPanel } from "@/components/engines/result-panel";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import {
   advanceProductivityTimer,
   createProductivityTimer,
@@ -50,15 +51,24 @@ function useProductivityTimer(mode: ProductivityMode): [ProductivityTimerState, 
 }
 
 function Stopwatch() {
+  const telemetry = useToolExecutionTelemetry();
   const [timer, setTimer] = useProductivityTimer("stopwatch");
   const elapsed = displayedMilliseconds(timer, monotonicNow());
   return <div className="space-y-5">
     <div className="rounded-2xl border border-border bg-surface-2 p-6 text-center">
       <div className="font-mono text-5xl tracking-tight sm:text-6xl" aria-live="polite">{formatStopwatch(elapsed)}</div>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
-        <Button type="button" onClick={() => { const now = monotonicNow(); setTimer((current) => toggleProductivityTimer(current, now)); }}>{timer.running ? "Pause" : timer.hasStarted ? "Resume" : "Start"}</Button>
+        <Button type="button" onClick={() => {
+          if (timer.running) telemetry?.finish("success");
+          else telemetry?.start("stopwatch_start");
+          const now = monotonicNow();
+          setTimer((current) => toggleProductivityTimer(current, now));
+        }}>{timer.running ? "Pause" : timer.hasStarted ? "Resume" : "Start"}</Button>
         <Button type="button" variant="secondary" onClick={() => { const now = monotonicNow(); setTimer((current) => recordProductivityLap(current, now)); }} disabled={!timer.running}>Lap</Button>
-        <Button type="button" variant="ghost" onClick={() => setTimer((current) => resetProductivityTimer(current))}>Reset</Button>
+        <Button type="button" variant="ghost" onClick={() => {
+          if (timer.running) telemetry?.finish("cancelled", "STOPWATCH_RESET");
+          setTimer((current) => resetProductivityTimer(current));
+        }}>Reset</Button>
       </div>
     </div>
     {timer.lapsMs.length > 0 ? <section className="rounded-xl border border-border p-4">
@@ -70,7 +80,13 @@ function Stopwatch() {
 }
 
 function CycleTimer({ mode }: { mode: "focus" | "pomodoro" }) {
+  const telemetry = useToolExecutionTelemetry();
   const [timer, setTimer] = useProductivityTimer(mode);
+  const wasRunningRef = useRef(timer.running);
+  useEffect(() => {
+    if (wasRunningRef.current && !timer.running && timer.hasStarted) telemetry?.finish("success");
+    wasRunningRef.current = timer.running;
+  }, [timer.running, timer.hasStarted, telemetry]);
   const pomodoro = mode === "pomodoro";
   const fields = useMemo(() => pomodoro ? [] : [
     { name: "focus", label: "Focus minutes (1–240)", type: "number" as const, defaultValue: "50" },
@@ -93,7 +109,13 @@ function CycleTimer({ mode }: { mode: "focus" | "pomodoro" }) {
     ? "25-minute focus and 5-minute break cycle."
     : `${timer.focusMinutes} min focus / ${timer.breakMinutes} min break`;
 
-  return <form className="space-y-5" onSubmit={(event) => { event.preventDefault(); const now = monotonicNow(); setTimer((current) => toggleProductivityTimer(current, now)); }}>
+  return <form className="space-y-5" onSubmit={(event) => {
+    event.preventDefault();
+    if (timer.running) telemetry?.finish("success");
+    else telemetry?.start("cycle_timer_start");
+    const now = monotonicNow();
+    setTimer((current) => toggleProductivityTimer(current, now));
+  }}>
     {!pomodoro ? <FieldGrid fields={fields} values={values} onChange={update} /> : null}
     {!pomodoro ? <p className="text-xs text-subtle">Use whole minutes. Values are limited to 1–240 minutes.</p> : null}
     <div className="rounded-2xl border border-border bg-surface-2 p-6 text-center">
@@ -102,10 +124,13 @@ function CycleTimer({ mode }: { mode: "focus" | "pomodoro" }) {
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         <Button type="submit">{timer.running ? "Pause" : timer.hasStarted ? "Resume" : "Start"}</Button>
         {pomodoro ? <Button type="button" variant="secondary" onClick={() => { const now = monotonicNow(); setTimer((current) => skipProductivityPhase(current, now)); }}>Skip</Button> : null}
-        <Button type="button" variant="ghost" onClick={() => setTimer((current) => resetProductivityTimer(current))}>Reset</Button>
+        <Button type="button" variant="ghost" onClick={() => {
+          if (timer.running) telemetry?.finish("cancelled", "CYCLE_TIMER_RESET");
+          setTimer((current) => resetProductivityTimer(current));
+        }}>Reset</Button>
       </div>
     </div>
     <p className="text-xs text-subtle">{cycleSummary} Timer runs locally. When you return to the page, elapsed time is reconciled from the system's monotonic clock; no background alert is promised.</p>
-    {!pomodoro ? <ResultPanel items={[{ label: "Cycle", value: cycleSummary, primary: true }]} filename="env-focus-timer.txt" /> : null}
+    {!pomodoro ? <ResultPanel items={[{ label: "Cycle", value: cycleSummary, primary: true }]} filename="env-focus-timer.txt" autoComplete={false} /> : null}
   </form>;
 }

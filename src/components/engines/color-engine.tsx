@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CopyButton } from "@/components/tools/copy-button";
 import { CodeResult } from "@/components/engines/result-panel";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -154,6 +155,7 @@ function ContrastStatus({ passes, label }: { passes: boolean; label: string }) {
 }
 
 export function ColorEngine({ op, toolId }: { op: string; toolId?: string }) {
+  const telemetry = useToolExecutionTelemetry();
   const [colorValue, setColorValue] = useState("#0d9f8a");
   const [foregroundValue, setForegroundValue] = useState("#16181d");
   const [backgroundValue, setBackgroundValue] = useState("#ffffff");
@@ -646,7 +648,15 @@ export function ColorEngine({ op, toolId }: { op: string; toolId?: string }) {
                   <h3 id="palette-swatch-export-heading" className="text-sm font-semibold text-fg">Export palette swatches</h3>
                   <p id="palette-export-help" className="mt-1 text-xs leading-5 text-muted">Create a clean, labeled color sheet. PNG rendering happens locally in your browser.</p>
                 </div>
-                <Button type="button" size="sm" variant="outline" data-testid="palette-download-png" aria-describedby="palette-export-help" onClick={() => downloadPaletteAsPng(palette, "env-palette-swatches.png")}>Download PNG</Button>
+                <Button type="button" size="sm" variant="outline" data-testid="palette-download-png" aria-describedby="palette-export-help" onClick={() => {
+                  const shouldTrack = telemetry?.start("palette_png_export", { onlyIfNotCompleted: true }) ?? false;
+                  try {
+                    downloadPaletteAsPng(palette, "env-palette-swatches.png");
+                    if (shouldTrack) telemetry?.finish("success");
+                  } catch {
+                    if (shouldTrack) telemetry?.finish("failure", "PALETTE_EXPORT_FAILED");
+                  }
+                }}>Download PNG</Button>
               </div>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                 {palette.map((swatch, index) => <div key={index} className="overflow-hidden rounded-lg border border-border">
