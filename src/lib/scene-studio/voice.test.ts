@@ -139,7 +139,7 @@ test("buildSpeechTimeline cancels an in-flight worker request immediately", asyn
     id: "pending-worker",
     async speak(request) {
       receivedSignal = request.signal;
-      return new Promise((_resolve, reject) => {
+      return new Promise<never>((_resolve, reject) => {
         request.signal?.addEventListener("abort", () => {
           const error = new Error("cancelled");
           error.name = "AbortError";
