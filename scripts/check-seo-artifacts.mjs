@@ -645,6 +645,10 @@ assert.match(result.robots, /Sitemap: https:\/\/envtools\.store\/sitemap\.xml/);
 
 assert.match(result.llms, /^# enV/m);
 assert.match(result.llms, /## Brand identity and search names/);
+assert.match(result.llms, /## Access, ads and Wallet/);
+assert.ok(result.llms.includes("- Eligible active Web tools can be used as a guest without creating an enV account."), "llms.txt must correctly describe eligible Web guest access.");
+assert.ok(result.llms.includes("100 enV tokens = USD $1.00"), "llms.txt must use the fixed enV token reference.");
+assert.ok(result.llms.includes("Web Wallet funding is enabled in production"), "llms.txt must not describe live Web Wallet funding as a preview.");
 assert.ok(result.llms.includes("> enV is a comprehensive tools and software platform spanning professional workspaces, software development, design, business and commerce operations, creative and media production, productivity, communication, documents, data workflows and focused everyday utilities across Web, Android and iOS."), "llms.txt must describe the major platform capabilities before the everyday utilities.");
 const committedLlmsIntro = readFileSync(new URL("../public/llms.txt", import.meta.url), "utf8").match(/^> .+$/m)?.[0];
 const generatedLlmsIntro = result.llms.match(/^> .+$/m)?.[0];

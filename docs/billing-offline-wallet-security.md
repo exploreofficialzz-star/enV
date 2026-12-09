@@ -1,6 +1,6 @@
 # enV offline wallet and fraud-resistance design
 
-**Status:** partial server/native implementation for audit and integration testing. Offline token spending, real-money purchases, promotional grants, and automatic deductions remain disabled. Production requests are explicitly locked. The native integrity/finalization verifier is not implemented, so a signed device checkpoint cannot release unused funds; finalization remains in recovery. This document is not evidence of a production-ready wallet.
+**Scope and status:** this document audits only offline/device-allowance spending and finalization. Offline token spending, promotional offline grants and automatic offline settlement remain disabled pending platform-integrity and finalization-proof work. This does not describe online Web Wallet funding or approved Web token-access billing, which are enabled separately in the current production deployment. Offline production requests fail closed. The native integrity/finalization verifier is not implemented, so a signed device checkpoint cannot release unused funds; finalization remains in recovery. This document is not evidence of a production-ready wallet.
 
 ## Core invariants
 

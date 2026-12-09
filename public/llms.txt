@@ -24,6 +24,15 @@
 - [Token guide](https://envtools.store/token-guide): Catalogue token estimates and billing classifications.
 - [Public tool discussions](https://envtools.store/community): Public comments and replies contributed by enV users.
 
+## Access, ads and Wallet
+
+- Eligible active Web tools can be used as a guest without creating an enV account. This guest path is ad-supported: the visitor must explicitly consent to advertising and an eligible Adsterra placement must load successfully before the tool unlocks.
+- Advertising is limited to eligible Web tool pages; it is not present on every page or every tool. AI, Labs, Studios, sandbox, frontier/premium and other excluded tools follow their own account and token-access rules. Web Adsterra access does not enable native Android/iOS ads.
+- The fixed enV token accounting reference is **100 enV tokens = USD $1.00**. enV tokens are prepaid internal usage credits, not AI model tokens; their USD reference is non-cash, non-withdrawable and non-transferable. Purchased tokens do not expire.
+- Web Wallet funding is enabled in production and availability is country-specific. Nigeria is routed through the configured Paystack merchant account. Eligible non-Nigerian country/currency profiles may use Flutterwave V4. The Wallet shows the methods currently supported for the detected country; neither provider nor every local rail is available worldwide.
+- Token-funded tool access uses the exact server-side owner-approved price for that tool. Tokens are reserved before execution, settled after a successful result and released for failed or cancelled runs. Generic catalogue estimates are not automatically active tariffs.
+- Cloud/provider-priced and AI work must have a measured, approved cost before a token charge is quoted or reserved. A local-tool rate is not copied onto an unpriced remote task.
+
 ## Public tool categories
 - [Accessibility](https://envtools.store/tools/accessibility): Review websites, documents and interfaces for common accessibility issues, then use practical checks to improve readability and access.
 - [AI micro-tools](https://envtools.store/tools/ai): Draft and refine short text such as titles, bios, captions and prompts. Each tool explains whether it uses local templates or optional AI assistance.

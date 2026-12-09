@@ -1,51 +1,50 @@
-# Adsterra Web advertising and access rollout
+# enV Web guest access and advertising
 
-## Provider boundary
+## Current production behavior
 
-Adsterra is the only advertising provider used by enV Web. AdSense, AdMob and Google Ad Manager are not part of the current Web advertising rollout. Android and iOS retain optional native Google Mobile Ads/UMP integration code, but native ad requests, placements and rewarded-ad access remain disabled by their build flags. The native enV token-access gate is separate and remains available without enabling AdMob, GAM or UMP.
+The Web advertising and guest-access rollout is enabled on the production deployment. Adsterra is the Web advertising provider. AdSense and Google Ad Manager are not part of the current Web rollout. Android and iOS native ad requests, placements and rewarded-ad access remain disabled; the Web Adsterra flow must not be copied into either native app.
 
-The supplied Web placements are:
+**No enV account is required for the guest path on an eligible active Web tool.** Guest access is ad-supported: the visitor must make an explicit advertising choice, and the eligible Adsterra placement must load successfully before tool execution is unlocked. A placement-load event is an access prerequisite only; it is not proof of a billable impression, a completed rewarded video or a server-issued reward.
 
-| Web placement | Publisher placement ID | Use |
-|---|---:|---|
-| Responsive mobile 320x50 | 32202130 | Above the tool interface |
-| Responsive desktop 728x90 | 32202131 | Above the tool interface |
-| 300x250 banner | 32202127 | Below the tool interface |
-| Native banner | 32202120 | Below the tool interface |
-| Smartlink | Publisher-supplied URL in `src/lib/ads/adsterra.ts` | Explicit user click only; Explore link on eligible tool pages and output Download action on URL-media downloader pages |
+The old promotional visit counter is no longer part of the access policy. There is no visit quota or time-based usage cutoff. Each eligible guest visit follows the same consent and placement-load checks.
 
-Adsterra publicly offers banner, native, social-bar, popunder and Smartlink formats. The current enV rollout uses the supplied banner/native units and Smartlink URL; no popunder or social-bar script is enabled. https://adsterra.com/publishers/
+## Tool eligibility and boundaries
 
-## Placement and consent rules
+- `VITE_ADSTERRA_ENABLED` enables Adsterra Web placements in production.
+- `VITE_AD_ACCESS_GATE_ENABLED` enables the tool-access gate.
+- Ads are limited to active tools that pass `isAdsterraQualifiedTool` in `src/lib/ads/policy.ts`. The current policy excludes AI, Labs, Studios, sandbox, frontier/high-end and premium-identifying tool concepts.
+- Home, the All tools directory, search, Blog and other non-tool pages do not become ad pages merely because the site-wide ad flag is enabled.
+- `VITE_AD_ACCESS_TOOL_IDS` is a separate signed offline-allowance cohort. It does **not** define which online Web tools are eligible for Adsterra and must not be used as the Web guest-access allowlist.
+- An active tool excluded from Adsterra does not bypass the access gate; it follows the token-only access route where the tool has an approved price.
+- The online token-price registry is independent from both Adsterra qualification and the signed offline-allowance list.
 
-- `VITE_ADSTERRA_ENABLED` controls Web ad loading. It is enabled only on the production Web deployment.
-- A visitor's advertising choice is explicit and stored separately from optional analytics consent. No ad script is requested before advertising consent is granted.
-- Placements load only on eligible active Web tool pages while the same-origin enV site is reachable. Home, the All tools directory, and Blog pages do not render these placements.
-- AI, Studio, Labs/Sandbox and restricted sensitive topics remain excluded by the shared tool eligibility policy.
-- Withdrawing advertising consent reloads the page so provider-installed scripts and listeners from the previous consent state are not reused.
-- Smartlink navigation is never attached to unrelated tool actions. It opens only from the Explore link on eligible tool pages or from the visitor's explicit Download action on a successful URL-media output. On URL-media downloader pages, pressing the result's Download output button opens the Smartlink in a new tab as a direct user-initiated action. The Smartlink is not a verified rewarded-video completion and never unlocks tools or grants tokens.
+## How access is granted
 
-## Selected tool access and the three-visit offer
+1. A guest opens an eligible active Web tool and explicitly accepts advertising consent.
+2. enV loads the eligible Adsterra placement for that tool page.
+3. The access gate waits for a successful placement-load signal. A blocked, failed or timed-out placement does not unlock the ad-supported guest path.
+4. Once unlocked, the visitor may use the tool without creating an enV account for that guest visit.
+5. When the visitor signs in, a tool with an approved token tariff can use the account's Wallet. The server resolves the exact approved price and reserves tokens before access. A successful execution settles the reservation; failed or cancelled execution releases it.
+6. A signed-in user may enable the explicit Adsterra fallback preference for eligible Web tools. With that preference off, a low balance must not silently switch a token-funded execution to advertising.
 
-The access gate is separate from general ad display. It applies only when the deployment enables `VITE_AD_ACCESS_GATE_ENABLED`, the exact tool ID appears in `VITE_AD_ACCESS_TOOL_IDS`, the tool is eligible for Adsterra, and the same tool has a manually approved token price plus a cross-platform offline profile.
+Advertising consent is separate from optional analytics consent. No Adsterra script is requested before the visitor grants advertising consent. Withdrawing consent reloads the page so provider-installed scripts and listeners from the previous consent state are not reused.
 
-A guest can choose Adsterra-supported access for the current visit or create/sign in to an enV account. A signed-in user can choose tokens only for the exact tool's approved price. The server reserves the price before access and settles that reservation only after a successful tool result; a failed or cancelled run releases it. Unapproved tools remain unpriced and cannot be charged.
+If the placement is blocked or unavailable, the ad-supported guest route does not unlock. The visitor can sign in and use a tool's approved token path when one exists. A tool without an approved token price is not charged using an estimate copied from another tool.
 
-Adsterra's publisher reporting API exposes aggregate reporting such as impressions, clicks, CTR, CPM and revenue. It is not a documented per-user rewarded-video completion callback. https://adsterra.com/blog/how-to-use-adsterra-publishers-api/ Therefore enV does **not** describe Adsterra banners, clicks, Smartlink opens or script loads as completed rewarded videos. The local ad-free offer is labelled **three ad-supported visits** and is counted only after an eligible Adsterra placement script loads during a tool visit. That local cadence is a preference prompt only; it is not billing evidence, a verified impression, or a server reward.
+## Token reference and live Wallet funding
 
-After three such visits within the rolling 30-day window, the offer lets a signed-in visitor choose tokens as the default for future visits. The already-unlocked visit remains free. Guests are offered account creation/sign-in. Token prices are still shown and confirmed per tool before a reservation is made.
+The global reference is **100 enV tokens = USD $1.00**. One enV token has a USD $0.01 reference value. enV tokens are prepaid internal usage credits, not model tokens; their USD reference is non-cash, non-withdrawable and non-transferable. Purchased tokens do not expire.
 
-## Native Android and iOS pre-launch posture
+Web Wallet funding is enabled in production. The server routes customers in Nigeria through the configured Paystack merchant account. Eligible customers outside Nigeria may receive Flutterwave V4 methods when their detected country, currency, merchant approval, available rail and current server-side FX quote permit it. The Wallet rechecks actual methods and currency for each customer; no single provider or rail is universally available.
 
-Android remains Kotlin and iOS remains Swift. AdMob / Google Mobile Ads and UMP remain optional native provider integrations, but are disabled in current builds:
-- Android ENV_ADS_ENABLED and ENV_ADS_PRIVACY_CONFIGURED default to false; no production banner unit or rewarded GAM path is enabled.
-- iOS Debug and Release build settings keep ENV_ADS_ENABLED = NO and ENV_ADS_PRIVACY_CONFIGURED = NO; banner and rewarded unit settings remain empty.
-- Native AdMob remains disabled. No AdMob or Google rewarded ad is requested while those settings remain false. Do not enable them as part of the Adsterra Web rollout.
+## Advertising placements and safety
 
-The native token-access gate is independent from AdMob. Android and iOS gate the same reviewed, cross-platform local-tool cohort using native UI and the shared offline eligibility registry. When online, the user signs in and pairs the device with the enV Wallet, the server checks the exact approved tool price, the user confirms the reservation, and the native execution callback settles successful runs or releases failed/cancelled runs. When AdMob is disabled, the native gate offers token access; it does not wait for UMP, a GAM rewarded path, or an AdMob banner.
+The current Web integration uses the supplied Adsterra banner/native placements and an explicitly user-initiated Smartlink. It does not enable popunder or social-bar navigation. Smartlink clicks are not used to unlock a tool, credit tokens or qualify as a rewarded-video completion.
 
-Offline execution remains a separate signed-allowance flow. Production offline allowance issuance and spending remain fail-closed pending independent device-integrity, pricing, and finalization reviews. Adsterra scripts and Smartlink URLs are Web-only and must never be copied into Kotlin or Swift.
+Adsterra publisher reporting provides aggregate campaign/placement metrics. enV must not describe a banner load, click, Smartlink open or script load as a verified reward or a completed rewarded view. Smartlink navigation is limited to the user-selected Explore link and the explicit output Download action on the configured URL-media page.
 
-## Offline-wallet boundary
+## Native and offline access
 
-Offline execution remains governed by the existing signed, pre-issued allowance protocol. An advertising preference, an Adsterra script request, or a three-visit offer cannot issue, extend, bypass, or settle an offline allowance. Selected hybrid tools still require an authenticated enV account and a valid allowance while offline. This policy is independent of the Web advertising provider.
+Android remains Kotlin and iOS remains Swift. Their native AdMob / Google Mobile Ads and UMP integrations are disabled in the current build settings. Native token-access gates are separate from the Web advertising experience and use their native account, Wallet pairing, approved token-price and execution-settlement flows.
+
+Offline execution is separate. It relies on its signed, pre-issued device allowance protocol; advertising consent, Adsterra requests and Web guest access cannot issue, extend, bypass or settle an offline allowance.

@@ -5,19 +5,19 @@ import { seoPageHead, pageSchema } from "@/lib/seo-metadata";
 
 export const Route = createFileRoute("/pricing")({
   head: () => seoPageHead({
-    title: "enV Pricing | Token Usage, Wallet and Tool Costs",
-    description: "Understand how enV explains usage for local utilities, cloud processing, media workflows, and AI tools, including token accounting and wallet safeguards.",
+    title: "enV Pricing | Wallet, Guest Access and Tool Usage",
+    description: "Understand enV's live Web Wallet funding, 100 enV tokens per USD dollar reference, approved per-tool usage charges and ad-supported guest access for eligible Web tools.",
     path: "/pricing",
-    structuredData: pageSchema("enV pricing", "Usage and token-accounting information for enV tools and services.", "/pricing")
+    structuredData: pageSchema("enV pricing", "Live Wallet funding, approved tool usage and ad-supported guest access for eligible Web tools.", "/pricing")
   }),
   component: Pricing
 });
 
 const usageExamples = [
-  { title: "Local utilities", tokens: "Tool-specific rate", value: "Based on the submitted operation" },
-  { title: "Text and conversions", tokens: "Operation-based usage", value: "Depends on the work performed" },
-  { title: "Cloud and media", tokens: "Measured usage", value: "File size, pages, resolution, duration" },
-  { title: "AI Agent workflow", tokens: "Budget per run", value: "Model calls plus underlying tool usage" },
+  { title: "Eligible Web guest access", tokens: "No account required", value: "Ad-supported after consent and placement load" },
+  { title: "Approved local tools", tokens: "Tool-specific rate", value: "Shown before a token-funded operation" },
+  { title: "Cloud and media", tokens: "Measured cost only", value: "No guessed charges from local-tool rates" },
+  { title: "AI and advanced workflows", tokens: "Approved cost required", value: "Remote provider usage is measured separately" },
 ];
 
 function Pricing() {
@@ -26,11 +26,11 @@ function Pricing() {
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
         <header className="max-w-3xl">
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-medium text-muted">
-            <ShieldCheck size={14} aria-hidden="true" /> No advertising
+            <ShieldCheck size={14} aria-hidden="true" /> Guest access is ad-supported on eligible Web tools
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight text-fg sm:text-4xl">Clear, usage-based pricing</h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-fg sm:text-4xl">Clear access and usage pricing across enV</h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-muted">
-            enV uses token accounting to explain usage across local tools, cloud processing, media, and AI workflows. Rates depend on the operation and measured work, so metered tasks should show their applicable rate, estimate, and limits before you start.
+            enV brings professional workspaces, software development, design, business and commerce, creative and media production, documents, data workflows and everyday tools together across Web, Android and iOS. No enV account is required for this guest path on eligible active Web tools: access is ad-supported after explicit advertising consent and a successful eligible placement load. Other tools follow their own account and approved token-access requirements.
           </p>
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
             <Link to="/token-guide" className="inline-flex items-center gap-2 text-sm font-semibold text-accent underline underline-offset-4"><BookOpen size={16} aria-hidden="true" /> Explore token guide <ArrowRight size={15} aria-hidden="true" /></Link>
@@ -42,7 +42,7 @@ function Pricing() {
           <article className="rounded-2xl border border-border bg-surface p-4">
             <span className="mb-3 grid size-10 place-items-center rounded-xl bg-surface-2 text-fg"><Calculator size={20} aria-hidden="true" /></span>
             <h2 className="font-semibold text-fg">Local utilities</h2>
-            <p className="mt-2 text-sm leading-6 text-muted">Straightforward usage rules for calculations, text tools, and conversions, with no ad interruptions.</p>
+            <p className="mt-2 text-sm leading-6 text-muted">Tool access follows the requirements shown for each operation. Eligible active Web tools support ad-funded guest access; other tools use their own access and token requirements.</p>
           </article>
           <article className="rounded-2xl border border-border bg-surface p-4">
             <span className="mb-3 grid size-10 place-items-center rounded-xl bg-surface-2 text-fg"><FileCog size={20} aria-hidden="true" /></span>
@@ -64,10 +64,10 @@ function Pricing() {
         <section className="mt-8 rounded-2xl border border-border p-5 sm:p-6">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-sm font-medium text-muted">Token conversion reference</p>
+              <p className="text-sm font-medium text-muted">Fixed enV token accounting reference</p>
               <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="text-3xl font-semibold tracking-tight text-fg">100 tokens = $1.00</span>
-                <span className="text-sm text-muted">1 token ≈ 1 US cent at the reference rate</span>
+                <span className="text-3xl font-semibold tracking-tight text-fg">100 enV tokens = USD $1.00</span>
+                <span className="text-sm text-muted">USD $0.01 reference per enV token; not cash, withdrawable or transferable</span>
               </div>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Wallet accounting uses integer milli-tokens, allowing fractional-token amounts without floating-point rounding errors.</p>
             </div>
@@ -91,18 +91,18 @@ function Pricing() {
         <section className="mt-8 grid gap-4 md:grid-cols-2">
           <div className="rounded-2xl border border-border p-5">
             <div className="flex items-center gap-2"><Zap size={20} aria-hidden="true" /><h2 className="font-semibold text-fg">Pricing by the work performed</h2></div>
-            <p className="mt-2 text-sm leading-6 text-muted">Review token balances, reservations, and recorded usage from Wallet. Usage records are tied to supported operations so you can understand where tokens are consumed.</p>
+            <p className="mt-2 text-sm leading-6 text-muted">For an approved per-tool tariff, the server reserves the required tokens before execution and settles the reservation only after a successful result. Failed or cancelled runs release the reservation.</p>
           </div>
           <div className="rounded-2xl border border-border p-5">
             <div className="flex items-center gap-2"><Wallet size={20} aria-hidden="true" /><h2 className="font-semibold text-fg">One wallet view</h2></div>
-            <p className="mt-2 text-sm leading-6 text-muted">Wallet brings balances, reservations, and recent activity together for supported enV features.</p>
+            <p className="mt-2 text-sm leading-6 text-muted">Web Wallet funding is enabled in production. Payment methods and final checkout currency depend on the customer's country, supported currency and available merchant rails. The Wallet confirms the available options before payment.</p>
             <Link to="/wallet" className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-accent underline-offset-4 hover:underline">Open Wallet <ArrowRight size={15} aria-hidden="true" /></Link>
           </div>
         </section>
 
         <aside className="mt-8 rounded-2xl border border-border bg-surface-2 p-5">
           <h2 className="font-semibold text-fg">Before a metered operation</h2>
-          <p className="mt-2 text-sm leading-6 text-muted">A clear rate, usage estimate, and applicable limit should be visible before you start metered work. Cloud, media, and AI operations can vary based on input size, duration, output, retries, and provider fees.</p>
+          <p className="mt-2 text-sm leading-6 text-muted">The server resolves the approved price for each token-funded tool and makes it available before reservation. Generic catalogue estimates are not automatically active tariffs. Cloud and AI work requires its own measured, approved cost; an unpriced remote operation is not charged using an invented local-tool estimate.</p>
         </aside>
       </main>
     </AppShell>
