@@ -238,6 +238,8 @@ export class KokoroVoiceEngine implements VoiceEngine {
   private readonly notes = new Set<string>();
   private readonly voiceFallbacks = new Map<string, string>();
   private readonly preparedVoices = new Set<string>();
+  /** HeadTTS keeps voice/speed in shared worker state, so each setup+synthesis pair is serialized. */
+  private synthesisQueue: Promise<void> = Promise.resolve();
   private loading: Promise<void> | null = null;
   private loadFailure: string | null = null;
   private warmupFailure: string | null = null;
@@ -266,7 +268,7 @@ export class KokoroVoiceEngine implements VoiceEngine {
           // "ready" means both default genders have actually generated audible PCM, not merely
           // that files downloaded or the worker emitted its ready event.
           for (const voice of DEFAULT_SCENE_KOKORO_VOICES) {
-            const sample = await this.backend.synthesize({ text: "Ready.", voice, speed: 1 });
+            const sample = await this.synthesizeQueued({ text: "Ready.", voice, speed: 1 });
             assertAudibleSynthesis(sample, voice);
             this.preparedVoices.add(voice);
           }
@@ -279,6 +281,37 @@ export class KokoroVoiceEngine implements VoiceEngine {
       })();
     }
     return this.loading;
+  }
+
+  /** Queue an entire setup+synthesis operation because HeadTTS has one worker-wide voice setting. */
+  private synthesizeQueued(request: BackendSynthesisRequest, signal?: AbortSignal): Promise<BackendSynthesis> {
+    const work = this.synthesisQueue.catch(() => undefined).then(() => this.backend.synthesize(request, signal));
+    this.synthesisQueue = work.then(() => undefined, () => undefined);
+    return work;
+  }
+
+  /** Download and verify exactly this voice; never substitute a different speaker's voice. */
+  async prepareExactVoice(requestedVoice: string, signal?: AbortSignal): Promise<void> {
+    await this.prepare();
+    if (signal?.aborted) {
+      const error = new Error("Voice preparation was cancelled.");
+      error.name = "AbortError";
+      throw error;
+    }
+    const voice = resolveKokoroVoice(requestedVoice);
+    if (this.preparedVoices.has(voice)) return;
+    const sample = await this.synthesizeQueued({ text: "Ready.", voice, speed: 1 }, signal);
+    assertAudibleSynthesis(sample, voice);
+    this.preparedVoices.add(voice);
+    this.voiceFallbacks.delete(voice);
+  }
+
+  /** Map a prompt-requested voice to a prepared gender-matched default until its download completes. */
+  usePreparedFallback(requestedVoice: string, fallbackVoice: string): void {
+    const requested = resolveKokoroVoice(requestedVoice);
+    const fallback = resolveKokoroVoice(fallbackVoice);
+    if (!this.preparedVoices.has(fallback)) throw new Error(`The fallback voice "${fallback}" is not prepared.`);
+    this.voiceFallbacks.set(requested, fallback);
   }
 
   /**
@@ -301,9 +334,7 @@ export class KokoroVoiceEngine implements VoiceEngine {
       const voice = voices[i];
       if (!this.preparedVoices.has(voice)) {
         try {
-          const sample = await this.backend.synthesize({ text: "Ready.", voice, speed: 1 }, signal);
-          assertAudibleSynthesis(sample, voice);
-          this.preparedVoices.add(voice);
+          await this.prepareExactVoice(voice, signal);
         } catch (cause) {
           if (signal?.aborted || (cause instanceof Error && cause.name === "AbortError") ||
               DEFAULT_SCENE_KOKORO_VOICES.includes(voice) || !isMissingVoiceError(cause)) throw cause;
@@ -336,13 +367,13 @@ export class KokoroVoiceEngine implements VoiceEngine {
     const voice = this.voiceFallbacks.get(requestedVoice) ?? requestedVoice;
     let result: BackendSynthesis;
     try {
-      result = await this.backend.synthesize({ text: req.text, voice, speed }, req.signal);
+      result = await this.synthesizeQueued({ text: req.text, voice, speed }, req.signal);
     } catch (first) {
       if (req.signal?.aborted || (first instanceof Error && first.name === "AbortError") ||
           voice === DEFAULT_KOKORO_VOICE || !isMissingVoiceError(first)) throw first;
       this.notes.add(`The voice "${voice}" is not installed, so "${DEFAULT_KOKORO_VOICE}" was used for it.`);
       this.voiceFallbacks.set(requestedVoice, DEFAULT_KOKORO_VOICE);
-      result = await this.backend.synthesize({ text: req.text, voice: DEFAULT_KOKORO_VOICE, speed }, req.signal);
+      result = await this.synthesizeQueued({ text: req.text, voice: DEFAULT_KOKORO_VOICE, speed }, req.signal);
     }
     return toSpokenAudio(result, req.sampleRate, this.lead);
   }
@@ -354,6 +385,7 @@ export class KokoroVoiceEngine implements VoiceEngine {
   dispose(): void {
     this.backend.dispose();
     this.preparedVoices.clear();
+    this.synthesisQueue = Promise.resolve();
     this.loading = null;
   }
 }
