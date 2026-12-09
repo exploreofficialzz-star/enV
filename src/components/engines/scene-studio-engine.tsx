@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
-import { ArrowUp, Captions, Check, ChevronLeft, Copy, Download, FolderOpen, Image as ImageIcon, Maximize2, Mic, Pause, Play, Plus, Save, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { ArrowUp, Captions, Check, ChevronLeft, Copy, Download, FolderOpen, Image as ImageIcon, Maximize2, Mic, Pause, Play, Plus, Save, Trash2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -420,7 +420,7 @@ export function SceneStudioEngine() {
   const [projectName, setProjectName] = useState("my-scene");
   const [previewQuality, setPreviewQuality] = useState<Quality>("medium");
   const [message, setMessage] = useState<Message | null>(null);
-  const [copied, setCopied] = useState<"ai" | "fix" | null>(null);
+  const [copied, setCopied] = useState<"fix" | null>(null);
   const [made, setMade] = useState<{ summary: string; notes: string[] } | null>(null);
   const [view, setView] = useState<"compose" | "build">("compose");
   const [buildAttempt, setBuildAttempt] = useState(0);
@@ -478,15 +478,18 @@ export function SceneStudioEngine() {
 
   const flash = (kind: Message["kind"], body: string) => setMessage({ kind, text: body });
 
-  const copy = async (what: "ai" | "fix") => {
-    const body =
-      what === "ai"
-        ? buildAiInstructions({ manifest, uploads: [...files.keys()], assetQuery: text })
-        : buildFixRequest(shown.issues, text);
+  const downloadAiInstructions = () => {
+    const body = buildAiInstructions({ manifest, uploads: [...files.keys()], assetQuery: text });
+    saveBytes(new TextEncoder().encode(body), "scene-studio-ai-instructions.txt", "text/plain;charset=utf-8");
+    flash("ok", "AI instructions downloaded as a TXT file.");
+  };
+
+  const copy = async () => {
+    const body = buildFixRequest(shown.issues, text);
     const ok = await copyText(body);
     if (ok) {
-      setCopied(what);
-      setTimeout(() => setCopied((value) => (value === what ? null : value)), 2500);
+      setCopied("fix");
+      setTimeout(() => setCopied(null), 2500);
     } else {
       flash("problem", "Your browser blocked copying. Allow clipboard access for this site and try again.");
     }
@@ -806,8 +809,8 @@ export function SceneStudioEngine() {
                         <Button size="sm" variant="outline" className="h-10" onClick={() => chooseExample("lesson")}>Maths</Button>
                       </div>
                       <div className="space-y-1 border-t border-border pt-3">
-                        <Button size="sm" variant="ghost" className="h-10 w-full justify-start" onClick={() => void copy("ai")}><Sparkles /> {copied === "ai" ? "Copied" : "Copy instructions"}</Button>
-                        <Button size="sm" variant="ghost" className="h-10 w-full justify-start" disabled={!analysis || shown.issues.length === 0} onClick={() => void copy("fix")}><Copy /> {copied === "fix" ? "Copied" : "Copy fix"}</Button>
+                        <Button size="sm" variant="ghost" className="h-10 w-full justify-start" onClick={downloadAiInstructions}><Download /> Download AI instructions (.txt)</Button>
+                        <Button size="sm" variant="ghost" className="h-10 w-full justify-start" disabled={!analysis || shown.issues.length === 0} onClick={() => void copy()}><Copy /> {copied === "fix" ? "Copied" : "Copy fix"}</Button>
                         <Button size="sm" variant="ghost" className="h-10 w-full justify-start text-danger" disabled={text === ""} onClick={() => { setText(""); setAnalysisText(""); setMade(null); setMessage(null); setAttachmentMenuOpen(false); }}><Trash2 /> Clear</Button>
                       </div>
                     </div>

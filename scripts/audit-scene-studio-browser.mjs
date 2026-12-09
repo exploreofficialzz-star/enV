@@ -209,6 +209,23 @@ try {
     `the add popup must not cover the +, preview, voice or build controls (dialog bottom=${dialogBottom.toFixed(1)}px; first control top=${firstToolbarControlTop.toFixed(1)}px; toolbar top=${toolbarRect.y.toFixed(1)}px)`,
   );
   await addDialog.screenshot({ path: resolve(output, "scene-studio-add-popup.png"), animations: "disabled" });
+
+  const instructionsDownloadPromise = page.waitForEvent("download", { timeout: 15000 });
+  await addDialog.getByRole("button", { name: "Download AI instructions (.txt)", exact: true }).click();
+  const instructionsDownload = await instructionsDownloadPromise;
+  assert.equal(instructionsDownload.suggestedFilename(), "scene-studio-ai-instructions.txt",
+    "the AI instructions action must download a clearly named TXT file");
+  const instructionBytes = await readFile(await instructionsDownload.path());
+  assert.ok(instructionBytes.length > 2000, "the downloaded AI instructions file must contain the full guide");
+  const instructionText = instructionBytes.toString("utf8");
+  assert.match(instructionText, /You are a scene director for Scene Studio/,
+    "the TXT file must contain the complete Scene Studio instructions");
+  assert.match(instructionText, /THREE INDEPENDENT SPATIAL MODES/,
+    "the TXT file must include the dimension guidance");
+  assert.match(instructionText, /ASSETS YOU MAY USE/,
+    "the TXT file must include the current asset guidance");
+  record("Download AI instructions as TXT", instructionsDownload.suggestedFilename() + " (" + instructionBytes.length + " bytes)");
+
   // Click the unobstructed lower-right part of the real backdrop with the mouse directly.
   // Locator.click() auto-scrolls the overlay and can place its target under the sticky app header.
   await page.mouse.click(popupAreaRect.x + popupAreaRect.width - 24, popupAreaRect.y + popupAreaRect.height / 2);
