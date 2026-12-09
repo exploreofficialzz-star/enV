@@ -304,7 +304,7 @@ export class VoiceController {
       const engine = this.kokoro;
       if (!engine || !this.ready) throw new Error(this.failure ?? "The local voice engine is not ready.");
       try {
-        await engine.prepareVoices([voiceId]);
+        await engine.prepareExactVoice(voiceId);
         this.preparedVoices.add(voiceId);
         this.voiceNotes.delete(voiceId);
         this.emit();
@@ -364,6 +364,7 @@ export class VoiceController {
       const fallback = KOKORO_VOICES.find((voice) => voice.id === requestedId)?.gender === "male"
         ? DEFAULT_MALE_KOKORO_VOICE
         : DEFAULT_FEMALE_KOKORO_VOICE;
+      kokoro.usePreparedFallback(requestedId, fallback);
       if (!this.voiceNotes.has(requestedId)) {
         this.voiceNotes.set(
           requestedId,
