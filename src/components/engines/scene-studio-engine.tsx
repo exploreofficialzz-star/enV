@@ -20,6 +20,7 @@ import { viewerCheck, viewerSummary } from "@/lib/scene-studio/viewer-lint";
 import assetManifestJson from "../../../apps/shared/scene-studio/asset-manifest.json";
 import type { VoiceController, VoiceState } from "@/lib/scene-studio/voice-controller";
 import { exportSceneVideo } from "./scene-studio-runtime";
+import { unavailableVoiceEngine } from "@/lib/scene-studio/voice";
 import type { VoiceEngine } from "@/lib/scene-studio/voice";
 import type { VideoExportResult } from "./scene-studio-runtime";
 import { playbackOf, useSimulation } from "./scene-studio-physics";
@@ -162,21 +163,36 @@ function SceneBuildPanel({
       if (voice && analysis.spokenLines.length > 0 && voice.currentPreference.enabled) {
         setRunning({ stage: VIDEO_BUILD_STAGES[1], done: 0, total: analysis.spokenLines.length });
         setVoiceProgress({ phase: "voices", completed: 0, total: 0, label: "Starting the local speech model…" });
-        // Wait for the real worker/model and pre-load each distinct voice required by the scene.
-        await voice.prepareForScene(
-          analysis.spokenLines,
-          scene.voices,
-          (completed, total, voiceId) => setVoiceProgress({
-            phase: "voices",
-            completed,
-            total,
-            label: `Preparing ${voiceId}`,
-          }),
-          controller.signal,
-        );
-        activeVoice = voice.engine();
-        if (!activeVoice) throw new Error(voice.state.message || "The local voice engine is not ready.");
-        setVoiceProgress({ phase: "speech", completed: 0, total: analysis.spokenLines.length, label: "Preparing spoken dialogue…" });
+        // Prepare the local worker and only the voices this scene needs. If the worker
+        // stalls or fails, keep the video build alive and retain estimated captions.
+        try {
+          await voice.prepareForScene(
+            analysis.spokenLines,
+            scene.voices,
+            (completed, total, voiceId) => setVoiceProgress({
+              phase: "voices",
+              completed,
+              total,
+              label: `Preparing ${voiceId}`,
+            }),
+            controller.signal,
+          );
+          activeVoice = voice.engine();
+          if (!activeVoice) throw new Error(voice.state.message || "The local voice engine is not ready.");
+          setVoiceProgress({ phase: "speech", completed: 0, total: analysis.spokenLines.length, label: "Preparing spoken dialogue…" });
+        } catch (cause) {
+          if (controller.signal.aborted || (cause instanceof Error && cause.name === "AbortError")) throw cause;
+          const reason = errorText(cause);
+          activeVoice = unavailableVoiceEngine(
+            `Voice preparation could not finish: ${reason}. The video will continue without spoken audio, using estimated captions instead.`,
+          );
+          setVoiceProgress({
+            phase: "speech",
+            completed: 0,
+            total: analysis.spokenLines.length,
+            label: "Voice unavailable — continuing with captions",
+          });
+        }
       }
       const made = await exportSceneVideo({
         scene,
