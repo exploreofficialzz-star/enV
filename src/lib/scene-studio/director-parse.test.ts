@@ -42,6 +42,11 @@ test("a name right after a noun belongs to that noun, with or without 'named'", 
   }
 });
 
+test("natural-language prompts assign male and female voices to their named speakers", () => {
+  const brief = parseBrief('Anna says "Hello there." Ben says "Hi there." Use a British female voice for Anna and a male voice for Ben.');
+  assert.deepEqual(brief.speech.map((line) => [line.speaker, line.voice]), [["Anna", "british female"], ["Ben", "male"]]);
+});
+
 test("look words: the explicit look wins over a hint, wherever it is written", () => {
   assert.equal(parseBrief("a short lesson: graph of y = x^2, pencil style").look, "pencil");
   assert.equal(parseBrief("pencil sketch of a movie scene with a man").look, "pencil");
