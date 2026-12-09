@@ -15,6 +15,8 @@ import type { BackendSynthesis, BackendSynthesisRequest, SpeechBackend } from ".
 
 /** Same value as `model.id` in voice-models.json (a test keeps them equal). */
 export const HEADTTS_MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX-timestamped";
+/** Immutable Hugging Face snapshot used for the q8 model, tokenizer and config. */
+export const HEADTTS_MODEL_REVISION = "dd4401a9add81ac692d20e240d22ec9dda82cc29";
 /** Kept for the optional self-hosted asset manifest and its integrity checker. */
 export const VOICE_PUBLIC_BASE = "/models/voice/";
 /** Pinned HeadTTS release used for dictionary assets and provenance. */
@@ -293,6 +295,7 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         workerModule: null,
         transformersModule: TRANSFORMERS_MODULE_URL,
         model: HEADTTS_MODEL_ID,
+        revision: HEADTTS_MODEL_REVISION,
         dtypeWebgpu: "q8",
         // q4 is unusually large for this model (305 MB). q8 selects the documented
         // 92.4 MB model_quantized.onnx artefact and matches the checked-in manifest.
