@@ -131,6 +131,29 @@ test("buildSpeechTimeline stops when cancelled", async () => {
   await assert.rejects(buildSpeechTimeline(lines, {}, SilentVoiceEngine, 100, controller.signal), (e: Error) => e.name === "AbortError");
 });
 
+test("buildSpeechTimeline cancels an in-flight worker request immediately", async () => {
+  const controller = new AbortController();
+  const lines = estimateSpokenLines([line("ana", "A voice request that never completes", 0)]);
+  let receivedSignal: AbortSignal | undefined;
+  const engine: VoiceEngine = {
+    id: "pending-worker",
+    async speak(request) {
+      receivedSignal = request.signal;
+      return new Promise((_resolve, reject) => {
+        request.signal?.addEventListener("abort", () => {
+          const error = new Error("cancelled");
+          error.name = "AbortError";
+          reject(error);
+        }, { once: true });
+      });
+    },
+  };
+  const pending = buildSpeechTimeline(lines, {}, engine, 100, controller.signal);
+  assert.equal(receivedSignal, controller.signal);
+  controller.abort();
+  await assert.rejects(pending, (error: Error) => error.name === "AbortError");
+});
+
 // ---- mixing ----------------------------------------------------------------------------------
 
 const source = (samples: number[], sampleRate: number, start: number, volume = 1, loop = false) => ({ samples: Float32Array.from(samples), sampleRate, start, volume, loop });
