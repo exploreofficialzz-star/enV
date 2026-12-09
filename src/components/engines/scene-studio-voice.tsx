@@ -206,13 +206,23 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-muted" role="status" aria-live="polite">{statusText}</span>
         <div className="flex items-center gap-2">
-          {activeState?.status === "ready" && selectedVoice !== "auto" && !selectedVoiceReady && (
-            <Button size="sm" variant="outline" disabled={downloadingVoice} onClick={() => void downloadSelectedVoice()}>
-              {downloadingVoice ? "Downloading…" : "Download"}
+          {activeState?.status === "ready" && selectedVoice !== "auto" && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={downloadingVoice || selectedVoiceReady}
+              onClick={() => void downloadSelectedVoice()}
+            >
+              {downloadingVoice ? "Downloading…" : selectedVoiceReady ? "Downloaded" : "Download"}
             </Button>
           )}
-          {activeState?.status === "ready" && selectedVoiceReady && (
-            <Button size="sm" variant="outline" disabled={testing || downloadingVoice} onClick={() => void playVoiceSample()}>
+          {activeState?.status === "ready" && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={testing || downloadingVoice || !selectedVoiceReady}
+              onClick={() => void playVoiceSample()}
+            >
               {testing ? "Testing…" : "Test"}
             </Button>
           )}
@@ -229,7 +239,7 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
       </div>
 
       {selectedVoice !== "auto" && !selectedVoiceReady && activeState?.status === "ready" && !testMessage && (
-        <p className="text-xs text-muted">Download this voice before using it. The two default voices are already ready.</p>
+        <p className="text-xs text-muted">Download this voice before using it. Test becomes available after its download finishes.</p>
       )}
       {testMessage && (
         <p role="status" aria-live="polite" className="text-xs text-muted">{testMessage}</p>
