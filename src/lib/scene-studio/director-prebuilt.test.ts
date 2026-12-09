@@ -32,6 +32,7 @@ test(`the pre-built training data is what the generator makes now (${full ? "all
 });
 
 test("the pre-built guide (the system message) and hand-written set are what the Director has now", () => {
+  assert.ok(briefGuide().includes('"voice"?: female|male|british female'), "the Director guide must describe per-speaker voice choices");
   assert.equal(read("brief-guide.txt"), `${briefGuide()}\n`, `brief-guide.txt is out of date. ${FIX}`);
   const handWritten = HAND_WRITTEN.map((h) => JSON.stringify({ prompt: h.prompt, expect: h.expect, check: h.check })).join("\n") + "\n";
   assert.equal(read("hand-written.jsonl"), handWritten, `hand-written.jsonl is out of date. ${FIX}`);
