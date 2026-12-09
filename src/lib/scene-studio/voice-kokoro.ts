@@ -16,7 +16,15 @@
 import type { SpeakRequest, SpokenAudio, SpokenViseme, SpokenWordTime, VoiceEngine } from "./voice.ts";
 
 export const KOKORO_SAMPLE_RATE = 24_000;
-export const DEFAULT_KOKORO_VOICE = "af_bella";
+export const DEFAULT_FEMALE_KOKORO_VOICE = "af_bella";
+export const DEFAULT_MALE_KOKORO_VOICE = "am_adam";
+/** The two small voice packs installed automatically when Scene Studio opens. */
+export const DEFAULT_SCENE_KOKORO_VOICES: readonly string[] = [
+  DEFAULT_FEMALE_KOKORO_VOICE,
+  DEFAULT_MALE_KOKORO_VOICE,
+];
+/** Backwards-compatible name for the default female voice. */
+export const DEFAULT_KOKORO_VOICE = DEFAULT_FEMALE_KOKORO_VOICE;
 
 export interface KokoroVoiceInfo {
   id: string;
@@ -58,8 +66,8 @@ export const KOKORO_VOICES: readonly KokoroVoiceInfo[] = [
 
 const KNOWN_IDS = new Set(KOKORO_VOICES.map((v) => v.id));
 
-/** When a scene names no particular voice, speakers are spread over these, so two people never sound identical. */
-const SPREAD: readonly string[] = ["af_bella", "am_fenrir", "af_heart", "am_adam", "bf_emma", "bm_george"];
+/** Scenes without explicit voice directions use only the two packs installed at startup. */
+const SPREAD: readonly string[] = DEFAULT_SCENE_KOKORO_VOICES;
 
 /** FNV-1a, 32 bit: the same text gives the same number on every platform. */
 export function fnv1a(text: string): number {
@@ -89,6 +97,9 @@ export function resolveKokoroVoice(requested: string | undefined, speaker?: stri
   const has = (...names: string[]) => words.some((w) => names.includes(w));
   const gender = has("female", "woman", "girl", "lady", "f") ? "female" : has("male", "man", "boy", "guy", "m") ? "male" : null;
   const accent = has("british", "uk", "english") ? "british" : has("american", "us") ? "american" : null;
+  if (gender && (!accent || accent === "american")) {
+    return gender === "male" ? DEFAULT_MALE_KOKORO_VOICE : DEFAULT_FEMALE_KOKORO_VOICE;
+  }
   if (gender || accent) {
     const pool = poolFor(gender, accent);
     if (pool.length > 0) return speaker ? pool[key % pool.length] : pool[0];
@@ -207,6 +218,18 @@ const clampSpeed = (v: number) => (Number.isFinite(v) ? Math.min(2, Math.max(0.5
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const isMissingVoiceError = (e: unknown) => /not installed|not available|not found|\\b404\\b|failed to fetch|fetch failed/i.test(errorText(e));
 
+function assertAudibleSynthesis(result: BackendSynthesis, voice: string): void {
+  if (!(result.sampleRate > 0) || result.samples.length === 0) {
+    throw new Error(`The ${voice} voice returned no audio samples.`);
+  }
+  let peak = 0;
+  for (const sample of result.samples) {
+    if (!Number.isFinite(sample)) throw new Error(`The ${voice} voice returned invalid audio samples.`);
+    peak = Math.max(peak, Math.abs(sample));
+  }
+  if (peak < 0.00001) throw new Error(`The ${voice} voice generated silent audio.`);
+}
+
 export class KokoroVoiceEngine implements VoiceEngine {
   readonly id = "kokoro";
   readonly note = "Speech is made on this device with the Kokoro voice.";
@@ -214,6 +237,7 @@ export class KokoroVoiceEngine implements VoiceEngine {
   private readonly lead: number;
   private readonly notes = new Set<string>();
   private readonly voiceFallbacks = new Map<string, string>();
+  private readonly preparedVoices = new Set<string>();
   private loading: Promise<void> | null = null;
   private loadFailure: string | null = null;
   private warmupFailure: string | null = null;
@@ -239,9 +263,13 @@ export class KokoroVoiceEngine implements VoiceEngine {
           throw new Error(this.loadFailure);
         }
         try {
-          // Do not report the voice as ready until a real synthesis succeeds. This also catches
-          // a worker that connected successfully but could not load/use the model or default voice.
-          await this.backend.synthesize({ text: "Ready.", voice: DEFAULT_KOKORO_VOICE, speed: 1 });
+          // "ready" means both default genders have actually generated audible PCM, not merely
+          // that files downloaded or the worker emitted its ready event.
+          for (const voice of DEFAULT_SCENE_KOKORO_VOICES) {
+            const sample = await this.backend.synthesize({ text: "Ready.", voice, speed: 1 });
+            assertAudibleSynthesis(sample, voice);
+            this.preparedVoices.add(voice);
+          }
         } catch (e) {
           this.warmupFailure = errorText(e);
           this.loadFailure = `The voice could not start: ${this.warmupFailure}`;
@@ -271,16 +299,20 @@ export class KokoroVoiceEngine implements VoiceEngine {
         throw error;
       }
       const voice = voices[i];
-      const prepareVoice = this.backend.prepareVoice;
-      if (prepareVoice) {
+      if (!this.preparedVoices.has(voice)) {
         try {
-          await prepareVoice.call(this.backend, voice, signal);
+          const sample = await this.backend.synthesize({ text: "Ready.", voice, speed: 1 }, signal);
+          assertAudibleSynthesis(sample, voice);
+          this.preparedVoices.add(voice);
         } catch (cause) {
           if (signal?.aborted || (cause instanceof Error && cause.name === "AbortError") ||
-              voice === DEFAULT_KOKORO_VOICE || !isMissingVoiceError(cause)) throw cause;
-          await prepareVoice.call(this.backend, DEFAULT_KOKORO_VOICE, signal);
-          this.voiceFallbacks.set(voice, DEFAULT_KOKORO_VOICE);
-          this.notes.add(`The voice "${voice}" could not be loaded, so "${DEFAULT_KOKORO_VOICE}" will be used for that speaker.`);
+              DEFAULT_SCENE_KOKORO_VOICES.includes(voice) || !isMissingVoiceError(cause)) throw cause;
+          const fallback = KOKORO_VOICES.find((item) => item.id === voice)?.gender === "male"
+            ? DEFAULT_MALE_KOKORO_VOICE
+            : DEFAULT_FEMALE_KOKORO_VOICE;
+          if (!this.preparedVoices.has(fallback)) throw cause;
+          this.voiceFallbacks.set(voice, fallback);
+          this.notes.add(`The voice "${voice}" is not available yet, so "${fallback}" will be used. Download the selected voice in Scene Studio to use it.`);
         }
       }
       onProgress(i + 1, voices.length, voice);
@@ -321,6 +353,7 @@ export class KokoroVoiceEngine implements VoiceEngine {
 
   dispose(): void {
     this.backend.dispose();
+    this.preparedVoices.clear();
     this.loading = null;
   }
 }
