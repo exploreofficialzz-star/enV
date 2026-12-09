@@ -253,7 +253,19 @@ try {
   await micButton.click();
   const voiceDialog = composer.getByRole("dialog", { name: "Voice" });
   await voiceDialog.waitFor({ state: "visible" });
-  await voiceDialog.locator("#scene-studio-voice").waitFor({ state: "visible" });
+  const voiceSelect = voiceDialog.locator("#scene-studio-voice");
+  await voiceSelect.waitFor({ state: "visible" });
+  assert.equal(await voiceDialog.getByText(/^Browse all \\d+ voices$/).count(), 0,
+    "the duplicate expanded voice list must be removed");
+  assert.equal(await voiceSelect.locator("option").count(), 29,
+    "all 28 voices must remain available through the single compact selector");
+  const voiceDialogBox = await voiceDialog.boundingBox();
+  const voiceSelectBox = await voiceSelect.boundingBox();
+  assert.ok(voiceDialogBox && voiceSelectBox, "the voice dialog and selector must have measurable geometry");
+  assert.ok(voiceSelectBox.height <= 40, "the voice selector must remain compact");
+  assert.ok(voiceSelectBox.x >= voiceDialogBox.x && voiceSelectBox.x + voiceSelectBox.width <= voiceDialogBox.x + voiceDialogBox.width,
+    "the compact voice selector must stay inside the Scene Studio card");
+  record("Compact single voice selector", "one 36px selector contains Automatic and all 28 voices; duplicate list removed");
   const voiceStatus = voiceDialog.getByRole("status");
   await page.waitForFunction(() => {
     const dialog = document.querySelector('[role="dialog"][aria-label="Voice"]');
