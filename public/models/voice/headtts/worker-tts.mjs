@@ -182,6 +182,7 @@ async function connect() {
 
     const results = await Promise.all([
       StyleTextToSpeech2Model.from_pretrained( settings.model, {
+        revision: settings.revision,
         dtype: settings.dtype,
         device: settings.device,
         session_options: settings.device === "webgpu" ? {
@@ -193,6 +194,7 @@ async function connect() {
         progress_callback: progress
       }),
       AutoTokenizer.from_pretrained( settings.model, {
+        revision: settings.revision,
         progress_callback: progress
       }),
       preloadVoices(),
