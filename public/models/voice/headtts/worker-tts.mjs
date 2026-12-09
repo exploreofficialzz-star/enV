@@ -1,4 +1,4 @@
-import * as utils from "./utils.mjs?v=20261209-voice-runtime-1";
+import * as utils from "./utils.mjs?v=20261209-voice-runtime-2";
 
 const traceMask = utils.traceMask ?? {
   connection: 1,
@@ -389,93 +389,82 @@ function updateTimestamps(o,ds,silences) {
 async function process() {
   if ( isProcessing || !isReady ) return;
   isProcessing = true;
-  while( queue.length ) {
-    const item = queue[0];
-    queue.shift();
-    const d = item.data;
-
-    // Generate tokens/phonemes and initialize TalkingHead audio object
-    let language;
-    try {
-      language = await loadLanguage(d.language);
-    } catch(error) {
-      console.error("HeadTTS Worker: Error loading language module, error=", error, " item=", item);
-      item.ref = item.id;
-      delete item.id;
-      item.type = "error";
-      item.data = { error: "Error loading language module '" + d.language + "'." };
-      eventHandler.postMessage(item);
-      continue;
-    }
-    const { phonemes, metadata, silences } = language.generate(d.input);
-    if ( isTraceG2P ) {
-      if ( typeof d.input === "string" ) {
-        utils.trace( "G2P: " + d.input );
-      } else if ( Array.isArray(d.input) ) {
-        d.input.forEach( x => {
-          if ( typeof x === "string" ) {
-            utils.trace( "G2P: " + x );
-          } else {
-            utils.trace( "G2P: { type=" + x.type + ", value=" + x.value + " }" );
+  try {
+    while ( queue.length ) {
+      const item = queue.shift();
+      const d = item.data;
+      try {
+        // Generate tokens/phonemes and initialize TalkingHead audio object.
+        const language = await loadLanguage(d.language);
+        const { phonemes, metadata, silences } = language.generate(d.input);
+        if ( isTraceG2P ) {
+          if ( typeof d.input === "string" ) {
+            utils.trace( "G2P: " + d.input );
+          } else if ( Array.isArray(d.input) ) {
+            d.input.forEach( x => {
+              if ( typeof x === "string" ) {
+                utils.trace( "G2P: " + x );
+              } else {
+                utils.trace( "G2P: { type=" + x.type + ", value=" + x.value + " }" );
+              }
+            });
           }
-        });
+          utils.trace( "G2P: => " + phonemes.join(""), ", metadata=", metadata );
+        }
+
+        // Generate input IDs and run the model.
+        const { input_ids } = tokenizer(phonemes.join(""), { truncation: true });
+        const num_tokens = Math.min(Math.max(input_ids.size - 2, 0), 509);
+        const voice = await loadVoice(d.voice);
+        const data = new Float32Array(voice);
+        const offset = num_tokens * settings.styleDim;
+        const voiceData = data.slice(offset, offset + settings.styleDim);
+        const inputs = {
+          input_ids,
+          style: new Tensor("float32", voiceData, [1, settings.styleDim]),
+          speed: new Tensor("float32", [d.speed], [1]),
+        };
+        const { waveform, durations } = await model(inputs);
+        if (!waveform?.data || !durations?.data) {
+          throw new Error("The speech model returned an incomplete audio result.");
+        }
+
+        // Generate timestamps from durations.
+        const durationsFrames = Array.from(durations.data);
+        updateTimestamps(metadata, durationsFrames, silences);
+
+        // Encode audio.
+        const samplerate = settings.audioSampleRate;
+        let samples = waveform.data;
+        if ( silences.length ) samples = utils.insertSilences(samples, samplerate, silences);
+        if ( d.audioEncoding === "pcm" ) {
+          metadata.audio = utils.encodeAudio(samples, samplerate, false);
+          metadata.audioEncoding = "pcm";
+        } else {
+          metadata.audio = utils.encodeAudio(samples, samplerate, true);
+          metadata.audioEncoding = "wav";
+        }
+
+        // Return the successful synthesis result to the original request.
+        item.ref = item.id;
+        delete item.id;
+        item.type = "audio";
+        item.data = metadata;
+        eventHandler.postMessage(item, [metadata.audio]);
+      } catch (error) {
+        // Never leave a HeadTTS promise pending when phonemization, model inference,
+        // tensor creation, timing or audio encoding fails inside the worker.
+        const detail = error instanceof Error ? error.message : String(error);
+        item.ref = item.id;
+        delete item.id;
+        item.type = "error";
+        item.data = { error: "Speech synthesis failed: " + detail };
+        eventHandler.postMessage(item);
       }
-      utils.trace( "G2P: => " + phonemes.join("") + ", metadata=", metadata );
     }
-
-    // Generate input IDs and run the model
-    const { input_ids } = tokenizer(phonemes.join(""), {
-      truncation: true
-    });
-    const num_tokens = Math.min(Math.max(input_ids.size - 2, 0), 509);
-    let voice;
-    try {
-      voice = await loadVoice(d.voice);
-    } catch(error) {
-      console.error("HeadTTS Worker: Error loading voice, error=", error, " item=", item);
-      item.ref = item.id;
-      delete item.id;
-      item.type = "error";
-      item.data = { error: "Error loading voice '" + d.voice + "'." };
-      eventHandler.postMessage(item);
-      continue;
-    }
-    const data = new Float32Array(voice);
-    const offset = num_tokens * settings.styleDim;
-    const voiceData = data.slice(offset, offset + settings.styleDim);
-    const inputs = {
-      input_ids,
-      style: new Tensor("float32", voiceData, [1, settings.styleDim]),
-      speed: new Tensor("float32", [d.speed], [1]),
-    };
-    const { waveform, durations } = await model(inputs);
-
-    // Generate timestamps from durations
-    const durationsFrames = Array.from(durations.data);
-    updateTimestamps( metadata, durationsFrames, silences );
-
-    // Encode audio
-    const samplerate = settings.audioSampleRate;
-    let samples = waveform.data;
-    if ( silences.length ) {
-      samples = utils.insertSilences(samples, samplerate, silences)
-    }
-    if ( d.audioEncoding === "pcm" ) {
-      metadata.audio = utils.encodeAudio(samples, samplerate, false);
-      metadata.audioEncoding = "pcm";
-    } else {
-      metadata.audio = utils.encodeAudio(samples, samplerate, true);
-      metadata.audioEncoding = "wav";
-    }
-
-    // Sent the TalkingHead object to the original caller
-    item.ref = item.id;
-    delete item.id;
-    item.type = "audio";
-    item.data = metadata;
-    eventHandler.postMessage(item, [metadata.audio]);
-
+  } finally {
+    isProcessing = false;
+    // A new message may have arrived while the current worker loop was unwinding.
+    if ( queue.length && isReady ) void process();
   }
-  isProcessing = false;
-
 }
