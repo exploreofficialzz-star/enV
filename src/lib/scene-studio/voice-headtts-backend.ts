@@ -444,6 +444,38 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
   };
 }
 
+export interface WebGpuAdapterProbe {
+  requestAdapter?: () => Promise<unknown | null>;
+}
+
+/**
+ * The WebGPU API can exist even when the browser has no usable adapter (headless Chromium,
+ * blocked GPU, driver failure, or software-only contexts). Probe the adapter before selecting
+ * WebGPU; otherwise use the small q8 WASM runtime directly instead of failing worker startup.
+ */
+export async function resolvePreferredVoiceRuntime(
+  preferredRuntime: "webgpu" | "wasm",
+  gpu?: WebGpuAdapterProbe | null,
+): Promise<"webgpu" | "wasm"> {
+  if (preferredRuntime !== "webgpu") return "wasm";
+  let candidate = gpu;
+  if (candidate === undefined) {
+    const nav = typeof navigator !== "undefined"
+      ? navigator as Navigator & { gpu?: WebGpuAdapterProbe }
+      : undefined;
+    candidate = nav?.gpu ?? null;
+  }
+  if (typeof candidate?.requestAdapter !== "function") return "wasm";
+  try {
+    const adapter = await candidate.requestAdapter();
+    return adapter ? "webgpu" : "wasm";
+  } catch {
+    return "wasm";
+  }
+}
+
 /** What the screen passes to the voice controller: loads the local runner only when Scene Studio opens. */
-export const defaultVoiceBackendFactory = async (preferredRuntime: "webgpu" | "wasm" = "wasm"): Promise<SpeechBackend> =>
-  createHeadTtsBackend({ preferredRuntime });
+export const defaultVoiceBackendFactory = async (preferredRuntime: "webgpu" | "wasm" = "wasm"): Promise<SpeechBackend> => {
+  const runtime = await resolvePreferredVoiceRuntime(preferredRuntime);
+  return createHeadTtsBackend({ preferredRuntime: runtime });
+};
