@@ -39,14 +39,14 @@ test("words like female, man and british pick matching voices", () => {
   }
 });
 
-test("prepareVoices preloads each distinct voice once and reports progress", async () => {
+test("prepareVoices synthesizes each distinct optional voice once and reports progress", async () => {
   const backend = new FakeBackend();
-  const prepared: string[] = [];
-  backend.prepareVoice = async (voice: string) => { prepared.push(voice); };
   const engine = new KokoroVoiceEngine(backend);
   const progress: string[] = [];
   await engine.prepareVoices(["am_adam", "am_adam", "bf_emma"], (_done, _total, voice) => progress.push(voice));
-  assert.deepEqual(prepared, ["am_adam", "bf_emma"]);
+  assert.deepEqual(backend.calls.filter((call) => call.text === "Ready.").map((call) => call.voice), [
+    "af_bella", "am_adam", "bf_emma",
+  ]);
   assert.deepEqual(progress, ["am_adam", "bf_emma"]);
 });
 
@@ -144,9 +144,12 @@ test("the engine loads once, warms up, speaks with the chosen voice and returns 
   await engine.prepare();
   assert.equal(backend.loads, 1);
   assert.deepEqual(progress, [0.5, 1]);
-  assert.equal(backend.calls[0].text, "Ready."); // the warm-up
+  assert.deepEqual(backend.calls.slice(0, 2).map(({ text, voice }) => [text, voice]), [
+    ["Ready.", "af_bella"],
+    ["Ready.", "am_adam"],
+  ]); // both default genders are warmed before the engine reports ready
   const audio = (await engine.speak({ text: "hello world", voice: "am_adam", speed: 1.2, sampleRate: 44100, speaker: "ben" }))!;
-  assert.deepEqual(backend.calls[1], { text: "hello world", voice: "am_adam", speed: 1.2 });
+  assert.deepEqual(backend.calls[2], { text: "hello world", voice: "am_adam", speed: 1.2 });
   assert.equal(audio.sampleRate, 44100);
   assert.equal(audio.words!.length, 2);
   assert.ok(audio.words![0].start >= LEAD_SILENCE_SECONDS - 1e-9);
