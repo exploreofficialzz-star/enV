@@ -321,7 +321,7 @@ try {
     const startupVoicePackFiles = [...new Set(report.voiceRequests.flatMap((request) => {
       try {
         const filename = new URL(request.url).pathname.split("/").pop() || "";
-        return /^(af_bella|am_adam)\.bin$/i.test(filename) ? [filename] : [];
+        return /^.+\.bin$/i.test(filename) ? [filename] : [];
       } catch {
         return [];
       }
@@ -367,6 +367,9 @@ try {
   await optionalDownload.click();
   await voiceDialog.getByText("Voice downloaded and synthesis verified. You can test it now.", { exact: true })
     .waitFor({ state: "visible", timeout: 180000 });
+  assert.ok(report.voiceRequests.some((request) => {
+    try { return new URL(request.url).pathname.endsWith("/bf_emma.bin"); } catch { return false; }
+  }), "the optional voice pack must download only after the explicit Download action");
   await voiceDialog.getByRole("button", { name: "Test", exact: true }).click();
   await voiceDialog.getByText("Played", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
   record("Optional voice manual download and playback", "a third voice was not preloaded; it downloaded only after the user selected Download, then passed synthesis and playback");
