@@ -29,8 +29,9 @@ export interface VoicePreference {
   installed: boolean;
 }
 
-export const VOICE_PREFERENCE_KEY = "enV.sceneStudio.voice.v1";
-export const DEFAULT_VOICE_PREFERENCE: VoicePreference = { enabled: false, voice: "auto", installed: false };
+export const VOICE_PREFERENCE_KEY = "enV.sceneStudio.voice.v2";
+export const LEGACY_VOICE_PREFERENCE_KEY = "enV.sceneStudio.voice.v1";
+export const DEFAULT_VOICE_PREFERENCE: VoicePreference = { enabled: true, voice: "auto", installed: false };
 
 /** Reads a saved preference, refusing anything that is not exactly the expected shape. Never throws. */
 export function parseVoicePreference(raw: string | null | undefined): VoicePreference {
@@ -58,7 +59,7 @@ export interface VoiceEnvironment {
 export type VoiceSupport = { ok: true; path: "webgpu" | "wasm" } | { ok: false; reason: string };
 
 /** Total time a scene may spend preloading its selected speaker voices. */
-export const SCENE_VOICE_SETUP_BUDGET_MS = 20_000;
+export const SCENE_VOICE_SETUP_BUDGET_MS = 60_000;
 
 /** Can this browser run the speech model at all, and on which path (graphics chip when available, otherwise the processor)? */
 export function voiceSupport(env: VoiceEnvironment): VoiceSupport {
@@ -145,15 +146,15 @@ export class VoiceController {
       fraction: this.fraction,
       message: this.fraction >= 1
         ? "The speech model and voice packs have downloaded. Starting the local voice engine…"
-        : `Downloading the speech engine and all 28 voice packs: ${percent(this.fraction)}. The browser can reuse cached files next time.`,
+        : `Downloading the speech engine and default voice: ${percent(this.fraction)}. Other voices download only when a scene needs them.`,
     };
     if (this.failure) return { status: "failed", fraction: 0, message: this.failure };
     if (!this.preference.enabled) return {
       status: "off",
       fraction: 0,
       message: this.ready
-        ? "The voice is off. All 28 voices are ready to select; videos are made without spoken dialogue until voice is enabled."
-        : "The voice is off. The full voice catalogue loads automatically when Scene Studio opens.",
+        ? "The voice is off. The default voice is prepared; spoken dialogue is disabled until voice is turned on."
+        : "The voice is off. The default voice still prepares when Scene Studio opens.",
     };
     if (this.ready) return {
       status: "ready",
@@ -165,7 +166,7 @@ export class VoiceController {
     return {
       status: "not-installed",
       fraction: 0,
-      message: this.preference.installed ? "The speech model and voice catalogue are cached by this browser." : "The speech model and voice catalogue will load when Scene Studio opens.",
+      message: this.preference.installed ? "The speech model and default voice are cached by this browser." : "The speech model and default voice load when Scene Studio opens.",
     };
   }
 
@@ -173,7 +174,7 @@ export class VoiceController {
     return this.preference;
   }
 
-  /** True when the speech runtime and the complete voice catalogue are ready on this device. */
+  /** True when the speech runtime and default voice are ready on this device. */
   get isPrepared(): boolean {
     return this.ready;
   }
@@ -223,8 +224,8 @@ export class VoiceController {
   }
 
   /**
-   * Preload the speech runtime and every catalogue voice when Scene Studio is opened.
-   * This does not enable spoken dialogue; it only makes voice selection immediate later.
+   * Preload the speech runtime and default voice when Scene Studio is opened.
+   * Other catalogue voices download only when selected for a sample or requested by a scene.
    */
   preloadVoiceCatalogue(): Promise<void> {
     return this.install();
