@@ -113,6 +113,13 @@ interface HeadTtsInstance {
   connect(settings: Record<string, unknown> | null, onprogress?: (e: ProgressEvent) => void, onerror?: (e: unknown) => void): Promise<void>;
   setup(settings: Record<string, unknown>): Promise<void>;
   synthesize(request: { input: string }): Promise<HeadTtsPart[]>;
+  /** Present on the pinned HeadTTS runtime; kept optional so lightweight test adapters remain valid. */
+  clear?: () => void;
+  ww?: { terminate?: () => void } | null;
+  ws?: { close?: () => void } | null;
+  rest?: unknown;
+  isConnected?: boolean;
+  isConnecting?: boolean;
   disconnect?: () => void;
 }
 
@@ -150,10 +157,34 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
       activeSetupKey = null;
       lastError = reason;
     }
+
+    // The pinned HeadTTS 1.4 runtime does not expose disconnect(). Its actual browser
+    // transport is held in the ww field; clear queued requests, terminate that module worker,
+    // and reset the transport fields so no orphan inference worker keeps consuming RAM/CPU.
+    try {
+      instance.clear?.();
+    } catch {
+      // The worker is terminated below even when clearing a pending result fails.
+    }
+    try {
+      instance.ww?.terminate?.();
+    } catch {
+      // Continue resetting the adapter state.
+    }
+    try {
+      instance.ws?.close?.();
+    } catch {
+      // The WebSocket path is unused by the browser worker, but reset it if present.
+    }
+    instance.ww = null;
+    instance.ws = null;
+    instance.rest = null;
+    instance.isConnected = false;
+    instance.isConnecting = false;
     try {
       instance.disconnect?.();
     } catch {
-      // A timed-out or cancelled worker is already unusable.
+      // Some injected/test backends expose an additional cleanup hook.
     }
   };
 
