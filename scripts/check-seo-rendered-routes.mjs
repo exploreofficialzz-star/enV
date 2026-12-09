@@ -10,7 +10,7 @@ import { isToolUnderProduction } from "../src/lib/production-notice.ts";
 
 const baseUrl = new URL(process.env.SEO_AUDIT_BASE_URL ?? "http://127.0.0.1:8080");
 const routes = [
-  { path: "/", kind: "indexable", schema: "WebSite", homepageDiscovery: true, expectedTitle: "enV | All-in-One Tools Platform for Work, Business & Creation" },
+  { path: "/", kind: "indexable", schema: "WebSite", homepageDiscovery: true, expectedTitle: "enV | Professional Workspaces, Tools & Software", expectedDescription: "enV is a comprehensive tools and software platform for professional workspaces, development, design, business, commerce, creative production and everyday work." },
   { path: "/tools", kind: "indexable", schema: "CollectionPage", categoryDirectory: true },
   { path: "/community", kind: "indexable", schema: "CollectionPage" },
   { path: "/tools/developer/json-studio", kind: "indexable", schema: "SoftwareApplication" },
@@ -255,7 +255,7 @@ for (const route of renderedRoutes) {
     const websiteNode = graph.find((node) => node["@type"] === "WebSite");
     const organizationNode = graph.find((node) => node["@type"] === "Organization");
     const brandNode = graph.find((node) => node["@type"] === "Brand");
-    const expectedSiteAliases = ["enV tools", "enV platform", "enV online tools", "envtools", "envtools.store"];
+    const expectedSiteAliases = ["enV tools", "enV platform", "enV online tools", "enV social", "enV social tools", "envtools", "envtools.store"];
     if (websiteNode?.name !== "enV") failures.push(route.path + ": WebSite structured data must identify the canonical site as enV.");
     if (JSON.stringify(websiteNode?.alternateName) !== JSON.stringify(expectedSiteAliases)) failures.push(route.path + ": WebSite structured data is missing the approved enV search-name alternatives.");
     if (!organizationNode?.["@id"] || websiteNode?.publisher?.["@id"] !== organizationNode["@id"]) failures.push(route.path + ": WebSite publisher must reference the stable Organization entity.");
@@ -278,6 +278,9 @@ for (const route of renderedRoutes) {
   if (route.kind === "indexable" && (!title || title.length < 8)) failures.push(route.path + ": missing or unhelpful title");
   if (route.expectedTitle && title !== route.expectedTitle) {
     failures.push(route.path + ": rendered title does not match the canonical peer-aware title (expected " + JSON.stringify(route.expectedTitle) + ", received " + JSON.stringify(title) + ")");
+  }
+  if (route.expectedDescription && description !== route.expectedDescription) {
+    failures.push(route.path + ": rendered description does not match the canonical enV platform description (expected " + JSON.stringify(route.expectedDescription) + ", received " + JSON.stringify(description) + ")");
   }
   if (route.path === "/tools/social") {
     if (title !== "Social media tools | enV") failures.push(route.path + ": expected a clear enV Social Media search title.");

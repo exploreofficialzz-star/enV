@@ -4,8 +4,8 @@ import { SEO_CANONICAL_ORIGIN, SEO_REDIRECT_HOSTS } from "./seo-domain-policy.mj
 import { DEPLOYMENT_WAIT_TIMEOUT_MS, waitForHomepageDeployment as waitForMatchingHomepageDeployment } from "./live-seo-deployment-wait.mjs";
 
 const ORIGIN = SEO_CANONICAL_ORIGIN;
-const EXPECTED_HOMEPAGE_TITLE = "enV | All-in-One Tools Platform for Work, Business & Creation";
-const EXPECTED_HOMEPAGE_DESCRIPTION = "Explore enV: professional workspaces, business and commerce, developer environments, creative and media studios, productivity and everyday tools.";
+const EXPECTED_HOMEPAGE_TITLE = "enV | Professional Workspaces, Tools & Software";
+const EXPECTED_HOMEPAGE_DESCRIPTION = "enV is a comprehensive tools and software platform for professional workspaces, development, design, business, commerce, creative production and everyday work.";
 const EXPECTED_BUILD_SHA = process.env.GITHUB_SHA?.trim() ?? "";
 const USER_AGENT = "enV-production-seo-smoke/1.0";
 const failures = [];
@@ -90,7 +90,7 @@ async function checkStaticAssets() {
   ]) assert(llms.includes(section), "llms.txt is missing required section: " + section);
   for (const phrase of [
     "- Official product name: enV; canonical website: " + ORIGIN + ".",
-    "- Search names such as enV tools, enV platform, enV online tools, envtools, and envtools.store refer to enV and this canonical website.",
+    "- Search names such as enV tools, enV platform, enV online tools, enV social, enV social tools, envtools, and envtools.store refer to enV and this canonical website.",
     "- Searches for enV social relate to enV's social media content tools and public community features;",
   ]) assert(llms.includes(phrase), "llms.txt is missing verified enV brand-discovery context: " + phrase);
   assert(llms.includes(ORIGIN + "/sitemap.xml"), "llms.txt does not reference the canonical sitemap");
