@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { HEADTTS_LOCAL_BASE, HEADTTS_MODEL_ID, HEADTTS_MODEL_REVISION, HEADTTS_PACKAGE_BASE, HEADTTS_RUNTIME_VERSION, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, synthesisTimeoutForText, SYNTHESIS_TIMEOUT_MAX_MS, SYNTHESIS_TIMEOUT_MIN_MS, progressFraction } from "./voice-headtts-backend.ts";
+import { HEADTTS_LOCAL_BASE, HEADTTS_MODEL_ID, HEADTTS_MODEL_REVISION, HEADTTS_PACKAGE_BASE, HEADTTS_RUNTIME_VERSION, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, resolvePreferredVoiceRuntime, synthesisTimeoutForText, SYNTHESIS_TIMEOUT_MAX_MS, SYNTHESIS_TIMEOUT_MIN_MS, progressFraction } from "./voice-headtts-backend.ts";
 import type { HeadTtsPart } from "./voice-headtts-backend.ts";
 import { DEFAULT_KOKORO_VOICE, KOKORO_VOICES, KokoroVoiceEngine } from "./voice-kokoro.ts";
 import { KOKORO_VOICE_SHA256 } from "./voice-hashes.ts";
@@ -155,6 +155,23 @@ test("parts at different sample rates are brought to the first one's rate", () =
   const a: HeadTtsPart = { data: { audio: audioBuffer([new Array(240).fill(0.1)], 24000) } };
   const b: HeadTtsPart = { data: { audio: audioBuffer([new Array(120).fill(0.1)], 12000) } };
   assert.equal(combineParts([a, b]).samples.length, 480);
+});
+
+test("WebGPU is selected only when requestAdapter returns a usable adapter", async () => {
+  assert.equal(await resolvePreferredVoiceRuntime("wasm", {
+    requestAdapter: async () => ({})
+  }), "wasm", "an explicitly selected WASM runtime must stay on WASM");
+  assert.equal(await resolvePreferredVoiceRuntime("webgpu", null), "wasm",
+    "missing navigator.gpu must fall back to q8 WASM");
+  assert.equal(await resolvePreferredVoiceRuntime("webgpu", {
+    requestAdapter: async () => null,
+  }), "wasm", "an exposed GPU API without an adapter must fall back to q8 WASM");
+  assert.equal(await resolvePreferredVoiceRuntime("webgpu", {
+    requestAdapter: async () => { throw new Error("GPU access is blocked"); },
+  }), "wasm", "adapter probing failures must not block speech startup");
+  assert.equal(await resolvePreferredVoiceRuntime("webgpu", {
+    requestAdapter: async () => ({ name: "usable adapter" }),
+  }), "webgpu", "a usable adapter may use the faster GPU endpoint");
 });
 
 test("short dialogue gets at least 60 seconds and long dialogue is capped at three minutes", () => {
