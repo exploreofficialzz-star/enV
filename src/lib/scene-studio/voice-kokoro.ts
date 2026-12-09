@@ -216,7 +216,7 @@ export function toSpokenAudio(s: BackendSynthesis, sampleRate: number, lead = LE
 
 const clampSpeed = (v: number) => (Number.isFinite(v) ? Math.min(2, Math.max(0.5, v)) : 1);
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const isMissingVoiceError = (e: unknown) => /not installed|not available|not found|\\b404\\b|failed to fetch|fetch failed/i.test(errorText(e));
+const isMissingVoiceError = (e: unknown) => /not installed|not available|not found|\b404\b|failed to fetch|fetch failed/i.test(errorText(e));
 
 function assertAudibleSynthesis(result: BackendSynthesis, voice: string): void {
   if (!(result.sampleRate > 0) || result.samples.length === 0) {
