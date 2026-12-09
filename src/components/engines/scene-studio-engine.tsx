@@ -246,8 +246,8 @@ function SceneBuildPanel({
       if (voice && analysis.spokenLines.length > 0 && voice.currentPreference.enabled) {
         setRunning({ stage: VIDEO_BUILD_STAGES[1], done: 0, total: analysis.spokenLines.length });
         setVoiceProgress({ phase: "voices", completed: 0, total: 0, label: "Starting the local speech model…" });
-        // Prepare the local worker and only the voices this scene needs. If the worker
-        // stalls or fails, keep the video build alive and retain estimated captions.
+        // Prepare the local worker and only the voices this scene needs.
+        // A dialogue scene must not be exported without its requested speech.
         try {
           await voice.prepareForScene(
             analysis.spokenLines,
@@ -533,7 +533,6 @@ export function SceneStudioEngine() {
   const [text, setText] = useState("");
   const [analysisText, setAnalysisText] = useState("");
   const [files, setFiles] = useState<ReadonlyMap<string, Uint8Array>>(() => new Map());
-  const [sourceReferences, setSourceReferences] = useState<{ name: string; text: string }[]>([]);
   const [recentProjects, setRecentProjects] = useState<RecentSceneProject[]>([]);
   const [mediaPreviews, setMediaPreviews] = useState<MediaPreview[]>([]);
   const [projectName, setProjectName] = useState("my-scene");
@@ -797,10 +796,8 @@ export function SceneStudioEngine() {
       setText(openedScene.text);
       setAnalysisText(openedScene.text);
       setProjectName(openedScene.name);
-      setSourceReferences(sourceBlocks);
       setMade(null);
     } else if (sourceBlocks.length > 0) {
-      setSourceReferences((current) => [...current.filter((item) => !sourceBlocks.some((addedSource) => addedSource.name === item.name)), ...sourceBlocks]);
       const context = sourceBlocks.map((item) => "\n\n--- Attached reference: " + item.name + " ---\n" + item.text + "\n--- End reference ---").join("");
       setText((current) => {
         const trimmed = current.trim();
@@ -835,18 +832,6 @@ export function SceneStudioEngine() {
       setAnalysisText(opened.sceneText);
       setFiles(new Map(opened.assets));
       setProjectName(opened.name && opened.name !== "Untitled scene" ? opened.name : saved.name);
-      const references: { name: string; text: string }[] = [];
-      for (const [name, bytes] of opened.assets) {
-        const ext = extensionOf(name);
-        try {
-          let extracted = "";
-          if (ext === "pdf") extracted = (await extractPdfTextLocally(new Blob([bytes as BlobPart], { type: "application/pdf" }))).text;
-          else if (ext === "docx") extracted = docxToText(bytes);
-          else if (["txt", "md", "csv", "tsv", "json", "xml", "yaml", "yml", "css", "js", "ts", "sql", "log", "ini", "toml", "sh"].includes(ext)) extracted = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-          if (extracted.trim()) references.push({ name, text: extracted.slice(0, 18000) });
-        } catch { /* The saved binary remains attached; an unreadable reference must not block project opening. */ }
-      }
-      setSourceReferences(references);
       setMade(null);
       setMessage(null);
       setAttachmentMenuOpen(false);
@@ -1054,13 +1039,6 @@ export function SceneStudioEngine() {
                 ))}
               </div>
             )}
-            {sourceReferences.length > 0 && (
-              <details className="rounded-lg border border-border px-3 py-2 text-xs">
-                <summary className="cursor-pointer font-medium text-muted">Loaded reference text ({sourceReferences.length})</summary>
-                {sourceReferences.map((item) => <div key={item.name} className="mt-2"><p className="font-semibold text-fg">{item.name}</p><pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words text-muted">{item.text}</pre></div>)}
-              </details>
-            )}
-
             {(attachmentMenuOpen || voiceMenuOpen || expandedPreviewOpen) && (
               <div
                 data-scene-studio-popup-area="true"
