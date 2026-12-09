@@ -275,10 +275,8 @@ export async function exportSceneVideo(options: VideoExportOptions): Promise<Vid
   );
   notes.push(...timeline.notes);
   if (options.voice && options.lines.length > 0 && timeline.clips.length !== options.lines.length) {
-    throw new Error([
-      `Voice could not be generated for ${options.lines.length - timeline.clips.length} dialogue line(s).`,
-      ...timeline.notes,
-    ].join(" "));
+    const missing = options.lines.length - timeline.clips.length;
+    notes.push(`Voice was unavailable for ${missing} of ${options.lines.length} dialogue line(s). The video will continue with estimated captions for those lines.`);
   }
   const spokenLines = timeline.lines;
   const mouths = mouthTrackFor(timeline);
