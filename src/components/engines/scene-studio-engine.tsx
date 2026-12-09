@@ -150,7 +150,7 @@ function looksLikeSceneJson(body: string): boolean {
   }
 }
 
-const PICKABLE = ".glb,.png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,.hdr,.wav,.mp3,.ogg,.m4a,.aac,.flac,.opus,.txt,.md,.csv,.tsv,.json,.xml,.yaml,.yml,.html,.htm,.css,.js,.ts,.sql,.log,.ini,.toml,.sh,.pdf,.docx,.mp4,.mov,.m4v,.webm,.zip";
+const PICKABLE = ".glb,.png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,.hdr,.wav,.mp3,.ogg,.m4a,.aac,.flac,.opus,.txt,.md,.csv,.tsv,.json,.xml,.yaml,.yml,.css,.js,.ts,.sql,.log,.ini,.toml,.sh,.pdf,.docx,.mp4,.mov,.m4v,.webm,.zip";
 
 // ---- video build ------------------------------------------------------------------------------
 
@@ -694,13 +694,8 @@ export function SceneStudioEngine() {
           else if (result.truncated) problems.push('"' + name + '" was attached. Its extracted reference text was limited to ' + result.pagesProcessed + " of " + result.pageCount + " pages.");
         } else if (ext === "docx") {
           extracted = docxToText(bytes);
-        } else if (["txt", "md", "csv", "tsv", "json", "xml", "yaml", "yml", "html", "htm", "css", "js", "ts", "sql", "log", "ini", "toml", "sh"].includes(ext)) {
+        } else if (["txt", "md", "csv", "tsv", "json", "xml", "yaml", "yml", "css", "js", "ts", "sql", "log", "ini", "toml", "sh"].includes(ext)) {
           extracted = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-          if (ext === "html" || ext === "htm") {
-            const parsed = new DOMParser().parseFromString(extracted, "text/html");
-            parsed.querySelectorAll("script,style,noscript,template").forEach((node) => node.remove());
-            extracted = parsed.body.textContent ?? "";
-          }
         }
         if (extracted.trim()) sourceBlocks.push({ name, text: extracted.slice(0, 18000) });
       } catch (cause) {
@@ -829,7 +824,7 @@ export function SceneStudioEngine() {
           let extracted = "";
           if (ext === "pdf") extracted = (await extractPdfTextLocally(new Blob([bytes as BlobPart], { type: "application/pdf" }))).text;
           else if (ext === "docx") extracted = docxToText(bytes);
-          else if (["txt", "md", "csv", "tsv", "json", "xml", "yaml", "yml", "html", "htm", "css", "js", "ts", "sql", "log", "ini", "toml", "sh"].includes(ext)) extracted = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+          else if (["txt", "md", "csv", "tsv", "json", "xml", "yaml", "yml", "css", "js", "ts", "sql", "log", "ini", "toml", "sh"].includes(ext)) extracted = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
           if (extracted.trim()) references.push({ name, text: extracted.slice(0, 18000) });
         } catch { /* The saved binary remains attached; an unreadable reference must not block project opening. */ }
       }

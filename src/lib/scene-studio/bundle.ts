@@ -100,8 +100,6 @@ const FORMATS: Record<string, Format> = {
   xml: { kind: "text", what: "an XML text file", matches: isText },
   yaml: { kind: "text", what: "a YAML text file", matches: isText },
   yml: { kind: "text", what: "a YAML text file", matches: isText },
-  html: { kind: "text", what: "an HTML text file", matches: isText },
-  htm: { kind: "text", what: "an HTML text file", matches: isText },
   css: { kind: "text", what: "a CSS text file", matches: isText },
   js: { kind: "text", what: "a JavaScript text file", matches: isText },
   ts: { kind: "text", what: "a TypeScript text file", matches: isText },
@@ -373,7 +371,7 @@ export async function readBundle(bytes: Uint8Array, inflate: Inflate, limits: Bu
       issues.push({ severity: "error", code: "file-damaged", path: e.name, message: `"${e.name}" is damaged (its contents do not match its checksum).`, fix: "Make the zip again, or replace that file." });
       continue;
     }
-    if (format && !format.matches(data)) {
+    if (format && !isScene && !format.matches(data)) {
       issues.push({ severity: "error", code: "wrong-file-type", path: e.name, message: `"${e.name}" is not really ${format.what}: its contents are something else.`, fix: `Replace it with a real ${format.what}, or rename it to match what it is.` });
       continue;
     }
@@ -391,7 +389,7 @@ export async function readBundle(bytes: Uint8Array, inflate: Inflate, limits: Bu
     }
   }
   const ok = (sceneText !== undefined || options.allowNoScene === true) && !issues.some((i) => i.severity === "error");
-  return { ok, scenePath: sceneEntry.name, sceneText, assets, projectInfo, ignored, issues };
+  return { ok, scenePath: sceneEntry?.name ?? "", sceneText, assets, projectInfo, ignored, issues };
 }
 
 // ---- writing ---------------------------------------------------------------------------------
