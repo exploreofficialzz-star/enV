@@ -1090,7 +1090,7 @@ export function validateScene(input: unknown, options: ValidateOptions = {}): Va
 export function cleanSceneJsonText(text: string): string {
   if (typeof text !== "string") return "";
   let body = text.trim();
-  const fenced = /\`\`\`(?:jsonc?|json5|javascript|js)?[ \t]*\r?\n([\s\S]*?)\r?\n\`\`\`/i.exec(body);
+  const fenced = /\x60{3}(?:jsonc?|json5|javascript|js)?[ \t]*\r?\n([\s\S]*?)\r?\n\x60{3}/i.exec(body);
   if (fenced) body = fenced[1].trim();
 
   let uncommented = "";
