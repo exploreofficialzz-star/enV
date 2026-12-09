@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { HEADTTS_LOCAL_BASE, HEADTTS_MODEL_ID, HEADTTS_MODEL_REVISION, HEADTTS_PACKAGE_BASE, HEADTTS_RUNTIME_VERSION, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, progressFraction } from "./voice-headtts-backend.ts";
+import { HEADTTS_LOCAL_BASE, HEADTTS_MODEL_ID, HEADTTS_MODEL_REVISION, HEADTTS_PACKAGE_BASE, HEADTTS_RUNTIME_VERSION, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, synthesisTimeoutForText, SYNTHESIS_TIMEOUT_MAX_MS, SYNTHESIS_TIMEOUT_MIN_MS, progressFraction } from "./voice-headtts-backend.ts";
 import type { HeadTtsPart } from "./voice-headtts-backend.ts";
 import { DEFAULT_KOKORO_VOICE, KOKORO_VOICES, KokoroVoiceEngine } from "./voice-kokoro.ts";
 import { KOKORO_VOICE_SHA256 } from "./voice-hashes.ts";
@@ -155,6 +155,13 @@ test("parts at different sample rates are brought to the first one's rate", () =
   const a: HeadTtsPart = { data: { audio: audioBuffer([new Array(240).fill(0.1)], 24000) } };
   const b: HeadTtsPart = { data: { audio: audioBuffer([new Array(120).fill(0.1)], 12000) } };
   assert.equal(combineParts([a, b]).samples.length, 480);
+});
+
+test("short dialogue gets a 60-second synthesis allowance and long dialogue is capped at three minutes", () => {
+  assert.equal(synthesisTimeoutForText("Hello."), SYNTHESIS_TIMEOUT_MIN_MS);
+  assert.equal(synthesisTimeoutForText("   "), SYNTHESIS_TIMEOUT_MIN_MS);
+  assert.equal(synthesisTimeoutForText("x".repeat(1_000)), SYNTHESIS_TIMEOUT_MIN_MS + 120_000);
+  assert.equal(synthesisTimeoutForText("x".repeat(10_000)), SYNTHESIS_TIMEOUT_MAX_MS);
 });
 
 test("download progress is read only when a real size is given", () => {
