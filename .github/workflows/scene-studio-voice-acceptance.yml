@@ -47,9 +47,6 @@ jobs:
       - name: Test Scene Studio voice and runtime modules
         run: npm run test:scene-studio
 
-      - name: Typecheck application
-        run: npm run typecheck
-
       - name: Configure Chromium
         shell: bash
         run: |
@@ -60,7 +57,7 @@ jobs:
             npx playwright install --with-deps chromium
           fi
 
-      - name: Start Scene Studio browser test server
+      - name: Start Scene Studio browser test server and generate the route tree
         shell: bash
         run: |
           npm run dev > /tmp/enV-scene-studio-voice.log 2>&1 &
@@ -73,6 +70,9 @@ jobs:
           done
           cat /tmp/enV-scene-studio-voice.log
           exit 1
+
+      - name: Typecheck application after route generation
+        run: npm run typecheck
 
       - name: Verify on-entry dual preload, optional manual download and audible browser playback
         run: npm run audit:scene-studio:browser
