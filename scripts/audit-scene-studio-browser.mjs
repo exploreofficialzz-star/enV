@@ -20,6 +20,7 @@ const report = {
   checks: [],
   glbResponses: [],
   failedGlbRequests: [],
+  voiceRequests: [],
   voiceNetworkErrors: [],
   voiceHttpErrors: [],
   consoleErrors: [],
@@ -79,6 +80,20 @@ try {
   page.setDefaultTimeout(45000);
 
   const glbTasks = [];
+  const defaultVoiceAssets = new Set();
+  let resolveDefaultVoiceAssets;
+  const defaultVoiceAssetsStarted = new Promise((resolve) => { resolveDefaultVoiceAssets = resolve; });
+  page.on("request", (request) => {
+    if (!isVoiceRequest(request.url())) return;
+    const url = request.url();
+    report.voiceRequests.push({ url, resourceType: request.resourceType() });
+    if (url.includes("model_quantized.onnx")) defaultVoiceAssets.add("model");
+    if (url.includes("af_bella.bin")) defaultVoiceAssets.add("female");
+    if (url.includes("am_adam.bin")) defaultVoiceAssets.add("male");
+    if (["model", "female", "male"].every((asset) => defaultVoiceAssets.has(asset))) {
+      resolveDefaultVoiceAssets(true);
+    }
+  });
   page.on("pageerror", (error) => report.pageErrors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") report.consoleErrors.push(message.text());
@@ -149,6 +164,13 @@ try {
   });
 
   await page.goto(origin + route, { waitUntil: "load", timeout: 120000 });
+  const defaultsStartedOnOpen = await Promise.race([
+    defaultVoiceAssetsStarted,
+    new Promise((resolve) => setTimeout(() => resolve(false), 45000)),
+  ]);
+  assert.equal(defaultsStartedOnOpen, true,
+    "opening Scene Studio must start the q8 model and both default voice downloads before the user opens the voice picker");
+  record("Automatic voice preload on Scene Studio open", "the 92.4 MB q8 model plus female and male default packs begin downloading on entry");
   const composer = page.locator('section[aria-label="Scene input"]');
   const input = page.locator("#scene-studio-input");
   await input.waitFor({ state: "visible", timeout: 120000 });
@@ -249,7 +271,7 @@ try {
   await previewDialog.waitFor({ state: "hidden" });
   record("Centred expand preview and outside dismissal", "preview opens in the composer centre and closes on outside tap");
 
-  // Opening the mic is now the explicit voice opt-in and must start the first-use download.
+  // Opening the editor has already started the default male/female download; the mic opens its controls.
   await micButton.click();
   const voiceDialog = composer.getByRole("dialog", { name: "Voice" });
   await voiceDialog.waitFor({ state: "visible" });
