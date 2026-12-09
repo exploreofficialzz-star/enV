@@ -313,7 +313,7 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
           }),
         ]);
       } catch (e) {
-        try { instance.disconnect?.(); } catch { /* failed startup is already unusable */ }
+        interruptWorker(instance, errorText(e));
         throw new Error(`the speech worker could not start (${errorText(e)}).`);
       } finally {
         if (connectTimer !== undefined) clearTimeout(connectTimer);
@@ -321,7 +321,7 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
       // HeadTTS can report a worker/runtime error through onerror without rejecting
       // connect(). Do not mark the controller ready unless the worker actually started.
       if (connectionError !== null) {
-        try { instance.disconnect?.(); } catch { /* failed connection is already unusable */ }
+        interruptWorker(instance, connectionError);
         throw new Error(`the speech worker failed to connect (${connectionError}).`);
       }
       onProgress(1);
@@ -368,11 +368,8 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
     },
 
     dispose() {
-      try {
-        tts?.disconnect?.();
-      } catch {
-        // already gone
-      }
+      const instance = tts;
+      if (instance) interruptWorker(instance, "The voice worker was closed.");
       tts = null;
       activeSetupKey = null;
     },
