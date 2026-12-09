@@ -57,6 +57,9 @@ export interface VoiceEnvironment {
 
 export type VoiceSupport = { ok: true; path: "webgpu" | "wasm" } | { ok: false; reason: string };
 
+/** Total time a scene may spend preloading its selected speaker voices. */
+export const SCENE_VOICE_SETUP_BUDGET_MS = 20_000;
+
 /** Can this browser run the speech model at all, and on which path (graphics chip when available, otherwise the processor)? */
 export function voiceSupport(env: VoiceEnvironment): VoiceSupport {
   if (!env.secureContext) return { ok: false, reason: "The voice needs a secure page (https, or localhost while testing)." };
@@ -281,6 +284,7 @@ export class VoiceController {
     settings: Readonly<Record<string, VoiceSetting>>,
     onProgress: (done: number, total: number, voiceId: string) => void = () => undefined,
     signal?: AbortSignal,
+    maxDurationMs = SCENE_VOICE_SETUP_BUDGET_MS,
   ): Promise<void> {
     if (!this.preference.enabled) throw new Error("Turn on Voice before preparing spoken dialogue.");
     if (!this.options.support.ok) throw new Error(this.options.support.reason);
@@ -297,11 +301,35 @@ export class VoiceController {
         : requested;
       return resolveKokoroVoice(selected, line.speaker);
     }))];
+
+    // Voice setup is sequential in HeadTTS. Cap the whole scene, rather than allowing
+    // several speakers to each consume a separate 20-second worker timeout.
+    const setupAbort = new AbortController();
+    const forwardAbort = () => setupAbort.abort();
+    if (signal?.aborted) forwardAbort();
+    else signal?.addEventListener("abort", forwardAbort, { once: true });
+    const setupBudget = Math.max(1, Number.isFinite(maxDurationMs) ? maxDurationMs : SCENE_VOICE_SETUP_BUDGET_MS);
+    let setupBudgetExpired = false;
+    const setupTimer = setTimeout(() => {
+      setupBudgetExpired = true;
+      setupAbort.abort();
+    }, setupBudget);
     try {
-      await kokoro.prepareVoices(voiceIds, onProgress, signal);
+      await kokoro.prepareVoices(voiceIds, onProgress, setupAbort.signal);
     } catch (cause) {
-      if (this.kokoro === kokoro) this.invalidateWorker(cause);
+      if (this.kokoro === kokoro) {
+        if (setupBudgetExpired) {
+          const timeout = new Error(`Preparing the scene's speaker voices exceeded the ${Math.ceil(setupBudget / 1000)}-second setup budget.`);
+          this.invalidateWorker(timeout);
+          throw timeout;
+        }
+        this.invalidateWorker(cause);
+      }
+      if (signal?.aborted) throw voiceAbortError();
       throw cause;
+    } finally {
+      clearTimeout(setupTimer);
+      signal?.removeEventListener("abort", forwardAbort);
     }
   }
 
