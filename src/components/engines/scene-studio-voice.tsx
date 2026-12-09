@@ -46,7 +46,7 @@ export function useVoiceController(): VoiceController | null {
       onPreferenceChange: savePreference,
     });
     setController(made);
-    // Opening Scene Studio starts the model and default voice. Optional voice packs load only when needed.
+    // Opening Scene Studio starts the model and exactly two defaults. Other packs stay offline until Download is tapped.
     void made.preloadVoiceCatalogue().catch(() => undefined);
     return () => made.dispose();
   }, []);
@@ -206,13 +206,23 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-muted" role="status" aria-live="polite">{statusText}</span>
         <div className="flex items-center gap-2">
-          {activeState?.status === "ready" && selectedVoice !== "auto" && !selectedVoiceReady && (
-            <Button size="sm" variant="outline" disabled={downloadingVoice} onClick={() => void downloadSelectedVoice()}>
-              {downloadingVoice ? "Downloading…" : "Download"}
+          {activeState?.status === "ready" && selectedVoice !== "auto" && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={downloadingVoice || selectedVoiceReady}
+              onClick={() => void downloadSelectedVoice()}
+            >
+              {downloadingVoice ? "Downloading…" : selectedVoiceReady ? "Downloaded" : "Download"}
             </Button>
           )}
-          {activeState?.status === "ready" && selectedVoiceReady && (
-            <Button size="sm" variant="outline" disabled={testing || downloadingVoice} onClick={() => void playVoiceSample()}>
+          {activeState?.status === "ready" && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={testing || downloadingVoice || !selectedVoiceReady}
+              onClick={() => void playVoiceSample()}
+            >
               {testing ? "Testing…" : "Test"}
             </Button>
           )}
@@ -228,8 +238,11 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
         </div>
       </div>
 
+      {selectedVoice === "auto" && activeState?.status === "ready" && (
+        <p className="text-xs text-muted">Automatic uses the two prepared defaults. Other voices stay offline until you choose Download.</p>
+      )}
       {selectedVoice !== "auto" && !selectedVoiceReady && activeState?.status === "ready" && !testMessage && (
-        <p className="text-xs text-muted">Download this voice before using it. The two default voices are already ready.</p>
+        <p className="text-xs text-muted">Download this voice before using it. Test becomes available after its download finishes.</p>
       )}
       {testMessage && (
         <p role="status" aria-live="polite" className="text-xs text-muted">{testMessage}</p>

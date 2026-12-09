@@ -145,6 +145,20 @@ export function progressFraction(e: { loaded?: number; total?: number }): number
   return Math.min(1, Math.max(0, e.loaded / e.total));
 }
 
+/** A first install may need to fetch the 92.4 MB q8 model on a slow mobile connection. */
+export const HEADTTS_CONNECT_TIMEOUT_MS = 15 * 60_000;
+/** Abort only after five full minutes with no download or worker-startup progress. */
+export const HEADTTS_CONNECT_STALL_TIMEOUT_MS = 5 * 60_000;
+
+const timeoutLabel = (milliseconds: number): string => {
+  if (milliseconds >= 60_000) {
+    const value = Math.ceil(milliseconds / 60_000);
+    return `${value} minute${value === 1 ? "" : "s"}`;
+  }
+  const value = Math.max(1, Math.ceil(milliseconds / 1_000));
+  return `${value} second${value === 1 ? "" : "s"}`;
+};
+
 interface HeadTtsInstance {
   connect(settings: Record<string, unknown> | null, onprogress?: (e: ProgressEvent) => void, onerror?: (e: unknown) => void): Promise<void>;
   setup(settings: Record<string, unknown>): Promise<void>;
@@ -166,8 +180,10 @@ export interface HeadTtsBackendConfig {
   preferredRuntime?: "webgpu" | "wasm";
   /** Voice ids whose files are available from the pinned voice repository. */
   installedVoices?: readonly string[];
-  /** Maximum time allowed for worker/model connection before the user gets a retryable error. */
+  /** Hard maximum for a first model download and worker startup. Defaults to 15 minutes. */
   connectTimeoutMs?: number;
+  /** Maximum time without a download/worker progress event. Defaults to five minutes. */
+  connectStallTimeoutMs?: number;
   /** Maximum time a voice change may wait for the worker to acknowledge setup. Defaults to 45 seconds. */
   setupTimeoutMs?: number;
   /** Fixed per-request synthesis limit for tests/custom devices. Otherwise it scales with text length, up to 2 minutes. */
@@ -332,35 +348,59 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
       }
       let best = 0;
       let connectionError: string | null = null;
+      const connectTimeoutMs = Math.max(1, config.connectTimeoutMs ?? HEADTTS_CONNECT_TIMEOUT_MS);
+      const connectStallTimeoutMs = Math.max(1, config.connectStallTimeoutMs ?? HEADTTS_CONNECT_STALL_TIMEOUT_MS);
       let connectTimer: ReturnType<typeof setTimeout> | undefined;
+      let stallTimer: ReturnType<typeof setTimeout> | undefined;
+      let rejectWorkerFailure: (error: Error) => void = () => undefined;
+      let rejectStall: (error: Error) => void = () => undefined;
+      const workerFailure = new Promise<never>((_, reject) => { rejectWorkerFailure = reject; });
+      const stalled = new Promise<never>((_, reject) => { rejectStall = reject; });
+      const resetStallTimer = () => {
+        if (stallTimer !== undefined) clearTimeout(stallTimer);
+        stallTimer = setTimeout(
+          () => rejectStall(new Error(
+            `The speech worker made no model-download or startup progress for ${timeoutLabel(connectStallTimeoutMs)}. Check the connection and retry.`,
+          )),
+          connectStallTimeoutMs,
+        );
+      };
       try {
-        await Promise.race([
-          instance.connect(
-            {},
-            (e) => {
-              const f = progressFraction(e);
-              if (f !== null && f > best) {
-                best = Math.min(0.99, f); // the last step (starting the model) is what takes it to 1
-                onProgress(best);
-              }
-            },
-            (e) => {
-              connectionError = errorText(e);
-              lastError = connectionError;
-            },
-          ),
-          new Promise<never>((_, reject) => {
-            connectTimer = setTimeout(
-              () => reject(new Error("Voice model startup took longer than 3 minutes. Check the connection and retry.")),
-              Math.max(1_000, config.connectTimeoutMs ?? 180_000),
-            );
-          }),
-        ]);
+        resetStallTimer();
+        const connection = instance.connect(
+          {},
+          (e) => {
+            // A progressing download must not be killed by the old fixed three-minute deadline.
+            // Keep the timer alive on every progress event, including events for a new file whose
+            // individual fraction is lower than the previous file's fraction.
+            resetStallTimer();
+            const f = progressFraction(e);
+            if (f !== null && f > best) {
+              best = Math.min(0.99, f); // the final worker handshake moves progress to 1
+              onProgress(best);
+            }
+          },
+          (e) => {
+            connectionError = errorText(e);
+            lastError = connectionError;
+            rejectWorkerFailure(new Error(`The speech worker failed to connect: ${connectionError}`));
+          },
+        );
+        const totalTimeout = new Promise<never>((_, reject) => {
+          connectTimer = setTimeout(
+            () => reject(new Error(
+              `Voice model startup exceeded its ${timeoutLabel(connectTimeoutMs)} total limit. Check the connection and retry.`,
+            )),
+            connectTimeoutMs,
+          );
+        });
+        await Promise.race([connection, totalTimeout, stalled, workerFailure]);
       } catch (e) {
         interruptWorker(instance, errorText(e));
         throw new Error(`the speech worker could not start (${errorText(e)}).`);
       } finally {
         if (connectTimer !== undefined) clearTimeout(connectTimer);
+        if (stallTimer !== undefined) clearTimeout(stallTimer);
       }
       // HeadTTS can report a worker/runtime error through onerror without rejecting
       // connect(). Do not mark the controller ready unless the worker actually started.

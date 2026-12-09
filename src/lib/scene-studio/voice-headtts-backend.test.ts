@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { HEADTTS_LOCAL_BASE, HEADTTS_MODEL_ID, HEADTTS_MODEL_REVISION, HEADTTS_PACKAGE_BASE, HEADTTS_RUNTIME_VERSION, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, resolvePreferredVoiceRuntime, synthesisTimeoutForText, SYNTHESIS_TIMEOUT_MAX_MS, SYNTHESIS_TIMEOUT_MIN_MS, progressFraction } from "./voice-headtts-backend.ts";
+import { HEADTTS_CONNECT_STALL_TIMEOUT_MS, HEADTTS_CONNECT_TIMEOUT_MS, HEADTTS_LOCAL_BASE, HEADTTS_MODEL_ID, HEADTTS_MODEL_REVISION, HEADTTS_PACKAGE_BASE, HEADTTS_RUNTIME_VERSION, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, resolvePreferredVoiceRuntime, synthesisTimeoutForText, SYNTHESIS_TIMEOUT_MAX_MS, SYNTHESIS_TIMEOUT_MIN_MS, progressFraction } from "./voice-headtts-backend.ts";
 import type { HeadTtsPart } from "./voice-headtts-backend.ts";
 import { DEFAULT_KOKORO_VOICE, KOKORO_VOICES, KokoroVoiceEngine } from "./voice-kokoro.ts";
 import { KOKORO_VOICE_SHA256 } from "./voice-hashes.ts";
@@ -214,6 +214,80 @@ class FakeHeadTTS {
     this.disconnected = true;
   }
 }
+
+test("voice startup has a bounded total time and a separate longer no-progress limit", () => {
+  assert.equal(HEADTTS_CONNECT_TIMEOUT_MS, 15 * 60_000);
+  assert.equal(HEADTTS_CONNECT_STALL_TIMEOUT_MS, 5 * 60_000);
+});
+
+test("a slow but progressing model download can exceed the old three-minute deadline", async () => {
+  class SlowProgressHeadTTS extends FakeHeadTTS {
+    async connect(_settings: unknown, onprogress?: (e: { loaded: number; total: number }) => void) {
+      onprogress?.({ loaded: 10, total: 100 });
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      onprogress?.({ loaded: 55, total: 100 });
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      onprogress?.({ loaded: 100, total: 100 });
+    }
+  }
+  const backend = createHeadTtsBackend({
+    connectTimeoutMs: 1_000,
+    connectStallTimeoutMs: 350,
+    importModule: async () => ({ HeadTTS: SlowProgressHeadTTS }),
+  });
+  await backend.load(() => undefined);
+  assert.equal(FakeHeadTTS.last!.disconnected, false);
+  backend.dispose();
+});
+
+test("a stalled model download is stopped and its worker is cleaned up", async () => {
+  class StalledConnectHeadTTS extends FakeHeadTTS {
+    async connect() {
+      return new Promise<void>(() => undefined);
+    }
+  }
+  const backend = createHeadTtsBackend({
+    connectTimeoutMs: 1_000,
+    connectStallTimeoutMs: 20,
+    importModule: async () => ({ HeadTTS: StalledConnectHeadTTS }),
+  });
+  await assert.rejects(
+    backend.load(() => undefined),
+    /made no model-download or startup progress/,
+  );
+  assert.equal(FakeHeadTTS.last!.disconnected, true);
+});
+
+test("worker startup still has a hard upper bound even when no progress watchdog is longer", async () => {
+  class HangingConnectHeadTTS extends FakeHeadTTS {
+    async connect() {
+      return new Promise<void>(() => undefined);
+    }
+  }
+  const backend = createHeadTtsBackend({
+    connectTimeoutMs: 25,
+    connectStallTimeoutMs: 1_000,
+    importModule: async () => ({ HeadTTS: HangingConnectHeadTTS }),
+  });
+  await assert.rejects(backend.load(() => undefined), /total limit/);
+  assert.equal(FakeHeadTTS.last!.disconnected, true);
+});
+
+test("a worker error during startup rejects immediately instead of waiting for the timeout", async () => {
+  class BrokenConnectHeadTTS extends FakeHeadTTS {
+    async connect(_settings: unknown, _onprogress?: (e: { loaded: number; total: number }) => void, onerror?: (e: unknown) => void) {
+      onerror?.(new Error("module worker boot failed"));
+      return new Promise<void>(() => undefined);
+    }
+  }
+  const backend = createHeadTtsBackend({
+    connectTimeoutMs: 1_000,
+    connectStallTimeoutMs: 1_000,
+    importModule: async () => ({ HeadTTS: BrokenConnectHeadTTS }),
+  });
+  await assert.rejects(backend.load(() => undefined), /module worker boot failed/);
+  assert.equal(FakeHeadTTS.last!.disconnected, true);
+});
 
 test("the self-hosted override loads the matching HeadTTS module, worker and dictionaries, and speaks", async () => {
   const urls: string[] = [];

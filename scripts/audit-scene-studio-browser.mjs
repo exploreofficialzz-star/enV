@@ -31,6 +31,28 @@ let browser;
 let page;
 let exitCode = 0;
 
+// Guard the runtime contract too: the browser worker may preload only the two
+// defaults, and no voice download/preparation may run after video rendering starts.
+const engineSource = await readFile(new URL("../src/components/engines/scene-studio-engine.tsx", import.meta.url), "utf8");
+const voiceUiSource = await readFile(new URL("../src/components/engines/scene-studio-voice.tsx", import.meta.url), "utf8");
+const backendSource = await readFile(new URL("../src/lib/scene-studio/voice-headtts-backend.ts", import.meta.url), "utf8");
+const buildPanelStart = engineSource.indexOf("function SceneBuildPanel");
+const buildPanelEnd = engineSource.indexOf("// ---- the screen", buildPanelStart);
+assert.ok(buildPanelStart >= 0 && buildPanelEnd > buildPanelStart, "the SceneBuildPanel source block must be locatable");
+const buildPanelSource = engineSource.slice(buildPanelStart, buildPanelEnd);
+assert.match(backendSource, /voices:\s*\[\s*DEFAULT_FEMALE_KOKORO_VOICE,\s*DEFAULT_MALE_KOKORO_VOICE,?\s*\]/,
+  "automatic model startup must preload only the default female and male packs");
+assert.doesNotMatch(buildPanelSource, /preloadVoiceCatalogue|prepareForScene|downloadVoice/,
+  "video rendering must not download or warm voice packs");
+assert.match(engineSource, /await voiceController\.preloadVoiceCatalogue\(\)/,
+  "the input-screen build action must wait for default voice preloading");
+assert.match(engineSource, /await voiceController\.prepareForScene\(/,
+  "scene voice preparation must finish before navigating to the video build");
+assert.match(voiceUiSource, /await controller\.downloadVoice\(selectedVoice\)/,
+  "optional voices may download only through the explicit Download control");
+assert.match(voiceUiSource, /disabled=\{testing \|\| downloadingVoice \|\| !selectedVoiceReady\}/,
+  "the optional voice Test button must remain disabled until that voice is downloaded");
+
 function record(name, detail) {
   report.checks.push({ name, status: "pass", detail });
   console.log("PASS: " + name + " — " + detail);
@@ -295,6 +317,19 @@ try {
     return status === "Ready" || status === "Failed" || status === "Unavailable";
   }, null, { timeout: 600000 });
   const statusText = (await voiceStatus.innerText()).trim();
+  if (statusText === "Ready") {
+    const startupVoicePackFiles = [...new Set(report.voiceRequests.flatMap((request) => {
+      try {
+        const filename = new URL(request.url).pathname.split("/").pop() || "";
+        return /^.+\.bin$/i.test(filename) ? [filename] : [];
+      } catch {
+        return [];
+      }
+    }))].sort();
+    assert.deepEqual(startupVoicePackFiles, ["af_bella.bin", "am_adam.bin"],
+      "only the two default female/male voice packs may be downloaded automatically");
+    record("Only two automatic voice packs", startupVoicePackFiles.join(", ") + "; optional packs remain manual");
+  }
   if (statusText !== "Ready") {
     const disclosure = voiceDialog.locator("details");
     if (await disclosure.count()) {
@@ -332,6 +367,9 @@ try {
   await optionalDownload.click();
   await voiceDialog.getByText("Voice downloaded and synthesis verified. You can test it now.", { exact: true })
     .waitFor({ state: "visible", timeout: 180000 });
+  assert.ok(report.voiceRequests.some((request) => {
+    try { return new URL(request.url).pathname.endsWith("/bf_emma.bin"); } catch { return false; }
+  }), "the optional voice pack must download only after the explicit Download action");
   await voiceDialog.getByRole("button", { name: "Test", exact: true }).click();
   await voiceDialog.getByText("Played", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
   record("Optional voice manual download and playback", "a third voice was not preloaded; it downloaded only after the user selected Download, then passed synthesis and playback");

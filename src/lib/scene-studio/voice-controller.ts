@@ -238,8 +238,8 @@ export class VoiceController {
   }
 
   /**
-   * Preload the speech runtime and default voice when Scene Studio is opened.
-   * Other catalogue voices download only when selected for a sample or requested by a scene.
+   * Preload the speech runtime and exactly the default female and male voices on Scene Studio open.
+   * Every other catalogue voice is downloaded only after the person explicitly chooses Download.
    */
   preloadVoiceCatalogue(): Promise<void> {
     return this.install();
@@ -336,9 +336,10 @@ export class VoiceController {
   }
 
   /**
-   * Fully prepare the voices this scene actually uses before dialogue synthesis starts.
-   * A saved "installed" flag only means the model was downloaded before; this method also
-   * starts the worker and loads every distinct scene voice before the video render proceeds.
+   * Check and warm the scene's already-installed voice choices before dialogue synthesis.
+   * This method never downloads optional catalogue voices; uninstalled prompt-specific options
+   * map to the prepared gender-matched default. It is called from the input-screen preflight,
+   * never from the video renderer.
    */
   async prepareForScene(
     lines: readonly SpokenLine[],
