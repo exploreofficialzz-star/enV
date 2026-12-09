@@ -606,9 +606,11 @@ export function composeScene(brief: Brief, options: { seed?: number } = {}): Com
     const voices: Json = {};
     for (const s of subjects) {
       if (!brief.speech.some((l) => speakerName(s).toLowerCase() === l.speaker.toLowerCase())) continue;
-      voices[first.get(s) ?? speakerName(s)] = { voice: FEMALE.has(s.noun) ? "female" : MALE.has(s.noun) ? "male" : "default", speed: 1 };
+      const speaker = speakerName(s);
+      const requested = brief.speech.find((line) => line.speaker.toLowerCase() === speaker.toLowerCase() && line.voice)?.voice;
+      voices[first.get(s) ?? speaker] = { voice: requested ?? (FEMALE.has(s.noun) ? "female" : MALE.has(s.noun) ? "male" : "default"), speed: 1 };
     }
-    for (const line of brief.speech) if (line.speaker === "narrator") voices.narrator = { voice: "default", speed: 1 };
+    for (const line of brief.speech) if (line.speaker === "narrator") voices.narrator = { voice: line.voice ?? "default", speed: 1 };
     if (Object.keys(voices).length > 0) scene.voices = voices;
     scene.captions = { enabled: true, style: "pop", placement: "bottomCenter" };
   }
