@@ -3,6 +3,8 @@
  * Photos become image layers; audio becomes timeline tracks. Video source files stay
  * in the project bundle and are accompanied by a decoded poster frame (when available).
  */
+import { cleanSceneJsonText } from "./validate.ts";
+
 type SceneRecord = Record<string, unknown>;
 
 const recordOf = (value: unknown): SceneRecord | null =>
@@ -39,7 +41,7 @@ export function attachUploadedMediaToScene(sceneText: string, uploadedNames: rea
   const result: UploadedMediaSceneResult = { text: sceneText, addedImages: [], addedAudio: [], notes: [] };
   let parsed: unknown;
   try {
-    parsed = JSON.parse(sceneText);
+    parsed = JSON.parse(cleanSceneJsonText(sceneText));
   } catch {
     return result;
   }
