@@ -222,9 +222,19 @@ test("a voice setup request that never resolves is timed out and its worker is c
     setupTimeoutMs: 5,
   });
   await backend.load(() => undefined);
+  let workerTerminated = false;
+  let queuesCleared = false;
+  const internals = FakeHeadTTS.last as unknown as {
+    ww?: { terminate?: () => void } | null;
+    clear?: () => void;
+  };
+  internals.ww = { terminate: () => { workerTerminated = true; } };
+  internals.clear = () => { queuesCleared = true; };
   assert.equal(typeof backend.prepareVoice, "function");
   await assert.rejects(backend.prepareVoice!.call(backend, "af_bella"), /did not finish preparing the af_bella voice/i);
-  assert.equal(FakeHeadTTS.last!.disconnected, true, "the stuck worker must be terminated");
+  assert.equal(workerTerminated, true, "the actual HeadTTS module worker must be terminated");
+  assert.equal(queuesCleared, true, "pending HeadTTS queue items must be cleared");
+  assert.equal(FakeHeadTTS.last!.disconnected, true, "optional adapter cleanup is still invoked");
   await assert.rejects(backend.synthesize({ text: "hello", voice: "af_bella", speed: 1 }), /not been started/i);
 });
 
@@ -239,11 +249,21 @@ test("a synthesis request that never resolves is timed out and cannot hold a lat
     synthesisTimeoutMs: 5,
   });
   await backend.load(() => undefined);
+  let workerTerminated = false;
+  let queuesCleared = false;
+  const internals = FakeHeadTTS.last as unknown as {
+    ww?: { terminate?: () => void } | null;
+    clear?: () => void;
+  };
+  internals.ww = { terminate: () => { workerTerminated = true; } };
+  internals.clear = () => { queuesCleared = true; };
   await assert.rejects(
     backend.synthesize({ text: "a spoken line", voice: "af_bella", speed: 1 }),
     /did not finish synthesizing this dialogue/i,
   );
-  assert.equal(FakeHeadTTS.last!.disconnected, true, "the stuck worker must be terminated");
+  assert.equal(workerTerminated, true, "the actual HeadTTS module worker must be terminated");
+  assert.equal(queuesCleared, true, "pending HeadTTS queue items must be cleared");
+  assert.equal(FakeHeadTTS.last!.disconnected, true, "optional adapter cleanup is still invoked");
   await assert.rejects(backend.synthesize({ text: "another line", voice: "af_bella", speed: 1 }), /not been started/i);
 });
 
