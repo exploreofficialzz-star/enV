@@ -238,6 +238,9 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
         </div>
       </div>
 
+      {selectedVoice === "auto" && activeState?.status === "ready" && (
+        <p className="text-xs text-muted">Automatic uses the two prepared defaults. Other voices stay offline until you choose Download.</p>
+      )}
       {selectedVoice !== "auto" && !selectedVoiceReady && activeState?.status === "ready" && !testMessage && (
         <p className="text-xs text-muted">Download this voice before using it. Test becomes available after its download finishes.</p>
       )}
