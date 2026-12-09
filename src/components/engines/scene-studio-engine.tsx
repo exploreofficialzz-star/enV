@@ -162,7 +162,7 @@ const VIDEO_BUILD_STAGES = [
 ] as const;
 
 type VoiceBuildProgress = {
-  phase: "voices" | "speech";
+  phase: "speech";
   completed: number;
   total: number;
   label: string;
@@ -244,41 +244,21 @@ function SceneBuildPanel({
     try {
       let activeVoice: VoiceEngine | undefined;
       if (voice && analysis.spokenLines.length > 0 && voice.currentPreference.enabled) {
-        setRunning({ stage: VIDEO_BUILD_STAGES[1], done: 0, total: analysis.spokenLines.length });
-        setVoiceProgress({ phase: "voices", completed: 0, total: 0, label: "Starting the local speech model…" });
-        // Prepare the local worker and only the voices this scene needs.
-        // A dialogue scene must not be exported without its requested speech.
-        try {
-          await voice.prepareForScene(
-            analysis.spokenLines,
-            scene.voices,
-            (completed, total, voiceId) => setVoiceProgress({
-              phase: "voices",
-              completed,
-              total,
-              label: `Preparing ${voiceId}`,
-            }),
-            controller.signal,
-          );
-          activeVoice = voice.engine();
-          if (!activeVoice) throw new Error(voice.state.message || "The local voice engine is not ready.");
-          setVoiceProgress({ phase: "speech", completed: 0, total: analysis.spokenLines.length, label: "Preparing spoken dialogue…" });
-        } catch (cause) {
-          if (controller.signal.aborted || (cause instanceof Error && cause.name === "AbortError")) throw cause;
-          const reason = errorText(cause);
-          setVoiceProgress({
-            phase: "voices",
-            completed: 0,
-            total: analysis.spokenLines.length,
-            label: "Voice setup failed — video not exported",
-          });
-          // Do not silently export a caption-only MP4 when this scene contains spoken
-          // dialogue and voice is enabled. Keep the project in the composer so the user
-          // can retry the download and produce the requested audio on the next build.
+        // The input screen has already downloaded and warmed the model plus the two
+        // default voices before allowing navigation here. Never start model/voice
+        // downloads from inside the video-rendering phase.
+        activeVoice = voice.engine();
+        if (!activeVoice) {
           throw new Error(
-            `This scene contains spoken dialogue, but the voice could not be prepared: ${reason}. No video was exported without its voice. Check the connection, retry Voice setup, and build again.`,
+            `The local voice engine is not ready. Return to the scene input, retry Voice setup, and build again. No silent video was exported.`,
           );
         }
+        setVoiceProgress({
+          phase: "speech",
+          completed: 0,
+          total: analysis.spokenLines.length,
+          label: "Preparing spoken dialogue…",
+        });
       }
       const made = await exportSceneVideo({
         scene,
@@ -545,11 +525,22 @@ export function SceneStudioEngine() {
   const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false);
   const [voiceMenuOpen, setVoiceMenuOpen] = useState(false);
   const [expandedPreviewOpen, setExpandedPreviewOpen] = useState(false);
+  const [preparingBuild, setPreparingBuild] = useState(false);
+  const [preflightVoiceMessage, setPreflightVoiceMessage] = useState<string | null>(null);
+  const [composerVoiceState, setComposerVoiceState] = useState<VoiceState | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const projectInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const composerRef = useRef<HTMLElement | null>(null);
   const voiceController = useVoiceController();
+  useEffect(() => {
+    if (!voiceController) {
+      setComposerVoiceState(null);
+      return;
+    }
+    setComposerVoiceState(voiceController.state);
+    return voiceController.subscribe(setComposerVoiceState);
+  }, [voiceController]);
   useEffect(() => {
     const previews: MediaPreview[] = [...files].flatMap(([name, bytes]) => {
       const ext = extensionOf(name);
@@ -641,7 +632,8 @@ export function SceneStudioEngine() {
     return true;
   };
 
-  const startBuild = () => {
+  const startBuild = async () => {
+    if (preparingBuild) return;
     setAttachmentMenuOpen(false);
     setVoiceMenuOpen(false);
     let sceneText = text.trim();
@@ -672,6 +664,43 @@ export function SceneStudioEngine() {
       flash("problem", "Check the scene.");
       return;
     }
+
+    // Finish the model and default-voice preparation while the person is still on
+    // the input screen. The actual video build must never download or warm voice packs.
+    if (checked.spokenLines.length > 0 && voiceController?.currentPreference.enabled) {
+      setPreparingBuild(true);
+      setPreflightVoiceMessage("Preparing the default female and male voices before video rendering…");
+      try {
+        await voiceController.preloadVoiceCatalogue();
+        const selectedVoice = voiceController.currentPreference.voice;
+        if (selectedVoice !== "auto" && !voiceController.isVoicePrepared(selectedVoice)) {
+          throw new Error(`Download and test the selected voice before building: ${selectedVoice} is not installed yet.`);
+        }
+        await voiceController.prepareForScene(
+          checked.spokenLines,
+          checked.scene?.voices ?? {},
+          (_completed, _total, voiceId) => setPreflightVoiceMessage(`Preparing ${voiceId} before video rendering…`),
+        );
+        if (!voiceController.engine()) {
+          throw new Error(voiceController.state.message || "The local voice engine did not become ready.");
+        }
+      } catch (cause) {
+        const reason = errorText(cause);
+        flash(
+          "problem",
+          `Voice setup must finish before the video can start: ${reason}. The scene is still in the input. Retry Voice setup or download the selected voice, then build again.`,
+        );
+        setVoiceMenuOpen(true);
+        return;
+      } finally {
+        setPreparingBuild(false);
+        setPreflightVoiceMessage(null);
+      }
+    } else if (checked.spokenLines.length > 0 && !voiceController) {
+      flash("problem", "Scene Studio is still initializing its voice controls. Wait for the default voices to prepare, then build again.");
+      return;
+    }
+
     setMessage(null);
     setView("build");
     setBuildAttempt((attempt) => attempt + 1);
@@ -996,12 +1025,40 @@ export function SceneStudioEngine() {
                   <Mic className="size-[25px]" strokeWidth={2.4} />
                 </Button>
                 <Button size="sm" className="h-11 w-11 shrink-0 rounded-full p-0 [&_svg]:size-5"
-                  aria-label="Build video from this scene" disabled={text.trim() === ""} onClick={startBuild}>
-                  <ArrowUp className="size-5" strokeWidth={2.4} />
+                  aria-label={preparingBuild ? "Preparing voices before building video" : "Build video from this scene"}
+                  disabled={text.trim() === "" || preparingBuild} onClick={() => void startBuild()}>
+                  {preparingBuild
+                    ? <span className="text-[10px] font-semibold">…</span>
+                    : <ArrowUp className="size-5" strokeWidth={2.4} />}
                 </Button>
               </div>
             </div>
 
+            {(preparingBuild || preflightVoiceMessage || composerVoiceState) && (
+              <div className="flex items-center gap-2 text-xs text-muted" role="status" aria-live="polite">
+                {preparingBuild ? (
+                  <>
+                    <span className="inline-block size-2 animate-pulse rounded-full bg-accent" />
+                    <span>{preflightVoiceMessage ?? "Preparing the two default voices…"}</span>
+                  </>
+                ) : composerVoiceState?.status === "installing" ? (
+                  <>
+                    <span className="inline-block size-2 animate-pulse rounded-full bg-accent" />
+                    <span>
+                      {composerVoiceState.fraction >= 1
+                        ? "Starting the local voice engine…"
+                        : `Preparing the two default voices ${Math.round(composerVoiceState.fraction * 100)}%…`}
+                    </span>
+                  </>
+                ) : composerVoiceState?.status === "ready" ? (
+                  <span>Female and male default voices are ready. Other voices download only when selected.</span>
+                ) : composerVoiceState?.status === "failed" ? (
+                  <span>Default voice setup needs attention. Open the voice controls to retry.</span>
+                ) : composerVoiceState?.status === "unsupported" ? (
+                  <span>{composerVoiceState.message}</span>
+                ) : null}
+              </div>
+            )}
             {message && (
               <p role={message.kind === "problem" ? "alert" : "status"} aria-live={message.kind === "problem" ? "assertive" : "polite"}
                 className={"whitespace-pre-line rounded-lg border px-3 py-2 text-xs " + (message.kind === "problem" ? "border-danger/40 bg-danger/5 text-danger" : "border-border text-muted")}>
