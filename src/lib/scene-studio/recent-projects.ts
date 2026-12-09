@@ -15,7 +15,8 @@ let databasePromise: Promise<IDBDatabase> | null = null;
 function openDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === "undefined") return Promise.reject(new Error("This browser does not support local project storage."));
   if (databasePromise) return databasePromise;
-  databasePromise = new Promise((resolve, reject) => {
+
+  const pending = new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(DATABASE, 1);
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains(STORE)) request.result.createObjectStore(STORE, { keyPath: "id" });
@@ -23,11 +24,13 @@ function openDatabase(): Promise<IDBDatabase> {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error ?? new Error("The local project store could not be opened."));
     request.onblocked = () => reject(new Error("The local project store is busy in another tab."));
-  }).catch((error) => {
+  });
+  const opened = pending.catch((error: unknown) => {
     databasePromise = null;
     throw error;
   });
-  return databasePromise;
+  databasePromise = opened;
+  return opened;
 }
 
 function bytesToBuffer(bytes: Uint8Array): ArrayBuffer {

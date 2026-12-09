@@ -385,7 +385,7 @@ export async function readBundle(bytes: Uint8Array, inflate: Inflate, limits: Bu
     try {
       sceneText = new TextDecoder("utf-8", { fatal: true }).decode(sceneBytes);
     } catch {
-      issues.push({ severity: "error", code: "scene-not-text", path: sceneEntry.name, message: `"${sceneEntry.name}" is not readable text.`, fix: "Save the scene as plain text (UTF-8)." });
+      issues.push({ severity: "error", code: "scene-not-text", path: sceneEntry?.name ?? "", message: `"${sceneEntry?.name ?? "scene.json"}" is not readable text.`, fix: "Save the scene as plain text (UTF-8)." });
     }
   }
   const ok = (sceneText !== undefined || options.allowNoScene === true) && !issues.some((i) => i.severity === "error");
