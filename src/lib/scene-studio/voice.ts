@@ -96,6 +96,9 @@ export interface SpeechTimeline {
   notes: string[];
 }
 
+/** Total time a scene may spend waiting for speech synthesis before remaining lines become caption-only. */
+export const SCENE_SPEECH_BUDGET_MS = 60_000;
+
 /** Ask the engine to speak every line, in order, and retime the captions to the real lengths. */
 export async function buildSpeechTimeline(
   lines: readonly SpokenLine[],
@@ -105,45 +108,94 @@ export async function buildSpeechTimeline(
   signal?: AbortSignal,
   onProgress?: (completed: number, total: number, line: SpokenLine) => void,
   onAudio?: (clip: SpeechClip) => void,
+  maxDurationMs = SCENE_SPEECH_BUDGET_MS,
 ): Promise<SpeechTimeline> {
   const clips: SpeechClip[] = [];
   const durations: (number | undefined)[] = [];
   const notes: string[] = [];
   const missing = new Set<string>();
   if (engine.note) notes.push(engine.note);
-  for (let i = 0; i < lines.length; i++) {
-    if (signal?.aborted) {
-      const e = new Error("The voice was cancelled.");
-      e.name = "AbortError";
-      throw e;
-    }
-    const line = lines[i];
-    const setting = voices[line.speaker];
-    onProgress?.(i, lines.length, line);
-    let audio: SpokenAudio | null = null;
-    try {
-      audio = await engine.speak({ text: line.text, voice: setting?.voice ?? "default", speed: setting?.speed ?? 1, sampleRate, speaker: line.speaker, signal });
-    } catch (e) {
-      if (signal?.aborted || (e instanceof Error && e.name === "AbortError")) {
-        const cancelled = new Error("The voice was cancelled.");
-        cancelled.name = "AbortError";
-        throw cancelled;
-      }
-      notes.push(`The voice could not speak "${line.text.slice(0, 40)}": ${e instanceof Error ? e.message : String(e)}`);
-    }
-    if (audio && audio.samples.length > 0 && audio.sampleRate > 0) {
-      const clip = { lineIndex: i, speaker: line.speaker, start: line.start, audio };
-      const audioDuration = audio.samples.length / audio.sampleRate;
-      clips.push(clip);
-      durations.push(audioDuration);
-      // The caller may immediately mix this PCM and clear clip.audio.samples to keep
-      // long projects from retaining every dialogue line in memory at the same time.
-      onAudio?.(clip);
-    } else {
+
+  // A per-line worker timeout prevents an infinite wait, but several slow lines could
+  // still add up to minutes. Use one deadline for the whole scene and cancel the current
+  // worker request when it expires; already generated clips are kept and the rest use captions.
+  const speechAbort = new AbortController();
+  const forwardAbort = () => speechAbort.abort();
+  if (signal?.aborted) forwardAbort();
+  else signal?.addEventListener("abort", forwardAbort, { once: true });
+  const budget = Math.max(1, Number.isFinite(maxDurationMs) ? maxDurationMs : SCENE_SPEECH_BUDGET_MS);
+  let budgetExpired = false;
+  const budgetTimer = lines.length > 0
+    ? setTimeout(() => {
+        budgetExpired = true;
+        speechAbort.abort();
+      }, budget)
+    : undefined;
+
+  const markRemainingAsEstimated = (from: number) => {
+    for (let remaining = from; remaining < lines.length; remaining++) {
       durations.push(undefined);
-      missing.add(line.speaker);
+      missing.add(lines[remaining].speaker);
     }
-    onProgress?.(i + 1, lines.length, line);
+    if (from < lines.length) {
+      notes.push(`The scene reached its ${Math.ceil(budget / 1000)}-second voice-generation budget. Remaining dialogue will use estimated captions so video rendering can continue.`);
+      onProgress?.(lines.length, lines.length, lines[lines.length - 1]);
+    }
+  };
+
+  try {
+    for (let i = 0; i < lines.length; i++) {
+      if (signal?.aborted) {
+        const e = new Error("The voice was cancelled.");
+        e.name = "AbortError";
+        throw e;
+      }
+      if (budgetExpired) {
+        markRemainingAsEstimated(i);
+        break;
+      }
+      const line = lines[i];
+      const setting = voices[line.speaker];
+      onProgress?.(i, lines.length, line);
+      let audio: SpokenAudio | null = null;
+      try {
+        audio = await engine.speak({
+          text: line.text,
+          voice: setting?.voice ?? "default",
+          speed: setting?.speed ?? 1,
+          sampleRate,
+          speaker: line.speaker,
+          signal: speechAbort.signal,
+        });
+      } catch (e) {
+        if (signal?.aborted) {
+          const cancelled = new Error("The voice was cancelled.");
+          cancelled.name = "AbortError";
+          throw cancelled;
+        }
+        if (budgetExpired) {
+          markRemainingAsEstimated(i);
+          break;
+        }
+        notes.push(`The voice could not speak "${line.text.slice(0, 40)}": ${e instanceof Error ? e.message : String(e)}`);
+      }
+      if (audio && audio.samples.length > 0 && audio.sampleRate > 0) {
+        const clip = { lineIndex: i, speaker: line.speaker, start: line.start, audio };
+        const audioDuration = audio.samples.length / audio.sampleRate;
+        clips.push(clip);
+        durations.push(audioDuration);
+        // The caller may immediately mix this PCM and clear clip.audio.samples to keep
+        // long projects from retaining every dialogue line in memory at the same time.
+        onAudio?.(clip);
+      } else {
+        durations.push(undefined);
+        missing.add(line.speaker);
+      }
+      onProgress?.(i + 1, lines.length, line);
+    }
+  } finally {
+    if (budgetTimer !== undefined) clearTimeout(budgetTimer);
+    signal?.removeEventListener("abort", forwardAbort);
   }
   if (missing.size > 0 && engine.id !== "silent") notes.push(`No speech could be made for: ${[...missing].join(", ")}. Their captions are timed by estimate.`);
   if (engine.report) {
