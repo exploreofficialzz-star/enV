@@ -168,6 +168,55 @@ test("scene preparation waits for the model and preloads every distinct scene vo
   assert.equal(c.state.status, "ready");
 });
 
+test("a failed scene voice setup invalidates the dead worker and permits a clean retry", async () => {
+  let factories = 0;
+  const c = new VoiceController({
+    backendFactory: async () => {
+      factories++;
+      const b = backend();
+      b.prepareVoice = async () => {
+        if (factories === 1) throw new Error("voice setup timed out");
+      };
+      return b;
+    },
+    support: okSupport,
+    preference: { enabled: true, voice: "auto", installed: true },
+  });
+  const lines = estimateSpokenLines([{ speaker: "ana", text: "Hello there.", start: 0 }]);
+  await c.install();
+  assert.equal(c.state.status, "ready");
+  await assert.rejects(c.prepareForScene(lines, {}), /voice setup timed out/);
+  assert.equal(c.state.status, "failed");
+  assert.equal(c.engine(), undefined);
+  await c.install();
+  assert.equal(c.state.status, "ready");
+  assert.equal(factories, 2, "retry must create a fresh HeadTTS backend and worker");
+});
+
+test("a failed dialogue synthesis invalidates the worker instead of leaving a false Ready state", async () => {
+  const b = backend();
+  const synthesize = b.synthesize.bind(b);
+  b.synthesize = async (request) => {
+    if (request.text === "Ready.") return synthesize(request);
+    throw new Error("speech worker did not respond");
+  };
+  const c = new VoiceController({
+    backendFactory: async () => b,
+    support: okSupport,
+    preference: { enabled: true, voice: "auto", installed: true },
+  });
+  await c.install();
+  const engine = c.engine()!;
+  await assert.rejects(engine.speak({
+    text: "A real dialogue line",
+    voice: "default",
+    speed: 1,
+    sampleRate: 24000,
+  }), /speech worker did not respond/);
+  assert.equal(c.state.status, "failed");
+  assert.equal(c.engine(), undefined);
+});
+
 test("ensureReady does nothing when the voice is off, and never throws when it fails", async () => {
   let made = 0;
   const off = new VoiceController({ backendFactory: async () => (made++, backend()), support: okSupport });
