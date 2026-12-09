@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { avcCodecString, bitrateFor, checkExportSupport, exportMp4, makeWebCodecsAdapters } from "./export-video.ts";
+import { avcCodecString, bitrateFor, checkExportSupport, exportMp4, makeOpusIdentificationHeader, makeWebCodecsAdapters } from "./export-video.ts";
 import type { AudioEncoderAdapter, ChunkInfo, FrameSource, VideoEncoderAdapter } from "./export-video.ts";
 import { decodeErrors, hasFfmpeg, hasOpusEncoder, makeAac, makeH264, makeOpus, probe } from "./test-media.ts";
 import type { AacClip, H264Clip } from "./test-media.ts";
@@ -516,8 +516,19 @@ test("makeWebCodecsAdapters reports an unsupported device and an encoder error i
   await assert.rejects(failing.video.encode({}, 0, true), /hardware encoder lost/);
 });
 
-test("makeWebCodecsAdapters selects Opus when AAC encoding is unavailable", async () => {
-  const opusHead = Uint8Array.of(0x4f, 0x70, 0x75, 0x73, 0x48, 0x65, 0x61, 0x64, 1, 1, 0x38, 0x01, 0x80, 0xbb, 0, 0, 0, 0, 0);
+test("makeOpusIdentificationHeader builds the MP4 dOps source header for raw WebCodecs Opus", () => {
+  const mono = makeOpusIdentificationHeader(1);
+  assert.deepEqual([...mono.subarray(0, 10)], [0x4f, 0x70, 0x75, 0x73, 0x48, 0x65, 0x61, 0x64, 1, 1]);
+  assert.equal(new DataView(mono.buffer).getUint16(10, true), 0);
+  assert.equal(new DataView(mono.buffer).getUint32(12, true), 48_000);
+  assert.equal(new DataView(mono.buffer).getInt16(16, true), 0);
+  assert.equal(mono[18], 0);
+  assert.equal(makeOpusIdentificationHeader(2)[9], 2);
+  assert.throws(() => makeOpusIdentificationHeader(0), /mono or stereo/);
+});
+
+test("makeWebCodecsAdapters selects raw Opus packets when AAC encoding is unavailable", async () => {
+  const opusHead = makeOpusIdentificationHeader(1);
   class OpusOnlyAudioEncoder extends FakeEncoderBase {
     static last: OpusOnlyAudioEncoder | null = null;
     static override async isConfigSupported(config: any) {
@@ -530,7 +541,7 @@ test("makeWebCodecsAdapters selects Opus when AAC encoding is unavailable", asyn
     encode(data: any) {
       this.handlers.output(
         { byteLength: 2, copyTo: (to: Uint8Array) => to.set([5, 6]), timestamp: data.init.timestamp, duration: 20_000, type: "key" },
-        this.seen.length === 0 ? { decoderConfig: { description: opusHead } } : {},
+        {}, // raw Opus packets do not require an Ogg description; the adapter supplies MP4's OpusHead
       );
       this.seen.push(data);
     }
@@ -547,7 +558,7 @@ test("makeWebCodecsAdapters selects Opus when AAC encoding is unavailable", asyn
   const settings = await adapters.audio.configure({ sampleRate: 44100, channels: 1, bitrate: 96_000 });
   assert.deepEqual(settings, { codec: "opus", sampleRate: 48000, channels: 1, frameSamples: 960 });
   assert.equal(OpusOnlyAudioEncoder.last?.configuredWith.codec, "opus");
-  assert.equal(OpusOnlyAudioEncoder.last?.configuredWith.opus.format, "ogg");
+  assert.equal(OpusOnlyAudioEncoder.last?.configuredWith.opus.format, "opus");
   assert.equal(OpusOnlyAudioEncoder.last?.configuredWith.opus.frameDuration, 20_000);
   await adapters.audio.encode(new Float32Array(960), 0);
   assert.deepEqual([...chunks[0].c.data], [5, 6]);
