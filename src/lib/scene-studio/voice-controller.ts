@@ -110,6 +110,8 @@ export interface VoiceControllerOptions {
 }
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const isMissingVoiceAssetError = (e: unknown) =>
+  /voice .*?(?:not found|not available)|HTTP 404|failed to fetch|fetch failed/i.test(errorText(e));
 const percent = (f: number) => `${Math.round(Math.min(1, Math.max(0, f)) * 100)}%`;
 function voiceAbortError(): Error {
   const error = new Error("Voice preparation was cancelled.");
@@ -309,7 +311,9 @@ export class VoiceController {
         this.voiceNotes.delete(voiceId);
         this.emit();
       } catch (cause) {
-        if (this.kokoro === engine) this.invalidateWorker(cause);
+        // A missing optional pack does not damage the already-working default voices.
+        // Invalidate only when the worker itself failed (timeout, abort, inference crash, etc.).
+        if (this.kokoro === engine && !isMissingVoiceAssetError(cause)) this.invalidateWorker(cause);
         throw cause;
       }
     });
