@@ -20,6 +20,7 @@ import { openProject, saveProject } from "@/lib/scene-studio/project";
 import { buildAiInstructions, buildFixRequest } from "@/lib/scene-studio/prompt";
 import { analyseScene, downloadName, EXAMPLE_SCENES, extraNotes, fileSizeLabel, issueSummary, timeLabel } from "@/lib/scene-studio/studio-session";
 import type { SceneAnalysis } from "@/lib/scene-studio/studio-session";
+import { cleanSceneJsonText } from "@/lib/scene-studio/validate";
 import type { Quality } from "@/lib/scene-studio/types";
 import { viewerCheck, viewerSummary } from "@/lib/scene-studio/viewer-lint";
 import assetManifestJson from "../../../apps/shared/scene-studio/asset-manifest.json";
@@ -141,7 +142,7 @@ async function makeVideoPoster(name: string, bytes: Uint8Array): Promise<{ name:
 
 function looksLikeSceneJson(body: string): boolean {
   try {
-    const value = JSON.parse(body) as unknown;
+    const value = JSON.parse(cleanSceneJsonText(body)) as unknown;
     if (!value || typeof value !== "object" || Array.isArray(value)) return false;
     const candidate = value as Record<string, unknown>;
     return !!candidate.settings && ["objects", "layers", "camera", "environment", "dialogue", "audio"].some((key) => key in candidate);
@@ -569,7 +570,8 @@ export function SceneStudioEngine() {
     const wait = text.length > 4000 ? 0 : 500;
     const timer = setTimeout(() => {
       // JSON is analysed as it is typed; natural-language prompts go to the local Director on Build.
-      setAnalysisText(text.trimStart().startsWith("{") ? text : "");
+      const cleaned = cleanSceneJsonText(text);
+      setAnalysisText(cleaned.trimStart().startsWith("{") ? cleaned : "");
     }, wait);
     return () => clearTimeout(timer);
   }, [text]);
@@ -632,10 +634,13 @@ export function SceneStudioEngine() {
       flash("problem", "Add a scene.");
       return;
     }
-    if (!sceneText.startsWith("{")) {
+    const cleanedInput = cleanSceneJsonText(sceneText);
+    if (!cleanedInput.startsWith("{")) {
       const result = directScene(sceneText, { library, uploads: uploadNames });
       if (!applyDirectorResult(result)) return;
       sceneText = result.text;
+    } else {
+      sceneText = cleanedInput;
     }
     const attached = attachUploadedMediaToScene(sceneText, [...files.keys()]);
     sceneText = attached.text;
@@ -747,7 +752,8 @@ export function SceneStudioEngine() {
         if (lower.endsWith(".json")) {
           const body = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
           if (looksLikeSceneJson(body)) {
-            openedScenes.splice(0, openedScenes.length, { text: body, name: file.name.replace(/\.json$/i, "") });
+            const normalized = JSON.stringify(JSON.parse(cleanSceneJsonText(body)), null, 2) + "\n";
+            openedScenes.splice(0, openedScenes.length, { text: normalized, name: file.name.replace(/\.json$/i, "") });
             continue;
           }
         }
@@ -913,7 +919,7 @@ export function SceneStudioEngine() {
   const openBuild = view === "build";
   const buildCanStart = !!scene && shown.ok && simulation.status !== "baking";
   const inputPreview = text.trim();
-  const inputIsJson = inputPreview.startsWith("{");
+  const inputIsJson = cleanSceneJsonText(inputPreview).startsWith("{");
 
   const reviewStatus = viewer
     ? viewerSummary(viewer).replace(/\.$/, "")
