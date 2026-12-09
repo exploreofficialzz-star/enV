@@ -51,6 +51,8 @@ export interface BriefSpeech {
   /** A subject's name or noun, or "narrator". */
   speaker: string;
   text: string;
+  /** Optional explicit voice instruction, e.g. "british female" or a Kokoro voice id. */
+  voice?: string;
 }
 
 export type BriefGenerator =
