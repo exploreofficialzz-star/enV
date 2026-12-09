@@ -125,6 +125,10 @@ export interface HeadTtsBackendConfig {
   installedVoices?: readonly string[];
   /** Maximum time allowed for worker/model connection before the user gets a retryable error. */
   connectTimeoutMs?: number;
+  /** Maximum time a voice change may wait for the worker to acknowledge setup. Defaults to 20 seconds. */
+  setupTimeoutMs?: number;
+  /** Fixed per-request synthesis limit for tests/custom devices. Otherwise it scales with text length, up to 2 minutes. */
+  synthesisTimeoutMs?: number;
   /** For tests: replaces the dynamic import. */
   importModule?: (url: string) => Promise<unknown>;
 }
@@ -139,11 +143,80 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
   let tts: HeadTtsInstance | null = null;
   let lastError: string | null = null;
   let activeSetupKey: string | null = null;
-  const ensureSetup = async (voice: string, speed: number) => {
-    if (!tts) throw new Error("the voice has not been started");
+
+  const interruptWorker = (instance: HeadTtsInstance, reason: string) => {
+    if (tts === instance) {
+      tts = null;
+      activeSetupKey = null;
+      lastError = reason;
+    }
+    try {
+      instance.disconnect?.();
+    } catch {
+      // A timed-out or cancelled worker is already unusable.
+    }
+  };
+
+  const runWorkerRequest = <T>(
+    instance: HeadTtsInstance,
+    start: () => Promise<T>,
+    timeoutMs: number,
+    timeoutMessage: string,
+    signal?: AbortSignal,
+  ): Promise<T> => new Promise<T>((resolve, reject) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const cleanup = () => {
+      if (timer !== undefined) clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+    };
+    const finish = (error: unknown, value?: T) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (error) reject(error);
+      else resolve(value as T);
+    };
+    const onAbort = () => {
+      const error = new Error("Voice preparation was cancelled.");
+      error.name = "AbortError";
+      interruptWorker(instance, error.message);
+      finish(error);
+    };
+
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    signal?.addEventListener("abort", onAbort, { once: true });
+    timer = setTimeout(() => {
+      const error = new Error(timeoutMessage);
+      error.name = "TimeoutError";
+      // HeadTTS has no per-request cancellation API. Closing its worker is the only safe way
+      // to release a request whose promise never settles and prevent it blocking later scenes.
+      interruptWorker(instance, error.message);
+      finish(error);
+    }, Math.max(1, timeoutMs));
+
+    Promise.resolve()
+      .then(start)
+      .then((value) => finish(null, value), (error) => finish(error));
+  });
+
+  const setupTimeoutMs = Math.max(1, config.setupTimeoutMs ?? 20_000);
+  const ensureSetup = async (voice: string, speed: number, signal?: AbortSignal) => {
+    const instance = tts;
+    if (!instance) throw new Error("the voice has not been started");
     const key = `${voice}|en-us|${speed}|wav`;
     if (activeSetupKey === key) return;
-    await tts.setup({ voice, language: "en-us", speed, audioEncoding: "wav" });
+    await runWorkerRequest(
+      instance,
+      () => instance.setup({ voice, language: "en-us", speed, audioEncoding: "wav" }),
+      setupTimeoutMs,
+      `The speech worker did not finish preparing the ${voice} voice within ${Math.ceil(setupTimeoutMs / 1000)} seconds.`,
+      signal,
+    );
+    if (tts !== instance) throw new Error("The speech worker stopped while preparing the selected voice.");
     activeSetupKey = key;
   };
 
@@ -225,23 +298,35 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
       activeSetupKey = null;
     },
 
-    async prepareVoice(voice: string): Promise<void> {
+    async prepareVoice(voice: string, signal?: AbortSignal): Promise<void> {
       if (!installed.has(voice)) throw new Error(`The voice ${voice} is not available in the selected voice catalogue.`);
-      await ensureSetup(voice, 1);
+      await ensureSetup(voice, 1, signal);
     },
 
-    async synthesize(req: BackendSynthesisRequest): Promise<BackendSynthesis> {
-      if (!tts) throw new Error("the voice has not been started");
+    async synthesize(req: BackendSynthesisRequest, signal?: AbortSignal): Promise<BackendSynthesis> {
+      const instance = tts;
+      if (!instance) throw new Error("the voice has not been started");
       if (!installed.has(req.voice)) throw new Error(`The voice ${req.voice} is not available in the selected voice catalogue.`);
       lastError = null;
       try {
         // HeadTTS keeps setup state in its worker. Reusing active voice/speed avoids
         // queueing an unnecessary setup request before every dialogue sentence.
-        await ensureSetup(req.voice, req.speed);
-        const parts = await tts.synthesize({ input: req.text });
+        await ensureSetup(req.voice, req.speed, signal);
+        if (tts !== instance) throw new Error("The speech worker stopped before dialogue synthesis could start.");
+        const timeoutMs = Math.max(
+          1,
+          config.synthesisTimeoutMs ?? Math.min(120_000, Math.max(30_000, 30_000 + req.text.length * 100)),
+        );
+        const parts = await runWorkerRequest(
+          instance,
+          () => instance.synthesize({ input: req.text }),
+          timeoutMs,
+          `The speech worker did not finish synthesizing this dialogue within ${Math.ceil(timeoutMs / 1000)} seconds.`,
+          signal,
+        );
         return combineParts(parts);
       } catch (e) {
-        activeSetupKey = null;
+        if (tts === instance) activeSetupKey = null;
         throw new Error(lastError ?? errorText(e));
       }
     },
