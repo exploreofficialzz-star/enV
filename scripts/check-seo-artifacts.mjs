@@ -650,7 +650,7 @@ assert.ok(result.llms.includes("> enV is a comprehensive tools and software plat
 const committedLlmsIntro = readFileSync(new URL("../public/llms.txt", import.meta.url), "utf8").match(/^> .+$/m)?.[0];
 const generatedLlmsIntro = result.llms.match(/^> .+$/m)?.[0];
 assert.equal(committedLlmsIntro, generatedLlmsIntro, "The committed llms.txt introduction must match the current generator and platform positioning.");
-assert.ok(result.llms.includes("- Search names such as enV tools, enV platform, enV online tools, envtools, and envtools.store refer to enV and this canonical website."), "llms.txt must map the requested enV brand search names to its canonical site.");
+assert.ok(result.llms.includes("- Search names such as enV tools, enV platform, enV online tools, enV social, enV social tools, envtools, and envtools.store refer to enV and this canonical website."), "llms.txt must map the requested enV brand search names to its canonical site.");
 assert.match(result.llms, /Searches for enV social relate to enV's social media content tools and public community features/);
 assert.match(result.llms, /## Public tool categories/);
 assert.match(result.llms, /## Canonical public tool pages/);

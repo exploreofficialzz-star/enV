@@ -90,7 +90,7 @@ async function checkStaticAssets() {
   ]) assert(llms.includes(section), "llms.txt is missing required section: " + section);
   for (const phrase of [
     "- Official product name: enV; canonical website: " + ORIGIN + ".",
-    "- Search names such as enV tools, enV platform, enV online tools, envtools, and envtools.store refer to enV and this canonical website.",
+    "- Search names such as enV tools, enV platform, enV online tools, enV social, enV social tools, envtools, and envtools.store refer to enV and this canonical website.",
     "- Searches for enV social relate to enV's social media content tools and public community features;",
   ]) assert(llms.includes(phrase), "llms.txt is missing verified enV brand-discovery context: " + phrase);
   assert(llms.includes(ORIGIN + "/sitemap.xml"), "llms.txt does not reference the canonical sitemap");

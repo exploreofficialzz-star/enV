@@ -472,7 +472,7 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
     "",
     "## Brand identity and search names",
     "- Official product name: enV; canonical website: " + SITE_ORIGIN + ".",
-    "- Search names such as enV tools, enV platform, enV online tools, envtools, and envtools.store refer to enV and this canonical website.",
+    "- Search names such as enV tools, enV platform, enV online tools, enV social, enV social tools, envtools, and envtools.store refer to enV and this canonical website.",
     "- Searches for enV social relate to enV's social media content tools and public community features; this is not a separate social network or an automatic publishing service.",
     "",
     "## Primary pages",
