@@ -132,6 +132,34 @@ test("optional voices are downloaded only after an explicit user request", async
   assert.equal(b.calls.length, before + 1, "repeat download must reuse a prepared voice");
 });
 
+test("a missing optional voice pack leaves the two verified defaults ready", async () => {
+  const b = backend();
+  const synthesize = b.synthesize.bind(b);
+  b.synthesize = async (request) => {
+    if (request.voice === "bf_emma") throw new Error("Voice bf_emma not found");
+    return synthesize(request);
+  };
+  const c = new VoiceController({ backendFactory: async () => b, support: okSupport });
+  await c.preloadVoiceCatalogue();
+  await assert.rejects(c.downloadVoice("bf_emma"), /not found/i);
+  assert.equal(c.state.status, "ready");
+  assert.equal(c.isVoicePrepared("af_bella"), true);
+  assert.equal(c.isVoicePrepared("am_adam"), true);
+  assert.equal(c.isVoicePrepared("bf_emma"), false);
+});
+
+test("scene voice fallback keeps the requested male/female gender", async () => {
+  const b = backend();
+  const c = new VoiceController({ backendFactory: async () => b, support: okSupport });
+  await c.install();
+  const lines = estimateSpokenLines([{ speaker: "ben", text: "Hello there.", start: 0 }]);
+  await c.prepareForScene(lines, { ben: { voice: "bm_lewis", speed: 1 } });
+  const engine = c.engine()!;
+  await engine.speak({ text: "Use the prepared male default.", voice: "bm_lewis", speed: 1, sampleRate: 24000, speaker: "ben" });
+  assert.deepEqual(b.calls.at(-1), { text: "Use the prepared male default.", voice: "am_adam", speed: 1 });
+  assert.ok((engine.report?.() ?? []).some((note) => note.includes("bm_lewis")));
+});
+
 test("a failed install shows plain words, leaves the voice unusable, and can be retried", async () => {
   let attempt = 0;
   const c = new VoiceController({
