@@ -348,9 +348,7 @@ function SceneBuildPanel({
           ? "Rendering"
           : "Preparing";
   const voiceStageDetail = running?.stage === VIDEO_BUILD_STAGES[1]
-    ? voiceProgress?.phase === "voices" && voiceProgress.total === 0 && voiceState?.status === "installing"
-      ? voiceState.message
-      : voiceProgress?.label ?? "Preparing spoken dialogue…"
+    ? voiceProgress?.label ?? "Preparing spoken dialogue…"
     : null;
   const voiceStageCount = running?.stage === VIDEO_BUILD_STAGES[1] && voiceProgress && voiceProgress.total > 0
     ? `${voiceProgress.completed}/${voiceProgress.total}`
