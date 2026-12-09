@@ -258,7 +258,6 @@ for (const route of renderedRoutes) {
     const expectedSiteAliases = ["enV tools", "enV platform", "enV online tools", "enV social", "enV social tools", "envtools", "envtools.store"];
     if (websiteNode?.name !== "enV") failures.push(route.path + ": WebSite structured data must identify the canonical site as enV.");
     if (JSON.stringify(websiteNode?.alternateName) !== JSON.stringify(expectedSiteAliases)) failures.push(route.path + ": WebSite structured data is missing the approved enV search-name alternatives.");
-    if (JSON.stringify(brandNode?.alternateName) !== JSON.stringify(["enV platform", "enV tools", "enV online tools", "enV social", "enV social tools", "envtools", "envtools.store"])) failures.push(route.path + ": Brand structured data is missing the main enV search-name alternatives.");
     if (!organizationNode?.["@id"] || websiteNode?.publisher?.["@id"] !== organizationNode["@id"]) failures.push(route.path + ": WebSite publisher must reference the stable Organization entity.");
     if (!brandNode?.["@id"] || brandNode.name !== "enV" || websiteNode?.about?.["@id"] !== brandNode["@id"]) failures.push(route.path + ": WebSite must reference the separate canonical enV Brand entity.");
     if (organizationNode?.brand?.["@id"] !== brandNode?.["@id"]) failures.push(route.path + ": Organization must link to the same canonical Brand entity.");
