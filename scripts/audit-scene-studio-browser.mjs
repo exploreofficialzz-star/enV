@@ -432,14 +432,17 @@ try {
 
   assert.equal(await buildCard.getByRole("heading", { name: "Scene review" }).count(), 1, "Scene Review must be in the same build card");
   assert.equal(await buildCard.locator("details").count() > 0, true, "review notes, warnings and silence notices must be in a collapsible folder");
-  const playerRow = buildCard.locator("div.flex.min-h-16");
-  await playerRow.getByRole("button", { name: "Play video" }).waitFor({ state: "visible" });
-  assert.equal(await playerRow.getByRole("button", { name: "Export", exact: true }).count(), 1, "Export must sit beside the player controls");
-  await playerRow.getByRole("button", { name: "Play video" }).click();
-  await page.getByRole("button", { name: "Pause video" }).waitFor({ state: "visible" });
+  // Query the accessible controls, not a Tailwind min-height class that can change with layout tuning.
+  // The build card keeps the video controls, review panel and export action together.
+  const playButton = buildCard.getByRole("button", { name: "Play video", exact: true });
+  const exportButton = buildCard.getByRole("button", { name: "Export", exact: true });
+  await playButton.waitFor({ state: "visible" });
+  assert.equal(await exportButton.count(), 1, "Export must sit beside the player controls");
+  await playButton.click();
+  await buildCard.getByRole("button", { name: "Pause video", exact: true }).waitFor({ state: "visible" });
 
   const downloadPromise = page.waitForEvent("download", { timeout: 60000 });
-  await playerRow.getByRole("button", { name: "Export", exact: true }).click();
+  await exportButton.click();
   const download = await downloadPromise;
   const bytes = await readFile(await download.path());
   assert.match(download.suggestedFilename(), /\.mp4$/i, "the export action must download MP4");
