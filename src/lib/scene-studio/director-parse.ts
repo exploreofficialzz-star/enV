@@ -144,6 +144,7 @@ const GROUPING_NOUNS: ReadonlySet<string> = new Set(["tower", "stack", "pile", "
 const NOT_NAMES: ReadonlySet<string> = new Set([
   "make", "create", "draw", "show", "animate", "generate", "build", "write", "give", "produce", "render", "film", "record", "please", "can", "could", "would", "let", "lets", "i", "we", "my", "our", "the", "a", "an", "this", "that", "and", "then", "but",
   "video", "scene", "animation", "clip", "title", "caption", "captions", "pencil", "ink", "cartoon", "flat", "line", "realistic", "day", "night", "sunset", "when", "while", "after", "before", "it", "she", "he", "they", "one", "two", "three",
+  "british", "american", "female", "male", "voice", "voices", "narrator", "narration", "speaking",
 ]);
 
 function isKnownWord(word: string): boolean {
