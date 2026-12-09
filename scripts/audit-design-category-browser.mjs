@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const require = createRequire(import.meta.url);
@@ -70,6 +70,197 @@ for (const [browserName, browserType] of browserEntries) {
   const failedRoutes = routeChecks.filter((result) => result.status !== 200);
   assert.deepEqual(failedRoutes, [], "Every Design tool route should respond with HTTP 200");
   console.log("PASS Design tool route smoke test: " + routeChecks.length + " routes returned HTTP 200.");
+
+  // HTTP 200 is not proof that the engine interface rendered. Visit every route
+  // in Chromium, verify its real ToolShell and an interactive control, and check
+  // narrow-screen layout before the representative cross-browser workflows.
+  const renderedToolRouteResults = [];
+  if (browserName === "chromium") {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const href of hrefs) {
+      const beforePageErrors = failures.length;
+      try {
+        const toolResponse = await page.goto(baseUrl + href, {
+          waitUntil: "domcontentloaded",
+          timeout: 60000,
+        });
+        assert.ok(toolResponse && toolResponse.ok(), href + " should render successfully in Chromium.");
+        const heading = page.getByRole("heading", { level: 1 }).first();
+        await heading.waitFor({ state: "visible", timeout: 30000 });
+        const toolInterface = page.locator("section.env-tool-interface[data-env-tool-id]").first();
+        await toolInterface.waitFor({ state: "visible", timeout: 30000 });
+
+        const toolId = await toolInterface.getAttribute("data-env-tool-id");
+        const title = (await heading.innerText()).trim();
+        let contentLength = 0;
+        let interactiveControlCount = 0;
+        if (href === "/tools/design/smartphone-prototype-lab") {
+          // This is intentionally a specialist 3D scene hosted in a same-origin iframe,
+          // not a generic form-based ToolShell. Verify the real embedded canvas and controls.
+          const embeddedScene = page.locator(
+            'iframe[title="Smartphone Prototype Lab interactive 3D production simulator"]',
+          );
+          await embeddedScene.waitFor({ state: "visible", timeout: 30000 });
+          const frameHandle = await embeddedScene.elementHandle();
+          const sceneFrame = await frameHandle?.contentFrame();
+          if (!sceneFrame) throw new Error("The Smartphone Prototype Lab scene iframe did not attach.");
+          await sceneFrame.waitForLoadState("domcontentloaded", { timeout: 30000 });
+          try {
+            await sceneFrame.waitForFunction(() => {
+              const canvas = document.querySelector("#renderCanvas");
+              const parts = document.querySelector("#partList");
+              const loading = document.querySelector("#loading");
+              return Boolean(
+                canvas && canvas.getBoundingClientRect().width > 200
+                && canvas.getBoundingClientRect().height > 200
+                && (parts?.children.length ?? 0) > 0
+                && loading?.classList.contains("hidden"),
+              );
+            }, undefined, { timeout: 60000 });
+          } catch (error) {
+            const sceneDiagnostics = await sceneFrame.evaluate(() => {
+              const canvas = document.querySelector("#renderCanvas");
+              const loading = document.querySelector("#loading");
+              const parts = document.querySelector("#partList");
+              let webglAvailable = false;
+              try {
+                webglAvailable = Boolean(
+                  canvas instanceof HTMLCanvasElement
+                  && (canvas.getContext("webgl2") || canvas.getContext("webgl")),
+                );
+              } catch {
+                webglAvailable = false;
+              }
+              return {
+                babylonAvailable: typeof globalThis.BABYLON !== "undefined",
+                webglAvailable,
+                canvas: canvas ? {
+                  width: canvas.getBoundingClientRect().width,
+                  height: canvas.getBoundingClientRect().height,
+                } : null,
+                loadingClass: loading?.className ?? null,
+                componentCount: parts?.children.length ?? 0,
+                embeddedMode: document.documentElement.classList.contains("embedded"),
+                scriptSources: [...document.scripts].map((script) => script.src).filter(Boolean),
+                pageTitle: document.title,
+              };
+            }).catch((diagnosticError) => ({
+              diagnosticError: diagnosticError instanceof Error ? diagnosticError.message : String(diagnosticError),
+            }));
+            throw new Error(
+              (error instanceof Error ? error.message : String(error))
+              + " | Smartphone Prototype Lab readiness: " + JSON.stringify(sceneDiagnostics),
+            );
+          }
+          const scene = await sceneFrame.evaluate(() => {
+            const canvas = document.querySelector("#renderCanvas");
+            const bodyText = document.body.innerText.trim();
+            return {
+              title: document.querySelector("h1")?.textContent?.trim() ?? "",
+              canvasWidth: canvas?.getBoundingClientRect().width ?? 0,
+              canvasHeight: canvas?.getBoundingClientRect().height ?? 0,
+              componentCount: document.querySelector("#partList")?.children.length ?? 0,
+              controlCount: document.querySelectorAll("button, input, select").length,
+              embeddedMode: document.documentElement.classList.contains("embedded"),
+              contentLength: bodyText.length,
+            };
+          });
+          assert.equal(scene.title, "Smartphone Prototype Lab", "The embedded scene should render its own specialist title.");
+          assert.ok(scene.canvasWidth > 200 && scene.canvasHeight > 200, "The Babylon canvas should occupy a visible scene viewport.");
+          assert.ok(scene.componentCount > 0, "The scene should populate its component inspector.");
+          assert.ok(scene.controlCount >= 10, "The scene should expose its interactive production and inspection controls.");
+          assert.equal(scene.embeddedMode, true, "The specialist scene should receive its embedded ToolShell presentation.");
+          await sceneFrame.locator("#assembleBtn").click();
+          await sceneFrame.waitForFunction(
+            () => (document.querySelector("#viewLabel")?.textContent ?? "").toUpperCase().includes("ASSEMBLED"),
+            undefined,
+            { timeout: 10000 },
+          );
+          await sceneFrame.locator("#explodeBtn").click();
+          await sceneFrame.waitForFunction(
+            () => (document.querySelector("#viewLabel")?.textContent ?? "").toUpperCase().includes("EXPLODED"),
+            undefined,
+            { timeout: 10000 },
+          );
+          await sceneFrame.locator('[data-display-mode="lcd"]').click();
+          await sceneFrame.waitForFunction(
+            () => (document.querySelector("#displayArchitectureLabel")?.textContent ?? "").toUpperCase().includes("LCD"),
+            undefined,
+            { timeout: 10000 },
+          );
+          contentLength = scene.contentLength;
+          interactiveControlCount = scene.controlCount;
+        } else {
+          await page.waitForFunction(() => {
+            const section = document.querySelector("section.env-tool-interface[data-env-tool-id]");
+            const content = section?.textContent?.trim() ?? "";
+            const control = section?.querySelector("input, textarea, select, button, [role='button'], [role='switch']");
+            return Boolean(section?.getAttribute("data-env-tool-id") && content.length > 12 && control);
+          }, undefined, { timeout: 30000 });
+          contentLength = (await toolInterface.innerText()).trim().length;
+          interactiveControlCount = await toolInterface.locator(
+            "input, textarea, select, button, [role='button'], [role='switch']",
+          ).count();
+        }
+        const overflow = await page.evaluate(() => Math.max(
+          document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          document.body.scrollWidth - document.body.clientWidth,
+        ));
+        assert.ok(toolId, href + " must render a stable data-env-tool-id.");
+        assert.ok(title.length > 0, href + " must render a visible H1.");
+        assert.ok(contentLength > 12, href + " must render non-empty engine content.");
+        assert.ok(interactiveControlCount > 0, href + " must render at least one interactive tool control.");
+        assert.ok(overflow <= 1, href + " must fit a 390px mobile viewport without horizontal overflow.");
+        assert.deepEqual(
+          failures.slice(beforePageErrors),
+          [],
+          href + " must not emit uncaught browser errors while its tool engine renders.",
+        );
+        renderedToolRouteResults.push({
+          href,
+          status: "passed",
+          toolId,
+          title,
+          contentLength,
+          interactiveControlCount,
+          viewportWidth: 390,
+          horizontalOverflow: overflow,
+        });
+      } catch (error) {
+        renderedToolRouteResults.push({
+          href,
+          status: "failed",
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+
+    await writeFile(
+      resolve(outputDir, "design-tool-route-render-audit.json"),
+      JSON.stringify({
+        schemaVersion: 1,
+        generatedAt: new Date().toISOString(),
+        browser: browserName,
+        viewport: { width: 390, height: 844 },
+        advertisedToolCount: advertisedCount,
+        renderedToolRouteResults,
+        summary: {
+          passed: renderedToolRouteResults.filter((item) => item.status === "passed").length,
+          failed: renderedToolRouteResults.filter((item) => item.status === "failed").length,
+          complete: renderedToolRouteResults.length === advertisedCount
+            && renderedToolRouteResults.every((item) => item.status === "passed"),
+        },
+      }, null, 2) + "\n",
+    );
+    const failedRenderedRoutes = renderedToolRouteResults.filter((item) => item.status !== "passed");
+    assert.equal(renderedToolRouteResults.length, advertisedCount, "Every advertised Design route must receive a browser render result.");
+    assert.deepEqual(failedRenderedRoutes, [], "Every Design route must render its real interactive ToolShell at mobile width.");
+    console.log("PASS Design tool render audit: " + renderedToolRouteResults.length + " routes rendered an interactive tool interface at 390px.");
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const categoryResponse = await page.goto(baseUrl + "/tools/design", { waitUntil: "domcontentloaded", timeout: 60000 });
+    assert.ok(categoryResponse && categoryResponse.ok(), "Design category route should reopen after the tool render audit.");
+    await page.waitForLoadState("networkidle", { timeout: 30000 });
+  }
 
   const search = page.getByRole("textbox", { name: "Search design tools" });
   await search.focus();
