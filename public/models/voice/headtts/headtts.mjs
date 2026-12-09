@@ -22,7 +22,7 @@
 * SOFTWARE.
 */
 
-import * as utils from "./utils.mjs?v=20261209-voice-runtime-1";
+import * as utils from "./utils.mjs?v=20261209-voice-runtime-2";
 
 const traceMask = utils.traceMask ?? {
   connection: 1,
@@ -285,7 +285,7 @@ class HeadTTS {
                 origTerminate.call(this);
               };
             } else {
-              const url = new URL("./worker-tts.mjs?v=20261209-voice-runtime-1", import.meta.url);
+              const url = new URL("./worker-tts.mjs?v=20261209-voice-runtime-2", import.meta.url);
               this.ww = new Worker(url, { type: 'module' });
             }
 
@@ -356,13 +356,15 @@ class HeadTTS {
             error.preventDefault();
             console.error("HeadTTS: Worker error, error=", error);
 
+            const detail = error?.message || error?.type || "unknown worker error";
             this.emit("error", error, events);
 
-            this.ww.terminate();
+            // Resolve every request waiting on this worker instead of leaving its promise
+            // pending until the app's outer synthesis timeout expires.
+            this.ww?.terminate();
             this.ww = null;
             this.isConnected = false;
-
-            this.processIn();
+            this.clear("The local speech worker stopped unexpectedly: " + detail);
           }
 
           // Connected
@@ -524,7 +526,7 @@ class HeadTTS {
   /**
   * Clear IN and OUT work queues.
   */
-  clear() {
+  clear(reason = "Cancelled, clear method called.") {
 
     // Clear item
     const clearItem = (x) => {
@@ -532,7 +534,7 @@ class HeadTTS {
         type: "error",
         ref: x.message?.ref || x.message?.id,
         data: {
-          error: "Cancelled, clear method called."
+          error: reason
         }
       };
       this.emit("message", message, [x.onmessage, this.onmessage]);
