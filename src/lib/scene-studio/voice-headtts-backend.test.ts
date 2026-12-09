@@ -198,13 +198,13 @@ test("the self-hosted override loads the matching HeadTTS module, worker and dic
   const s = FakeHeadTTS.last!.settings;
   assert.equal(s.model, HEADTTS_MODEL_ID);
   assert.equal(s.voiceURL, KOKORO_VOICE_BASE);
-  assert.deepEqual(s.voices, [DEFAULT_KOKORO_VOICE], "entering Scene Studio must load the default voice without making optional voices block startup");
+  assert.deepEqual(s.voices, ["af_bella", "am_adam"], "Scene Studio preloads exactly one female and one male voice");
   assert.deepEqual(s.voiceHashes, KOKORO_VOICE_SHA256, "every voice download must be checked against its pinned manifest hash");
   assert.equal(s.workerModule, null, "the local HeadTTS entrypoint resolves its same-origin worker from import.meta.url");
   assert.equal(s.transformersModule, TRANSFORMERS_MODULE_URL);
   assert.equal(s.dictionaryURL, new URL("dictionaries/", HEADTTS_PACKAGE_BASE).href);
   assert.deepEqual(s.endpoints, ["wasm"]);
-  assert.equal(s.dtypeWasm, "q4");
+  assert.equal(s.dtypeWasm, "q8", "WASM must use the documented 92.4 MB model_quantized.onnx artifact");
   assert.equal(s.dtypeWebgpu, "q8");
   assert.equal(s.splitLength, 500);
   const out = await backend.synthesize({ text: "hello big world", voice: "af_bella", speed: 1.25 });
