@@ -187,7 +187,8 @@ test("finding the scene: one other .json is the scene; none or several is explai
   const preferred = await readBundle(await make({ "scene.json": SCENE, "other.json": "{}" }), nodeInflate);
   assert.equal(preferred.ok, true);
   assert.equal(preferred.scenePath, "scene.json");
-  assert.deepEqual(codes(preferred), ["unsupported-file"]); // the other .json is left out, with a warning
+  assert.deepEqual(codes(preferred), []);
+  assert.equal(dec.decode(preferred.assets.get("other.json")), "{}");
 
   const empty = await readBundle(await make({}), nodeInflate);
   assert.deepEqual(codes(empty), ["no-scene"]);
@@ -244,6 +245,41 @@ test("zip bombs are stopped from the sizes alone, without decompressing", async 
   });
   assert.deepEqual(codes(r), ["zip-bomb"]);
   assert.equal(called, 0);
+});
+
+
+test("loose and bundled document, media and video formats are type-checked", async () => {
+  const pdf = Uint8Array.from([...enc.encode("%PDF-1.7\n"), ...enc.encode("local PDF content")]);
+  const docx = Uint8Array.from([0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4, 5]);
+  const mp4 = Uint8Array.from([0, 0, 0, 24, ...enc.encode("ftyp"), ...enc.encode("isom"), 0, 0, 0, 0]);
+  const webm = Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 0x93, 0x42]);
+  assert.equal(checkLooseFile("brief.pdf", pdf).ok, true);
+  assert.equal(checkLooseFile("brief.docx", docx).ok, true);
+  assert.equal(checkLooseFile("clip.mp4", mp4).ok, true);
+  assert.equal(checkLooseFile("clip.webm", webm).ok, true);
+  assert.equal(checkLooseFile("notes.csv", enc.encode("a,b\n1,2")).ok, true);
+  assert.equal(checkLooseFile("wrong.pdf", enc.encode("not a pdf")).ok, false);
+
+  const archive = await readBundle(await make({
+    "scene.json": SCENE,
+    "references/brief.pdf": pdf,
+    "references/notes.docx": docx,
+    "clips/clip.mp4": mp4,
+    "notes.csv": "a,b\n1,2",
+  }), nodeInflate);
+  assert.equal(archive.ok, true, JSON.stringify(archive.issues));
+  assert.deepEqual([...archive.assets.keys()].sort(), ["clips/clip.mp4", "notes.csv", "references/brief.pdf", "references/notes.docx"]);
+});
+
+test("the general ZIP importer can read a safe document archive without a scene.json", async () => {
+  const zip = await make({ "brief.md": "# A project brief", "notes.csv": "a,b\n1,2", "settings/config.json": "{\"duration\":5}" });
+  const defaultRead = await readBundle(zip, nodeInflate);
+  assert.equal(defaultRead.ok, false);
+  assert.deepEqual(codes(defaultRead), ["no-scene"]);
+  const generalRead = await readBundle(zip, nodeInflate, BUNDLE_LIMITS, { allowNoScene: true });
+  assert.equal(generalRead.ok, true, JSON.stringify(generalRead.issues));
+  assert.equal(generalRead.sceneText, undefined);
+  assert.deepEqual([...generalRead.assets.keys()].sort(), ["brief.md", "notes.csv", "settings/config.json"]);
 });
 
 test("sizes that lie are caught whichever way they lie", async () => {

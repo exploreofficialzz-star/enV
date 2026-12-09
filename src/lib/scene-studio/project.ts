@@ -138,7 +138,7 @@ export function checkUploads(scene: Scene, available: ReadonlySet<string>): Scen
   // the baked physics file is checked and, when missing or out of date, made again by the screen (see physics-session.ts)
   if (scene.sim) used.add(scene.sim.file);
   for (const name of [...available].sort()) {
-    if (!used.has(name) && !/\.(txt|md)$/i.test(name)) {
+    if (!used.has(name) && !/\.(txt|md|csv|tsv|json|xml|yaml|yml|html|htm|css|js|ts|sql|log|ini|toml|sh|pdf|docx|mp4|m4v|mov|webm)$/i.test(name)) {
       issues.push({ severity: "warning", code: "unused-upload", path: name, message: `"${name}" was uploaded but the scene does not use it.`, fix: "Remove it from the zip, or add an object, layer or audio track that uses it." });
     }
   }

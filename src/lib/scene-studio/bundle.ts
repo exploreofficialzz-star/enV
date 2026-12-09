@@ -46,7 +46,7 @@ export const BUNDLE_LIMITS: BundleLimits = {
 export type Inflate = (compressed: Uint8Array, expectedSize: number) => Promise<Uint8Array>;
 export type Deflate = (data: Uint8Array) => Promise<Uint8Array>;
 
-export type AssetKind = "model" | "image" | "audio" | "hdri" | "text" | "physics";
+export type AssetKind = "model" | "image" | "audio" | "hdri" | "text" | "document" | "video" | "physics";
 
 const ascii = (b: Uint8Array, at: number, s: string) => s.length + at <= b.length && [...s].every((ch, i) => b[at + i] === ch.charCodeAt(0));
 const isText = (b: Uint8Array) => {
@@ -78,20 +78,48 @@ const FORMATS: Record<string, Format> = {
     },
   },
   png: { kind: "image", what: "a PNG picture", matches: (b) => b.length > 8 && [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((x, i) => b[i] === x) },
+  gif: { kind: "image", what: "a GIF picture", matches: (b) => ascii(b, 0, "GIF87a") || ascii(b, 0, "GIF89a") },
+  bmp: { kind: "image", what: "a BMP picture", matches: (b) => ascii(b, 0, "BM") },
+  avif: { kind: "image", what: "an AVIF picture", matches: (b) => ascii(b, 4, "ftyp") && (ascii(b, 8, "avif") || ascii(b, 8, "avis")) },
   jpg: { kind: "image", what: "a JPEG picture", matches: (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
   webp: { kind: "image", what: "a WebP picture", matches: (b) => ascii(b, 0, "RIFF") && ascii(b, 8, "WEBP") },
   wav: { kind: "audio", what: "a WAV sound", matches: (b) => ascii(b, 0, "RIFF") && ascii(b, 8, "WAVE") },
   mp3: { kind: "audio", what: "an MP3 sound", matches: (b) => ascii(b, 0, "ID3") || (b.length > 2 && b[0] === 0xff && (b[1] & 0xe0) === 0xe0) },
   ogg: { kind: "audio", what: "an Ogg sound", matches: (b) => ascii(b, 0, "OggS") },
   m4a: { kind: "audio", what: "an M4A sound", matches: (b) => ascii(b, 4, "ftyp") },
+  aac: { kind: "audio", what: "an AAC sound", matches: (b) => b.length > 2 && b[0] === 0xff && (b[1] & 0xf6) === 0xf0 },
+  flac: { kind: "audio", what: "a FLAC sound", matches: (b) => ascii(b, 0, "fLaC") },
+  opus: { kind: "audio", what: "an Opus sound", matches: (b) => ascii(b, 0, "OggS") },
   hdr: { kind: "hdri", what: "a Radiance HDR image", matches: (b) => ascii(b, 0, "#?RADIANCE") || ascii(b, 0, "#?RGBE") },
   sim: { kind: "physics", what: "a baked physics file (.sim)", matches: (b) => b.length >= 52 && ascii(b, 0, "ESIM") },
   txt: { kind: "text", what: "a plain text file", matches: isText },
-  md: { kind: "text", what: "a plain text file", matches: isText },
+  md: { kind: "text", what: "a Markdown text file", matches: isText },
+  csv: { kind: "text", what: "a CSV text file", matches: isText },
+  tsv: { kind: "text", what: "a TSV text file", matches: isText },
+  json: { kind: "text", what: "a JSON text file", matches: isText },
+  xml: { kind: "text", what: "an XML text file", matches: isText },
+  yaml: { kind: "text", what: "a YAML text file", matches: isText },
+  yml: { kind: "text", what: "a YAML text file", matches: isText },
+  html: { kind: "text", what: "an HTML text file", matches: isText },
+  htm: { kind: "text", what: "an HTML text file", matches: isText },
+  css: { kind: "text", what: "a CSS text file", matches: isText },
+  js: { kind: "text", what: "a JavaScript text file", matches: isText },
+  ts: { kind: "text", what: "a TypeScript text file", matches: isText },
+  sql: { kind: "text", what: "an SQL text file", matches: isText },
+  log: { kind: "text", what: "a log text file", matches: isText },
+  ini: { kind: "text", what: "an INI text file", matches: isText },
+  toml: { kind: "text", what: "a TOML text file", matches: isText },
+  sh: { kind: "text", what: "a shell script text file", matches: isText },
+  pdf: { kind: "document", what: "a PDF document", matches: (b) => ascii(b, 0, "%PDF-") },
+  docx: { kind: "document", what: "a Word document", matches: (b) => b.length > 4 && b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04 },
+  mp4: { kind: "video", what: "an MP4 video", matches: (b) => b.length > 12 && ascii(b, 4, "ftyp") },
+  m4v: { kind: "video", what: "an M4V video", matches: (b) => b.length > 12 && ascii(b, 4, "ftyp") },
+  mov: { kind: "video", what: "a QuickTime video", matches: (b) => b.length > 12 && ascii(b, 4, "ftyp") },
+  webm: { kind: "video", what: "a WebM video", matches: (b) => b.length > 4 && b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3 },
 };
 FORMATS.jpeg = FORMATS.jpg;
 
-export const ALLOWED_EXTENSIONS: readonly string[] = [...Object.keys(FORMATS), "json"];
+export const ALLOWED_EXTENSIONS: readonly string[] = [...Object.keys(FORMATS)];
 
 const extensionOf = (name: string) => {
   const base = name.slice(name.lastIndexOf("/") + 1);
@@ -176,7 +204,12 @@ const mb = (n: number) => `${Math.round(n / MiB)} MB`;
 const sizeWords = (n: number) => (n >= MiB ? mb(n) : `${n} bytes`);
 
 /** Read a zip held in memory. Never throws for bad input; problems come back as plain-words issues. */
-export async function readBundle(bytes: Uint8Array, inflate: Inflate, limits: BundleLimits = BUNDLE_LIMITS): Promise<BundleResult> {
+export interface BundleReadOptions {
+  /** Accept a safe archive of source files even when it is not a saved Scene Studio project. */
+  allowNoScene?: boolean;
+}
+
+export async function readBundle(bytes: Uint8Array, inflate: Inflate, limits: BundleLimits = BUNDLE_LIMITS, options: BundleReadOptions = {}): Promise<BundleResult> {
   const issues: BundleIssue[] = [];
   const bad = (code: string, path: string, message: string, fix: string) => fail(issues, code, path, message, fix);
   const damaged = (what: string) => bad("zip-damaged", "", `This zip file is damaged (${what}).`, "Make the zip again from the original folder, or download it again.");
@@ -297,8 +330,9 @@ export async function readBundle(bytes: Uint8Array, inflate: Inflate, limits: Bu
 
   // sort out which file is the scene before decompressing anything
   const rootJson = files.filter((e) => extensionOf(e.name) === "json" && !e.name.includes("/") && e.name !== "project.json");
-  const sceneEntry = rootJson.find((e) => e.name === "scene.json") ?? (rootJson.length === 1 ? rootJson[0] : undefined);
-  if (!sceneEntry) {
+  // A general ZIP import keeps arbitrary JSON files as references; only scene.json is a scene.
+  const sceneEntry = rootJson.find((e) => e.name === "scene.json") ?? (!options.allowNoScene && rootJson.length === 1 ? rootJson[0] : undefined);
+  if (!sceneEntry && !options.allowNoScene) {
     if (rootJson.length === 0) return bad("no-scene", "", "This zip has no scene file. Scene Studio looks for scene.json.", 'Add the scene text to the zip as a file named "scene.json".');
     return bad("several-scenes", "", `This zip has ${rootJson.length} .json files (${rootJson.map((e) => e.name).join(", ")}) and none is called scene.json.`, 'Rename the scene file to "scene.json" and remove the others.');
   }
@@ -356,7 +390,7 @@ export async function readBundle(bytes: Uint8Array, inflate: Inflate, limits: Bu
       issues.push({ severity: "error", code: "scene-not-text", path: sceneEntry.name, message: `"${sceneEntry.name}" is not readable text.`, fix: "Save the scene as plain text (UTF-8)." });
     }
   }
-  const ok = sceneText !== undefined && !issues.some((i) => i.severity === "error");
+  const ok = (sceneText !== undefined || options.allowNoScene === true) && !issues.some((i) => i.severity === "error");
   return { ok, scenePath: sceneEntry.name, sceneText, assets, projectInfo, ignored, issues };
 }
 

@@ -6,7 +6,12 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { libraryLookup } from "@/lib/scene-studio/assets";
 import type { AssetManifest } from "@/lib/scene-studio/assets";
-import { BUNDLE_LIMITS, checkLooseFile } from "@/lib/scene-studio/bundle";
+import { BUNDLE_LIMITS, checkLooseFile, readBundle } from "@/lib/scene-studio/bundle";
+import { extractPdfTextLocally } from "@/lib/a-book/pdf-reader";
+import { docxToText } from "@/lib/documents/local-document";
+import { attachUploadedMediaToScene } from "@/lib/scene-studio/input-context";
+import { forgetRecentProject, listRecentProjects, loadRecentProject, rememberRecentProject } from "@/lib/scene-studio/recent-projects";
+import type { RecentSceneProject } from "@/lib/scene-studio/recent-projects";
 import { deflateRaw, inflateRaw } from "@/lib/scene-studio/bundle-streams";
 import { captionGroups, toSrt } from "@/lib/scene-studio/captions";
 import { directScene } from "@/lib/scene-studio/director";
@@ -67,7 +72,85 @@ function saveBytes(bytes: Uint8Array, fileName: string, mime: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-const PICKABLE = ".glb,.png,.jpg,.jpeg,.webp,.hdr,.wav,.mp3,.ogg,.m4a,.txt,.md,.json,.zip";
+  
+const extensionOf = (name: string): string => {
+  const base = name.slice(name.lastIndexOf("/") + 1);
+  const dot = base.lastIndexOf(".");
+  return dot > 0 ? base.slice(dot + 1).toLowerCase() : "";
+};
+
+const mediaMime = (name: string): string => {
+  const ext = extensionOf(name);
+  const types: Record<string, string> = {
+    png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp",
+    gif: "image/gif", bmp: "image/bmp", avif: "image/avif",
+    mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm",
+    wav: "audio/wav", mp3: "audio/mpeg", ogg: "audio/ogg", m4a: "audio/mp4",
+    aac: "audio/aac", flac: "audio/flac", opus: "audio/ogg", pdf: "application/pdf",
+  };
+  return types[ext] ?? "application/octet-stream";
+};
+
+type MediaPreview = { name: string; url: string; kind: "image" | "video" | "audio" };
+
+async function makeVideoPoster(name: string, bytes: Uint8Array): Promise<{ name: string; bytes: Uint8Array } | null> {
+  const sourceUrl = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mediaMime(name) }));
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = "metadata";
+  const waitFor = (eventName: "loadedmetadata" | "seeked"): Promise<void> => new Promise((resolve, reject) => {
+    const timeout = window.setTimeout(() => reject(new Error("Video frame extraction timed out.")), 12000);
+    const done = () => { window.clearTimeout(timeout); resolve(); };
+    const fail = () => { window.clearTimeout(timeout); reject(new Error("The video frame could not be decoded.")); };
+    video.addEventListener(eventName, done, { once: true });
+    video.addEventListener("error", fail, { once: true });
+  });
+  try {
+    video.src = sourceUrl;
+    const metadata = waitFor("loadedmetadata");
+    video.load();
+    await metadata;
+    if (!(video.videoWidth > 0 && video.videoHeight > 0)) return null;
+    if (Number.isFinite(video.duration) && video.duration > 0.2) {
+      const seek = waitFor("seeked");
+      video.currentTime = Math.min(1, video.duration / 4);
+      await seek;
+    }
+    const scale = Math.min(1, 1280 / video.videoWidth, 1280 / video.videoHeight);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const poster = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!poster) return null;
+    const stem = name.replace(/\.[^.]+$/, "");
+    return { name: stem + "-frame.png", bytes: new Uint8Array(await poster.arrayBuffer()) };
+  } catch {
+    return null;
+  } finally {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    URL.revokeObjectURL(sourceUrl);
+  }
+}
+
+
+function looksLikeSceneJson(body: string): boolean {
+  try {
+    const value = JSON.parse(body) as unknown;
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const candidate = value as Record<string, unknown>;
+    return !!candidate.settings && ["objects", "layers", "camera", "environment", "dialogue", "audio"].some((key) => key in candidate);
+  } catch {
+    return false;
+  }
+}
+
+const PICKABLE = ".glb,.png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,.hdr,.wav,.mp3,.ogg,.m4a,.aac,.flac,.opus,.txt,.md,.csv,.tsv,.json,.xml,.yaml,.yml,.html,.htm,.css,.js,.ts,.sql,.log,.ini,.toml,.sh,.pdf,.docx,.mp4,.mov,.m4v,.webm,.zip";
 
 // ---- video build ------------------------------------------------------------------------------
 
@@ -433,6 +516,9 @@ export function SceneStudioEngine() {
   const [text, setText] = useState("");
   const [analysisText, setAnalysisText] = useState("");
   const [files, setFiles] = useState<ReadonlyMap<string, Uint8Array>>(() => new Map());
+  const [sourceReferences, setSourceReferences] = useState<{ name: string; text: string }[]>([]);
+  const [recentProjects, setRecentProjects] = useState<RecentSceneProject[]>([]);
+  const [mediaPreviews, setMediaPreviews] = useState<MediaPreview[]>([]);
   const [projectName, setProjectName] = useState("my-scene");
   const [previewQuality, setPreviewQuality] = useState<Quality>("medium");
   const [message, setMessage] = useState<Message | null>(null);
@@ -448,6 +534,23 @@ export function SceneStudioEngine() {
   const photoInput = useRef<HTMLInputElement>(null);
   const composerRef = useRef<HTMLElement | null>(null);
   const voiceController = useVoiceController();
+  useEffect(() => {
+    const previews: MediaPreview[] = [...files].flatMap(([name, bytes]) => {
+      const ext = extensionOf(name);
+      const kind = ["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif"].includes(ext) ? "image"
+        : ["mp4", "m4v", "mov", "webm"].includes(ext) ? "video"
+          : ["wav", "mp3", "ogg", "m4a", "aac", "flac", "opus"].includes(ext) ? "audio" : null;
+      if (!kind) return [];
+      const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mediaMime(name) }));
+      return [{ name, url, kind }];
+    });
+    setMediaPreviews(previews);
+    return () => previews.forEach((preview) => URL.revokeObjectURL(preview.url));
+  }, [files]);
+
+  useEffect(() => {
+    void listRecentProjects().then(setRecentProjects).catch(() => setRecentProjects([]));
+  }, []);
 
   useEffect(() => {
     if (voiceMenuOpen && voiceController) voiceController.setEnabled(true);
@@ -538,8 +641,17 @@ export function SceneStudioEngine() {
       if (!applyDirectorResult(result)) return;
       sceneText = result.text;
     }
+    const attached = attachUploadedMediaToScene(sceneText, [...files.keys()]);
+    sceneText = attached.text;
     const checked = analyseScene(sceneText, { library, uploads: uploadNames });
+    setText(sceneText);
     setAnalysisText(sceneText);
+    if (attached.notes.length > 0) {
+      setMade((current) => ({
+        summary: current?.summary ?? "Uploaded media was added to the scene.",
+        notes: [...(current?.notes ?? []), ...attached.notes],
+      }));
+    }
     if (!checked.ok) {
       flash("problem", "Check the scene.");
       return;
@@ -554,53 +666,189 @@ export function SceneStudioEngine() {
     const next = new Map(files);
     let total = [...next.values()].reduce((sum, file) => sum + file.length, 0);
     const problems: string[] = [];
+    const sourceBlocks: { name: string; text: string }[] = [];
     let added = 0;
+    const openedScenes: { text: string; name: string }[] = [];
+
+    const keepAsset = (name: string, bytes: Uint8Array): boolean => {
+      const previous = next.get(name);
+      const nextTotal = total - (previous?.length ?? 0) + bytes.length;
+      if (nextTotal > BUNDLE_LIMITS.maxTotalBytes) {
+        problems.push('"' + name + '" was not added: the project would be larger than ' + fileSizeLabel(BUNDLE_LIMITS.maxTotalBytes) + ".");
+        return false;
+      }
+      total = nextTotal;
+      next.set(name, bytes);
+      added++;
+      return true;
+    };
+
+    const extractReference = async (name: string, bytes: Uint8Array): Promise<void> => {
+      const ext = extensionOf(name);
+      try {
+        let extracted = "";
+        if (ext === "pdf") {
+          const result = await extractPdfTextLocally(new Blob([bytes as BlobPart], { type: "application/pdf" }));
+          extracted = result.text;
+          if (!extracted.trim()) problems.push('"' + name + '" was attached, but it contains no selectable text. Scanned pages are kept as a file; OCR is not run automatically.');
+          else if (result.truncated) problems.push('"' + name + '" was attached. Its extracted reference text was limited to ' + result.pagesProcessed + " of " + result.pageCount + " pages.");
+        } else if (ext === "docx") {
+          extracted = docxToText(bytes);
+        } else if (["txt", "md", "csv", "tsv", "json", "xml", "yaml", "yml", "html", "htm", "css", "js", "ts", "sql", "log", "ini", "toml", "sh"].includes(ext)) {
+          extracted = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+          if (ext === "html" || ext === "htm") {
+            const parsed = new DOMParser().parseFromString(extracted, "text/html");
+            parsed.querySelectorAll("script,style,noscript,template").forEach((node) => node.remove());
+            extracted = parsed.body.textContent ?? "";
+          }
+        }
+        if (extracted.trim()) sourceBlocks.push({ name, text: extracted.slice(0, 18000) });
+      } catch (cause) {
+        problems.push('"' + name + '" was attached, but its text could not be extracted: ' + errorText(cause));
+      }
+    };
+
+    const importArchive = async (bytes: Uint8Array, filename: string): Promise<void> => {
+      const opened = await openProject(bytes, inflateRaw);
+      if (opened.sceneText !== undefined && looksLikeSceneJson(opened.sceneText)) {
+        for (const issue of opened.issues) problems.push(issue.message + " " + issue.fix);
+        if (opened.sceneText) openedScenes.splice(0, openedScenes.length, { text: opened.sceneText, name: (opened.name && opened.name !== "Untitled scene" ? opened.name : filename.replace(/\.zip$/i, "")) });
+        for (const [name, data] of opened.assets) {
+          if (keepAsset(name, data)) await extractReference(name, data);
+          const ext = extensionOf(name);
+          if (["mp4", "m4v", "mov", "webm"].includes(ext)) {
+            const poster = await makeVideoPoster(name, data);
+            if (poster) keepAsset(poster.name, poster.bytes);
+          }
+        }
+        try {
+          await rememberRecentProject(opened.name || filename, bytes);
+          setRecentProjects(await listRecentProjects());
+        } catch {
+          problems.push("The project opened, but this browser could not add it to Recent projects.");
+        }
+        return;
+      }
+
+      const archive = await readBundle(bytes, inflateRaw, BUNDLE_LIMITS, { allowNoScene: true });
+      if (!archive.ok) {
+        for (const issue of archive.issues) problems.push(issue.message + " " + issue.fix);
+        if (opened.issues.length === 0) problems.push('"' + filename + '" could not be opened as a project archive.');
+        return;
+      }
+      for (const [name, data] of archive.assets) {
+        if (keepAsset(name, data)) await extractReference(name, data);
+        if (["mp4", "m4v", "mov", "webm"].includes(extensionOf(name))) {
+          const poster = await makeVideoPoster(name, data);
+          if (poster) keepAsset(poster.name, poster.bytes);
+        }
+      }
+    };
+
     for (const file of Array.from(picked)) {
-      const lower = file.name.toLowerCase();
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
+        const lower = file.name.toLowerCase();
         if (lower.endsWith(".zip")) {
-          const opened = await openProject(bytes, inflateRaw);
-          for (const issue of opened.issues) problems.push(issue.message + " " + issue.fix);
-          if (opened.sceneText !== undefined) {
-            setText(opened.sceneText);
-            setAnalysisText(opened.sceneText);
-            if (opened.name) setProjectName(opened.name);
+          await importArchive(bytes, file.name);
+          continue;
+        }
+        if (lower.endsWith(".json")) {
+          const body = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+          if (looksLikeSceneJson(body)) {
+            openedScenes.splice(0, openedScenes.length, { text: body, name: file.name.replace(/\.json$/i, "") });
+            continue;
           }
-          for (const [name, data] of opened.assets) {
-            total += data.length;
-            next.set(name, data);
-            added++;
-          }
-        } else if (lower.endsWith(".json")) {
-          const body = new TextDecoder().decode(bytes);
-          setText(body);
-          setAnalysisText(body);
-          setProjectName(file.name.replace(/\.json$/i, ""));
-          added++;
-        } else {
-          const checked = checkLooseFile(file.name, bytes);
-          if (!checked.ok) {
-            problems.push(checked.issue.message + " " + checked.issue.fix);
-          } else if (total + bytes.length > BUNDLE_LIMITS.maxTotalBytes) {
-            problems.push('"' + file.name + '" was not added: the project would be larger than ' + fileSizeLabel(BUNDLE_LIMITS.maxTotalBytes) + ".");
-          } else {
-            total += bytes.length;
-            next.set(checked.name, bytes);
-            added++;
-          }
+        }
+
+        const checked = checkLooseFile(file.name, bytes);
+        if (!checked.ok) {
+          problems.push(checked.issue.message + " " + checked.issue.fix);
+          continue;
+        }
+        if (!keepAsset(checked.name, bytes)) continue;
+        await extractReference(checked.name, bytes);
+        if (["mp4", "m4v", "mov", "webm"].includes(extensionOf(checked.name))) {
+          const poster = await makeVideoPoster(checked.name, bytes);
+          if (poster) keepAsset(poster.name, poster.bytes);
+          else problems.push('"' + checked.name + '" was saved, but this browser could not decode a still frame from it.');
         }
       } catch (cause) {
         problems.push('"' + file.name + '" could not be read: ' + errorText(cause));
       }
     }
+
     setFiles(next);
+    if (openedScenes.length > 0) {
+      const openedScene = openedScenes[openedScenes.length - 1];
+      setText(openedScene.text);
+      setAnalysisText(openedScene.text);
+      setProjectName(openedScene.name);
+      setSourceReferences(sourceBlocks);
+      setMade(null);
+    } else if (sourceBlocks.length > 0) {
+      setSourceReferences((current) => [...current.filter((item) => !sourceBlocks.some((addedSource) => addedSource.name === item.name)), ...sourceBlocks]);
+      const context = sourceBlocks.map((item) => "\n\n--- Attached reference: " + item.name + " ---\n" + item.text + "\n--- End reference ---").join("");
+      setText((current) => {
+        const trimmed = current.trim();
+        return trimmed.startsWith("{") ? trimmed : (trimmed || "Create a scene using the attached reference material.") + context;
+      });
+      setAnalysisText("");
+    } else if ([...next.keys()].some((name) => ["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif", "wav", "mp3", "ogg", "m4a", "aac", "flac", "opus"].includes(extensionOf(name)))) {
+      const blankMediaScene = JSON.stringify({
+        version: "1.1",
+        settings: { width: 1080, height: 1920, fps: 30, duration: 5, background: "#101010" },
+        look: { preset: "realistic", dimension: "2d" },
+        layers: [],
+      }, null, 2);
+      setText((current) => current.trim() || blankMediaScene);
+      setAnalysisText("");
+    }
     if (problems.length > 0) flash("problem", problems.join("\n"));
-    else if (added > 0) flash("ok", added + " " + (added === 1 ? "file" : "files") + " added.");
+    else if (added > 0) flash("ok", added + " " + (added === 1 ? "file" : "files") + " added to the scene input.");
     if (fileInput.current) fileInput.current.value = "";
     if (projectInput.current) projectInput.current.value = "";
     if (photoInput.current) photoInput.current.value = "";
     setAttachmentMenuOpen(false);
+  };
+
+  const openRecentProject = async (project: RecentSceneProject) => {
+    try {
+      const saved = await loadRecentProject(project.id);
+      if (!saved) throw new Error("This saved project is no longer available in this browser.");
+      const opened = await openProject(saved.bytes, inflateRaw);
+      if (!opened.ok || !opened.sceneText) throw new Error(opened.issues.map((issue) => issue.message).join("\n") || "The saved project does not contain a usable scene.");
+      setText(opened.sceneText);
+      setAnalysisText(opened.sceneText);
+      setFiles(new Map(opened.assets));
+      setProjectName(opened.name && opened.name !== "Untitled scene" ? opened.name : saved.name);
+      const references: { name: string; text: string }[] = [];
+      for (const [name, bytes] of opened.assets) {
+        const ext = extensionOf(name);
+        try {
+          let extracted = "";
+          if (ext === "pdf") extracted = (await extractPdfTextLocally(new Blob([bytes as BlobPart], { type: "application/pdf" }))).text;
+          else if (ext === "docx") extracted = docxToText(bytes);
+          else if (["txt", "md", "csv", "tsv", "json", "xml", "yaml", "yml", "html", "htm", "css", "js", "ts", "sql", "log", "ini", "toml", "sh"].includes(ext)) extracted = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+          if (extracted.trim()) references.push({ name, text: extracted.slice(0, 18000) });
+        } catch { /* The saved binary remains attached; an unreadable reference must not block project opening. */ }
+      }
+      setSourceReferences(references);
+      setMade(null);
+      setMessage(null);
+      setAttachmentMenuOpen(false);
+    } catch (cause) {
+      flash("problem", "The saved project could not be opened: " + errorText(cause));
+    }
+  };
+
+  const removeRecentProject = async (project: RecentSceneProject) => {
+    try {
+      await forgetRecentProject(project.id);
+      setRecentProjects(await listRecentProjects());
+    } catch (cause) {
+      flash("problem", "The saved project could not be removed: " + errorText(cause));
+    }
   };
 
   const saveZip = async () => {
@@ -615,6 +863,8 @@ export function SceneStudioEngine() {
         setMade({ summary: generated.summary, notes: generated.notes });
       }
       if (sceneText === "") throw new Error("Paste or describe a scene before saving a project.");
+      const attached = attachUploadedMediaToScene(sceneText, [...files.keys()]);
+      sceneText = attached.text;
       const baked = simulation.status === "ready" && simulation.resolution.source === "baked" ? simulation.resolution : null;
       const assets = new Map(files);
       if (baked?.file) {
@@ -623,7 +873,13 @@ export function SceneStudioEngine() {
       }
       const bytes = await saveProject({ name: projectName, sceneText, assets }, deflateRaw);
       saveBytes(bytes, downloadName(projectName, "zip"), "application/zip");
-      flash("ok", "Project saved. Open it again later from the + menu.");
+      try {
+        await rememberRecentProject(projectName, bytes);
+        setRecentProjects(await listRecentProjects());
+        flash("ok", "Project saved and added to Recent projects in this browser.");
+      } catch {
+        flash("ok", "Project ZIP downloaded. This browser could not cache it in Recent projects.");
+      }
     } catch (cause) {
       flash("problem", "The project could not be saved: " + errorText(cause));
     }
@@ -725,8 +981,6 @@ export function SceneStudioEngine() {
               className={"min-h-[18rem] w-full resize-none rounded-none bg-transparent px-0 py-2 shadow-none focus-visible:ring-0 " + (text.trimStart().startsWith("{") ? "font-mono text-[13px] leading-6 sm:text-sm" : "text-base leading-7")}
               placeholder="Describe or paste JSON…"
             />
-            {analysis && shown.errors > 0 && <p role="status" className="text-xs text-danger">Check scene</p>}
-
             <div className="flex items-center gap-2 pt-1">
               <Button size="sm" variant="ghost" className="h-12 w-12 shrink-0 rounded-xl p-0 [&_svg]:size-5"
                 aria-label="Add files, photos, examples or project settings"
@@ -750,6 +1004,14 @@ export function SceneStudioEngine() {
               </div>
             </div>
 
+            {message && (
+              <p role={message.kind === "problem" ? "alert" : "status"} aria-live={message.kind === "problem" ? "assertive" : "polite"}
+                className={"whitespace-pre-line rounded-lg border px-3 py-2 text-xs " + (message.kind === "problem" ? "border-danger/40 bg-danger/5 text-danger" : "border-border text-muted")}>
+                {message.text}
+              </p>
+            )}
+            {analysis && shown.errors > 0 && <p role="alert" className="text-xs text-danger">The scene JSON has {shown.errors} error(s). Open the input preview or edit the JSON before building.</p>}
+
             {files.size > 0 && (
               <ul className="flex flex-wrap gap-2" aria-label="Added scene files">
                 {[...files].map(([name, data]) => (
@@ -767,11 +1029,23 @@ export function SceneStudioEngine() {
               </ul>
             )}
 
-            {message && (
-              <p role={message.kind === "problem" ? "alert" : "status"}
-                className={"whitespace-pre-line rounded-lg px-3 py-2 text-xs " + (message.kind === "problem" ? "border border-danger/40 text-danger" : "text-muted")}>
-                {message.text}
-              </p>
+            {mediaPreviews.length > 0 && (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Media previews">
+                {mediaPreviews.map((preview) => (
+                  <div key={preview.name} className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface-2 p-2">
+                    <div className="mb-1 truncate text-[11px] font-medium text-muted" title={preview.name}>{preview.name}</div>
+                    {preview.kind === "image" ? <img src={preview.url} alt={"Preview of " + preview.name} className="max-h-40 w-full rounded-lg object-contain" />
+                      : preview.kind === "video" ? <video src={preview.url} controls playsInline preload="metadata" className="max-h-40 w-full rounded-lg bg-black" aria-label={"Preview of " + preview.name} />
+                        : <audio src={preview.url} controls preload="metadata" className="w-full" aria-label={"Preview of " + preview.name} />}
+                  </div>
+                ))}
+              </div>
+            )}
+            {sourceReferences.length > 0 && (
+              <details className="rounded-lg border border-border px-3 py-2 text-xs">
+                <summary className="cursor-pointer font-medium text-muted">Loaded reference text ({sourceReferences.length})</summary>
+                {sourceReferences.map((item) => <div key={item.name} className="mt-2"><p className="font-semibold text-fg">{item.name}</p><pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words text-muted">{item.text}</pre></div>)}
+              </details>
             )}
 
             {(attachmentMenuOpen || voiceMenuOpen || expandedPreviewOpen) && (
@@ -804,7 +1078,8 @@ export function SceneStudioEngine() {
                     <div className="space-y-1">
                       <Button size="sm" variant="ghost" className="h-10 w-full justify-start" onClick={() => fileInput.current?.click()}><Upload /> Add files</Button>
                       <Button size="sm" variant="ghost" className="h-10 w-full justify-start" onClick={() => projectInput.current?.click()}><FolderOpen /> Open project</Button>
-                      <Button size="sm" variant="ghost" className="h-10 w-full justify-start" onClick={() => photoInput.current?.click()}><ImageIcon /> Add photo</Button>
+                      {recentProjects.length > 0 && <div className="space-y-1 border-t border-border py-2"><p className="px-2 text-[11px] font-semibold uppercase tracking-wide text-muted">Recent saved projects</p>{recentProjects.map((project) => <div key={project.id} className="flex items-center gap-1"><Button size="sm" variant="ghost" className="h-9 min-w-0 flex-1 justify-start truncate text-left" onClick={() => void openRecentProject(project)}><FolderOpen className="size-4 shrink-0" /><span className="truncate">{project.name}</span></Button><Button size="sm" variant="ghost" className="h-9 w-9 shrink-0 p-0" aria-label={"Remove " + project.name + " from recent projects"} onClick={() => void removeRecentProject(project)}><X className="size-4" /></Button></div>)}</div>}
+                      <Button size="sm" variant="ghost" className="h-10 w-full justify-start" onClick={() => photoInput.current?.click()}><ImageIcon /> Add photo, video or audio</Button>
                       <div className="space-y-2 border-t border-border pt-3">
                         <label className="block text-xs font-medium text-muted" htmlFor="scene-studio-quality">Preview quality</label>
                         <Select id="scene-studio-quality" className="w-full" value={previewQuality} onChange={(event) => setPreviewQuality(event.target.value as Quality)}>
@@ -848,7 +1123,7 @@ export function SceneStudioEngine() {
 
       <input ref={fileInput} type="file" multiple hidden accept={PICKABLE} onChange={(event) => void addFiles(event.target.files)} />
       <input ref={projectInput} type="file" hidden accept=".zip,application/zip" onChange={(event) => void addFiles(event.target.files)} />
-      <input ref={photoInput} type="file" multiple hidden accept="image/*" onChange={(event) => void addFiles(event.target.files)} />
+      <input ref={photoInput} type="file" multiple hidden accept="image/*,video/*,audio/*" onChange={(event) => void addFiles(event.target.files)} />
 
 
     </div>
