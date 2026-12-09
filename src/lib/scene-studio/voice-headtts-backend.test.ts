@@ -222,7 +222,8 @@ test("a voice setup request that never resolves is timed out and its worker is c
     setupTimeoutMs: 5,
   });
   await backend.load(() => undefined);
-  await assert.rejects(backend.prepareVoice?.("af_bella"), /did not finish preparing the af_bella voice/i);
+  assert.equal(typeof backend.prepareVoice, "function");
+  await assert.rejects(backend.prepareVoice!.call(backend, "af_bella"), /did not finish preparing the af_bella voice/i);
   assert.equal(FakeHeadTTS.last!.disconnected, true, "the stuck worker must be terminated");
   await assert.rejects(backend.synthesize({ text: "hello", voice: "af_bella", speed: 1 }), /not been started/i);
 });
