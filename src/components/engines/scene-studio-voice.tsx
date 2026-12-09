@@ -46,7 +46,7 @@ export function useVoiceController(): VoiceController | null {
       onPreferenceChange: savePreference,
     });
     setController(made);
-    // Opening Scene Studio starts the model and default voice. Optional voice packs load only when needed.
+    // Opening Scene Studio starts the model and exactly two defaults. Other packs stay offline until Download is tapped.
     void made.preloadVoiceCatalogue().catch(() => undefined);
     return () => made.dispose();
   }, []);
