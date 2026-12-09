@@ -72,6 +72,20 @@ export function audioToSamples(audio: unknown): { samples: Float32Array; sampleR
 
 const allHave = <K extends keyof NonNullable<HeadTtsPart["data"]>>(parts: readonly HeadTtsPart[], key: K) => parts.every((p) => Array.isArray(p.data?.[key]) && (p.data?.[key] as unknown[]).length > 0);
 
+/** Short dialogue still needs time for slower mobile CPUs and a cold ONNX inference. */
+export const SYNTHESIS_TIMEOUT_MIN_MS = 60_000;
+/** Prevent malformed or unusually long lines from holding a scene build indefinitely. */
+export const SYNTHESIS_TIMEOUT_MAX_MS = 180_000;
+
+/** Scales with spoken text while never imposing the old 30-second cutoff on a short sentence. */
+export function synthesisTimeoutForText(text: string): number {
+  const characters = typeof text === "string" ? text.trim().length : 0;
+  return Math.min(
+    SYNTHESIS_TIMEOUT_MAX_MS,
+    Math.max(SYNTHESIS_TIMEOUT_MIN_MS, SYNTHESIS_TIMEOUT_MIN_MS + characters * 120),
+  );
+}
+
 /**
  * Join the per-sentence results of one request into one. Times in each part start at 0, so every part's times are
  * moved by the length of the parts before it. Timing is kept only when every part has it, so it is never half right.
@@ -392,7 +406,7 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         const isWarmup = req.text.trim() === "Ready.";
         const timeoutMs = isWarmup
           ? warmupTimeoutMs
-          : Math.max(1, config.synthesisTimeoutMs ?? Math.min(120_000, Math.max(30_000, 30_000 + req.text.length * 100)));
+          : Math.max(1, config.synthesisTimeoutMs ?? synthesisTimeoutForText(req.text));
         const parts = await runWorkerRequest(
           instance,
           () => instance.synthesize({ input: req.text }),
