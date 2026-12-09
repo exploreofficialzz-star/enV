@@ -326,6 +326,11 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         );
         return combineParts(parts);
       } catch (e) {
+        if (signal?.aborted || (e instanceof Error && e.name === "AbortError")) {
+          const cancelled = new Error("Voice preparation was cancelled.");
+          cancelled.name = "AbortError";
+          throw cancelled;
+        }
         if (tts === instance) activeSetupKey = null;
         throw new Error(lastError ?? errorText(e));
       }
