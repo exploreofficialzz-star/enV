@@ -1082,6 +1082,109 @@ export function validateScene(input: unknown, options: ValidateOptions = {}): Va
   }
 }
 
+
+/**
+ * Accept common text wrappers from saved assistant responses: Markdown fences, short prose,
+ * JSONC comments and trailing commas. Quoted strings are preserved, including URLs and dialogue.
+ */
+export function cleanSceneJsonText(text: string): string {
+  if (typeof text !== "string") return "";
+  let body = text.trim();
+  const fenced = /\`\`\`(?:jsonc?|json5|javascript|js)?[ \t]*\r?\n([\s\S]*?)\r?\n\`\`\`/i.exec(body);
+  if (fenced) body = fenced[1].trim();
+
+  let uncommented = "";
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < body.length; i++) {
+    const char = body[i];
+    const next = body[i + 1];
+    if (inString) {
+      uncommented += char;
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') {
+      inString = true;
+      uncommented += char;
+      continue;
+    }
+    if (char === "/" && next === "/") {
+      while (i < body.length && body[i] !== "\n" && body[i] !== "\r") i++;
+      if (i < body.length) uncommented += body[i];
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      i += 2;
+      while (i < body.length && !(body[i] === "*" && body[i + 1] === "/")) {
+        if (body[i] === "\n" || body[i] === "\r") uncommented += body[i];
+        i++;
+      }
+      i++;
+      continue;
+    }
+    uncommented += char;
+  }
+
+  // Remove only commas outside strings that precede a closing object or array bracket.
+  let cleaned = "";
+  inString = false;
+  escaped = false;
+  for (let i = 0; i < uncommented.length; i++) {
+    const char = uncommented[i];
+    if (inString) {
+      cleaned += char;
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') {
+      inString = true;
+      cleaned += char;
+      continue;
+    }
+    if (char === ",") {
+      let next = i + 1;
+      while (next < uncommented.length && /\s/.test(uncommented[next])) next++;
+      if (uncommented[next] === "}" || uncommented[next] === "]") continue;
+    }
+    cleaned += char;
+  }
+
+  // Keep the first balanced JSON object/array and ignore a short explanation around it.
+  const objectStart = cleaned.indexOf("{");
+  const arrayStart = cleaned.indexOf("[");
+  const starts = [objectStart, arrayStart].filter((n) => n >= 0);
+  if (starts.length === 0) return cleaned.trim();
+  const start = Math.min(...starts);
+  const stack: string[] = [];
+  inString = false;
+  escaped = false;
+  for (let i = start; i < cleaned.length; i++) {
+    const char = cleaned[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') {
+      inString = true;
+      continue;
+    }
+    if (char === "{" || char === "[") stack.push(char);
+    else if (char === "}" || char === "]") {
+      const opening = stack.pop();
+      if ((char === "}" && opening !== "{") || (char === "]" && opening !== "[")) return cleaned.trim();
+      if (stack.length === 0) return cleaned.slice(start, i + 1).trim();
+    }
+  }
+  return cleaned.trim();
+}
+
 /**
  * Parse pasted text (chatbots often wrap JSON in ``` fences) and validate it.
  * Syntax errors report line and column.
@@ -1091,9 +1194,7 @@ export function parseScene(text: string, options: ValidateOptions = {}): Validat
   if (typeof text !== "string") return fail("wrong-type", "No scene text was provided.", "Paste the scene JSON.");
   const bytes = new TextEncoder().encode(text).length;
   if (bytes > LIMITS.maxJsonBytes) return fail("too-large", `The scene is ${(bytes / 1048576).toFixed(1)} MB; the limit is ${LIMITS.maxJsonBytes / 1048576} MB.`, "Ask the chatbot for a shorter scene.");
-  let body = text.trim();
-  const fenced = /^```[a-zA-Z]*\s*\n([\s\S]*?)\n?```\s*$/.exec(body);
-  if (fenced) body = fenced[1].trim();
+  const body = cleanSceneJsonText(text);
   if (body === "") return fail("empty", "Nothing was pasted.", "Paste the scene JSON the chatbot wrote.");
   let parsed: unknown;
   try {
@@ -1115,7 +1216,7 @@ export function parseScene(text: string, options: ValidateOptions = {}): Validat
       const at = body.indexOf(snippet[1]);
       if (at >= 0) where = ` Near line ${body.slice(0, at).split("\n").length}.`;
     }
-    return fail("bad-json", `The text is not valid JSON.${where}`, "Ask the chatbot to reply with the scene JSON only: no comments, no trailing commas, and double quotes around every key.");
+    return fail("bad-json", `The text is not valid JSON.${where}`, "Scene Studio removes surrounding explanations, Markdown fences, JSON comments and trailing commas automatically. Fix remaining syntax errors and keep double quotes around keys and text.");
   }
   return validateScene(parsed, options);
 }
