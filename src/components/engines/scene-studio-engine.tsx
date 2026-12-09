@@ -26,7 +26,6 @@ import { viewerCheck, viewerSummary } from "@/lib/scene-studio/viewer-lint";
 import assetManifestJson from "../../../apps/shared/scene-studio/asset-manifest.json";
 import type { VoiceController, VoiceState } from "@/lib/scene-studio/voice-controller";
 import { exportSceneVideo } from "./scene-studio-runtime";
-import { unavailableVoiceEngine } from "@/lib/scene-studio/voice";
 import type { VoiceEngine } from "@/lib/scene-studio/voice";
 import type { VideoExportResult } from "./scene-studio-runtime";
 import { playbackOf, useSimulation } from "./scene-studio-physics";
@@ -267,15 +266,18 @@ function SceneBuildPanel({
         } catch (cause) {
           if (controller.signal.aborted || (cause instanceof Error && cause.name === "AbortError")) throw cause;
           const reason = errorText(cause);
-          activeVoice = unavailableVoiceEngine(
-            `Voice preparation could not finish: ${reason}. The video will continue without spoken audio, using estimated captions instead.`,
-          );
           setVoiceProgress({
-            phase: "speech",
+            phase: "voices",
             completed: 0,
             total: analysis.spokenLines.length,
-            label: "Voice unavailable — continuing with captions",
+            label: "Voice setup failed — video not exported",
           });
+          // Do not silently export a caption-only MP4 when this scene contains spoken
+          // dialogue and voice is enabled. Keep the project in the composer so the user
+          // can retry the download and produce the requested audio on the next build.
+          throw new Error(
+            `This scene contains spoken dialogue, but the voice could not be prepared: ${reason}. No video was exported without its voice. Check the connection, retry Voice setup, and build again.`,
+          );
         }
       }
       const made = await exportSceneVideo({
