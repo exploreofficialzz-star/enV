@@ -375,7 +375,19 @@ try {
   await page.screenshot({ path: screenshot, fullPage: true, animations: "disabled" });
 
   const video = buildCard.locator("video[aria-label='Scene video']");
-  await video.waitFor({ state: "visible", timeout: 600000 });
+  const retryBuild = buildCard.getByRole("button", { name: "Retry", exact: true });
+  const buildOutcome = await Promise.race([
+    video.waitFor({ state: "visible", timeout: 600000 }).then(() => "video" as const),
+    retryBuild.waitFor({ state: "visible", timeout: 600000 }).then(() => "failed" as const),
+  ]);
+  if (buildOutcome === "failed") {
+    const details = buildCard.locator("details").last();
+    const summary = details.locator("summary");
+    if (await summary.count()) await summary.click();
+    const message = await details.locator("p").innerText().catch(() => "The build failed without exposing a diagnostic message.");
+    report.sceneBuildError = message;
+    throw new Error("Scene video build failed: " + message);
+  }
   await page.waitForFunction(() => {
     const element = document.querySelector('section[aria-label="Scene Studio build"] video');
     return element instanceof HTMLVideoElement && element.readyState >= 1 &&
