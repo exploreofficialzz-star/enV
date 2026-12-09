@@ -1149,7 +1149,12 @@ export function cleanSceneJsonText(text: string): string {
     if (char === ",") {
       let next = i + 1;
       while (next < uncommented.length && /\s/.test(uncommented[next])) next++;
-      if (uncommented[next] === "}" || uncommented[next] === "]") continue;
+      let previous = i - 1;
+      while (previous >= 0 && /\s/.test(uncommented[previous])) previous--;
+      const previousChar = previous >= 0 ? uncommented[previous] : "";
+      const closesContainer = uncommented[next] === "}" || uncommented[next] === "]";
+      const followsValue = previous >= 0 && !["[", "{", ",", ":"].includes(previousChar);
+      if (closesContainer && followsValue) continue;
     }
     cleaned += char;
   }
