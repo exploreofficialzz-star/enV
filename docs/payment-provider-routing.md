@@ -70,20 +70,17 @@ Paystack's local channels are controlled by the merchant account and dashboard. 
 - Tokens are credited only through `creditVerifiedPurchase`, which enforces the stored purchase intent, provider transaction uniqueness and idempotent event handling.
 - Refund and chargeback webhooks are re-fetched from Flutterwave's V4 resource endpoints and reconciled against the original purchase intent before a wallet reversal.
 
-## Deployment configuration
+## Current production configuration
 
-Keep these false until the end-to-end production checks are complete:
+The linked envtools.store production deployment currently has the global billing launch, enforcement and refund/dispute controls enabled, together with the Paystack and Flutterwave approval switches. Web Wallet funding is live, subject to the detected customer's country, merchant/currency eligibility, the available payment rail and a fresh server-side FX quote.
 
-- `BILLING_LAUNCH_ENABLED=false`
-- `BILLING_ENFORCEMENT_ENABLED=false`
-- `BILLING_REFUND_DISPUTE_HANDLING_APPROVED=false`
-- `PAYSTACK_PROVIDER_APPROVED=false` (and currency-specific Paystack approvals)
-- `FLUTTERWAVE_PROVIDER_APPROVED=false`
-- `FLUTTERWAVE_REFUND_DISPUTE_HANDLING_APPROVED=false`
+The global enV reference remains **100 enV tokens = USD $1.00**. Paystack settlement for the Nigerian merchant uses the server-generated NGN quote. Eligible non-Nigerian customers may receive Flutterwave V4 methods only for supported country/currency profiles enabled on the merchant account. The funding-options API reports customer-facing methods; it does not expose provider secrets or local FX internals.
 
-Keep the global reference at 100 enV tokens = USD $1.00. The application derives Paystack/Flutterwave local amounts from a dated USD FX snapshot, and no per-country token-price variables should be added. Enable a currency only after the specific enV merchant account is able to receive it and its intended payment channels are enabled. Do not set a provider approval flag merely because a country appears in the technical documentation.
+Fresh local and preview deployments must remain fail-closed until their own credentials, provider approvals, HTTPS origin, database migrations, refund/dispute handling and end-to-end checks are complete. Do not copy production secrets or approval flags into preview environments. Do not assume that enabling the global launch flag makes every country, currency or payment rail available.
 
-Native Android and iOS digital token purchases remain separate. This web checkout must not be used as a substitute for Google Play Billing or Apple StoreKit.
+Before adding a country, currency, provider or payment method, verify the actual merchant account's written approval, the currency allowlist, minimum transaction amounts, FX freshness, hosted-checkout behavior, verified webhooks, refunds, disputes and reconciliation in staging. A country in a technical routing table is not evidence that the merchant can collect there.
+
+Native Android and iOS digital token purchases remain separate. The live Web checkout does not establish Google Play Billing or Apple StoreKit purchase availability and must not be used as a substitute for the applicable native-store purchase flow.
 
 ## Primary provider documentation
 

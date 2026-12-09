@@ -132,7 +132,7 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: APP_NAME },
       { name: "application-name", content: APP_NAME },
-      { name: "description", content: "enV is an online tools platform for productivity, creative work, social media content tools and community features across Web, Android and iOS." },
+      { name: "description", content: "enV brings together professional workspaces, software development, design, business and commerce operations, creative and media production, document and data workflows, productivity, communication and focused everyday tools across Web, Android and iOS." },
       { name: "robots", content: routeRobotsPolicy(matches) },
       { name: "env-build-sha", content: __ENV_BUILD_SHA__ },
       { name: "theme-color", content: "#ffffff" },
