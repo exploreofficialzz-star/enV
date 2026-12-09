@@ -7,7 +7,7 @@ import { getAllTools, getSearchableTools, getToolByPath, getToolsByCategory } fr
 import { developerModeForLegacySlug, developerStudioForLegacySlug } from "../src/lib/developer-studios-catalog.ts";
 import { businessStudioAnchorSlug } from "../src/lib/business-studios-catalog.ts";
 import { toolTaskGuidanceSource } from "../src/lib/tool-documentation.ts";
-import { isIndexableTool, toolSeoDescription, toolGuideSeoDescription, toolSeoTitle, toolGuideSeoTitle, toolSearchIntentTerms, categorySeoTitle, categoryRouteSeoTitle, articleSeoTitle, canonicalToolPath, canonicalToolName, categorySchema, technicalArticleSchema, toolSchema, organizationSchema, websiteSchema, boundedToolSeoTitle, createCanonicalSeoToolResolver, webmasterVerificationMeta } from "@/lib/seo-metadata";
+import { isIndexableTool, toolSeoDescription, toolGuideSeoDescription, toolSeoTitle, toolGuideSeoTitle, toolSearchIntentTerms, categorySeoTitle, categoryRouteSeoTitle, articleSeoTitle, canonicalToolPath, canonicalToolName, categorySchema, technicalArticleSchema, toolSchema, organizationSchema, websiteSchema, boundedToolSeoTitle, createCanonicalSeoToolResolver, webmasterVerificationMeta, DEFAULT_SITE_DESCRIPTION } from "@/lib/seo-metadata";
 
 const nativeInventory = JSON.parse(readFileSync(new URL("../apps/shared/native-engine-inventory.json", import.meta.url), "utf8"));
 const result = buildSeoArtifacts();
@@ -142,8 +142,10 @@ const seoHeadSource = seoMetadataSource.slice(seoMetadataSource.indexOf("export 
 assert.ok(rootRouteSource.includes("...webmasterVerificationMeta()"), "Search Console verification must be emitted once from the root document.");
 assert.ok(rootRouteSource.includes('name: "env-build-sha", content: __ENV_BUILD_SHA__'), "Every route must expose the source revision used to build it.");
 assert.doesNotMatch(seoHeadSource, /env-build-sha/, "The build revision marker must be emitted once by the root document.");
-assert.ok(homepageRouteSource.includes('title: "enV | All-in-One Tools Platform for Work, Business & Creation"'), "Homepage title must associate enV with online tools, productivity and community.");
-assert.ok(homepageRouteSource.includes("Explore enV: professional workspaces, business and commerce, developer environments, creative and media studios, productivity and everyday tools."), "Homepage description must identify enV and its real product areas in plain language.");
+assert.ok(homepageRouteSource.includes('title: "enV | Professional Workspaces, Tools & Software"'), "Homepage title must identify enV as a professional tools and software platform.");
+assert.ok(homepageRouteSource.includes("enV is a comprehensive tools and software platform for professional workspaces, development, design, business, commerce, creative production and everyday work."), "Homepage description must identify enV and its major professional capabilities before everyday work.");
+assert.ok(rootRouteSource.includes("DEFAULT_SITE_DESCRIPTION") && rootRouteSource.includes("content: DEFAULT_SITE_DESCRIPTION"), "The root document must use the same accurate enV platform description instead of stale generic fallback copy.");
+assert.equal(DEFAULT_SITE_DESCRIPTION, "enV is a comprehensive tools and software platform for professional workspaces, development, design, business, commerce, creative production and everyday work.", "The root metadata fallback must accurately describe the full enV platform.");
 assert.ok(aboutRouteSource.includes('title: "About enV | A Complete Tools & Software Platform"'), "About enV must reinforce the exact platform identity in its page title.");
 assert.ok(aboutRouteSource.includes("A complete platform for professional, creative, business and everyday tools."), "The About page must visibly define what enV is.");
 assert.ok(aboutRouteSource.includes("professional workspaces, software development and design environments, business and e-commerce workflows, creative and media production tools"), "The About page must describe real product areas rather than a generic brand tagline.");
@@ -165,9 +167,10 @@ const websiteGraph = websiteSchema()["@graph"];
 const websiteNode = websiteGraph.find((node) => node["@type"] === "WebSite");
 const organizationNode = websiteGraph.find((node) => node["@type"] === "Organization");
 const brandNode = websiteGraph.find((node) => node["@type"] === "Brand");
-const brandAliases = ["enV tools", "enV platform", "enV online tools", "envtools", "envtools.store"];
+const brandAliases = ["enV tools", "enV platform", "enV online tools", "enV social", "enV social tools", "envtools", "envtools.store"];
 assert.equal(websiteNode?.name, "enV", "The canonical site name must remain enV.");
 assert.deepEqual(websiteNode?.alternateName, brandAliases, "WebSite schema must map common enV search names to the canonical site.");
+assert.deepEqual(brandNode?.alternateName, ["enV platform", "enV tools", "enV online tools", "enV social", "enV social tools", "envtools", "envtools.store"], "Brand schema must map the main enV search-name variants to the canonical brand entity.");
 assert.equal(brandNode?.logo, "https://envtools.store/env-brand-mark-transparent.webp", "The enV Brand entity must identify the official enV mark rather than the parent company's logo.");
 assert.equal(brandNode?.slogan, "Useful tools. One place.", "The Brand entity must expose the official enV slogan.");
 assert.match(String(brandNode?.disambiguatingDescription ?? ""), /comprehensive tools and software platform at envtools\.store/i, "The Brand entity must distinguish enV from similarly named products.");

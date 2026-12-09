@@ -4,7 +4,7 @@ import { CookieConsent } from "@/components/layout/cookie-consent";
 import { useEffect } from "react";
 import { cacheCurrentEnVNavigation, prepareEnVOfflineShell, registerEnVServiceWorker } from "@/lib/offline/tool-package-client";
 import appCss from "../styles.css?url";
-import { webmasterVerificationMeta, websiteSchema, isIndexableTool } from "@/lib/seo-metadata";
+import { DEFAULT_SITE_DESCRIPTION, webmasterVerificationMeta, websiteSchema, isIndexableTool } from "@/lib/seo-metadata";
 import { getToolByPath, getToolsByCategory } from "@/lib/registry";
 import type { CategoryId } from "@/types/tool";
 import { businessStudioAnchorSlug } from "@/lib/business-studios-catalog";
@@ -132,7 +132,7 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: APP_NAME },
       { name: "application-name", content: APP_NAME },
-      { name: "description", content: "enV is an online tools platform for productivity, creative work, social media content tools and community features across Web, Android and iOS." },
+      { name: "description", content: DEFAULT_SITE_DESCRIPTION },
       { name: "robots", content: routeRobotsPolicy(matches) },
       { name: "env-build-sha", content: __ENV_BUILD_SHA__ },
       { name: "theme-color", content: "#ffffff" },

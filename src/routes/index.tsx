@@ -20,13 +20,13 @@ import type { ToolMeta } from "@/types/tool";
 export const Route = createFileRoute("/")({
   loader: () => loadHomeTrendingTools(),
   head: () => seoPageHead({
-    title: "enV | All-in-One Tools Platform for Work, Business & Creation",
-    description: "Explore enV: professional workspaces, business and commerce, developer environments, creative and media studios, productivity and everyday tools.",
+    title: "enV | Professional Workspaces, Tools & Software",
+    description: "enV is a comprehensive tools and software platform for professional workspaces, development, design, business, commerce, creative production and everyday work.",
     path: "/",
     ...homepageSocialCard(),
     structuredData: pageSchema(
       "enV",
-      "enV brings together professional workspaces, business and commerce workflows, developer environments, creative and media studios, productivity and communication systems, and focused everyday tools across Web, Android and iOS.",
+      "enV brings together specialist workspaces and studios, software development, design, business and commerce operations, creative and media production, productivity, communication, documents and data workflows, plus focused everyday tools across Web, Android and iOS.",
       "/",
       "WebPage"
     )

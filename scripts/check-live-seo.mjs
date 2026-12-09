@@ -4,8 +4,8 @@ import { SEO_CANONICAL_ORIGIN, SEO_REDIRECT_HOSTS } from "./seo-domain-policy.mj
 import { DEPLOYMENT_WAIT_TIMEOUT_MS, waitForHomepageDeployment as waitForMatchingHomepageDeployment } from "./live-seo-deployment-wait.mjs";
 
 const ORIGIN = SEO_CANONICAL_ORIGIN;
-const EXPECTED_HOMEPAGE_TITLE = "enV | All-in-One Tools Platform for Work, Business & Creation";
-const EXPECTED_HOMEPAGE_DESCRIPTION = "Explore enV: professional workspaces, business and commerce, developer environments, creative and media studios, productivity and everyday tools.";
+const EXPECTED_HOMEPAGE_TITLE = "enV | Professional Workspaces, Tools & Software";
+const EXPECTED_HOMEPAGE_DESCRIPTION = "enV is a comprehensive tools and software platform for professional workspaces, development, design, business, commerce, creative production and everyday work.";
 const EXPECTED_BUILD_SHA = process.env.GITHUB_SHA?.trim() ?? "";
 const USER_AGENT = "enV-production-seo-smoke/1.0";
 const failures = [];
