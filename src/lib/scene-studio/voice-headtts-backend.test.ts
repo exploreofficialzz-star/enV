@@ -334,14 +334,15 @@ test("the default browser runner uses one pinned CDN release and the compatible 
   assert.equal(s.workerModule, null, "worker code is served locally, not imported through a Blob worker");
 });
 
-test("a voice whose file is not installed is refused with a message the engine recognises", async () => {
-  const backend = createHeadTtsBackend({ installedVoices: ["af_bella"], importModule: async () => ({ HeadTTS: FakeHeadTTS }) });
+test("an unavailable optional male voice falls back to the prepared male default", async () => {
+  const backend = createHeadTtsBackend({ installedVoices: ["af_bella", "am_adam"], importModule: async () => ({ HeadTTS: FakeHeadTTS }) });
   await backend.load(() => undefined);
   await assert.rejects(backend.synthesize({ text: "x", voice: "bm_lewis", speed: 1 }), /voice bm_lewis is not available in the selected voice catalogue/i);
   const engine = new KokoroVoiceEngine(backend);
   const audio = await engine.speak({ text: "hello there", voice: "bm_lewis", speed: 1, sampleRate: 24000 });
   assert.ok(audio && audio.words!.length === 2);
-  assert.match(engine.report()[0], /bm_lewis.*not installed/);
+  assert.deepEqual(FakeHeadTTS.last!.synthesizedInputs.slice(-3), ["Ready.", "Ready.", "hello there"]);
+  assert.match(engine.report()[0], /bm_lewis.*am_adam/);
 });
 
 test("a missing or wrong remote runner gives a plain network or version error", async () => {
