@@ -247,7 +247,7 @@ test("a failed dialogue synthesis invalidates the worker instead of leaving a fa
 
 test("ensureReady does nothing when the voice is off, and never throws when it fails", async () => {
   let made = 0;
-  const off = new VoiceController({ backendFactory: async () => (made++, backend()), support: okSupport });
+  const off = new VoiceController({ backendFactory: async () => (made++, backend()), support: okSupport, preference: { enabled: false, voice: "auto", installed: false } });
   await off.ensureReady();
   assert.equal(made, 0);
   const failing = new VoiceController({ backendFactory: async () => backend({ failLoad: "x" }), support: okSupport, preference: { enabled: true, voice: "auto", installed: true } });
