@@ -369,6 +369,25 @@ function takeDiagram(low: string, work: string, out: BriefGenerator[]): [string,
   return [blank(low, m.index, m.index + m[0].length), blank(work, m.index, m.index + m[0].length)];
 }
 
+/** Read an explicit voice direction for one speaker; spoken quotes are replaced with placeholders before this runs. */
+function requestedSpeechVoice(source: string, speaker: string): string | undefined {
+  const who = escape(speaker);
+  const choice = "(?:(british|american)\\s+)?(female|male)";
+  const patterns = [
+    new RegExp(`\\b(?:use|give|make|switch(?:\\s+to)?)\\s+(?:a\\s+)?${choice}\\s+voice\\s+(?:for|to)\\s+(?:the\\s+)?${who}\\b`, "i"),
+    new RegExp(`\\b(?:give|make|set)\\s+(?:the\\s+)?${who}\\s+(?:a\\s+)?${choice}\\s+voice\\b`, "i"),
+    new RegExp(`\\b${who}\\b[^.!?;]{0,100}?\\b${choice}\\s+voice\\b`, "i"),
+    new RegExp(`\\b${who}\\b[^.!?;]{0,100}?\\bvoice\\s+(?:should\\s+be|is)\\s+${choice}\\b`, "i"),
+  ];
+  for (const pattern of patterns) {
+    const match = pattern.exec(source);
+    if (match) return `${match[1] ? `${match[1].toLowerCase()} ` : ""}${match[2].toLowerCase()}`;
+  }
+  const global = /\\b(?:use|give|make|switch(?:\\s+to)?)\\s+(?:a\\s+)?(?:(british|american)\\s+)?(female|male)\\s+(?:speaking\\s+)?voice\\b(?!\\s+(?:for|to)\\b)/i.exec(source);
+  if (global) return `${global[1] ? `${global[1].toLowerCase()} ` : ""}${global[2].toLowerCase()}`;
+  return undefined;
+}
+
 // ---- the parser ---------------------------------------------------------------------------------------------------------------------------------
 
 export function parseBrief(prompt: string): Brief {
@@ -705,7 +724,11 @@ export function parseBrief(prompt: string): Brief {
   for (const [q, key] of [...speakers.entries()].sort((a, b) => a[0] - b[0])) {
     if (brief.speech.length >= MAX_SPEECH) break;
     const line = quotes[q].slice(0, MAX_SPEECH_CHARS);
-    if (line !== "") brief.speech.push({ speaker: nameOfKey(key), text: line });
+    if (line !== "") {
+      const speaker = nameOfKey(key);
+      const voice = requestedSpeechVoice(work, speaker);
+      brief.speech.push({ speaker, text: line, ...(voice ? { voice } : {}) });
+    }
   }
   if (brief.speech.length > 0) brief.captions = true;
 
