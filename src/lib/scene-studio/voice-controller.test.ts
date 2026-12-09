@@ -104,6 +104,9 @@ test("opening Scene Studio downloads the default voice; selectable voices do not
   assert.equal(c.currentPreference.enabled, true);
   assert.equal(c.state.status, "ready");
   assert.ok(c.engine(), "the default voice is ready for dialogue after opening the Studio");
+  assert.equal(c.isVoicePrepared("af_bella"), true);
+  assert.equal(c.isVoicePrepared("am_adam"), true);
+  assert.equal(c.isVoicePrepared("bf_emma"), false);
 
   c.setVoice("am_adam");
   assert.equal(c.currentPreference.voice, "am_adam");
@@ -111,6 +114,22 @@ test("opening Scene Studio downloads the default voice; selectable voices do not
 
   assert.equal(c.state.status, "ready");
   assert.equal(made, 1, "selecting another voice does not reload the engine");
+});
+
+test("optional voices are downloaded only after an explicit user request", async () => {
+  let made = 0;
+  const b = backend();
+  const c = new VoiceController({ backendFactory: async () => (made++, b), support: okSupport });
+  await c.preloadVoiceCatalogue();
+  assert.equal(c.isVoicePrepared("bf_emma"), false);
+  const before = b.calls.length;
+  await c.downloadVoice("bf_emma");
+  assert.equal(c.isVoicePrepared("bf_emma"), true);
+  assert.deepEqual(b.calls.at(-1), { text: "Ready.", voice: "bf_emma", speed: 1 });
+  assert.equal(made, 1);
+  assert.equal(b.calls.length, before + 1);
+  await c.downloadVoice("bf_emma");
+  assert.equal(b.calls.length, before + 1, "repeat download must reuse a prepared voice");
 });
 
 test("a failed install shows plain words, leaves the voice unusable, and can be retried", async () => {
