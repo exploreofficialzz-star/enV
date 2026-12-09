@@ -254,7 +254,11 @@ export function checkBrief(input: unknown): { brief: Brief; issues: SceneIssue[]
       warn(`$.speech[${i}]`, "brief-speech", "A line of speech has no text, so it was left out.", 'Give each line a "speaker" and a "text".');
       continue;
     }
-    brief.speech.push({ speaker: clean((raw as Record<string, unknown>).speaker, MAX_NAME_CHARS) || "narrator", text });
+    const speaker = clean((raw as Record<string, unknown>).speaker, MAX_NAME_CHARS) || "narrator";
+    const rawVoice = clean((raw as Record<string, unknown>).voice, 64).toLowerCase();
+    const knownVoice = /^(?:default|female|male|(?:british|american) (?:female|male)|(?:af|am|bf|bm)_[a-z]+)$/.test(rawVoice);
+    if (rawVoice && !knownVoice) warn(`$.speech[${i}].voice`, "brief-speech-voice", `The voice "${rawVoice}" is not a supported choice.`, "Use female, male, british female, british male, american female, american male, default or an exact voice id.");
+    brief.speech.push({ speaker, text, ...(knownVoice ? { voice: rawVoice } : {}) });
   }
 
   for (const [i, raw] of (Array.isArray(input.generators) ? input.generators : []).slice(0, MAX_GENERATORS).entries()) {
