@@ -65,14 +65,15 @@ test("the vendored runtime starts a direct same-origin module worker and awaits 
     );
   }
 
-  assert.match(core, /new URL\("\.\/worker-tts\.mjs\?v=20261209-voice-runtime-2", import\.meta\.url\)/);
+  assert.match(core, /new URL\("\.\/worker-tts\.mjs\?v=20261209-voice-runtime-3", import\.meta\.url\)/);
   assert.match(core, /const traceMask = utils\.traceMask \?\?/);
   assert.match(core, /traceMask\.connection/);
   assert.doesNotMatch(core, /traceMask\.connect\b/);
   assert.match(core, /ev\.data\?\.type === "error"/);
   assert.match(worker, /void connect\(\)\.catch/);
   assert.match(worker, /type: "error"/);
-  assert.match(worker, /utils\.mjs\?v=20261209-voice-runtime-2/);
+  assert.match(worker, /utils\.mjs\?v=20261209-voice-runtime-3/);
+  assert.match(core, /audio decoding failed/);
   assert.match(core, /new Worker\(url, \{ type: ['"]module['"] \}\)/);
   assert.match(utils, /export const traceMask\s*=/);
   assert.match(utils, /return typeof Worker === "function"/);
