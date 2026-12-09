@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { HEADTTS_LOCAL_BASE, HEADTTS_MODEL_ID, HEADTTS_PACKAGE_BASE, HEADTTS_RUNTIME_VERSION, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, progressFraction } from "./voice-headtts-backend.ts";
+import { HEADTTS_LOCAL_BASE, HEADTTS_MODEL_ID, HEADTTS_MODEL_REVISION, HEADTTS_PACKAGE_BASE, HEADTTS_RUNTIME_VERSION, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, progressFraction } from "./voice-headtts-backend.ts";
 import type { HeadTtsPart } from "./voice-headtts-backend.ts";
 import { DEFAULT_KOKORO_VOICE, KOKORO_VOICES, KokoroVoiceEngine } from "./voice-kokoro.ts";
 import { KOKORO_VOICE_SHA256 } from "./voice-hashes.ts";
@@ -82,6 +82,8 @@ test("the vendored runtime starts a direct same-origin module worker and awaits 
   assert.match(worker, /await loadVoice\(voiceId\)/);
   assert.match(worker, /cache: "force-cache"/);
   assert.match(worker, /voiceHashes/);
+  assert.match(worker, /revision: settings\.revision/);
+  assert.match(core, /"revision"/);
   assert.match(worker, /verifyVoiceHash/);
   assert.match(worker, /crypto.*subtle/);
   assert.match(worker, /SHA-256 does not match/);
@@ -198,6 +200,7 @@ test("the self-hosted override loads the matching HeadTTS module, worker and dic
   assert.deepEqual(progress, [0.1, 0.99, 1]);
   const s = FakeHeadTTS.last!.settings;
   assert.equal(s.model, HEADTTS_MODEL_ID);
+  assert.equal(s.revision, HEADTTS_MODEL_REVISION, "model and tokenizer downloads must use an immutable model snapshot");
   assert.equal(s.voiceURL, KOKORO_VOICE_BASE);
   assert.deepEqual(s.voices, ["af_bella", "am_adam"], "Scene Studio preloads exactly one female and one male voice");
   assert.deepEqual(s.voiceHashes, KOKORO_VOICE_SHA256, "every voice download must be checked against its pinned manifest hash");
