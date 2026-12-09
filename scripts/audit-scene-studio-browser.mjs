@@ -377,8 +377,8 @@ try {
   const video = buildCard.locator("video[aria-label='Scene video']");
   const retryBuild = buildCard.getByRole("button", { name: "Retry", exact: true });
   const buildOutcome = await Promise.race([
-    video.waitFor({ state: "visible", timeout: 600000 }).then(() => "video" as const),
-    retryBuild.waitFor({ state: "visible", timeout: 600000 }).then(() => "failed" as const),
+    video.waitFor({ state: "visible", timeout: 600000 }).then(() => "video"),
+    retryBuild.waitFor({ state: "visible", timeout: 600000 }).then(() => "failed"),
   ]);
   if (buildOutcome === "failed") {
     const details = buildCard.locator("details").last();
