@@ -36,10 +36,10 @@ let exitCode = 0;
 const engineSource = await readFile(new URL("../src/components/engines/scene-studio-engine.tsx", import.meta.url), "utf8");
 const voiceUiSource = await readFile(new URL("../src/components/engines/scene-studio-voice.tsx", import.meta.url), "utf8");
 const backendSource = await readFile(new URL("../src/lib/scene-studio/voice-headtts-backend.ts", import.meta.url), "utf8");
-const buildPanelSource = engineSource.slice(
-  engineSource.indexOf("function SceneBuildPanel"),
-  engineSource.indexOf("// ---- the screen"),
-);
+const buildPanelStart = engineSource.indexOf("function SceneBuildPanel");
+const buildPanelEnd = engineSource.indexOf("// ---- the screen", buildPanelStart);
+assert.ok(buildPanelStart >= 0 && buildPanelEnd > buildPanelStart, "the SceneBuildPanel source block must be locatable");
+const buildPanelSource = engineSource.slice(buildPanelStart, buildPanelEnd);
 assert.match(backendSource, /voices:\s*\[\s*DEFAULT_FEMALE_KOKORO_VOICE,\s*DEFAULT_MALE_KOKORO_VOICE,?\s*\]/,
   "automatic model startup must preload only the default female and male packs");
 assert.doesNotMatch(buildPanelSource, /preloadVoiceCatalogue|prepareForScene|downloadVoice/,
