@@ -16,7 +16,7 @@ export const HEADTTS_PACKAGE_BASE = "https://cdn.jsdelivr.net/npm/@met4citizen/h
 /** Browser entrypoint is served by enV so the runtime can start a same-origin module worker directly. */
 export const HEADTTS_LOCAL_BASE = "/models/voice/headtts/";
 /** Cache key shared with the vendored HeadTTS module-worker dependency graph. */
-export const HEADTTS_RUNTIME_VERSION = "20261209-voice-runtime-1";
+export const HEADTTS_RUNTIME_VERSION = "20261209-voice-runtime-2";
 /** Must match HeadTTS 1.4.0's Transformers.js 4.3.x dependency. */
 export const TRANSFORMERS_MODULE_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
 /** Voice embeddings are fetched as model data; inference remains in the browser worker. */
@@ -26,6 +26,7 @@ export const KOKORO_VOICE_BASE = "https://huggingface.co/onnx-community/Kokoro-8
 export interface HeadTtsPart {
   type?: string;
   data?: {
+    error?: string;
     audio?: unknown;
     words?: string[];
     wtimes?: number[];
@@ -69,6 +70,11 @@ const allHave = <K extends keyof NonNullable<HeadTtsPart["data"]>>(parts: readon
  */
 export function combineParts(parts: readonly HeadTtsPart[]): BackendSynthesis {
   const decoded: { samples: Float32Array; sampleRate: number; part: HeadTtsPart }[] = [];
+  const workerErrors = parts
+    .filter((part) => part.type === "error")
+    .map((part) => part.data?.error)
+    .filter((message): message is string => typeof message === "string" && message.trim().length > 0);
+  if (workerErrors.length > 0) throw new Error(workerErrors.join("; "));
   for (const part of parts) {
     if (part.type !== undefined && part.type !== "audio") continue;
     const audio = audioToSamples(part.data?.audio);
@@ -136,6 +142,8 @@ export interface HeadTtsBackendConfig {
   setupTimeoutMs?: number;
   /** Fixed per-request synthesis limit for tests/custom devices. Otherwise it scales with text length, up to 2 minutes. */
   synthesisTimeoutMs?: number;
+  /** Longer allowance for the first model inference and voice-embedding warmup on cold/low-power devices. */
+  warmupTimeoutMs?: number;
   /** For tests: replaces the dynamic import. */
   importModule?: (url: string) => Promise<unknown>;
 }
@@ -150,12 +158,14 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
   let tts: HeadTtsInstance | null = null;
   let lastError: string | null = null;
   let activeSetupKey: string | null = null;
+  const warmedVoices = new Set<string>();
 
   const interruptWorker = (instance: HeadTtsInstance, reason: string) => {
     if (tts === instance) {
       tts = null;
       activeSetupKey = null;
       lastError = reason;
+      warmedVoices.clear();
     }
 
     // The pinned HeadTTS 1.4 runtime does not expose disconnect(). Its actual browser
@@ -235,6 +245,7 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
   });
 
   const setupTimeoutMs = Math.max(1, config.setupTimeoutMs ?? 45_000);
+  const warmupTimeoutMs = Math.max(1, config.warmupTimeoutMs ?? 120_000);
   const ensureSetup = async (voice: string, speed: number, signal?: AbortSignal) => {
     const instance = tts;
     if (!instance) throw new Error("the voice has not been started");
@@ -269,7 +280,8 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         transformersModule: TRANSFORMERS_MODULE_URL,
         model: HEADTTS_MODEL_ID,
         dtypeWebgpu: "q8",
-        dtypeWasm: "q8",
+        // q4 is the upstream HeadTTS default for CPU/WASM and reduces model memory on phones.
+        dtypeWasm: "q4",
         voiceURL: KOKORO_VOICE_BASE,
         dictionaryURL: new URL("dictionaries/", HEADTTS_PACKAGE_BASE).href,
         // Start with one reliable default voice. Requiring all 28 optional packs here made a single
@@ -336,16 +348,17 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
       await ensureSetup(voice, 1, signal);
       if (tts !== instance) throw new Error("The speech worker stopped while loading the selected voice.");
       // HeadTTS setup() only changes settings; the embedding itself is fetched on synthesis.
-      // Warm it now so the first rendered dialogue frame cannot be held by a voice download.
-      const timeoutMs = Math.max(1, config.synthesisTimeoutMs ?? 30_000);
+      // Warm it before a scene starts, with a separate cold-start allowance for model compilation.
+      if (warmedVoices.has(voice)) return;
       const parts = await runWorkerRequest(
         instance,
         () => instance.synthesize({ input: "Ready." }),
-        timeoutMs,
-        `The speech worker did not finish loading the ${voice} voice within ${Math.ceil(timeoutMs / 1000)} seconds.`,
+        warmupTimeoutMs,
+        `The speech worker did not finish loading the ${voice} voice within ${Math.ceil(warmupTimeoutMs / 1000)} seconds.`,
         signal,
       );
       combineParts(parts);
+      warmedVoices.add(voice);
     },
 
     async synthesize(req: BackendSynthesisRequest, signal?: AbortSignal): Promise<BackendSynthesis> {
@@ -358,10 +371,10 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         // queueing an unnecessary setup request before every dialogue sentence.
         await ensureSetup(req.voice, req.speed, signal);
         if (tts !== instance) throw new Error("The speech worker stopped before dialogue synthesis could start.");
-        const timeoutMs = Math.max(
-          1,
-          config.synthesisTimeoutMs ?? Math.min(120_000, Math.max(30_000, 30_000 + req.text.length * 100)),
-        );
+        const isWarmup = req.text.trim() === "Ready.";
+        const timeoutMs = isWarmup
+          ? warmupTimeoutMs
+          : Math.max(1, config.synthesisTimeoutMs ?? Math.min(120_000, Math.max(30_000, 30_000 + req.text.length * 100)));
         const parts = await runWorkerRequest(
           instance,
           () => instance.synthesize({ input: req.text }),
@@ -369,7 +382,9 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
           `The speech worker did not finish synthesizing this dialogue within ${Math.ceil(timeoutMs / 1000)} seconds.`,
           signal,
         );
-        return combineParts(parts);
+        const result = combineParts(parts);
+        if (isWarmup) warmedVoices.add(req.voice);
+        return result;
       } catch (e) {
         if (signal?.aborted || (e instanceof Error && e.name === "AbortError")) {
           const cancelled = new Error("Voice preparation was cancelled.");
