@@ -3,7 +3,13 @@
  * dictionary, voice and model files are downloaded. Spoken text is synthesized in the browser and is not sent to
  * a speech API. HeadTTS 1.4.0 requires Transformers.js 4.3.x; the worker and module URLs below are pinned together.
  */
-import { DEFAULT_KOKORO_VOICE, KOKORO_SAMPLE_RATE, KOKORO_VOICES, resampleLinear } from "./voice-kokoro.ts";
+import {
+  DEFAULT_FEMALE_KOKORO_VOICE,
+  DEFAULT_MALE_KOKORO_VOICE,
+  KOKORO_SAMPLE_RATE,
+  KOKORO_VOICES,
+  resampleLinear,
+} from "./voice-kokoro.ts";
 import { KOKORO_VOICE_SHA256 } from "./voice-hashes.ts";
 import type { BackendSynthesis, BackendSynthesisRequest, SpeechBackend } from "./voice-kokoro.ts";
 
@@ -82,8 +88,10 @@ export function combineParts(parts: readonly HeadTtsPart[]): BackendSynthesis {
   }
   if (decoded.length === 0) throw new Error("The voice made no audio for this text.");
   const rate = decoded[0].sampleRate;
+  if (!(rate > 0) || !Number.isFinite(rate)) throw new Error("The speech worker returned an invalid sample rate.");
   const chunks = decoded.map((d) => (d.sampleRate === rate ? d.samples : resampleLinear(d.samples, d.sampleRate, rate)));
   const total = chunks.reduce((n, c) => n + c.length, 0);
+  if (total === 0) throw new Error("The speech worker returned an empty audio buffer.");
   const samples = new Float32Array(total);
   const offsetsMs: number[] = [];
   let at = 0;
@@ -92,6 +100,12 @@ export function combineParts(parts: readonly HeadTtsPart[]): BackendSynthesis {
     samples.set(c, at);
     at += c.length;
   }
+  let peak = 0;
+  for (const sample of samples) {
+    if (!Number.isFinite(sample)) throw new Error("The speech worker returned invalid audio samples.");
+    peak = Math.max(peak, Math.abs(sample));
+  }
+  if (peak < 0.00001) throw new Error("The speech worker returned silent audio instead of speech.");
   const used = decoded.map((d) => d.part);
   const out: BackendSynthesis = { samples, sampleRate: rate };
   const shifted = (key: "wtimes" | "vtimes") => used.flatMap((p, i) => (p.data?.[key] ?? []).map((t) => t + offsetsMs[i]));
@@ -280,17 +294,18 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         transformersModule: TRANSFORMERS_MODULE_URL,
         model: HEADTTS_MODEL_ID,
         dtypeWebgpu: "q8",
-        // q4 is the upstream HeadTTS default for CPU/WASM and reduces model memory on phones.
-        dtypeWasm: "q4",
+        // q4 is unusually large for this model (305 MB). q8 selects the documented
+        // 92.4 MB model_quantized.onnx artefact and matches the checked-in manifest.
+        dtypeWasm: "q8",
         voiceURL: KOKORO_VOICE_BASE,
         dictionaryURL: new URL("dictionaries/", HEADTTS_PACKAGE_BASE).href,
-        // Start with one reliable default voice. Requiring all 28 optional packs here made a single
-        // failed download prevent every voice from starting; scene-specific voices are warmed on demand.
-        voices: [DEFAULT_KOKORO_VOICE],
+        // Only the two startup defaults are fetched automatically. The other 26 packs
+        // are warmed after an explicit user Download action.
+        voices: [DEFAULT_FEMALE_KOKORO_VOICE, DEFAULT_MALE_KOKORO_VOICE],
         voiceHashes: KOKORO_VOICE_SHA256,
         languages: ["en-us"],
         audioSampleRate: KOKORO_SAMPLE_RATE,
-        defaultVoice: DEFAULT_KOKORO_VOICE,
+        defaultVoice: DEFAULT_FEMALE_KOKORO_VOICE,
         defaultAudioEncoding: "wav",
         splitSentences: true,
         splitLength: 500,
