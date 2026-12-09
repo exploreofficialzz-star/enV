@@ -259,15 +259,16 @@ export async function exportSceneVideo(options: VideoExportOptions): Promise<Vid
     (clip) => {
       if (options.voice) {
         if (!hasSound(clip.audio.samples)) {
-          throw new Error(`The voice generated silent audio for "${options.lines[clip.lineIndex]?.text.slice(0, 42) ?? "a dialogue line"}". Retry the voice setup before exporting this scene.`);
+          notes.push(`The voice returned silent audio for "${options.lines[clip.lineIndex]?.text.slice(0, 42) ?? "a dialogue line"}". The video will keep its estimated captions and continue.`);
+        } else {
+          addMixSource(mixed, SOUND_RATE, {
+            samples: clip.audio.samples,
+            sampleRate: clip.audio.sampleRate,
+            start: clip.start,
+            volume: 1,
+            loop: false,
+          });
         }
-        addMixSource(mixed, SOUND_RATE, {
-          samples: clip.audio.samples,
-          sampleRate: clip.audio.sampleRate,
-          start: clip.start,
-          volume: 1,
-          loop: false,
-        });
       }
       // Caption timing and visemes are retained on the clip; the large PCM buffer is not.
       clip.audio.samples = new Float32Array(0);
