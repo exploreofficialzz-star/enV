@@ -57,6 +57,7 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
   const [state, setState] = useState<VoiceState | null>(null);
   const [preference, setPreference] = useState<VoicePreference | null>(null);
   const [testing, setTesting] = useState(false);
+  const [downloadingVoice, setDownloadingVoice] = useState(false);
   const [testMessage, setTestMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -81,6 +82,7 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
   const selectedVoice = activePreference?.voice ?? "auto";
   const unsupported = activeState?.status === "unsupported";
   const busy = activeState?.status === "installing";
+  const selectedVoiceReady = selectedVoice === "auto" || !!controller?.isVoicePrepared(selectedVoice);
   const statusText =
     !controller || !activeState || !activePreference ? "Preparing voice controls…" :
     activeState.status === "ready" ? "Ready" :
@@ -105,6 +107,9 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
       if (typeof AudioContextConstructor !== "function") throw new Error("Audio playback is unavailable in this browser.");
       audioContext = new AudioContextConstructor();
       await audioContext.resume();
+      if (audioContext.state !== "running") {
+        throw new Error("The browser audio output did not become active. Tap Test again and allow audio playback.");
+      }
       const engine = controller.engine();
       if (!engine) throw new Error("Voice is not ready.");
       const spoken = await engine.speak({
@@ -116,15 +121,25 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
       });
       if (!spoken || spoken.samples.length === 0) throw new Error("No audio was generated.");
       let peak = 0;
-      for (const sample of spoken.samples) peak = Math.max(peak, Math.abs(sample));
+      for (const sample of spoken.samples) {
+        if (!Number.isFinite(sample)) throw new Error("The voice returned invalid audio samples.");
+        peak = Math.max(peak, Math.abs(sample));
+      }
       if (peak < 0.00001) throw new Error("The generated audio is silent.");
       const buffer = audioContext.createBuffer(1, spoken.samples.length, spoken.sampleRate);
       buffer.getChannelData(0).set(spoken.samples);
       source = audioContext.createBufferSource();
       source.buffer = buffer;
       source.connect(audioContext.destination);
-      await new Promise<void>((resolve) => {
-        source!.onended = () => resolve();
+      await new Promise<void>((resolve, reject) => {
+        const timeoutMs = Math.max(5_000, Math.ceil(buffer.duration * 1_000) + 5_000);
+        const timer = window.setTimeout(() => {
+          reject(new Error("Audio was generated, but browser playback did not finish. Check the output device and try Test again."));
+        }, timeoutMs);
+        source!.onended = () => {
+          window.clearTimeout(timer);
+          resolve();
+        };
         source!.start();
       });
       setTestMessage("Played");
@@ -137,6 +152,20 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
     }
   };
 
+  const downloadSelectedVoice = async () => {
+    if (!controller || selectedVoice === "auto" || downloadingVoice) return;
+    setDownloadingVoice(true);
+    setTestMessage(null);
+    try {
+      await controller.downloadVoice(selectedVoice);
+      setTestMessage("Voice downloaded and synthesis verified. You can test it now.");
+    } catch (error) {
+      setTestMessage(error instanceof Error ? error.message : String(error));
+    } finally {
+      setDownloadingVoice(false);
+    }
+  };
+
   return (
     <div className="w-full min-w-0 space-y-2">
       <label htmlFor="scene-studio-voice" className="sr-only">Voice</label>
@@ -146,7 +175,10 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
         className="h-9 w-full max-w-full rounded-lg px-3 pr-8 text-sm"
         value={selectedVoice}
         disabled={!controller}
-        onChange={(event) => controller?.setVoice(event.target.value)}
+        onChange={(event) => {
+          controller?.setVoice(event.target.value);
+          setTestMessage(null);
+        }}
       >
         <option value="auto">Automatic</option>
         {KOKORO_VOICES.map((voice) => (
@@ -174,9 +206,14 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-muted" role="status" aria-live="polite">{statusText}</span>
         <div className="flex items-center gap-2">
-          {activeState?.status === "ready" && (
-            <Button size="sm" variant="outline" disabled={testing} onClick={() => void playVoiceSample()}>
-              {testing ? "Playing…" : "Test"}
+          {activeState?.status === "ready" && selectedVoice !== "auto" && !selectedVoiceReady && (
+            <Button size="sm" variant="outline" disabled={downloadingVoice} onClick={() => void downloadSelectedVoice()}>
+              {downloadingVoice ? "Downloading…" : "Download"}
+            </Button>
+          )}
+          {activeState?.status === "ready" && selectedVoiceReady && (
+            <Button size="sm" variant="outline" disabled={testing || downloadingVoice} onClick={() => void playVoiceSample()}>
+              {testing ? "Testing…" : "Test"}
             </Button>
           )}
           {activeState?.status === "failed" && (
@@ -191,6 +228,9 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
         </div>
       </div>
 
+      {selectedVoice !== "auto" && !selectedVoiceReady && activeState?.status === "ready" && !testMessage && (
+        <p className="text-xs text-muted">Download this voice before using it. The two default voices are already ready.</p>
+      )}
       {testMessage && (
         <p role="status" aria-live="polite" className="text-xs text-muted">{testMessage}</p>
       )}

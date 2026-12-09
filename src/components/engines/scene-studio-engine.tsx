@@ -315,8 +315,22 @@ function SceneBuildPanel({
 
   useEffect(() => {
     if (!autoStart || !canStart || autoStarted.current || (analysis.spokenLines.length > 0 && !voice)) return;
-    autoStarted.current = true;
-    void start();
+
+    // TanStack/React development StrictMode replays mount effects as setup -> cleanup -> setup.
+    // Starting the async build synchronously here lets the first (simulated) cleanup abort its
+    // AbortController, while autoStarted remains true and prevents the replay from starting again.
+    // Defer one task so the simulated cleanup cancels only the first scheduled start; the real
+    // mounted effect then starts exactly once. A genuine unmount still cancels the pending task.
+    let active = true;
+    const timer = window.setTimeout(() => {
+      if (!active || autoStarted.current) return;
+      autoStarted.current = true;
+      void start();
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [analysis.spokenLines.length, autoStart, canStart, start, voice]);
 
   useEffect(() => {

@@ -22,7 +22,7 @@
 * SOFTWARE.
 */
 
-import * as utils from "./utils.mjs?v=20261209-voice-runtime-2";
+import * as utils from "./utils.mjs?v=20261209-voice-runtime-3";
 
 const traceMask = utils.traceMask ?? {
   connection: 1,
@@ -285,7 +285,7 @@ class HeadTTS {
                 origTerminate.call(this);
               };
             } else {
-              const url = new URL("./worker-tts.mjs?v=20261209-voice-runtime-2", import.meta.url);
+              const url = new URL("./worker-tts.mjs?v=20261209-voice-runtime-3", import.meta.url);
               this.ww = new Worker(url, { type: 'module' });
             }
 
@@ -328,7 +328,7 @@ class HeadTTS {
 
             // Setup
             const endpointSetup = {};
-            [ "transformersModule", "model", "styleDim", "frameRate",
+            [ "transformersModule", "model", "revision", "styleDim", "frameRate",
               "languages", "dictionaryURL", "voiceURL", "voices", "voiceHashes",
               "audioSampleRate", "deltaStart", "deltaEnd", "trace" ].forEach( x => {
               if ( this.settings[x] !== undefined ) {
@@ -968,10 +968,20 @@ class HeadTTS {
         const itemdata = item.message?.data;
         if ( itemdata ) {
           if ( itemdata.audioEncoding === "wav" ) {
-            itemdata.audio = await this.settings.audioCtx.decodeAudioData( data );
+            try {
+              itemdata.audio = await this.settings.audioCtx.decodeAudioData(data);
+            } catch (error) {
+              const detail = error?.message || String(error);
+              item.message = {
+                type: "error",
+                ref: item.message?.ref || item.message?.id,
+                data: { error: "HeadTTS: audio decoding failed: " + detail }
+              };
+            }
           }
         }
         item.status = 2;
+        this.itemWaitingForAudio = null;
       }
     } else {
       let o;
@@ -1004,7 +1014,16 @@ class HeadTTS {
                   itemdata.audio = utils.b64ToArrayBuffer(itemdata.audio);
                 }
                 if ( itemdata.audioEncoding === "wav" ) {
-                  itemdata.audio = await this.settings.audioCtx.decodeAudioData( itemdata.audio );
+                  try {
+                    itemdata.audio = await this.settings.audioCtx.decodeAudioData(itemdata.audio);
+                  } catch (error) {
+                    const detail = error?.message || String(error);
+                    item.message = {
+                      type: "error",
+                      ref: o.ref,
+                      data: { error: "HeadTTS: audio decoding failed: " + detail }
+                    };
+                  }
                 }
                 item.status = 2;
               } else {

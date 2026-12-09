@@ -5,7 +5,14 @@
  * The speech model is large and downloads on first use. HeadTTS and model files are fetched from pinned public
  * package/model hosts; the dialogue text is synthesized in the browser worker and is not sent to a speech API.
  */
-import { KOKORO_VOICES, KokoroVoiceEngine, resolveKokoroVoice } from "./voice-kokoro.ts";
+import {
+  DEFAULT_FEMALE_KOKORO_VOICE,
+  DEFAULT_MALE_KOKORO_VOICE,
+  DEFAULT_SCENE_KOKORO_VOICES,
+  KOKORO_VOICES,
+  KokoroVoiceEngine,
+  resolveKokoroVoice,
+} from "./voice-kokoro.ts";
 import type { SpeechBackend } from "./voice-kokoro.ts";
 import type { SpeakRequest, SpokenAudio, VoiceEngine } from "./voice.ts";
 import type { SpokenLine } from "./captions.ts";
@@ -103,6 +110,8 @@ export interface VoiceControllerOptions {
 }
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const isMissingVoiceAssetError = (e: unknown) =>
+  /voice .*?(?:not found|not available)|HTTP 404|failed to fetch|fetch failed/i.test(errorText(e));
 const percent = (f: number) => `${Math.round(Math.min(1, Math.max(0, f)) * 100)}%`;
 function voiceAbortError(): Error {
   const error = new Error("Voice preparation was cancelled.");
@@ -130,6 +139,10 @@ export class VoiceController {
   private ready = false;
   private fraction = 0;
   private failure: string | null = null;
+  private readonly preparedVoices = new Set<string>();
+  private readonly voiceDownloads = new Map<string, Promise<void>>();
+  private readonly voiceNotes = new Map<string, string>();
+  private voicePreparationQueue: Promise<void> = Promise.resolve();
   private readonly listeners = new Set<(state: VoiceState) => void>();
   private disposed = false;
 
@@ -145,8 +158,8 @@ export class VoiceController {
       status: "installing",
       fraction: this.fraction,
       message: this.fraction >= 1
-        ? "The speech model and voice packs have downloaded. Starting the local voice engine…"
-        : `Downloading the speech engine and default voice: ${percent(this.fraction)}. Other voices download only when a scene needs them.`,
+        ? "The speech model and both default voices have downloaded. Starting the local voice engine…"
+        : `Downloading the speech engine and male/female default voices: ${percent(this.fraction)}. Other voices are downloaded only when you choose Download.`,
     };
     if (this.failure) return { status: "failed", fraction: 0, message: this.failure };
     if (!this.preference.enabled) return {
@@ -198,6 +211,7 @@ export class VoiceController {
     const current = this.kokoro;
     this.kokoro = null;
     this.ready = false;
+    this.preparedVoices.clear();
     this.failure = cause instanceof Error && cause.name === "AbortError"
       ? "The voice worker was stopped. Retry voice setup before the next build."
       : errorText(cause);
@@ -247,6 +261,10 @@ export class VoiceController {
           this.fraction = f;
           this.emit();
         });
+        // The engine only resolves prepare() after audible samples have been generated
+        // with both of these default voice embeddings.
+        this.preparedVoices.clear();
+        for (const voice of DEFAULT_SCENE_KOKORO_VOICES) this.preparedVoices.add(voice);
         this.ready = true;
         this.fraction = 1;
         if (!this.preference.installed) this.save({ ...this.preference, installed: true });
@@ -263,6 +281,48 @@ export class VoiceController {
     this.installing = run;
     this.emit();
     return run;
+  }
+
+  /** True only after this worker has generated an audible sample with the selected voice. */
+  isVoicePrepared(voiceId: string): boolean {
+    return voiceId === "auto" || this.preparedVoices.has(voiceId);
+  }
+
+  /**
+   * Explicit user action for any catalogue voice beyond the two startup defaults.
+   * Calls for the same voice share one download/warm-up; different voices are serialized
+   * because HeadTTS keeps the active voice in one worker-wide setup state.
+   */
+  downloadVoice(voiceId: string): Promise<void> {
+    if (!KOKORO_VOICES.some((voice) => voice.id === voiceId)) {
+      return Promise.reject(new Error("Choose a voice from the Scene Studio voice list."));
+    }
+    if (this.preparedVoices.has(voiceId)) return Promise.resolve();
+    const existing = this.voiceDownloads.get(voiceId);
+    if (existing) return existing;
+
+    const queued = this.voicePreparationQueue.catch(() => undefined).then(async () => {
+      await this.install();
+      const engine = this.kokoro;
+      if (!engine || !this.ready) throw new Error(this.failure ?? "The local voice engine is not ready.");
+      try {
+        await engine.prepareExactVoice(voiceId);
+        this.preparedVoices.add(voiceId);
+        this.voiceNotes.delete(voiceId);
+        this.emit();
+      } catch (cause) {
+        // A missing optional pack does not damage the already-working default voices.
+        // Invalidate only when the worker itself failed (timeout, abort, inference crash, etc.).
+        if (this.kokoro === engine && !isMissingVoiceAssetError(cause)) this.invalidateWorker(cause);
+        throw cause;
+      }
+    });
+    this.voicePreparationQueue = queued.catch(() => undefined);
+    this.voiceDownloads.set(voiceId, queued);
+    void queued.finally(() => {
+      if (this.voiceDownloads.get(voiceId) === queued) this.voiceDownloads.delete(voiceId);
+    }).catch(() => undefined);
+    return queued;
   }
 
   /** Before a video: get the voice ready if it is on. Never throws; a failure shows in `state` and the video is made without a voice. */
@@ -300,7 +360,22 @@ export class VoiceController {
       const selected = requested === "default" && this.preference.voice !== "auto"
         ? this.preference.voice
         : requested;
-      return resolveKokoroVoice(selected, line.speaker);
+      const requestedId = resolveKokoroVoice(selected, line.speaker);
+      if (this.preparedVoices.has(requestedId)) return requestedId;
+
+      // Scene prompts that ask for another catalogue voice do not silently download
+      // it during a render. Use the matching default gender until the user downloads it.
+      const fallback = KOKORO_VOICES.find((voice) => voice.id === requestedId)?.gender === "male"
+        ? DEFAULT_MALE_KOKORO_VOICE
+        : DEFAULT_FEMALE_KOKORO_VOICE;
+      kokoro.usePreparedFallback(requestedId, fallback);
+      if (!this.voiceNotes.has(requestedId)) {
+        this.voiceNotes.set(
+          requestedId,
+          `The requested voice "${requestedId}" has not been downloaded. This scene used "${fallback}" instead. Select the voice and choose Download to use it.`,
+        );
+      }
+      return fallback;
     }))];
 
     // Voice setup is sequential in HeadTTS. Cap the whole scene, rather than allowing
@@ -350,7 +425,7 @@ export class VoiceController {
           throw cause;
         }
       },
-      report: engine.report ? () => engine.report!() : undefined,
+      report: () => [...new Set([...(engine.report?.() ?? []), ...this.voiceNotes.values()])],
     };
   }
 
@@ -360,5 +435,8 @@ export class VoiceController {
     this.kokoro?.dispose();
     this.kokoro = null;
     this.ready = false;
+    this.preparedVoices.clear();
+    this.voiceDownloads.clear();
+    this.voiceNotes.clear();
   }
 }

@@ -1,0 +1,87 @@
+name: Scene Studio Voice Acceptance
+
+on:
+  pull_request:
+    paths:
+      - "src/lib/scene-studio/**"
+      - "src/components/engines/scene-studio-voice.tsx"
+      - "src/components/engines/scene-studio-engine.tsx"
+      - "public/models/voice/headtts/**"
+      - "scripts/audit-scene-studio-browser.mjs"
+      - ".github/workflows/scene-studio-voice-acceptance.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/lib/scene-studio/**"
+      - "src/components/engines/scene-studio-voice.tsx"
+      - "src/components/engines/scene-studio-engine.tsx"
+      - "public/models/voice/headtts/**"
+      - "scripts/audit-scene-studio-browser.mjs"
+      - ".github/workflows/scene-studio-voice-acceptance.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scene-studio-voice-acceptance-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  voice:
+    name: Test Scene Studio voice downloads, synthesis and playback
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Test Scene Studio voice and runtime modules
+        run: npm run test:scene-studio
+
+      - name: Configure Chromium
+        shell: bash
+        run: |
+          browser_path="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          if [ -n "$browser_path" ]; then
+            echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$browser_path" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+
+      - name: Start Scene Studio browser test server and generate the route tree
+        shell: bash
+        run: |
+          npm run dev > /tmp/enV-scene-studio-voice.log 2>&1 &
+          echo $! > /tmp/enV-scene-studio-voice.pid
+          for attempt in {1..90}; do
+            if curl --fail --silent --show-error http://127.0.0.1:8080/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/enV-scene-studio-voice.log
+          exit 1
+
+      - name: Typecheck application after route generation
+        run: npm run typecheck
+
+      - name: Verify on-entry dual preload, optional manual download and audible browser playback
+        run: npm run audit:scene-studio:browser
+
+      - name: Upload browser acceptance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scene-studio-voice-browser-acceptance
+          path: artifacts/scene-studio-browser-audit/
+          if-no-files-found: ignore
+          retention-days: 14

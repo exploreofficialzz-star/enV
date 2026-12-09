@@ -132,6 +132,9 @@ jobs:
             npx playwright install --with-deps chromium
           fi
 
+      - name: Verify Scene Studio male/female voice download, manual catalogue download and audible playback
+        run: npm run audit:scene-studio:browser
+
       - name: Verify local DOCX and PDF extraction safety limits
         run: node --experimental-strip-types --import ./scripts/register-ts-alias.mjs --test src/lib/documents/local-document.test.ts
 

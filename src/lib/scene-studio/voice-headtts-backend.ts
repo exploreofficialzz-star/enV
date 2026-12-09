@@ -3,12 +3,20 @@
  * dictionary, voice and model files are downloaded. Spoken text is synthesized in the browser and is not sent to
  * a speech API. HeadTTS 1.4.0 requires Transformers.js 4.3.x; the worker and module URLs below are pinned together.
  */
-import { DEFAULT_KOKORO_VOICE, KOKORO_SAMPLE_RATE, KOKORO_VOICES, resampleLinear } from "./voice-kokoro.ts";
+import {
+  DEFAULT_FEMALE_KOKORO_VOICE,
+  DEFAULT_MALE_KOKORO_VOICE,
+  KOKORO_SAMPLE_RATE,
+  KOKORO_VOICES,
+  resampleLinear,
+} from "./voice-kokoro.ts";
 import { KOKORO_VOICE_SHA256 } from "./voice-hashes.ts";
 import type { BackendSynthesis, BackendSynthesisRequest, SpeechBackend } from "./voice-kokoro.ts";
 
 /** Same value as `model.id` in voice-models.json (a test keeps them equal). */
 export const HEADTTS_MODEL_ID = "onnx-community/Kokoro-82M-v1.0-ONNX-timestamped";
+/** Immutable Hugging Face snapshot used for the q8 model, tokenizer and config. */
+export const HEADTTS_MODEL_REVISION = "dd4401a9add81ac692d20e240d22ec9dda82cc29";
 /** Kept for the optional self-hosted asset manifest and its integrity checker. */
 export const VOICE_PUBLIC_BASE = "/models/voice/";
 /** Pinned HeadTTS release used for dictionary assets and provenance. */
@@ -16,7 +24,7 @@ export const HEADTTS_PACKAGE_BASE = "https://cdn.jsdelivr.net/npm/@met4citizen/h
 /** Browser entrypoint is served by enV so the runtime can start a same-origin module worker directly. */
 export const HEADTTS_LOCAL_BASE = "/models/voice/headtts/";
 /** Cache key shared with the vendored HeadTTS module-worker dependency graph. */
-export const HEADTTS_RUNTIME_VERSION = "20261209-voice-runtime-2";
+export const HEADTTS_RUNTIME_VERSION = "20261209-voice-runtime-3";
 /** Must match HeadTTS 1.4.0's Transformers.js 4.3.x dependency. */
 export const TRANSFORMERS_MODULE_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
 /** Voice embeddings are fetched as model data; inference remains in the browser worker. */
@@ -64,6 +72,20 @@ export function audioToSamples(audio: unknown): { samples: Float32Array; sampleR
 
 const allHave = <K extends keyof NonNullable<HeadTtsPart["data"]>>(parts: readonly HeadTtsPart[], key: K) => parts.every((p) => Array.isArray(p.data?.[key]) && (p.data?.[key] as unknown[]).length > 0);
 
+/** Short dialogue still needs time for slower mobile CPUs and a cold ONNX inference. */
+export const SYNTHESIS_TIMEOUT_MIN_MS = 60_000;
+/** Prevent malformed or unusually long lines from holding a scene build indefinitely. */
+export const SYNTHESIS_TIMEOUT_MAX_MS = 180_000;
+
+/** Scales with spoken text while never imposing the old 30-second cutoff on a short sentence. */
+export function synthesisTimeoutForText(text: string): number {
+  const characters = typeof text === "string" ? text.trim().length : 0;
+  return Math.min(
+    SYNTHESIS_TIMEOUT_MAX_MS,
+    Math.max(SYNTHESIS_TIMEOUT_MIN_MS, SYNTHESIS_TIMEOUT_MIN_MS + characters * 120),
+  );
+}
+
 /**
  * Join the per-sentence results of one request into one. Times in each part start at 0, so every part's times are
  * moved by the length of the parts before it. Timing is kept only when every part has it, so it is never half right.
@@ -82,8 +104,10 @@ export function combineParts(parts: readonly HeadTtsPart[]): BackendSynthesis {
   }
   if (decoded.length === 0) throw new Error("The voice made no audio for this text.");
   const rate = decoded[0].sampleRate;
+  if (!(rate > 0) || !Number.isFinite(rate)) throw new Error("The speech worker returned an invalid sample rate.");
   const chunks = decoded.map((d) => (d.sampleRate === rate ? d.samples : resampleLinear(d.samples, d.sampleRate, rate)));
   const total = chunks.reduce((n, c) => n + c.length, 0);
+  if (total === 0) throw new Error("The speech worker returned an empty audio buffer.");
   const samples = new Float32Array(total);
   const offsetsMs: number[] = [];
   let at = 0;
@@ -92,6 +116,12 @@ export function combineParts(parts: readonly HeadTtsPart[]): BackendSynthesis {
     samples.set(c, at);
     at += c.length;
   }
+  let peak = 0;
+  for (const sample of samples) {
+    if (!Number.isFinite(sample)) throw new Error("The speech worker returned invalid audio samples.");
+    peak = Math.max(peak, Math.abs(sample));
+  }
+  if (peak < 0.00001) throw new Error("The speech worker returned silent audio instead of speech.");
   const used = decoded.map((d) => d.part);
   const out: BackendSynthesis = { samples, sampleRate: rate };
   const shifted = (key: "wtimes" | "vtimes") => used.flatMap((p, i) => (p.data?.[key] ?? []).map((t) => t + offsetsMs[i]));
@@ -279,18 +309,20 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         workerModule: null,
         transformersModule: TRANSFORMERS_MODULE_URL,
         model: HEADTTS_MODEL_ID,
+        revision: HEADTTS_MODEL_REVISION,
         dtypeWebgpu: "q8",
-        // q4 is the upstream HeadTTS default for CPU/WASM and reduces model memory on phones.
-        dtypeWasm: "q4",
+        // q4 is unusually large for this model (305 MB). q8 selects the documented
+        // 92.4 MB model_quantized.onnx artefact and matches the checked-in manifest.
+        dtypeWasm: "q8",
         voiceURL: KOKORO_VOICE_BASE,
         dictionaryURL: new URL("dictionaries/", HEADTTS_PACKAGE_BASE).href,
-        // Start with one reliable default voice. Requiring all 28 optional packs here made a single
-        // failed download prevent every voice from starting; scene-specific voices are warmed on demand.
-        voices: [DEFAULT_KOKORO_VOICE],
+        // Only the two startup defaults are fetched automatically. The other 26 packs
+        // are warmed after an explicit user Download action.
+        voices: [DEFAULT_FEMALE_KOKORO_VOICE, DEFAULT_MALE_KOKORO_VOICE],
         voiceHashes: KOKORO_VOICE_SHA256,
         languages: ["en-us"],
         audioSampleRate: KOKORO_SAMPLE_RATE,
-        defaultVoice: DEFAULT_KOKORO_VOICE,
+        defaultVoice: DEFAULT_FEMALE_KOKORO_VOICE,
         defaultAudioEncoding: "wav",
         splitSentences: true,
         splitLength: 500,
@@ -374,7 +406,7 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         const isWarmup = req.text.trim() === "Ready.";
         const timeoutMs = isWarmup
           ? warmupTimeoutMs
-          : Math.max(1, config.synthesisTimeoutMs ?? Math.min(120_000, Math.max(30_000, 30_000 + req.text.length * 100)));
+          : Math.max(1, config.synthesisTimeoutMs ?? synthesisTimeoutForText(req.text));
         const parts = await runWorkerRequest(
           instance,
           () => instance.synthesize({ input: req.text }),
@@ -412,6 +444,38 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
   };
 }
 
+export interface WebGpuAdapterProbe {
+  requestAdapter?: () => Promise<unknown | null>;
+}
+
+/**
+ * The WebGPU API can exist even when the browser has no usable adapter (headless Chromium,
+ * blocked GPU, driver failure, or software-only contexts). Probe the adapter before selecting
+ * WebGPU; otherwise use the small q8 WASM runtime directly instead of failing worker startup.
+ */
+export async function resolvePreferredVoiceRuntime(
+  preferredRuntime: "webgpu" | "wasm",
+  gpu?: WebGpuAdapterProbe | null,
+): Promise<"webgpu" | "wasm"> {
+  if (preferredRuntime !== "webgpu") return "wasm";
+  let candidate = gpu;
+  if (candidate === undefined) {
+    const nav = typeof navigator !== "undefined"
+      ? navigator as Navigator & { gpu?: WebGpuAdapterProbe }
+      : undefined;
+    candidate = nav?.gpu ?? null;
+  }
+  if (typeof candidate?.requestAdapter !== "function") return "wasm";
+  try {
+    const adapter = await candidate.requestAdapter();
+    return adapter ? "webgpu" : "wasm";
+  } catch {
+    return "wasm";
+  }
+}
+
 /** What the screen passes to the voice controller: loads the local runner only when Scene Studio opens. */
-export const defaultVoiceBackendFactory = async (preferredRuntime: "webgpu" | "wasm" = "wasm"): Promise<SpeechBackend> =>
-  createHeadTtsBackend({ preferredRuntime });
+export const defaultVoiceBackendFactory = async (preferredRuntime: "webgpu" | "wasm" = "wasm"): Promise<SpeechBackend> => {
+  const runtime = await resolvePreferredVoiceRuntime(preferredRuntime);
+  return createHeadTtsBackend({ preferredRuntime: runtime });
+};

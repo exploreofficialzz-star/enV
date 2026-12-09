@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { HEADTTS_LOCAL_BASE, HEADTTS_MODEL_ID, HEADTTS_PACKAGE_BASE, HEADTTS_RUNTIME_VERSION, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, progressFraction } from "./voice-headtts-backend.ts";
+import { HEADTTS_LOCAL_BASE, HEADTTS_MODEL_ID, HEADTTS_MODEL_REVISION, HEADTTS_PACKAGE_BASE, HEADTTS_RUNTIME_VERSION, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, resolvePreferredVoiceRuntime, synthesisTimeoutForText, SYNTHESIS_TIMEOUT_MAX_MS, SYNTHESIS_TIMEOUT_MIN_MS, progressFraction } from "./voice-headtts-backend.ts";
 import type { HeadTtsPart } from "./voice-headtts-backend.ts";
 import { DEFAULT_KOKORO_VOICE, KOKORO_VOICES, KokoroVoiceEngine } from "./voice-kokoro.ts";
 import { KOKORO_VOICE_SHA256 } from "./voice-hashes.ts";
@@ -65,14 +65,15 @@ test("the vendored runtime starts a direct same-origin module worker and awaits 
     );
   }
 
-  assert.match(core, /new URL\("\.\/worker-tts\.mjs\?v=20261209-voice-runtime-2", import\.meta\.url\)/);
+  assert.match(core, /new URL\("\.\/worker-tts\.mjs\?v=20261209-voice-runtime-3", import\.meta\.url\)/);
   assert.match(core, /const traceMask = utils\.traceMask \?\?/);
   assert.match(core, /traceMask\.connection/);
   assert.doesNotMatch(core, /traceMask\.connect\b/);
   assert.match(core, /ev\.data\?\.type === "error"/);
   assert.match(worker, /void connect\(\)\.catch/);
   assert.match(worker, /type: "error"/);
-  assert.match(worker, /utils\.mjs\?v=20261209-voice-runtime-2/);
+  assert.match(worker, /utils\.mjs\?v=20261209-voice-runtime-3/);
+  assert.match(core, /audio decoding failed/);
   assert.match(core, /new Worker\(url, \{ type: ['"]module['"] \}\)/);
   assert.match(utils, /export const traceMask\s*=/);
   assert.match(utils, /return typeof Worker === "function"/);
@@ -81,6 +82,8 @@ test("the vendored runtime starts a direct same-origin module worker and awaits 
   assert.match(worker, /await loadVoice\(voiceId\)/);
   assert.match(worker, /cache: "force-cache"/);
   assert.match(worker, /voiceHashes/);
+  assert.match(worker, /revision: settings\.revision/);
+  assert.match(core, /"revision"/);
   assert.match(worker, /verifyVoiceHash/);
   assert.match(worker, /crypto.*subtle/);
   assert.match(worker, /SHA-256 does not match/);
@@ -154,6 +157,30 @@ test("parts at different sample rates are brought to the first one's rate", () =
   assert.equal(combineParts([a, b]).samples.length, 480);
 });
 
+test("WebGPU is selected only when requestAdapter returns a usable adapter", async () => {
+  assert.equal(await resolvePreferredVoiceRuntime("wasm", {
+    requestAdapter: async () => ({})
+  }), "wasm", "an explicitly selected WASM runtime must stay on WASM");
+  assert.equal(await resolvePreferredVoiceRuntime("webgpu", null), "wasm",
+    "missing navigator.gpu must fall back to q8 WASM");
+  assert.equal(await resolvePreferredVoiceRuntime("webgpu", {
+    requestAdapter: async () => null,
+  }), "wasm", "an exposed GPU API without an adapter must fall back to q8 WASM");
+  assert.equal(await resolvePreferredVoiceRuntime("webgpu", {
+    requestAdapter: async () => { throw new Error("GPU access is blocked"); },
+  }), "wasm", "adapter probing failures must not block speech startup");
+  assert.equal(await resolvePreferredVoiceRuntime("webgpu", {
+    requestAdapter: async () => ({ name: "usable adapter" }),
+  }), "webgpu", "a usable adapter may use the faster GPU endpoint");
+});
+
+test("short dialogue gets at least 60 seconds and long dialogue is capped at three minutes", () => {
+  assert.ok(synthesisTimeoutForText("Hello.") >= SYNTHESIS_TIMEOUT_MIN_MS);
+  assert.equal(synthesisTimeoutForText("   "), SYNTHESIS_TIMEOUT_MIN_MS);
+  assert.equal(synthesisTimeoutForText("x".repeat(1_000)), SYNTHESIS_TIMEOUT_MIN_MS + 120_000);
+  assert.equal(synthesisTimeoutForText("x".repeat(10_000)), SYNTHESIS_TIMEOUT_MAX_MS);
+});
+
 test("download progress is read only when a real size is given", () => {
   assert.equal(progressFraction({ loaded: 50, total: 200 }), 0.25);
   assert.equal(progressFraction({ loaded: 5, total: 0 }), null);
@@ -197,14 +224,15 @@ test("the self-hosted override loads the matching HeadTTS module, worker and dic
   assert.deepEqual(progress, [0.1, 0.99, 1]);
   const s = FakeHeadTTS.last!.settings;
   assert.equal(s.model, HEADTTS_MODEL_ID);
+  assert.equal(s.revision, HEADTTS_MODEL_REVISION, "model and tokenizer downloads must use an immutable model snapshot");
   assert.equal(s.voiceURL, KOKORO_VOICE_BASE);
-  assert.deepEqual(s.voices, [DEFAULT_KOKORO_VOICE], "entering Scene Studio must load the default voice without making optional voices block startup");
+  assert.deepEqual(s.voices, ["af_bella", "am_adam"], "Scene Studio preloads exactly one female and one male voice");
   assert.deepEqual(s.voiceHashes, KOKORO_VOICE_SHA256, "every voice download must be checked against its pinned manifest hash");
   assert.equal(s.workerModule, null, "the local HeadTTS entrypoint resolves its same-origin worker from import.meta.url");
   assert.equal(s.transformersModule, TRANSFORMERS_MODULE_URL);
   assert.equal(s.dictionaryURL, new URL("dictionaries/", HEADTTS_PACKAGE_BASE).href);
   assert.deepEqual(s.endpoints, ["wasm"]);
-  assert.equal(s.dtypeWasm, "q4");
+  assert.equal(s.dtypeWasm, "q8", "WASM must use the documented 92.4 MB model_quantized.onnx artifact");
   assert.equal(s.dtypeWebgpu, "q8");
   assert.equal(s.splitLength, 500);
   const out = await backend.synthesize({ text: "hello big world", voice: "af_bella", speed: 1.25 });
@@ -301,7 +329,7 @@ test("WebGPU is preferred with a quantized WASM fallback", async () => {
   await backend.load(() => undefined);
   assert.deepEqual(FakeHeadTTS.last!.settings.endpoints, ["webgpu", "wasm"]);
   assert.equal(FakeHeadTTS.last!.settings.dtypeWebgpu, "q8");
-  assert.equal(FakeHeadTTS.last!.settings.dtypeWasm, "q4");
+  assert.equal(FakeHeadTTS.last!.settings.dtypeWasm, "q8");
 });
 
 test("a worker onerror during connect is treated as a failed install, not a false ready state", async () => {
@@ -330,14 +358,15 @@ test("the default browser runner uses one pinned CDN release and the compatible 
   assert.equal(s.workerModule, null, "worker code is served locally, not imported through a Blob worker");
 });
 
-test("a voice whose file is not installed is refused with a message the engine recognises", async () => {
-  const backend = createHeadTtsBackend({ installedVoices: ["af_bella"], importModule: async () => ({ HeadTTS: FakeHeadTTS }) });
+test("an unavailable optional male voice falls back to the prepared male default", async () => {
+  const backend = createHeadTtsBackend({ installedVoices: ["af_bella", "am_adam"], importModule: async () => ({ HeadTTS: FakeHeadTTS }) });
   await backend.load(() => undefined);
   await assert.rejects(backend.synthesize({ text: "x", voice: "bm_lewis", speed: 1 }), /voice bm_lewis is not available in the selected voice catalogue/i);
   const engine = new KokoroVoiceEngine(backend);
   const audio = await engine.speak({ text: "hello there", voice: "bm_lewis", speed: 1, sampleRate: 24000 });
   assert.ok(audio && audio.words!.length === 2);
-  assert.match(engine.report()[0], /bm_lewis.*not installed/);
+  assert.deepEqual(FakeHeadTTS.last!.synthesizedInputs.slice(-3), ["Ready.", "Ready.", "hello there"]);
+  assert.match(engine.report()[0], /bm_lewis.*am_adam/);
 });
 
 test("a missing or wrong remote runner gives a plain network or version error", async () => {

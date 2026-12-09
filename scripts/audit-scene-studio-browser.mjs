@@ -20,6 +20,7 @@ const report = {
   checks: [],
   glbResponses: [],
   failedGlbRequests: [],
+  voiceRequests: [],
   voiceNetworkErrors: [],
   voiceHttpErrors: [],
   consoleErrors: [],
@@ -79,6 +80,20 @@ try {
   page.setDefaultTimeout(45000);
 
   const glbTasks = [];
+  const defaultVoiceAssets = new Set();
+  let resolveDefaultVoiceAssets;
+  const defaultVoiceAssetsStarted = new Promise((resolve) => { resolveDefaultVoiceAssets = resolve; });
+  page.on("request", (request) => {
+    if (!isVoiceRequest(request.url())) return;
+    const url = request.url();
+    report.voiceRequests.push({ url, resourceType: request.resourceType() });
+    if (url.includes("model_quantized.onnx")) defaultVoiceAssets.add("model");
+    if (url.includes("af_bella.bin")) defaultVoiceAssets.add("female");
+    if (url.includes("am_adam.bin")) defaultVoiceAssets.add("male");
+    if (["model", "female", "male"].every((asset) => defaultVoiceAssets.has(asset))) {
+      resolveDefaultVoiceAssets(true);
+    }
+  });
   page.on("pageerror", (error) => report.pageErrors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") report.consoleErrors.push(message.text());
@@ -149,6 +164,13 @@ try {
   });
 
   await page.goto(origin + route, { waitUntil: "load", timeout: 120000 });
+  const defaultsStartedOnOpen = await Promise.race([
+    defaultVoiceAssetsStarted,
+    new Promise((resolve) => setTimeout(() => resolve(false), 45000)),
+  ]);
+  assert.equal(defaultsStartedOnOpen, true,
+    "opening Scene Studio must start the q8 model and both default voice downloads before the user opens the voice picker");
+  record("Automatic voice preload on Scene Studio open", "the 92.4 MB q8 model plus female and male default packs begin downloading on entry");
   const composer = page.locator('section[aria-label="Scene input"]');
   const input = page.locator("#scene-studio-input");
   await input.waitFor({ state: "visible", timeout: 120000 });
@@ -249,7 +271,7 @@ try {
   await previewDialog.waitFor({ state: "hidden" });
   record("Centred expand preview and outside dismissal", "preview opens in the composer centre and closes on outside tap");
 
-  // Opening the mic is now the explicit voice opt-in and must start the first-use download.
+  // Opening the editor has already started the default male/female download; the mic opens its controls.
   await micButton.click();
   const voiceDialog = composer.getByRole("dialog", { name: "Voice" });
   await voiceDialog.waitFor({ state: "visible" });
@@ -292,7 +314,29 @@ try {
   const testVoiceButton = voiceDialog.getByRole("button", { name: "Test", exact: true });
   await testVoiceButton.click();
   await voiceDialog.getByText("Played", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
-  record("Automatic Kokoro voice download and playback", "microphone click downloads the model, passes warm-up and plays synthesized audio");
+  record("Default female voice synthesis and playback", "the automatically prepared female voice generated non-silent samples and completed browser audio playback");
+
+  await voiceSelect.selectOption("am_adam");
+  await page.waitForFunction(() => {
+    const dialog = document.querySelector('[role="dialog"][aria-label="Voice"]');
+    return dialog?.querySelector('select#scene-studio-voice')?.value === "am_adam" &&
+      [...dialog.querySelectorAll("button")].some((button) => button.textContent?.trim() === "Test");
+  }, null, { timeout: 15000 });
+  await voiceDialog.getByRole("button", { name: "Test", exact: true }).click();
+  await voiceDialog.getByText("Played", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
+  record("Default male voice synthesis and playback", "the automatically prepared male voice generated non-silent samples and completed browser audio playback");
+
+  await voiceSelect.selectOption("bf_emma");
+  const optionalDownload = voiceDialog.getByRole("button", { name: "Download", exact: true });
+  await optionalDownload.waitFor({ state: "visible", timeout: 15000 });
+  await optionalDownload.click();
+  await voiceDialog.getByText("Voice downloaded and synthesis verified. You can test it now.", { exact: true })
+    .waitFor({ state: "visible", timeout: 180000 });
+  await voiceDialog.getByRole("button", { name: "Test", exact: true }).click();
+  await voiceDialog.getByText("Played", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
+  record("Optional voice manual download and playback", "a third voice was not preloaded; it downloaded only after the user selected Download, then passed synthesis and playback");
+
+  await voiceSelect.selectOption("auto");
 
   await page.getByRole("button", { name: "Close menu" }).click();
   await input.fill(prompt);
@@ -331,7 +375,19 @@ try {
   await page.screenshot({ path: screenshot, fullPage: true, animations: "disabled" });
 
   const video = buildCard.locator("video[aria-label='Scene video']");
-  await video.waitFor({ state: "visible", timeout: 600000 });
+  const retryBuild = buildCard.getByRole("button", { name: "Retry", exact: true });
+  const buildOutcome = await Promise.race([
+    video.waitFor({ state: "visible", timeout: 600000 }).then(() => "video"),
+    retryBuild.waitFor({ state: "visible", timeout: 600000 }).then(() => "failed"),
+  ]);
+  if (buildOutcome === "failed") {
+    const details = buildCard.locator("details").last();
+    const summary = details.locator("summary");
+    if (await summary.count()) await summary.click();
+    const message = await details.locator("p").innerText().catch(() => "The build failed without exposing a diagnostic message.");
+    report.sceneBuildError = message;
+    throw new Error("Scene video build failed: " + message);
+  }
   await page.waitForFunction(() => {
     const element = document.querySelector('section[aria-label="Scene Studio build"] video');
     return element instanceof HTMLVideoElement && element.readyState >= 1 &&
@@ -376,14 +432,17 @@ try {
 
   assert.equal(await buildCard.getByRole("heading", { name: "Scene review" }).count(), 1, "Scene Review must be in the same build card");
   assert.equal(await buildCard.locator("details").count() > 0, true, "review notes, warnings and silence notices must be in a collapsible folder");
-  const playerRow = buildCard.locator("div.flex.min-h-16");
-  await playerRow.getByRole("button", { name: "Play video" }).waitFor({ state: "visible" });
-  assert.equal(await playerRow.getByRole("button", { name: "Export", exact: true }).count(), 1, "Export must sit beside the player controls");
-  await playerRow.getByRole("button", { name: "Play video" }).click();
-  await page.getByRole("button", { name: "Pause video" }).waitFor({ state: "visible" });
+  // Query the accessible controls, not a Tailwind min-height class that can change with layout tuning.
+  // The build card keeps the video controls, review panel and export action together.
+  const playButton = buildCard.getByRole("button", { name: "Play video", exact: true });
+  const exportButton = buildCard.getByRole("button", { name: "Export", exact: true });
+  await playButton.waitFor({ state: "visible" });
+  assert.equal(await exportButton.count(), 1, "Export must sit beside the player controls");
+  await playButton.click();
+  await buildCard.getByRole("button", { name: "Pause video", exact: true }).waitFor({ state: "visible" });
 
   const downloadPromise = page.waitForEvent("download", { timeout: 60000 });
-  await playerRow.getByRole("button", { name: "Export", exact: true }).click();
+  await exportButton.click();
   const download = await downloadPromise;
   const bytes = await readFile(await download.path());
   assert.match(download.suggestedFilename(), /\.mp4$/i, "the export action must download MP4");

@@ -104,6 +104,9 @@ test("opening Scene Studio downloads the default voice; selectable voices do not
   assert.equal(c.currentPreference.enabled, true);
   assert.equal(c.state.status, "ready");
   assert.ok(c.engine(), "the default voice is ready for dialogue after opening the Studio");
+  assert.equal(c.isVoicePrepared("af_bella"), true);
+  assert.equal(c.isVoicePrepared("am_adam"), true);
+  assert.equal(c.isVoicePrepared("bf_emma"), false);
 
   c.setVoice("am_adam");
   assert.equal(c.currentPreference.voice, "am_adam");
@@ -111,6 +114,50 @@ test("opening Scene Studio downloads the default voice; selectable voices do not
 
   assert.equal(c.state.status, "ready");
   assert.equal(made, 1, "selecting another voice does not reload the engine");
+});
+
+test("optional voices are downloaded only after an explicit user request", async () => {
+  let made = 0;
+  const b = backend();
+  const c = new VoiceController({ backendFactory: async () => (made++, b), support: okSupport });
+  await c.preloadVoiceCatalogue();
+  assert.equal(c.isVoicePrepared("bf_emma"), false);
+  const before = b.calls.length;
+  await c.downloadVoice("bf_emma");
+  assert.equal(c.isVoicePrepared("bf_emma"), true);
+  assert.deepEqual(b.calls.at(-1), { text: "Ready.", voice: "bf_emma", speed: 1 });
+  assert.equal(made, 1);
+  assert.equal(b.calls.length, before + 1);
+  await c.downloadVoice("bf_emma");
+  assert.equal(b.calls.length, before + 1, "repeat download must reuse a prepared voice");
+});
+
+test("a missing optional voice pack leaves the two verified defaults ready", async () => {
+  const b = backend();
+  const synthesize = b.synthesize.bind(b);
+  b.synthesize = async (request) => {
+    if (request.voice === "bf_emma") throw new Error("Voice bf_emma not found");
+    return synthesize(request);
+  };
+  const c = new VoiceController({ backendFactory: async () => b, support: okSupport });
+  await c.preloadVoiceCatalogue();
+  await assert.rejects(c.downloadVoice("bf_emma"), /not found/i);
+  assert.equal(c.state.status, "ready");
+  assert.equal(c.isVoicePrepared("af_bella"), true);
+  assert.equal(c.isVoicePrepared("am_adam"), true);
+  assert.equal(c.isVoicePrepared("bf_emma"), false);
+});
+
+test("scene voice fallback keeps the requested male/female gender", async () => {
+  const b = backend();
+  const c = new VoiceController({ backendFactory: async () => b, support: okSupport });
+  await c.install();
+  const lines = estimateSpokenLines([{ speaker: "ben", text: "Hello there.", start: 0 }]);
+  await c.prepareForScene(lines, { ben: { voice: "bm_lewis", speed: 1 } });
+  const engine = c.engine()!;
+  await engine.speak({ text: "Use the prepared male default.", voice: "bm_lewis", speed: 1, sampleRate: 24000, speaker: "ben" });
+  assert.deepEqual(b.calls.at(-1), { text: "Use the prepared male default.", voice: "am_adam", speed: 1 });
+  assert.ok((engine.report?.() ?? []).some((note) => note.includes("bm_lewis")));
 });
 
 test("a failed install shows plain words, leaves the voice unusable, and can be retried", async () => {
@@ -141,10 +188,10 @@ test("a factory that throws at once cannot leave the controller stuck installing
   await c.ensureReady(); // never throws
 });
 
-test("scene preparation waits for the model and preloads every distinct scene voice before synthesis", async () => {
+test("scene preparation uses the two ready defaults and never downloads optional voices", async () => {
   const b = backend();
-  const preparedVoices: string[] = [];
-  b.prepareVoice = async (voice: string) => { preparedVoices.push(voice); };
+  const optionalDownloadAttempts: string[] = [];
+  b.prepareVoice = async (voice: string) => { optionalDownloadAttempts.push(voice); };
   let preferredRuntime: string | undefined;
   const c = new VoiceController({
     backendFactory: async (path) => { preferredRuntime = path; return b; },
@@ -162,29 +209,35 @@ test("scene preparation waits for the model and preloads every distinct scene vo
     (_done, _total, voiceId) => progress.push(voiceId),
   );
   assert.equal(preferredRuntime, "webgpu");
-  assert.deepEqual(preparedVoices, ["af_heart", "bm_lewis"]);
-  assert.deepEqual(progress, ["af_heart", "bm_lewis"]);
+  assert.deepEqual(optionalDownloadAttempts, [], "scene builds must never download optional packs implicitly");
+  assert.deepEqual(progress, ["af_bella", "am_adam"]);
+  assert.deepEqual(b.calls.filter((call) => call.text === "Ready.").map((call) => call.voice), ["af_bella", "am_adam"]);
   assert.equal(c.state.status, "ready");
+  assert.ok((c.engine()?.report?.() ?? []).some((note) => note.includes("af_heart")));
+  assert.ok((c.engine()?.report?.() ?? []).some((note) => note.includes("bm_lewis")));
 });
 
-test("a failed scene voice setup invalidates the dead worker and permits a clean retry", async () => {
+test("a failed manual voice download closes the failed worker and allows a clean retry", async () => {
   let factories = 0;
   const c = new VoiceController({
     backendFactory: async () => {
       factories++;
       const b = backend();
-      b.prepareVoice = async () => {
-        if (factories === 1) throw new Error("voice setup timed out");
+      const synthesize = b.synthesize.bind(b);
+      b.synthesize = async (request) => {
+        if (factories === 1 && request.text === "Ready." && request.voice === "bf_emma") {
+          throw new Error("voice setup timed out");
+        }
+        return synthesize(request);
       };
       return b;
     },
     support: okSupport,
     preference: { enabled: true, voice: "auto", installed: true },
   });
-  const lines = estimateSpokenLines([{ speaker: "ana", text: "Hello there.", start: 0 }]);
   await c.install();
   assert.equal(c.state.status, "ready");
-  await assert.rejects(c.prepareForScene(lines, {}), /voice setup timed out/);
+  await assert.rejects(c.downloadVoice("bf_emma"), /voice setup timed out/);
   assert.equal(c.state.status, "failed");
   assert.equal(c.engine(), undefined);
   await c.install();
@@ -192,19 +245,10 @@ test("a failed scene voice setup invalidates the dead worker and permits a clean
   assert.equal(factories, 2, "retry must create a fresh HeadTTS backend and worker");
 });
 
-test("prepareForScene applies one setup deadline across all scene voices", async () => {
+test("scene preparation skips unselected catalogue downloads instead of stalling a build", async () => {
   const b = backend();
-  let receivedSignal: AbortSignal | undefined;
-  b.prepareVoice = async (_voice, signal) => {
-    receivedSignal = signal;
-    return new Promise<never>((_resolve, reject) => {
-      signal?.addEventListener("abort", () => {
-        const error = new Error("voice setup request stopped");
-        error.name = "AbortError";
-        reject(error);
-      }, { once: true });
-    });
-  };
+  const optionalAttempts: string[] = [];
+  b.prepareVoice = async (voice: string) => { optionalAttempts.push(voice); };
   const c = new VoiceController({
     backendFactory: async () => b,
     support: okSupport,
@@ -215,10 +259,16 @@ test("prepareForScene applies one setup deadline across all scene voices", async
     { speaker: "ana", text: "First speaker.", start: 0 },
     { speaker: "ben", text: "Second speaker.", start: 2 },
   ]);
-  await assert.rejects(c.prepareForScene(lines, {}, undefined, undefined, 20), /exceeded the 1-second setup budget/i);
-  assert.equal(receivedSignal?.aborted, true, "the stuck speaker setup must receive the scene deadline cancellation");
-  assert.equal(c.state.status, "failed");
-  assert.equal(c.engine(), undefined, "the dead worker must not remain marked ready");
+  await c.prepareForScene(
+    lines,
+    { ana: { voice: "bf_emma", speed: 1 }, ben: { voice: "bm_lewis", speed: 1 } },
+  );
+  assert.deepEqual(optionalAttempts, [], "unprepared options must not trigger downloads during scene construction");
+  const engine = c.engine()!;
+  await engine.speak({ text: "Female line.", voice: "bf_emma", speed: 1, sampleRate: 24000, speaker: "ana" });
+  await engine.speak({ text: "Male line.", voice: "bm_lewis", speed: 1, sampleRate: 24000, speaker: "ben" });
+  assert.deepEqual(b.calls.slice(-2).map((call) => call.voice), ["af_bella", "am_adam"]);
+  assert.equal(c.state.status, "ready");
 });
 
 test("a failed dialogue synthesis invalidates the worker instead of leaving a false Ready state", async () => {
@@ -266,9 +316,11 @@ test("a previously installed voice reinitializes its cached worker as soon as th
   assert.equal(c.state.status, "ready");
 });
 
-test("the chosen voice replaces only lines that use the default voice", async () => {
+test("the chosen voice replaces only default lines, while manually downloaded scene voices remain explicit", async () => {
   const c = new VoiceController({ backendFactory: async () => backend(), support: okSupport, preference: { enabled: true, voice: "am_adam", installed: false } });
   await c.install();
+  await c.downloadVoice("bf_emma");
+  assert.equal(c.isVoicePrepared("bf_emma"), true);
   const calls = (c as unknown as { kokoro: { backend: ReturnType<typeof backend> } }).kokoro.backend.calls;
   const engine = c.engine()!;
   await engine.speak({ text: "plain", voice: "default", speed: 1, sampleRate: 1000, speaker: "ana" });
