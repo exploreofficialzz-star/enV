@@ -375,8 +375,8 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
             // individual fraction is lower than the previous file's fraction.
             resetStallTimer();
             const f = progressFraction(e);
-            if (f !== null) {
-              if (f > best) best = Math.min(0.99, f); // the final worker handshake moves progress to 1
+            if (f !== null && f > best) {
+              best = Math.min(0.99, f); // the final worker handshake moves progress to 1
               onProgress(best);
             }
           },
