@@ -384,7 +384,7 @@ function requestedSpeechVoice(source: string, speaker: string): string | undefin
     const match = pattern.exec(source);
     if (match) return `${match[1] ? `${match[1].toLowerCase()} ` : ""}${match[2].toLowerCase()}`;
   }
-  const global = /\\b(?:use|give|make|switch(?:\\s+to)?)\\s+(?:a\\s+)?(?:(british|american)\\s+)?(female|male)\\s+(?:speaking\\s+)?voice\\b(?!\\s+(?:for|to)\\b)/i.exec(source);
+  const global = /\b(?:use|give|make|switch(?:\s+to)?)\s+(?:a\s+)?(?:(british|american)\s+)?(female|male)\s+(?:speaking\s+)?voice\b(?!\s+(?:for|to)\b)/i.exec(source);
   if (global) return `${global[1] ? `${global[1].toLowerCase()} ` : ""}${global[2].toLowerCase()}`;
   return undefined;
 }
