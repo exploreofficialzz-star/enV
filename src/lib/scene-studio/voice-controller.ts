@@ -188,6 +188,19 @@ export class VoiceController {
     for (const l of [...this.listeners]) l(state);
   }
 
+  /** A worker timeout or runtime error invalidates the prepared engine; the next retry creates a fresh worker. */
+  private invalidateWorker(cause: unknown): void {
+    if (!this.kokoro) return;
+    const current = this.kokoro;
+    this.kokoro = null;
+    this.ready = false;
+    this.failure = cause instanceof Error && cause.name === "AbortError"
+      ? "The voice worker was stopped. Retry voice setup before the next build."
+      : errorText(cause);
+    current.dispose();
+    this.emit();
+  }
+
   private save(next: VoicePreference): void {
     this.preference = next;
     this.options.onPreferenceChange?.(next);
@@ -276,6 +289,7 @@ export class VoiceController {
     if (signal?.aborted) throw voiceAbortError();
     if (!this.kokoro || !this.ready) throw new Error(this.failure ?? "The local voice engine did not become ready.");
 
+    const kokoro = this.kokoro;
     const voiceIds = [...new Set(lines.map((line) => {
       const requested = settings[line.speaker]?.voice ?? "default";
       const selected = requested === "default" && this.preference.voice !== "auto"
@@ -283,13 +297,32 @@ export class VoiceController {
         : requested;
       return resolveKokoroVoice(selected, line.speaker);
     }))];
-    await this.kokoro.prepareVoices(voiceIds, onProgress, signal);
+    try {
+      await kokoro.prepareVoices(voiceIds, onProgress, signal);
+    } catch (cause) {
+      if (this.kokoro === kokoro) this.invalidateWorker(cause);
+      throw cause;
+    }
   }
 
   /** The engine to give the video maker, or undefined when the voice is off or cannot run here. */
   engine(): VoiceEngine | undefined {
-    if (!this.options.support.ok || !this.preference.enabled || !this.kokoro || !this.ready) return undefined;
-    return withDefaultVoice(this.kokoro, this.preference.voice);
+    const kokoro = this.kokoro;
+    if (!this.options.support.ok || !this.preference.enabled || !kokoro || !this.ready) return undefined;
+    const engine = withDefaultVoice(kokoro, this.preference.voice);
+    return {
+      id: engine.id,
+      note: engine.note,
+      speak: async (request) => {
+        try {
+          return await engine.speak(request);
+        } catch (cause) {
+          if (this.kokoro === kokoro) this.invalidateWorker(cause);
+          throw cause;
+        }
+      },
+      report: engine.report ? () => engine.report!() : undefined,
+    };
   }
 
   dispose(): void {
