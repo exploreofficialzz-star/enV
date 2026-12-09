@@ -26,6 +26,8 @@ export interface SpeakRequest {
   sampleRate: number;
   /** Who is speaking, so an engine can give each speaker a different voice when the scene names none. */
   speaker?: string;
+  /** Cancels an in-flight worker request when the person cancels the scene build. */
+  signal?: AbortSignal;
 }
 
 /** A word of the spoken audio: seconds from the start of that audio. */
@@ -120,8 +122,13 @@ export async function buildSpeechTimeline(
     onProgress?.(i, lines.length, line);
     let audio: SpokenAudio | null = null;
     try {
-      audio = await engine.speak({ text: line.text, voice: setting?.voice ?? "default", speed: setting?.speed ?? 1, sampleRate, speaker: line.speaker });
+      audio = await engine.speak({ text: line.text, voice: setting?.voice ?? "default", speed: setting?.speed ?? 1, sampleRate, speaker: line.speaker, signal });
     } catch (e) {
+      if (signal?.aborted || (e instanceof Error && e.name === "AbortError")) {
+        const cancelled = new Error("The voice was cancelled.");
+        cancelled.name = "AbortError";
+        throw cancelled;
+      }
       notes.push(`The voice could not speak "${line.text.slice(0, 40)}": ${e instanceof Error ? e.message : String(e)}`);
     }
     if (audio && audio.samples.length > 0 && audio.sampleRate > 0) {
