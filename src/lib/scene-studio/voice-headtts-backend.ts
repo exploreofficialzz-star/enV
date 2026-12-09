@@ -391,7 +391,14 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
           cancelled.name = "AbortError";
           throw cancelled;
         }
-        if (tts === instance) activeSetupKey = null;
+        if (tts === instance) {
+          activeSetupKey = null;
+          if (instance.isConnected === false) {
+            // Prefer the structured error returned from HeadTTS.clear() over its generic ErrorEvent.
+            warmedVoices.clear();
+            lastError = null;
+          }
+        }
         throw new Error(lastError ?? errorText(e));
       }
     },
