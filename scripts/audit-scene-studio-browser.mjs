@@ -303,7 +303,7 @@ try {
   }, prompt, { timeout: 15000 });
 
   await buildButton.click();
-  const buildTitle = page.getByRole("heading", { name: "Scene Studio", exact: true });
+  const buildTitle = page.getByRole("heading", { name: "Scene Studio", exact: true, level: 1 });
   await buildTitle.waitFor({ state: "visible", timeout: 30000 });
   const buildCard = page.locator('section[aria-label="Scene Studio build"]');
   await buildCard.waitFor({ state: "visible", timeout: 30000 });
