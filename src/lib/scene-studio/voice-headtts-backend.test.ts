@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { HEADTTS_LOCAL_BASE, HEADTTS_MODEL_ID, HEADTTS_PACKAGE_BASE, HEADTTS_RUNTIME_VERSION, KOKORO_VOICE_BASE, TRANSFORMERS_MODULE_URL, VOICE_PUBLIC_BASE, audioToSamples, combineParts, createHeadTtsBackend, progressFraction } from "./voice-headtts-backend.ts";
 import type { HeadTtsPart } from "./voice-headtts-backend.ts";
-import { KOKORO_VOICES, KokoroVoiceEngine } from "./voice-kokoro.ts";
+import { DEFAULT_KOKORO_VOICE, KOKORO_VOICES, KokoroVoiceEngine } from "./voice-kokoro.ts";
 import { KOKORO_VOICE_SHA256 } from "./voice-hashes.ts";
 
 const manifest = JSON.parse(readFileSync(new URL("../../../apps/shared/scene-studio/voice-models.json", import.meta.url), "utf8"));
@@ -158,6 +158,7 @@ class FakeHeadTTS {
   static last: FakeHeadTTS | null = null;
   settings: Record<string, unknown>;
   setups: Record<string, unknown>[] = [];
+  synthesizedInputs: string[] = [];
   disconnected = false;
   constructor(settings: Record<string, unknown>) {
     this.settings = settings;
@@ -172,6 +173,7 @@ class FakeHeadTTS {
     this.setups.push(s);
   }
   async synthesize(req: { input: string }): Promise<HeadTtsPart[]> {
+    this.synthesizedInputs.push(req.input);
     return [{ type: "audio", data: { audio: audioBuffer([new Array(2400).fill(0.1)]), words: req.input.split(" "), wtimes: req.input.split(" ").map((_, i) => i * 50), wdurations: req.input.split(" ").map(() => 45) } }];
   }
   disconnect() {
@@ -189,7 +191,7 @@ test("the self-hosted override loads the matching HeadTTS module, worker and dic
   const s = FakeHeadTTS.last!.settings;
   assert.equal(s.model, HEADTTS_MODEL_ID);
   assert.equal(s.voiceURL, KOKORO_VOICE_BASE);
-  assert.deepEqual(s.voices, KOKORO_VOICES.map((voice) => voice.id), "entering Scene Studio must preload the complete selectable voice catalogue");
+  assert.deepEqual(s.voices, [DEFAULT_KOKORO_VOICE], "entering Scene Studio must load the default voice without making optional voices block startup");
   assert.deepEqual(s.voiceHashes, KOKORO_VOICE_SHA256, "every voice download must be checked against its pinned manifest hash");
   assert.equal(s.workerModule, null, "the local HeadTTS entrypoint resolves its same-origin worker from import.meta.url");
   assert.equal(s.transformersModule, TRANSFORMERS_MODULE_URL);
@@ -206,6 +208,7 @@ test("the self-hosted override loads the matching HeadTTS module, worker and dic
   assert.equal(typeof backend.prepareVoice, "function");
   await backend.prepareVoice?.("am_adam");
   assert.deepEqual(FakeHeadTTS.last!.setups.at(-1), { voice: "am_adam", language: "en-us", speed: 1, audioEncoding: "wav" });
+  assert.equal(FakeHeadTTS.last!.synthesizedInputs.at(-1), "Ready.", "the selected voice embedding must be fetched and warmed before rendering starts");
   assert.deepEqual(out.words, ["hello", "big", "world"]);
   backend.dispose();
   assert.equal(FakeHeadTTS.last!.disconnected, true);
