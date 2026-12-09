@@ -132,7 +132,7 @@ export interface HeadTtsBackendConfig {
   installedVoices?: readonly string[];
   /** Maximum time allowed for worker/model connection before the user gets a retryable error. */
   connectTimeoutMs?: number;
-  /** Maximum time a voice change may wait for the worker to acknowledge setup. Defaults to 20 seconds. */
+  /** Maximum time a voice change may wait for the worker to acknowledge setup. Defaults to 45 seconds. */
   setupTimeoutMs?: number;
   /** Fixed per-request synthesis limit for tests/custom devices. Otherwise it scales with text length, up to 2 minutes. */
   synthesisTimeoutMs?: number;
@@ -234,7 +234,7 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
       .then((value) => finish(null, value), (error) => finish(error));
   });
 
-  const setupTimeoutMs = Math.max(1, config.setupTimeoutMs ?? 20_000);
+  const setupTimeoutMs = Math.max(1, config.setupTimeoutMs ?? 45_000);
   const ensureSetup = async (voice: string, speed: number, signal?: AbortSignal) => {
     const instance = tts;
     if (!instance) throw new Error("the voice has not been started");
@@ -272,9 +272,9 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         dtypeWasm: "q8",
         voiceURL: KOKORO_VOICE_BASE,
         dictionaryURL: new URL("dictionaries/", HEADTTS_PACKAGE_BASE).href,
-        // Scene Studio calls this backend only after the studio is opened. Preload every listed voice
-        // in that lazy entry path so selecting a voice later is an immediate worker-side switch.
-        voices: KOKORO_VOICES.map((voice) => voice.id),
+        // Start with one reliable default voice. Requiring all 28 optional packs here made a single
+        // failed download prevent every voice from starting; scene-specific voices are warmed on demand.
+        voices: [DEFAULT_KOKORO_VOICE],
         voiceHashes: KOKORO_VOICE_SHA256,
         languages: ["en-us"],
         audioSampleRate: KOKORO_SAMPLE_RATE,
@@ -331,7 +331,21 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
 
     async prepareVoice(voice: string, signal?: AbortSignal): Promise<void> {
       if (!installed.has(voice)) throw new Error(`The voice ${voice} is not available in the selected voice catalogue.`);
+      const instance = tts;
+      if (!instance) throw new Error("the voice has not been started");
       await ensureSetup(voice, 1, signal);
+      if (tts !== instance) throw new Error("The speech worker stopped while loading the selected voice.");
+      // HeadTTS setup() only changes settings; the embedding itself is fetched on synthesis.
+      // Warm it now so the first rendered dialogue frame cannot be held by a voice download.
+      const timeoutMs = Math.max(1, config.synthesisTimeoutMs ?? 30_000);
+      const parts = await runWorkerRequest(
+        instance,
+        () => instance.synthesize({ input: "Ready." }),
+        timeoutMs,
+        `The speech worker did not finish loading the ${voice} voice within ${Math.ceil(timeoutMs / 1000)} seconds.`,
+        signal,
+      );
+      combineParts(parts);
     },
 
     async synthesize(req: BackendSynthesisRequest, signal?: AbortSignal): Promise<BackendSynthesis> {
