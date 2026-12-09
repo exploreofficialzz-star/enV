@@ -57,8 +57,10 @@ test("a saved preference is read strictly and never throws", () => {
   assert.deepEqual(parseVoicePreference(serializeVoicePreference(p)), p);
 });
 
-test("the voice starts off, and an unsupported browser says why", () => {
-  assert.equal(new VoiceController({ backendFactory: async () => backend(), support: okSupport }).state.status, "off");
+test("voice is enabled by default when Scene Studio opens, and unsupported browsers explain why", () => {
+  const initial = new VoiceController({ backendFactory: async () => backend(), support: okSupport });
+  assert.equal(DEFAULT_VOICE_PREFERENCE.enabled, true);
+  assert.equal(initial.state.status, "not-installed");
   const bad = new VoiceController({ backendFactory: async () => backend(), support: { ok: false, reason: "No workers." }, preference: { enabled: true, voice: "auto", installed: false } });
   assert.deepEqual(bad.state, { status: "unsupported", fraction: 0, message: "No workers." });
   assert.equal(bad.engine(), undefined);
@@ -87,12 +89,11 @@ test("many callers share one install and a second install does nothing", async (
   assert.equal(made, 1);
 });
 
-test("opening Scene Studio preloads the catalogue without enabling speech; selecting a voice is immediate", async () => {
+test("opening Scene Studio downloads the default voice; selectable voices do not reload the model", async () => {
   let made = 0;
   const c = new VoiceController({
     backendFactory: async () => (made++, backend()),
     support: okSupport,
-    preference: { enabled: false, voice: "auto", installed: false },
   });
 
   const preload = c.preloadVoiceCatalogue();
@@ -100,18 +101,16 @@ test("opening Scene Studio preloads the catalogue without enabling speech; selec
   await preload;
 
   assert.equal(c.isPrepared, true);
-  assert.equal(c.currentPreference.enabled, false);
-  assert.equal(c.state.status, "off");
-  assert.equal(c.engine(), undefined);
+  assert.equal(c.currentPreference.enabled, true);
+  assert.equal(c.state.status, "ready");
+  assert.ok(c.engine(), "the default voice is ready for dialogue after opening the Studio");
 
   c.setVoice("am_adam");
   assert.equal(c.currentPreference.voice, "am_adam");
   assert.equal(made, 1, "choosing a listed voice must not start another download");
 
-  c.setEnabled(true);
   assert.equal(c.state.status, "ready");
-  assert.ok(c.engine());
-  assert.equal(made, 1, "enabling speech reuses the already-prepared catalogue");
+  assert.equal(made, 1, "selecting another voice does not reload the engine");
 });
 
 test("a failed install shows plain words, leaves the voice unusable, and can be retried", async () => {
