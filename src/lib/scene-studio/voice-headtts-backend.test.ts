@@ -305,7 +305,7 @@ test("WebGPU is preferred with a quantized WASM fallback", async () => {
   await backend.load(() => undefined);
   assert.deepEqual(FakeHeadTTS.last!.settings.endpoints, ["webgpu", "wasm"]);
   assert.equal(FakeHeadTTS.last!.settings.dtypeWebgpu, "q8");
-  assert.equal(FakeHeadTTS.last!.settings.dtypeWasm, "q4");
+  assert.equal(FakeHeadTTS.last!.settings.dtypeWasm, "q8");
 });
 
 test("a worker onerror during connect is treated as a failed install, not a false ready state", async () => {
