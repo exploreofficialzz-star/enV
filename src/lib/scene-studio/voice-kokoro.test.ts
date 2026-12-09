@@ -25,10 +25,11 @@ test("an exact Kokoro id is used as is, and the same speaker always gets the sam
   assert.equal(resolveKokoroVoice("default"), DEFAULT_KOKORO_VOICE);
 });
 
-test("with no voice named, different speakers are spread over different voices", () => {
+test("automatic speakers are spread across the two startup voices only", () => {
   const names = ["ana", "ben", "carl", "dina", "eli", "fay", "gus", "hana"];
   const used = new Set(names.map((n) => resolveKokoroVoice("default", n)));
-  assert.ok(used.size >= 3, `speakers share too few voices: ${[...used]}`);
+  assert.equal(used.size, 2);
+  assert.deepEqual([...used].sort(), [...DEFAULT_SCENE_KOKORO_VOICES].sort());
 });
 
 test("words like female, man and british pick matching voices", () => {
