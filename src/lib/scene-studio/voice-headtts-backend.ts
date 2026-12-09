@@ -22,7 +22,7 @@ export const HEADTTS_PACKAGE_BASE = "https://cdn.jsdelivr.net/npm/@met4citizen/h
 /** Browser entrypoint is served by enV so the runtime can start a same-origin module worker directly. */
 export const HEADTTS_LOCAL_BASE = "/models/voice/headtts/";
 /** Cache key shared with the vendored HeadTTS module-worker dependency graph. */
-export const HEADTTS_RUNTIME_VERSION = "20261209-voice-runtime-2";
+export const HEADTTS_RUNTIME_VERSION = "20261209-voice-runtime-3";
 /** Must match HeadTTS 1.4.0's Transformers.js 4.3.x dependency. */
 export const TRANSFORMERS_MODULE_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
 /** Voice embeddings are fetched as model data; inference remains in the browser worker. */
