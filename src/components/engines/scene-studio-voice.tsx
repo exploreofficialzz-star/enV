@@ -132,12 +132,12 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
   };
 
   return (
-    <div className="space-y-3">
+    <div className="w-full min-w-0 space-y-2">
       <label htmlFor="scene-studio-voice" className="sr-only">Voice</label>
       <Select
         id="scene-studio-voice"
         aria-label="Voice"
-        className="w-full"
+        className="h-9 w-full max-w-full rounded-lg px-3 pr-8 text-sm"
         value={selectedVoice}
         disabled={!controller}
         onChange={(event) => controller?.setVoice(event.target.value)}
@@ -148,27 +148,6 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
         ))}
       </Select>
 
-      <details className="rounded-xl border border-border bg-surface-2">
-        <summary className="cursor-pointer select-none px-3 py-2 text-sm font-medium text-fg">
-          Browse all {KOKORO_VOICES.length} voices
-        </summary>
-        <div className="grid max-h-56 grid-cols-1 gap-1 overflow-y-auto p-2 sm:grid-cols-2">
-          {KOKORO_VOICES.map((voice) => (
-            <Button
-              key={voice.id}
-              type="button"
-              size="sm"
-              variant={selectedVoice === voice.id ? "secondary" : "ghost"}
-              className="min-h-9 w-full justify-start px-2 text-left text-xs"
-              disabled={!controller}
-              aria-pressed={selectedVoice === voice.id}
-              onClick={() => controller?.setVoice(voice.id)}
-            >
-              {voice.label}
-            </Button>
-          ))}
-        </div>
-      </details>
 
       {busy && (
         <div
