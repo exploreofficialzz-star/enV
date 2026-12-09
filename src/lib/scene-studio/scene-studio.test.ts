@@ -84,7 +84,7 @@ test("limits: too many objects and oversize text are refused", () => {
 test("parseScene strips code fences, reports line and column, and enforces size", () => {
   const fenced = "Here you go:\n```json\n{\"version\":\"1.0\"}\n```";
   assert.equal(parseScene("```json\n{\"version\":\"1.0\"}\n```").ok, true);
-  assert.equal(parseScene(fenced).ok, false, "prose before the fence is not silently accepted");
+  assert.equal(parseScene(fenced).ok, true, "short explanations around a code fence are ignored");
   const bad = parseScene('{\n  "version": "1.0",\n  "objects": [,]\n}');
   assert.equal(bad.ok, false);
   assert.equal(bad.issues[0].code, "bad-json");
@@ -93,6 +93,27 @@ test("parseScene strips code fences, reports line and column, and enforces size"
   assert.equal(parseScene(" ".repeat(LIMITS.maxJsonBytes + 1)).issues[0].code, "too-large");
 });
 
+test("parseScene removes JSON comments, surrounding prose and trailing commas without changing quoted dialogue", () => {
+  const annotated = "Scene Studio scene file:\n" +
+    "{\n" +
+    "  // explanatory note\n" +
+    "  \"version\": \"1.1\",\n" +
+    "  \"dialogue\": [\n" +
+    "    { \"speaker\": \"narrator\", \"text\": \"Visit https://example.com/a//b; this // stays spoken.\", \"start\": 0, },\n" +
+    "  ],\n" +
+    "  \"voices\": {\n" +
+    "    \"narrator\": { \"voice\": \"female\", \"speed\": 1, },\n" +
+    "    \"hero\": { \"voice\": \"male\", \"speed\": 1.05, },\n" +
+    "  },\n" +
+    "  /* end of generated scene */\n" +
+    "}\n" +
+    "Saved from the assistant."; 
+  const result = parseScene(annotated);
+  assert.equal(result.ok, true, JSON.stringify(result.issues));
+  assert.equal(result.scene?.dialogue[0]?.text, "Visit https://example.com/a//b; this // stays spoken.");
+  assert.equal(result.scene?.voices["narrator"]?.voice, "female");
+  assert.equal(result.scene?.voices["hero"]?.voice, "male");
+});
 test("animation vectors: every platform must reproduce these samples", () => {
   const { vectors } = readJson("animation-vectors.json");
   for (const v of vectors) {
