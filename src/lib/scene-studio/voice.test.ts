@@ -149,9 +149,63 @@ test("buildSpeechTimeline cancels an in-flight worker request immediately", asyn
     },
   };
   const pending = buildSpeechTimeline(lines, {}, engine, 100, controller.signal);
-  assert.equal(receivedSignal, controller.signal);
+  assert.ok(receivedSignal);
+  assert.notEqual(receivedSignal, controller.signal, "the timeline owns a combined signal for user cancellation and its scene budget");
   controller.abort();
   await assert.rejects(pending, (error: Error) => error.name === "AbortError");
+  assert.equal(receivedSignal?.aborted, true);
+});
+
+test("buildSpeechTimeline enforces one total scene voice budget and keeps remaining captions", async () => {
+  const lines = estimateSpokenLines([
+    line("ana", "First line has spoken audio.", 0),
+    line("ben", "Second line waits forever.", 3),
+    line("ana", "Third line should not start.", 6),
+  ]);
+  let calls = 0;
+  let pendingSignal: AbortSignal | undefined;
+  const engine: VoiceEngine = {
+    id: "slow-worker",
+    async speak(request) {
+      calls++;
+      if (calls === 1) {
+        return { samples: new Float32Array(100).fill(0.1), sampleRate: 100 };
+      }
+      pendingSignal = request.signal;
+      return new Promise<never>((_resolve, reject) => {
+        if (request.signal?.aborted) {
+          const error = new Error("stopped by scene budget");
+          error.name = "AbortError";
+          reject(error);
+          return;
+        }
+        request.signal?.addEventListener("abort", () => {
+          const error = new Error("stopped by scene budget");
+          error.name = "AbortError";
+          reject(error);
+        }, { once: true });
+      });
+    },
+  };
+  const progress: number[] = [];
+  const timeline = await buildSpeechTimeline(
+    lines,
+    {},
+    engine,
+    100,
+    undefined,
+    (completed) => progress.push(completed),
+    undefined,
+    25,
+  );
+  assert.equal(calls, 2, "later dialogue lines must not queue after the scene deadline");
+  assert.equal(pendingSignal?.aborted, true, "the outstanding worker request must be aborted at the scene deadline");
+  assert.equal(timeline.clips.length, 1, "audio generated before the deadline must be preserved");
+  assert.equal(timeline.lines.length, 3);
+  assert.deepEqual(timeline.lines[1], lines[1], "the timed-out line keeps its estimated caption timing");
+  assert.deepEqual(timeline.lines[2], lines[2], "unstarted dialogue keeps its estimated caption timing");
+  assert.match(timeline.notes.join(" "), /scene reached its 1-second voice-generation budget/i);
+  assert.equal(progress.at(-1), 3, "voice progress must finish so rendering can continue");
 });
 
 // ---- mixing ----------------------------------------------------------------------------------
