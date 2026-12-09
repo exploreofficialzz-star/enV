@@ -42,13 +42,22 @@ try {
     await delay(350);
   }
   if (!ready) throw new Error(`Vite server did not become ready at ${baseUrl} before the startup deadline.`);
-  const child = spawn(process.execPath, ['scripts/audit-developer-studios-browser.mjs'], {
-    cwd: root, stdio: 'inherit', env: { ...process.env, EN_V_BROWSER_AUDIT_BASE_URL: baseUrl, EN_V_BROWSER_AUDIT_REPORT: report },
+  async function runAudit(script, extraEnv = {}) {
+    const child = spawn(process.execPath, [script], {
+      cwd: root,
+      stdio: 'inherit',
+      env: { ...process.env, EN_V_BROWSER_AUDIT_BASE_URL: baseUrl, EN_V_BROWSER_AUDIT_REPORT: report, ...extraEnv },
+    });
+    return await new Promise((resolveExit, reject) => {
+      child.once('error', reject);
+      child.once('exit', (code, signal) => resolveExit(code ?? (signal ? 1 : 0)));
+    });
+  }
+  const primaryAuditCode = await runAudit('scripts/audit-developer-studios-browser.mjs');
+  const modeAuditCode = await runAudit('scripts/audit-developer-studio-modes-browser.mjs', {
+    EN_V_DEVELOPER_MODE_AUDIT_REPORT: 'audit/developer-studio-mode-browser-audit.json',
   });
-  exitCode = await new Promise((resolveExit, reject) => {
-    child.once('error', reject);
-    child.once('exit', (code, signal) => resolveExit(code ?? (signal ? 1 : 0)));
-  });
+  exitCode = primaryAuditCode === 0 && modeAuditCode === 0 ? 0 : 1;
 } catch (error) {
   console.error(`Developer browser audit runner failed: ${error instanceof Error ? error.message : String(error)}`);
   exitCode = 1;

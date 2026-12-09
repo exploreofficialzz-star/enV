@@ -216,7 +216,7 @@
         },
         {
           "path": "src/components/engines/developer-engine.tsx",
-          "gitBlobSha1": "6c3879e3b0f00e7f25a80856adf9f02548bcc5fe"
+          "gitBlobSha1": "d4eb3b5ce024be42d4b19adfd1e1d1f8df0bcf10"
         },
         {
           "path": "src/components/engines/developer-studio-engine.tsx",
@@ -242,9 +242,10 @@
         "Web execution dispatch",
         "Related-tool selection: validated declared links, task-ranked lexical neighbours, and final category fallback; exclude self, duplicates and planned entries.",
         "Shared dispatcher re-review: ZIP Archive, File Workspace, file-converter, MIME, CSS generator, and related named-engine branches; additional Scene Studio and URL-media branches are separate.",
-        "Canonical tool-page head and legacy-route handling, including per-tool social-card metadata and canonical redirects."
+        "Canonical tool-page head and legacy-route handling, including per-tool social-card metadata and canonical redirects.",
+        "Regex Studio Load example preserves the currently selected Match / Replace / Explain sub-mode instead of resetting the user's mode selection."
       ],
-      "notes": "Reviewed the current Web source path at the discovery head. The route now uses a precomputed canonical SEO resolver; the legacy CSS minify route still preserves css-minify while redirecting into Markup & Style Studio. Separate browser evidence verifies representative execution and output; source review alone is not native or full functional acceptance. Rechecked against the current discovery PR: the Developer directory category-listing change is pinned separately and does not alter the reviewed file-operation paths; the listed tool-specific operation paths remain the subject of this review."
+      "notes": "Reviewed the current Web source path at the discovery head. The route now uses a precomputed canonical SEO resolver; the legacy CSS minify route still preserves css-minify while redirecting into Markup & Style Studio. Separate browser evidence verifies representative execution and output; source review alone is not native or full functional acceptance. Rechecked against the current discovery PR: the Developer directory category-listing change is pinned separately and does not alter the reviewed file-operation paths; the listed tool-specific operation paths remain the subject of this review. Re-reviewed on 2026-12-08 against the current Developer Studio browser-audit change: the shared Developer engine now preserves the active Regex Studio sub-mode when loading examples; the refreshed Git blob SHA pins this exact source revision. The remaining CSS minifier implementation paths and their prior review notes were rechecked and remain unchanged."
     }
   ]
 }
