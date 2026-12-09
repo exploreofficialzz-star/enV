@@ -375,6 +375,7 @@ function requestedSpeechVoice(source: string, speaker: string): string | undefin
   const choice = "(?:(british|american)\\s+)?(female|male)";
   const patterns = [
     new RegExp(`\\b(?:use|give|make|switch(?:\\s+to)?)\\s+(?:a\\s+)?${choice}\\s+voice\\s+(?:for|to)\\s+(?:the\\s+)?${who}\\b`, "i"),
+    new RegExp(`\\b(?:and|then|also|with)\\s+(?:a\\s+)?${choice}\\s+voice\\s+(?:for|to)\\s+(?:the\\s+)?${who}\\b`, "i"),
     new RegExp(`\\b(?:give|make|set)\\s+(?:the\\s+)?${who}\\s+(?:a\\s+)?${choice}\\s+voice\\b`, "i"),
     new RegExp(`\\b${who}\\b[^.!?;]{0,100}?\\b${choice}\\s+voice\\b`, "i"),
     new RegExp(`\\b${who}\\b[^.!?;]{0,100}?\\bvoice\\s+(?:should\\s+be|is)\\s+${choice}\\b`, "i"),
