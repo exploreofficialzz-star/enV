@@ -4,16 +4,23 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import { VOICE_PREFERENCE_KEY, VoiceController, detectVoiceEnvironment, parseVoicePreference, serializeVoicePreference, voiceSupport } from "@/lib/scene-studio/voice-controller";
+import { DEFAULT_VOICE_PREFERENCE, LEGACY_VOICE_PREFERENCE_KEY, VOICE_PREFERENCE_KEY, VoiceController, detectVoiceEnvironment, parseVoicePreference, serializeVoicePreference, voiceSupport } from "@/lib/scene-studio/voice-controller";
 import type { VoicePreference, VoiceState } from "@/lib/scene-studio/voice-controller";
 import { defaultVoiceBackendFactory } from "@/lib/scene-studio/voice-headtts-backend";
 import { DEFAULT_KOKORO_VOICE, KOKORO_VOICES } from "@/lib/scene-studio/voice-kokoro";
 
 function readSavedPreference(): VoicePreference {
   try {
-    return parseVoicePreference(window.localStorage.getItem(VOICE_PREFERENCE_KEY));
+    const current = window.localStorage.getItem(VOICE_PREFERENCE_KEY);
+    if (current !== null) return parseVoicePreference(current);
+    const legacy = window.localStorage.getItem(LEGACY_VOICE_PREFERENCE_KEY);
+    if (legacy === null) return DEFAULT_VOICE_PREFERENCE;
+    const previous = parseVoicePreference(legacy);
+    const migrated = { ...previous, enabled: true };
+    window.localStorage.setItem(VOICE_PREFERENCE_KEY, serializeVoicePreference(migrated));
+    return migrated;
   } catch {
-    return parseVoicePreference(null); // private windows and blocked storage can throw; the voice then simply starts off
+    return DEFAULT_VOICE_PREFERENCE;
   }
 }
 
@@ -39,8 +46,7 @@ export function useVoiceController(): VoiceController | null {
       onPreferenceChange: savePreference,
     });
     setController(made);
-    // The voice runtime is lazy at the feature boundary: download it only after Scene Studio opens,
-    // but finish preparing the full catalogue before the user needs to switch between listed voices.
+    // Opening Scene Studio starts the model and default voice. Optional voice packs load only when needed.
     void made.preloadVoiceCatalogue().catch(() => undefined);
     return () => made.dispose();
   }, []);
@@ -178,6 +184,9 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
           )}
           {activePreference?.enabled && !busy && controller && (
             <Button size="sm" variant="ghost" onClick={() => controller.setEnabled(false)}>Off</Button>
+          )}
+          {activePreference && !activePreference.enabled && !busy && controller && !unsupported && (
+            <Button size="sm" variant="ghost" onClick={() => controller.setEnabled(true)}>On</Button>
           )}
         </div>
       </div>
