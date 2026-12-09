@@ -211,6 +211,41 @@ test("the self-hosted override loads the matching HeadTTS module, worker and dic
   assert.equal(FakeHeadTTS.last!.disconnected, true);
 });
 
+test("a voice setup request that never resolves is timed out and its worker is closed", async () => {
+  class HangingSetupHeadTTS extends FakeHeadTTS {
+    async setup(_settings: Record<string, unknown>) {
+      return new Promise<void>(() => undefined);
+    }
+  }
+  const backend = createHeadTtsBackend({
+    importModule: async () => ({ HeadTTS: HangingSetupHeadTTS }),
+    setupTimeoutMs: 5,
+  });
+  await backend.load(() => undefined);
+  await assert.rejects(backend.prepareVoice?.("af_bella"), /did not finish preparing the af_bella voice/i);
+  assert.equal(FakeHeadTTS.last!.disconnected, true, "the stuck worker must be terminated");
+  await assert.rejects(backend.synthesize({ text: "hello", voice: "af_bella", speed: 1 }), /not been started/i);
+});
+
+test("a synthesis request that never resolves is timed out and cannot hold a later video build", async () => {
+  class HangingSynthesisHeadTTS extends FakeHeadTTS {
+    async synthesize(_request: { input: string }): Promise<HeadTtsPart[]> {
+      return new Promise<HeadTtsPart[]>(() => undefined);
+    }
+  }
+  const backend = createHeadTtsBackend({
+    importModule: async () => ({ HeadTTS: HangingSynthesisHeadTTS }),
+    synthesisTimeoutMs: 5,
+  });
+  await backend.load(() => undefined);
+  await assert.rejects(
+    backend.synthesize({ text: "a spoken line", voice: "af_bella", speed: 1 }),
+    /did not finish synthesizing this dialogue/i,
+  );
+  assert.equal(FakeHeadTTS.last!.disconnected, true, "the stuck worker must be terminated");
+  await assert.rejects(backend.synthesize({ text: "another line", voice: "af_bella", speed: 1 }), /not been started/i);
+});
+
 test("WebGPU is preferred with a quantized WASM fallback", async () => {
   const backend = createHeadTtsBackend({ preferredRuntime: "webgpu", importModule: async () => ({ HeadTTS: FakeHeadTTS }) });
   await backend.load(() => undefined);
