@@ -255,7 +255,7 @@ try {
   await voiceDialog.waitFor({ state: "visible" });
   const voiceSelect = voiceDialog.locator("#scene-studio-voice");
   await voiceSelect.waitFor({ state: "visible" });
-  assert.equal(await voiceDialog.getByText(/^Browse all \\d+ voices$/).count(), 0,
+  assert.equal(await voiceDialog.getByText(/^Browse all \d+ voices$/).count(), 0,
     "the duplicate expanded voice list must be removed");
   assert.equal(await voiceSelect.locator("option").count(), 29,
     "all 28 voices must remain available through the single compact selector");
