@@ -127,7 +127,23 @@ class LanguageBase {
           this.addToDictionary(line);
         }
       } else {
-        const response = await fetch(dictionary);
+        let response = null;
+        try {
+          if ( typeof caches !== "undefined" && typeof caches.open === "function" ) {
+            const cache = await caches.open("enV-voice-20261209-voice-runtime-4");
+            response = await cache.match(dictionary);
+            if ( !response ) {
+              const network = await fetch(dictionary, { cache: "force-cache" });
+              if ( !network.ok ) throw new Error(`HTTP ${network.status} ${network.statusText}`.trim());
+              response = network.clone();
+              await cache.put(dictionary, network);
+            }
+          }
+        } catch {
+          response = null;
+        }
+        if ( !response ) response = await fetch(dictionary, { cache: "force-cache" });
+        if ( !response.ok ) throw new Error(`HTTP ${response.status} ${response.statusText}`.trim());
         const reader = response.body.getReader();
         const decoder = new TextDecoder(); // Defaults to utf-8
         let buffer = "";

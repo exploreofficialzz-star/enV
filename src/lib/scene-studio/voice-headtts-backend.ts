@@ -25,6 +25,8 @@ export const HEADTTS_PACKAGE_BASE = "https://cdn.jsdelivr.net/npm/@met4citizen/h
 export const HEADTTS_LOCAL_BASE = "/models/voice/headtts/";
 /** Cache key shared with the vendored HeadTTS module-worker dependency graph. */
 export const HEADTTS_RUNTIME_VERSION = "20261209-voice-runtime-4";
+/** Stable Cache Storage bucket for the pinned runtime and verified voice assets. */
+export const HEADTTS_CACHE_NAME = `enV-voice-${HEADTTS_RUNTIME_VERSION}`;
 /** Must match HeadTTS 1.4.0's Transformers.js 4.3.x dependency. */
 export const TRANSFORMERS_MODULE_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
 /** Voice embeddings are fetched as model data; inference remains in the browser worker. */
@@ -344,6 +346,7 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         defaultAudioEncoding: "wav",
         splitSentences: true,
         splitLength: 500,
+        cacheKey: HEADTTS_CACHE_NAME,
         // HeadTTS has its own start-up watchdog. Keep it just behind this file's, so the limits above decide and
         // the message that reaches the person (with the step it stopped on) is this file's.
         startTimeoutMs: connectStallTimeoutMs + 15_000,

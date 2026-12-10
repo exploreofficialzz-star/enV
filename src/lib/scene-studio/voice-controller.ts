@@ -34,11 +34,13 @@ export interface VoicePreference {
   voice: string;
   /** True once the model has loaded on this device at least once (so it comes from the browser cache next time). */
   installed: boolean;
+  /** Voice embeddings that were downloaded and verified on this device. */
+  installedVoices?: string[];
 }
 
 export const VOICE_PREFERENCE_KEY = "enV.sceneStudio.voice.v2";
 export const LEGACY_VOICE_PREFERENCE_KEY = "enV.sceneStudio.voice.v1";
-export const DEFAULT_VOICE_PREFERENCE: VoicePreference = { enabled: true, voice: "auto", installed: false };
+export const DEFAULT_VOICE_PREFERENCE: VoicePreference = { enabled: true, voice: "auto", installed: false, installedVoices: [] };
 
 /** Reads a saved preference, refusing anything that is not exactly the expected shape. Never throws. */
 export function parseVoicePreference(raw: string | null | undefined): VoicePreference {
@@ -48,13 +50,27 @@ export function parseVoicePreference(raw: string | null | undefined): VoicePrefe
     if (typeof v !== "object" || v === null || Array.isArray(v)) return DEFAULT_VOICE_PREFERENCE;
     const o = v as Record<string, unknown>;
     const voice = typeof o.voice === "string" && (o.voice === "auto" || KOKORO_VOICES.some((k) => k.id === o.voice)) ? o.voice : "auto";
-    return { enabled: o.enabled === true, voice, installed: o.installed === true };
+    const installed = o.installed === true;
+    const savedVoices = Array.isArray(o.installedVoices)
+      ? o.installedVoices.filter((id): id is string => typeof id === "string" && KOKORO_VOICES.some((k) => k.id === id))
+      : [];
+    return {
+      enabled: o.enabled === true,
+      voice,
+      installed,
+      installedVoices: [...new Set([...savedVoices, ...(installed ? DEFAULT_SCENE_KOKORO_VOICES : [])])],
+    };
   } catch {
     return DEFAULT_VOICE_PREFERENCE;
   }
 }
 
-export const serializeVoicePreference = (p: VoicePreference): string => JSON.stringify({ enabled: p.enabled, voice: p.voice, installed: p.installed });
+export const serializeVoicePreference = (p: VoicePreference): string => JSON.stringify({
+  enabled: p.enabled,
+  voice: p.voice,
+  installed: p.installed,
+  installedVoices: [...new Set((p.installedVoices ?? []).filter((id) => KOKORO_VOICES.some((k) => k.id === id)))],
+});
 
 export interface VoiceEnvironment {
   secureContext?: boolean;
@@ -267,7 +283,11 @@ export class VoiceController {
         for (const voice of DEFAULT_SCENE_KOKORO_VOICES) this.preparedVoices.add(voice);
         this.ready = true;
         this.fraction = 1;
-        if (!this.preference.installed) this.save({ ...this.preference, installed: true });
+        const previousInstalledVoices = this.preference.installedVoices ?? [];
+        const installedVoices = [...new Set([...previousInstalledVoices, ...DEFAULT_SCENE_KOKORO_VOICES])];
+        if (!this.preference.installed || installedVoices.length !== previousInstalledVoices.length) {
+          this.save({ ...this.preference, installed: true, installedVoices });
+        }
       } catch (e) {
         this.failure = errorText(e);
         this.kokoro?.dispose();
@@ -286,6 +306,11 @@ export class VoiceController {
   /** True only after this worker has generated an audible sample with the selected voice. */
   isVoicePrepared(voiceId: string): boolean {
     return voiceId === "auto" || this.preparedVoices.has(voiceId);
+  }
+
+  /** True when the voice was verified on this device, even if this page has not rehydrated its worker yet. */
+  isVoiceInstalled(voiceId: string): boolean {
+    return voiceId === "auto" || (this.preference.installedVoices ?? []).includes(voiceId);
   }
 
   /**
@@ -309,11 +334,27 @@ export class VoiceController {
         await engine.prepareExactVoice(voiceId);
         this.preparedVoices.add(voiceId);
         this.voiceNotes.delete(voiceId);
+        const installedVoices = this.preference.installedVoices ?? [];
+        if (!installedVoices.includes(voiceId)) {
+          this.save({
+            ...this.preference,
+            installed: true,
+            installedVoices: [...installedVoices, voiceId],
+          });
+        }
         this.emit();
       } catch (cause) {
         // A missing optional pack does not damage the already-working default voices.
         // Invalidate only when the worker itself failed (timeout, abort, inference crash, etc.).
         if (this.kokoro === engine && !isMissingVoiceAssetError(cause)) this.invalidateWorker(cause);
+        const installedVoices = this.preference.installedVoices ?? [];
+        if (isMissingVoiceAssetError(cause) && installedVoices.includes(voiceId)) {
+          this.save({
+            ...this.preference,
+            installedVoices: installedVoices.filter((id) => id !== voiceId),
+          });
+          this.emit();
+        }
         throw cause;
       }
     });

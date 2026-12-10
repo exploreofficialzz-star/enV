@@ -80,6 +80,21 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
   const activeState = state ?? controller?.state ?? null;
   const activePreference = preference ?? controller?.currentPreference ?? null;
   const selectedVoice = activePreference?.voice ?? "auto";
+
+  // A page refresh creates a new worker, but the verified voice bytes remain in the browser cache.
+  // Rehydrate a previously downloaded selection once the shared model worker is ready so Test and
+  // scene preflight use the cached voice instead of asking the person to download it again.
+  useEffect(() => {
+    if (!controller || !preference?.enabled || state?.status !== "ready" || selectedVoice === "auto") return;
+    if (!controller.isVoiceInstalled(selectedVoice) || controller.isVoicePrepared(selectedVoice)) return;
+    setDownloadingVoice(true);
+    setTestMessage("Restoring this downloaded voice from the browser cache…");
+    void controller.downloadVoice(selectedVoice)
+      .then(() => setTestMessage("Voice restored from cache and verified. You can test it now."))
+      .catch((error) => setTestMessage(error instanceof Error ? error.message : String(error)))
+      .finally(() => setDownloadingVoice(false));
+  }, [controller, preference?.enabled, selectedVoice, state?.status]);
+
   const unsupported = activeState?.status === "unsupported";
   const busy = activeState?.status === "installing";
   const selectedVoiceReady = selectedVoice === "auto" || !!controller?.isVoicePrepared(selectedVoice);
@@ -213,7 +228,7 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
               disabled={downloadingVoice || selectedVoiceReady}
               onClick={() => void downloadSelectedVoice()}
             >
-              {downloadingVoice ? "Downloading…" : selectedVoiceReady ? "Downloaded" : "Download"}
+              {downloadingVoice ? "Restoring…" : selectedVoiceReady ? "Downloaded" : controller?.isVoiceInstalled(selectedVoice) ? "Restore" : "Download"}
             </Button>
           )}
           {activeState?.status === "ready" && (

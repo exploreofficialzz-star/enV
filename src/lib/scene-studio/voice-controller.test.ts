@@ -51,9 +51,9 @@ test("a saved preference is read strictly and never throws", () => {
   assert.deepEqual(parseVoicePreference(null), DEFAULT_VOICE_PREFERENCE);
   assert.deepEqual(parseVoicePreference("not json"), DEFAULT_VOICE_PREFERENCE);
   assert.deepEqual(parseVoicePreference("[1]"), DEFAULT_VOICE_PREFERENCE);
-  assert.deepEqual(parseVoicePreference('{"enabled":true,"voice":"am_adam","installed":true}'), { enabled: true, voice: "am_adam", installed: true });
-  assert.deepEqual(parseVoicePreference('{"enabled":"yes","voice":"nope","installed":1}'), { enabled: false, voice: "auto", installed: false });
-  const p: VoicePreference = { enabled: true, voice: "bf_emma", installed: false };
+  assert.deepEqual(parseVoicePreference('{"enabled":true,"voice":"am_adam","installed":true}'), { enabled: true, voice: "am_adam", installed: true, installedVoices: ["af_bella", "am_adam"] });
+  assert.deepEqual(parseVoicePreference('{"enabled":"yes","voice":"nope","installed":1}'), { enabled: false, voice: "auto", installed: false, installedVoices: [] });
+  const p: VoicePreference = { enabled: true, voice: "bf_emma", installed: false, installedVoices: [] };
   assert.deepEqual(parseVoicePreference(serializeVoicePreference(p)), p);
 });
 
@@ -76,7 +76,7 @@ test("turning the voice on downloads it once, reports progress, and saves that i
   await c.install();
   assert.equal(c.state.status, "ready");
   assert.ok(seen.some((s) => s.status === "installing" && s.fraction === 0.75));
-  assert.deepEqual(saved.at(-1), { enabled: true, voice: "auto", installed: true });
+  assert.deepEqual(saved.at(-1), { enabled: true, voice: "auto", installed: true, installedVoices: ["af_bella", "am_adam"] });
   assert.ok(c.engine());
   assert.match(c.state.message, /synthesized in this browser/);
 });

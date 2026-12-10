@@ -65,6 +65,39 @@ function stage(name) {
   eventHandler.postMessage({ type: "stage", data: { stage: name } });
 }
 
+let browserCachePromise = null;
+async function browserCache() {
+  if (isNode || typeof caches === "undefined" || typeof caches.open !== "function") return null;
+  if (!browserCachePromise) {
+    browserCachePromise = caches.open(settings.cacheKey || "enV-voice-20261209-voice-runtime-4").catch(() => null);
+  }
+  return browserCachePromise;
+}
+
+async function fetchCachedArrayBuffer(url) {
+  const cache = await browserCache();
+  if (cache) {
+    try {
+      const hit = await cache.match(url);
+      if (hit) return await hit.arrayBuffer();
+    } catch {
+      // A stale or private-mode cache behaves like a miss; the verified network path remains available.
+    }
+  }
+  const response = await fetch(url, { cache: "force-cache" });
+  if (!response.ok) {
+    const error = new Error(`HTTP ${response.status} ${response.statusText}`.trim());
+    error.retryable = response.status === 408 || response.status === 425 || response.status === 429 || response.status >= 500;
+    throw error;
+  }
+  const copy = response.clone();
+  const downloaded = await response.arrayBuffer();
+  if (cache) {
+    try { await cache.put(url, copy); } catch { /* Quota/private mode: keep the verified in-memory copy. */ }
+  }
+  return downloaded;
+}
+
 /**
 * Event handler.
 *
@@ -149,9 +182,14 @@ async function connect() {
   // Load modules dynamically
   try {
     ({ StyleTextToSpeech2Model, AutoTokenizer, Tensor, env, LogLevel } = await import(settings.transformersModule));
-    
+
     // Set log level to ERROR
     env.logLevel = LogLevel.ERROR;
+    // Make the persistence contract explicit instead of relying on Transformers.js defaults.
+    // The same key is used by the ONNX prewarmer and the voice-pack cache below.
+    env.useBrowserCache = true;
+    env.useWasmCache = true;
+    env.cacheKey = settings.cacheKey || "enV-voice-20261209-voice-runtime-4";
 
   } catch(error) {
     console.error("HeadTTS Worker: Importing modules failed, error=", error);
@@ -324,14 +362,7 @@ async function loadVoice(s) {
     const maxAttempts = 3;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        const response = await fetch(url, { cache: "force-cache" });
-        if (!response.ok) {
-          const error = new Error(`HTTP ${response.status} ${response.statusText}`.trim());
-          error.retryable = response.status === 408 || response.status === 425 ||
-            response.status === 429 || response.status >= 500;
-          throw error;
-        }
-        const downloaded = await response.arrayBuffer();
+        const downloaded = await fetchCachedArrayBuffer(url.href);
         await verifyVoiceHash(s, downloaded);
         voice = downloaded;
         break;
