@@ -116,6 +116,13 @@ export function speechBudgetForLines(lines: readonly Pick<SpokenLine, "text">[])
 }
 
 /** Refuse a voice-enabled export when any dialogue line is missing or contains silent PCM. */
+/** A requested audio track must survive the final scene mix with audible samples. */
+export function assertRequiredAudioMix(requiresAudio: boolean, mixedHasSound: boolean): void {
+  if (requiresAudio && !mixedHasSound) {
+    throw new Error("The scene requires voice or sound, but the final audio mix contains no audible samples. No mute video was exported.");
+  }
+}
+
 export function assertCompleteSpeechAudio(
   expectedLines: number,
   completedClips: number,

@@ -22,7 +22,7 @@ import type { MouthTrack } from "@/lib/scene-studio/lip-sync";
 import type { ObjectPlan } from "@/lib/scene-studio/object-plan";
 import type { SimPlayback } from "@/lib/scene-studio/sim-file";
 import type { Quality, Scene } from "@/lib/scene-studio/types";
-import { addMixSource, assertCompleteSpeechAudio, buildSpeechTimeline, hasSound, mouthTrackFor, normalizeMix, SilentVoiceEngine } from "@/lib/scene-studio/voice";
+import { addMixSource, assertCompleteSpeechAudio, assertRequiredAudioMix, buildSpeechTimeline, hasSound, mouthTrackFor, normalizeMix, SilentVoiceEngine } from "@/lib/scene-studio/voice";
 import type { VoiceEngine } from "@/lib/scene-studio/voice";
 
 export interface PainterOptions {
@@ -298,6 +298,7 @@ export async function exportSceneVideo(options: VideoExportOptions): Promise<Vid
   // Each speech clip already released its PCM immediately after being mixed.
   timeline.clips.length = 0;
   const sound = hasSound(mixed);
+  assertRequiredAudioMix(requiresAudio, sound);
   if (!sound) notes.push(options.voice ? "The scene did not produce an audio track." : "The scene has no sound files and Voice is off.");
 
   options.onStage("Getting the scene ready");
