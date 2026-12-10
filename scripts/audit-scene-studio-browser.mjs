@@ -72,14 +72,17 @@ function isCatalogueGlb(url) {
 function isVoiceRequest(url) {
   try {
     const parsed = new URL(url);
-    const text = (parsed.hostname + parsed.pathname).toLowerCase();
-    return text.includes("huggingface.co") ||
-      text.includes("hf.co") ||
-      text.includes("@huggingface/transformers") ||
-      text.includes("/models/voice/headtts/") ||
-      text.includes("/voices/") ||
-      text.includes("kokoro") ||
-      text.includes(".onnx");
+    const pathname = parsed.pathname.toLowerCase();
+    const filename = pathname.split("/").pop() || "";
+    // Track downloadable model/voice payloads, not the local TypeScript module
+    // that implements Kokoro or the Transformers/HeadTTS JavaScript runtime.
+    return /\\.(?:onnx|bin|wasm|data)$/i.test(filename) &&
+      (
+        pathname.includes("/models/voice/headtts/") ||
+        pathname.includes("/voices/") ||
+        filename.endsWith(".onnx") ||
+        filename.endsWith(".bin")
+      );
   } catch {
     return false;
   }
