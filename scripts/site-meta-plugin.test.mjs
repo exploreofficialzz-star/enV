@@ -195,8 +195,8 @@ test("company pages use the supplied brand, distinct contact emails, and transpa
   assert.match(contact, /mailto:envtoolkit@gmail\.com/);
   assert.match(contact, /mailto:chastechnologiesllc@gmail\.com/);
   assert.match(pricing, /Before a metered operation/);
-  assert.match(pricing, /Rates depend on the operation and measured work/);
-  assert.match(pricing, /Rates depend on the operation and measured work/);
+  assert.match(pricing, /Fixed enV token accounting reference/);
+  assert.match(pricing, /100 enV tokens = USD \\$1\\.00/);
   assert.match(pricing, /Open Wallet/);
   assert.match(pricing, /Explore token guide/);
   assert.match(footer, /chAs Technologies LLC · enV/);
@@ -226,7 +226,8 @@ test("Web information routes contain complete company, privacy, terms, disclaime
   assert.match(terms, /The Pricing page explains the token conversion reference/);
   assert.match(terms, /Before any purchase is confirmed, the applicable price, currency, taxes, payment method, refund terms, expiry rules/);
   assert.match(terms, /Token accounting and usage records are governed by the wallet ledger/);
-  assert.match(pricing, /Token conversion reference/);
+  assert.match(pricing, /Fixed enV token accounting reference/);
+  assert.match(pricing, /100 enV tokens = USD \\$1\\.00/);
   assert.match(pricing, /Before a metered operation/);
   assert.match(privacy, /registered in Delaware, USA/);
   assert.match(terms, /Governing Law and Venue/);

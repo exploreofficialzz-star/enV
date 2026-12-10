@@ -53,21 +53,40 @@ test("frontier model operation requires an entitlement before a cost quote", () 
   assert.equal(quote.estimatedSubunits, null);
 });
 
-test("catalog covers each monetization class without activating live payments", () => {
+test("catalog covers local, cloud, AI and agent metering classes", () => {
   assert.ok(METERED_OPERATION_RULES.some((rule) => rule.class === "local"));
   assert.ok(METERED_OPERATION_RULES.some((rule) => rule.class === "cloud"));
   assert.ok(METERED_OPERATION_RULES.some((rule) => rule.class === "ai"));
   assert.ok(METERED_OPERATION_RULES.some((rule) => rule.class === "agent"));
 });
 
-test("public policy uses enV Tokens, no advertising and inactive checkout", () => {
-  const catalog = publicBillingCatalog();
+test("public policy reports runtime advertising and payment availability", () => {
+  const catalog = publicBillingCatalog({
+    advertisingEnabled: true,
+    realPaymentsEnabled: true,
+    paymentAvailabilityStatus: "available",
+    paymentAvailabilityNote: "Payment methods are selected for the detected country.",
+    supportedRails: ["card", "local"],
+  });
   assert.equal(catalog.token.label, "enV Token");
   assert.equal(catalog.token.notModelTokens, true);
   assert.equal(catalog.token.purchasedTokensExpire, false);
+  assert.equal(catalog.token.referenceValue, "100 enV tokens = USD $1.00");
+  assert.equal(catalog.token.withdrawable, false);
+  assert.equal(catalog.token.transferable, false);
+  assert.equal(catalog.monetization.advertising, true);
+  assert.equal(catalog.monetization.guestAccess, "ad-supported-on-eligible-web-tools");
+  assert.equal(catalog.monetization.realPaymentsEnabled, true);
+  assert.equal(catalog.monetization.genericOperationQuotes, "illustrative-only-unless-separately-approved");
+  assert.equal(catalog.purchaseAvailability.status, "available");
+  assert.deepEqual(catalog.purchaseAvailability.supportedRails, ["card", "local"]);
+});
+
+test("public policy fails closed when live availability is not supplied", () => {
+  const catalog = publicBillingCatalog();
   assert.equal(catalog.monetization.advertising, false);
   assert.equal(catalog.monetization.realPaymentsEnabled, false);
-  assert.equal(catalog.purchaseAvailability.status, "not-configured");
+  assert.equal(catalog.purchaseAvailability.status, "country-not-detected");
 });
 
 test("invalid units, margins and unknown operations fail closed", () => {

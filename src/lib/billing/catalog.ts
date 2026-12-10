@@ -14,6 +14,16 @@ export const USD_MICROS_PER_SUBUNIT = USD_MICROS_PER_TOKEN / TOKEN_SUBUNITS_PER_
 export const DEFAULT_GROSS_MARGIN_BPS = 6_000;
 export const PRICING_VERSION = "env-metering-preview-2026-10-18-v1";
 
+export type PublicBillingAvailabilityStatus = "available" | "unavailable" | "country-not-detected";
+export type PublicBillingRail = "card" | "local" | "more";
+export type PublicBillingCatalogRuntime = {
+  advertisingEnabled?: boolean;
+  realPaymentsEnabled?: boolean;
+  paymentAvailabilityStatus?: PublicBillingAvailabilityStatus;
+  paymentAvailabilityNote?: string;
+  supportedRails?: readonly PublicBillingRail[];
+};
+
 export type BillingClass = "local" | "cloud" | "ai" | "agent";
 export type QuoteStatus = "quoted" | "requires-cost-measurement" | "premium-required";
 
@@ -290,29 +300,37 @@ export function quoteOperation(
   };
 }
 
-export function publicBillingCatalog() {
+export function publicBillingCatalog(runtime: PublicBillingCatalogRuntime = {}) {
+  const advertisingEnabled = runtime.advertisingEnabled === true;
+  const realPaymentsEnabled = runtime.realPaymentsEnabled === true;
   return {
     pricingVersion: PRICING_VERSION,
     token: {
       label: "enV Token",
       subunitsPerToken: TOKEN_SUBUNITS_PER_TOKEN,
       referenceValueUsdCents: 1,
-      referenceValue: "100 tokens ≈ USD $1.00",
+      referenceValue: "100 enV tokens = USD $1.00",
       purchasedTokensExpire: false,
       notModelTokens: true,
+      withdrawable: false,
+      transferable: false,
     },
     monetization: {
-      advertising: false,
+      advertising: advertisingEnabled,
+      guestAccess: advertisingEnabled ? "ad-supported-on-eligible-web-tools" : "not-enabled",
+      advertisingScope: "eligible-active-web-tool-pages-only",
       usageBasedTokens: true,
       premiumEntitlements: true,
-      realPaymentsEnabled: false,
-      rateStatus: "preview",
+      realPaymentsEnabled,
+      rateStatus: "approved-per-tool-rates-plus-cost-measured-work",
+      genericOperationQuotes: "illustrative-only-unless-separately-approved",
     },
     operations: METERED_OPERATION_RULES.map((rule) => ({ ...rule })),
     purchaseAvailability: {
-      status: "not-configured",
-      note: "No payment will be taken until the relevant web or native store provider is connected and verified.",
-      supportedRails: [],
+      status: runtime.paymentAvailabilityStatus ?? "country-not-detected",
+      note: runtime.paymentAvailabilityNote ??
+        "Wallet funding availability is checked for the detected country, supported currency and current merchant configuration.",
+      supportedRails: [...(runtime.supportedRails ?? [])],
     },
-  } as const;
+  };
 }

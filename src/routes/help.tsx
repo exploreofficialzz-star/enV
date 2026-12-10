@@ -21,7 +21,7 @@ import { seoPageHead, pageSchema } from "@/lib/seo-metadata";
 export const Route = createFileRoute("/help")({
   head: () => seoPageHead({
     title: "enV Help Center | Tool Guides and Troubleshooting",
-    description: "Find answers about using enV tools, supported inputs, offline and connected workflows, accounts, privacy, token estimates, common errors, and contacting support.",
+    description: "Find answers about enV tools, supported inputs, guest access, live Wallet funding, approved token rates, offline workflows, privacy and support.",
     path: "/help",
     structuredData: pageSchema("enV Help Center", "Help articles and answers for enV tools, accounts, privacy, connectivity, and support.", "/help", "CollectionPage")
   }),
@@ -38,7 +38,7 @@ const topics = [
       {
         question: "What is enV?",
         answer:
-          "enV is a toolkit browser designed to help you discover and use practical tools, utilities, and focused workspaces from one place. Depending on the tool, you may be able to calculate, convert, format, inspect, create, or prepare content without moving between several separate websites.",
+          "enV is a cross-platform tools and software platform for tools of every scale: professional workspaces, software development, design, business and commerce, creative and media production, document and data workflows, productivity, communication and focused everyday tasks. It brings larger professional workflows and focused tools together across Web, Android and iOS.",
       },
       {
         question: "How do I find the right tool?",
@@ -53,12 +53,12 @@ const topics = [
       {
         question: "Do I need an enV account?",
         answer:
-          "Many tools are available without signing in. Features tied to an account, wallet, or cross-device access may require authentication. When a feature needs an account, enV should explain that requirement before you proceed; never create an account or share credentials on a third-party page claiming to represent enV.",
+          "Eligible active Web tools can be used without creating an enV account through the ad-supported guest path: choose advertising consent and allow the eligible Adsterra placement to load successfully. If you decline advertising or the placement cannot load, sign in and use the tool's approved token path where one is available. Other tools and account features may require sign-in. The live Web deployment supports email/password and Google sign-in; Apple sign-in is currently disabled.",
       },
       {
         question: "Where can I learn more than a quick answer?",
         answer:
-          "Use the Blog & Guides section for longer walkthroughs and practical examples, and the Token Guide for explanations of the proposed usage-accounting model. A guide explains a workflow; the individual tool page remains the best place to check that tool's current inputs and limitations.",
+          "Use Blog & Guides for longer walkthroughs and practical examples, and the Token Guide for the enV token reference, the difference between general estimates and approved tool tariffs, and how Wallet usage is recorded. A guide explains a workflow; the individual tool page remains the best place to check its current inputs, price and limitations.",
       },
       {
         question: "Does every tool work offline?",
@@ -142,32 +142,32 @@ const topics = [
     id: "tokens-and-wallet",
     icon: Coins,
     title: "Tokens and wallet",
-    description: "Understand token terminology, costs, balances, and what is not live yet.",
+    description: "Understand the 100 enV tokens to USD $1.00 reference, approved tool rates, Wallet funding and usage balances.",
     items: [
       {
         question: "What is an enV Token?",
         answer:
-          "An enV Token is the proposed usage-accounting unit for eligible enV operations. It is not the same as a language-model token, a cryptocurrency, or cash that can automatically be withdrawn. The current reference proposal of 100 tokens to US$1.00 is illustrative only; it is not an active offer, guaranteed exchange rate, or promise of a regional price.",
+          "An enV token is a prepaid internal usage credit for eligible enV operations. The fixed accounting reference is 100 enV tokens = USD $1.00 (USD $0.01 per enV token). enV tokens are not AI model tokens, cryptocurrency or cash; they cannot be withdrawn or transferred. Purchased tokens do not expire. The USD reference is not a cash-redemption or regional checkout promise.",
       },
       {
         question: "How much does a tool cost?",
         answer:
-          "The Token Guide and a tool's billing information explain the proposed unit and factors that may affect usage. The amount can depend on the kind of operation, measured inputs, or other explicitly disclosed usage factors. Treat illustrative examples as estimates, not as a final quote. Check the current tool page and pricing information for the latest published status.",
+          "There is no single price for every enV tool. For a tool with an approved tariff, the applicable rate is resolved by the server and shown for that tool before its token-funded run. The server reserves the approved amount before execution, settles it after a successful result, and releases it when a run fails or is cancelled. General catalogue examples are not automatically active prices; cloud or AI work requires its own measured, approved rate.",
       },
       {
         question: "Will enV deduct tokens automatically?",
         answer:
-          "Automatic token deductions are disabled in this release, and live charging is not enabled. Do not treat a displayed example rate or proposed wallet balance as proof that a chargeable transaction has occurred. Before billing is enabled, users should receive clear pricing information and an appropriate confirmation or budget control for chargeable work.",
+          "For Web tools with an approved per-tool tariff, the signed-in Wallet access flow reserves the quoted enV tokens before execution and settles the reservation only after a successful result. Failed or cancelled runs release the reservation. A catalogue estimate, an unpriced cloud task or an unapproved AI rate is not used to invent a deduction. Eligible Web guests can instead use the ad-supported guest path without an account after explicit advertising consent and a successful Adsterra placement load.",
       },
       {
         question: "Can I buy tokens or make a real-money payment now?",
         answer:
-          "Real-money token purchases are disabled in this release. Do not send money to an individual or use an unofficial payment link claiming to add enV tokens. Purchase options, applicable fees, regional prices, and payment terms must be displayed through an official enV flow before purchases are enabled.",
+          "Web Wallet funding is enabled in production. Sign in to envtools.store and use the official Wallet checkout; the methods and final amount depend on your detected country, currency and supported merchant rails. Nigeria is routed through the configured Paystack merchant account. Eligible non-Nigerian profiles may use Flutterwave V4 where the merchant account and payment method support them. Do not send money to individuals or use unofficial payment links. Native Android/iOS in-app purchases are separate and are not enabled by Web checkout.",
       },
       {
         question: "Do tokens expire, and can they be refunded?",
         answer:
-          "The final purchase, expiry, refund, and withdrawal terms must be published before paid tokens are offered. The intended design has been to avoid expiry for purchased tokens, but that is not a finalized contractual policy. Promotional grants may have different disclosed conditions. As purchases are currently disabled, do not rely on draft examples as a promise of future terms.",
+          "Purchased enV tokens do not expire. enV tokens are internal usage credits, not withdrawable or transferable cash. Refunds and disputes are processed only against provider-verified transactions and the purchase terms applicable to that transaction; any recovery or reversal is reflected in the Wallet ledger. Check the official checkout and Terms before confirming a purchase. Promotional grants, where offered, may have separately disclosed conditions.",
       },
       {
         question: "How do referral rewards, bonuses, or tagging rewards work?",
@@ -195,12 +195,12 @@ const topics = [
       {
         question: "What if I clear storage before syncing?",
         answer:
-          "Clearing browser or app storage can permanently remove local records, settings, cached assets, and work that has not synchronized. The server cannot reliably reconstruct information that never reached it, so clearing storage must not be treated as a way to cancel or prove the absence of usage. enV's offline token deductions are disabled in this release. Before clearing site data, export important work if possible and confirm that any sync indicator shows completion.",
+          "Clearing browser or app storage can permanently remove local records, settings, cached assets, and work that has not synchronized. The server cannot reliably reconstruct information that never reached it, so clearing storage must not be treated as a way to cancel or prove the absence of usage. enV's offline, device-based token deductions are disabled while the signed allowance and independent finalization checks remain incomplete. This is separate from online Web Wallet funding and approved Web tool-access charges, which are enabled. Before clearing site data, export important work if possible and confirm that any sync indicator shows completion.",
       },
       {
         question: "Can I spend wallet tokens while offline?",
         answer:
-          "Offline token deductions are disabled in this release. The proposed offline-wallet design requires bounded server-issued allowances and independent verification of the final usage journal before a charge could be finalized. A local record or client-reported checkpoint alone is not sufficient to authorize a final deduction.",
+          "Offline, device-based token deductions are not enabled. They require bounded server-issued allowances and independent verification of the final usage journal before a charge can be finalized. This restriction applies only to offline settlement; it does not disable online Web Wallet funding or online token charges for tools with approved tariffs. A local record or client-reported checkpoint alone is not sufficient to authorize an offline final deduction.",
       },
       {
         question: "Will my offline work automatically appear on every device?",
@@ -330,7 +330,7 @@ const quickLinks = [
   {
     to: "/token-guide",
     title: "Token Guide",
-    description: "Understand proposed usage and cost factors.",
+    description: "Understand the enV token reference, approved tool rates and how the live Wallet works.",
     icon: Coins,
   },
   {
