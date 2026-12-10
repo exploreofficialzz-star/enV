@@ -179,7 +179,7 @@ test("an uninstalled male scene voice falls back to the installed default voice"
   await c.prepareForScene(lines, { ben: { voice: "bm_lewis", speed: 1 } });
   const engine = c.engine()!;
   await engine.speak({ text: "Use the installed default voice.", voice: "bm_lewis", speed: 1, sampleRate: 24000, speaker: "ben" });
-  assert.deepEqual(b.calls.at(-1), { text: "Use the installed female default.", voice: "af_bella", speed: 1 });
+  assert.deepEqual(b.calls.at(-1), { text: "Use the installed default voice.", voice: "af_bella", speed: 1 });
   assert.ok((engine.report?.() ?? []).some((note) => note.includes("bm_lewis")));
 });
 
