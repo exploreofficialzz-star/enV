@@ -114,6 +114,8 @@ export interface SupportEnv {
   width: number;
   height: number;
   frameCount: number;
+  /** True when dialogue or scene audio must be present in the exported file. */
+  requiresAudio?: boolean;
 }
 
 /** Plain-words answer to "can this device make the video?". When ok is true, `reason` may carry a gentle note. */
@@ -123,6 +125,7 @@ export function checkExportSupport(env: SupportEnv): { ok: boolean; reason?: str
   if (env.width % 2 !== 0 || env.height % 2 !== 0) return { ok: false, reason: "The video width and height must be even numbers. Change them in the scene settings." };
   if (env.width * env.height > 4096 * 2304) return { ok: false, reason: "The video is larger than this device can make. Lower the width and height in the scene settings." };
   if (env.frameCount < 1) return { ok: false, reason: "The scene has no frames. Make its duration longer." };
+  if (env.requiresAudio && !env.hasAudioEncoder) return { ok: false, reason: "This browser cannot encode the audio track required by this scene. Try Chrome, Edge or Safari 16.4 or newer." };
   if (!env.hasAudioEncoder) return { ok: true, reason: "This browser cannot add sound to videos, so the video will be silent." };
   return { ok: true };
 }

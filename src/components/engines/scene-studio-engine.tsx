@@ -244,7 +244,7 @@ function SceneBuildPanel({
     try {
       let activeVoice: VoiceEngine | undefined;
       if (voice && analysis.spokenLines.length > 0 && voice.currentPreference.enabled) {
-        // The input screen has installed and tested the model plus one default female
+        // The input screen has installed and tested the model plus one default
         // voice before allowing navigation here. Never download optional voice packs
         // from inside the video-rendering phase.
         activeVoice = voice.engine();
@@ -682,11 +682,8 @@ export function SceneStudioEngine() {
     if (checked.spokenLines.length > 0 && voiceController?.currentPreference.enabled) {
       setPreparingBuild(true);
       try {
-        await voiceController.preloadVoiceCatalogue();
         const selectedVoice = voiceController.currentPreference.voice;
-        if (selectedVoice !== "auto" && !voiceController.isVoicePrepared(selectedVoice)) {
-          throw new Error(`Download and test the selected voice before building: ${selectedVoice} is not installed yet.`);
-        }
+        await voiceController.ensureVoicePrepared(selectedVoice);
         await voiceController.prepareForScene(
           checked.spokenLines,
           checked.scene?.voices ?? {},
@@ -1117,7 +1114,7 @@ export function SceneStudioEngine() {
                         </div>
                       ) : (
                         <>
-                          <p className="text-sm text-muted">Install the speech model, runtime files and default female voice on this device.</p>
+                          <p className="text-sm text-muted">Install the speech model and runtime files on this device.</p>
                           {voiceSetupError && <p role="alert" className="text-xs text-danger">{voiceSetupError}</p>}
                           {composerVoiceState?.status === "unsupported" && <p role="alert" className="text-xs text-danger">{composerVoiceState.message}</p>}
                           <Button size="sm" className="h-10 w-full" disabled={!voiceController || composerVoiceState?.status === "unsupported"} onClick={() => void installVoiceDependencies()}>

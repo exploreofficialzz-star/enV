@@ -22,7 +22,7 @@ import type { MouthTrack } from "@/lib/scene-studio/lip-sync";
 import type { ObjectPlan } from "@/lib/scene-studio/object-plan";
 import type { SimPlayback } from "@/lib/scene-studio/sim-file";
 import type { Quality, Scene } from "@/lib/scene-studio/types";
-import { addMixSource, buildSpeechTimeline, hasSound, mouthTrackFor, normalizeMix, SilentVoiceEngine } from "@/lib/scene-studio/voice";
+import { addMixSource, assertCompleteSpeechAudio, buildSpeechTimeline, hasSound, mouthTrackFor, normalizeMix, SilentVoiceEngine } from "@/lib/scene-studio/voice";
 import type { VoiceEngine } from "@/lib/scene-studio/voice";
 
 export interface PainterOptions {
@@ -240,15 +240,18 @@ export async function exportSceneVideo(options: VideoExportOptions): Promise<Vid
   } catch {
     h264 = null;
   }
-  const support = checkExportSupport({ hasVideoEncoder: !!g.VideoEncoder, hasAudioEncoder: !!g.AudioEncoder, h264Supported: h264, width, height, frameCount: frames });
+  const requiresAudio = (options.voice !== undefined && options.lines.length > 0) || scene.audio.length > 0;
+  const support = checkExportSupport({ hasVideoEncoder: !!g.VideoEncoder, hasAudioEncoder: !!g.AudioEncoder, h264Supported: h264, width, height, frameCount: frames, requiresAudio });
   if (!support.ok) throw new Error(support.reason);
   if (support.reason) notes.push(support.reason);
   const adapters = makeWebCodecsAdapters(globalThis as unknown as Parameters<typeof makeWebCodecsAdapters>[0]);
   if (!adapters) throw new Error("This browser cannot make videos. Try Chrome, Edge or Safari 16.4 or newer.");
+  if (requiresAudio && !adapters.audio) throw new Error("This browser can render the scene but cannot encode its audio track. No mute video was exported.");
   if (scene.export.format === "webm") notes.push("WebM is not available yet, so an MP4 video was made instead.");
 
   options.onStage("Preparing the voice and sound");
   const mixed = new Float32Array(Math.max(0, Math.ceil(duration * SOUND_RATE)));
+  const silentSpeechLines = new Set<number>();
   const timeline = await buildSpeechTimeline(
     options.lines,
     scene.voices,
@@ -259,7 +262,8 @@ export async function exportSceneVideo(options: VideoExportOptions): Promise<Vid
     (clip) => {
       if (options.voice) {
         if (!hasSound(clip.audio.samples)) {
-          notes.push(`The voice returned silent audio for "${options.lines[clip.lineIndex]?.text.slice(0, 42) ?? "a dialogue line"}". The video will keep its estimated captions and continue.`);
+          silentSpeechLines.add(clip.lineIndex);
+          notes.push(`The generated voice audio was silent for "${options.lines[clip.lineIndex]?.text.slice(0, 42) ?? "a dialogue line"}".`);
         } else {
           addMixSource(mixed, SOUND_RATE, {
             samples: clip.audio.samples,
@@ -275,9 +279,9 @@ export async function exportSceneVideo(options: VideoExportOptions): Promise<Vid
     },
   );
   notes.push(...timeline.notes);
-  if (options.voice && options.lines.length > 0 && timeline.clips.length !== options.lines.length) {
-    const missing = options.lines.length - timeline.clips.length;
-    notes.push(`Voice was unavailable for ${missing} of ${options.lines.length} dialogue line(s). The video will continue with estimated captions for those lines.`);
+  if (options.voice && options.lines.length > 0) {
+    const firstIssue = timeline.notes.find((note) => /could not speak|speech worker|no speech could be made|voice-generation budget/i.test(note));
+    assertCompleteSpeechAudio(options.lines.length, timeline.clips.length, [...silentSpeechLines], firstIssue);
   }
   const spokenLines = timeline.lines;
   const mouths = mouthTrackFor(timeline);
@@ -294,7 +298,7 @@ export async function exportSceneVideo(options: VideoExportOptions): Promise<Vid
   // Each speech clip already released its PCM immediately after being mixed.
   timeline.clips.length = 0;
   const sound = hasSound(mixed);
-  if (!sound) notes.push("The video has no sound: the scene has no sound files and no voice is installed.");
+  if (!sound) notes.push(options.voice ? "The scene did not produce an audio track." : "The scene has no sound files and Voice is off.");
 
   options.onStage("Getting the scene ready");
   const painter = await FramePainter.create({ scene, plans, files, width, height, quality: scene.export.quality, lines: spokenLines, mouths, sim: options.sim });

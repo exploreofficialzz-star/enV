@@ -156,11 +156,13 @@ test("the engine loads once, warms up, speaks with the chosen voice and returns 
   await engine.prepare();
   assert.equal(backend.loads, 1);
   assert.deepEqual(progress, [0.5, 1]);
-  assert.deepEqual(backend.calls.slice(0, 1).map(({ text, voice }) => [text, voice]), [
+  await engine.prepareExactVoice("am_adam"); // simulate the explicit Download action before selection
+  assert.deepEqual(backend.calls.slice(0, 2).map(({ text, voice }) => [text, voice]), [
     ["Ready.", "af_bella"],
-  ]); // female default warmed before engine reports ready
+    ["Ready.", "am_adam"],
+  ]);
   const audio = (await engine.speak({ text: "hello world", voice: "am_adam", speed: 1.2, sampleRate: 44100, speaker: "ben" }))!;
-  assert.deepEqual(backend.calls[1], { text: "hello world", voice: "af_bella", speed: 1.2 });
+  assert.deepEqual(backend.calls[2], { text: "hello world", voice: "am_adam", speed: 1.2 });
   assert.equal(audio.sampleRate, 44100);
   assert.equal(audio.words!.length, 2);
   assert.ok(audio.words![0].start >= LEAD_SILENCE_SECONDS - 1e-9);

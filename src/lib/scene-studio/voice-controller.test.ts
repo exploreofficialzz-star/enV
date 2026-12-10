@@ -89,7 +89,7 @@ test("many callers share one install and a second install does nothing", async (
   assert.equal(made, 1);
 });
 
-test("the explicit install action loads only the female default; alternate voices remain manual", async () => {
+test("the explicit install action loads only the default voice; alternate voices remain manual", async () => {
   let made = 0;
   const c = new VoiceController({
     backendFactory: async () => (made++, backend()),
@@ -148,14 +148,37 @@ test("a missing optional voice pack leaves the single female default ready", asy
   assert.equal(c.isVoicePrepared("bf_emma"), false);
 });
 
-test("an uninstalled male scene voice falls back to the installed female default", async () => {
+test("scene preflight waits for a saved optional voice to finish rehydrating", async () => {
+  const b = backend();
+  const c = new VoiceController({
+    backendFactory: async () => b,
+    support: okSupport,
+    preference: { enabled: true, voice: "am_adam", installed: true, tested: true, installedVoices: ["af_bella", "am_adam"] },
+  });
+  await c.install();
+  const panelRestore = c.downloadVoice("am_adam");
+  await c.ensureVoicePrepared("am_adam");
+  await panelRestore;
+  assert.equal(c.isVoicePrepared("am_adam"), true);
+  assert.deepEqual(b.calls.filter((call) => call.text === "Ready.").map((call) => call.voice), ["af_bella", "am_adam"]);
+});
+
+test("scene preflight refuses an optional voice that was never downloaded", async () => {
+  const c = new VoiceController({ backendFactory: async () => backend(), support: okSupport });
+  await c.install();
+  await assert.rejects(c.ensureVoicePrepared("am_adam"), /has not been downloaded.*choose Download/i);
+  assert.equal(c.isVoicePrepared("af_bella"), true);
+  assert.equal(c.isVoicePrepared("am_adam"), false);
+});
+
+test("an uninstalled male scene voice falls back to the installed default voice", async () => {
   const b = backend();
   const c = new VoiceController({ backendFactory: async () => b, support: okSupport });
   await c.install();
   const lines = estimateSpokenLines([{ speaker: "ben", text: "Hello there.", start: 0 }]);
   await c.prepareForScene(lines, { ben: { voice: "bm_lewis", speed: 1 } });
   const engine = c.engine()!;
-  await engine.speak({ text: "Use the installed female default.", voice: "bm_lewis", speed: 1, sampleRate: 24000, speaker: "ben" });
+  await engine.speak({ text: "Use the installed default voice.", voice: "bm_lewis", speed: 1, sampleRate: 24000, speaker: "ben" });
   assert.deepEqual(b.calls.at(-1), { text: "Use the installed female default.", voice: "af_bella", speed: 1 });
   assert.ok((engine.report?.() ?? []).some((note) => note.includes("bm_lewis")));
 });
@@ -335,7 +358,7 @@ test("the chosen voice replaces only default lines, while manually downloaded sc
 test("first-run playback confirmation is persisted only after the female default is ready", async () => {
   const c = new VoiceController({ backendFactory: async () => backend(), support: okSupport });
   assert.equal(c.currentPreference.tested, false);
-  assert.throws(() => c.markTested(), /default female voice/);
+  assert.throws(() => c.markTested(), /default voice/);
   await c.install(); c.markTested();
   assert.equal(c.currentPreference.tested, true);
   assert.equal(parseVoicePreference(serializeVoicePreference(c.currentPreference)).tested, true);

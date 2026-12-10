@@ -121,9 +121,9 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
     if (!controller || !preference?.enabled || state?.status !== "ready" || selectedVoice === "auto") return;
     if (!controller.isVoiceInstalled(selectedVoice) || controller.isVoicePrepared(selectedVoice)) return;
     setDownloadingVoice(true);
-    setTestMessage("Restoring this downloaded voice from the browser cache…");
-    void controller.downloadVoice(selectedVoice)
-      .then(() => setTestMessage("Voice restored from cache and verified. You can test it now."))
+    setTestMessage("Preparing your saved voice…");
+    void controller.ensureVoicePrepared(selectedVoice)
+      .then(() => setTestMessage("The saved voice is ready. You can test it now."))
       .catch((error) => setTestMessage(error instanceof Error ? error.message : String(error)))
       .finally(() => setDownloadingVoice(false));
   }, [controller, preference?.enabled, selectedVoice, state?.status]);
@@ -237,7 +237,7 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
       </div>
 
       {selectedVoice === "auto" && activeState?.status === "ready" && (
-        <p className="text-xs text-muted">Automatic uses the installed female default. Other voices stay offline until you choose Download.</p>
+        <p className="text-xs text-muted">Automatic uses the installed default voice. Other voices stay offline until you choose Download.</p>
       )}
       {selectedVoice !== "auto" && !selectedVoiceReady && activeState?.status === "ready" && !testMessage && (
         <p className="text-xs text-muted">Download this voice before using it. Test becomes available after its download finishes.</p>

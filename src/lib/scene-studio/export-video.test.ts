@@ -50,6 +50,9 @@ test("checkExportSupport explains each problem in plain words", () => {
   const silent = checkExportSupport({ ...good, hasAudioEncoder: false });
   assert.equal(silent.ok, true);
   assert.match(silent.reason!, /silent/);
+  const requiredAudio = checkExportSupport({ ...good, hasAudioEncoder: false, requiresAudio: true });
+  assert.equal(requiredAudio.ok, false);
+  assert.match(requiredAudio.reason!, /cannot encode the audio track/);
 
   for (const r of [noEncoder, noH264]) assert.ok(!/undefined|null|Error:/.test(r.reason!));
 });

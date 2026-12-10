@@ -96,8 +96,39 @@ export interface SpeechTimeline {
   notes: string[];
 }
 
-/** Total time a scene may spend waiting for speech synthesis before remaining lines become caption-only. */
+/** Minimum per-line allowance; the HeadTTS worker itself allows 60–180 seconds per line. */
 export const SCENE_SPEECH_BUDGET_MS = 60_000;
+/** A scene-level safety ceiling, not a per-line cutoff. */
+export const MAX_SCENE_SPEECH_BUDGET_MS = 15 * 60_000;
+
+/**
+ * Give every dialogue line enough time to use the same text-scaled window as HeadTTS.
+ * The former 60-second scene deadline could cancel one valid line before its own timeout.
+ */
+export function speechBudgetForLines(lines: readonly Pick<SpokenLine, "text">[]): number {
+  if (lines.length === 0) return 0;
+  const perLine = lines.reduce((total, line) => {
+    const textLength = line.text.trim().length;
+    const synthesisAllowance = Math.min(180_000, Math.max(SCENE_SPEECH_BUDGET_MS, SCENE_SPEECH_BUDGET_MS + textLength * 120));
+    return total + synthesisAllowance + 2_000;
+  }, 0);
+  return Math.min(MAX_SCENE_SPEECH_BUDGET_MS, perLine);
+}
+
+/** Refuse a voice-enabled export when any dialogue line is missing or contains silent PCM. */
+export function assertCompleteSpeechAudio(
+  expectedLines: number,
+  completedClips: number,
+  silentLineIndexes: readonly number[] = [],
+  detail?: string,
+): void {
+  if (expectedLines <= 0) return;
+  const silent = new Set(silentLineIndexes).size;
+  const missing = Math.max(0, expectedLines - completedClips) + silent;
+  if (missing === 0) return;
+  const reason = detail ? ` First issue: ${detail}` : "";
+  throw new Error(`Voice generation failed for ${missing} of ${expectedLines} dialogue line(s). No video was exported.${reason}`);
+}
 
 /** Ask the engine to speak every line, in order, and retime the captions to the real lengths. */
 export async function buildSpeechTimeline(
@@ -108,7 +139,7 @@ export async function buildSpeechTimeline(
   signal?: AbortSignal,
   onProgress?: (completed: number, total: number, line: SpokenLine) => void,
   onAudio?: (clip: SpeechClip) => void,
-  maxDurationMs = SCENE_SPEECH_BUDGET_MS,
+  maxDurationMs = speechBudgetForLines(lines),
 ): Promise<SpeechTimeline> {
   const clips: SpeechClip[] = [];
   const durations: (number | undefined)[] = [];
@@ -116,9 +147,8 @@ export async function buildSpeechTimeline(
   const missing = new Set<string>();
   if (engine.note) notes.push(engine.note);
 
-  // A per-line worker timeout prevents an infinite wait, but several slow lines could
-  // still add up to minutes. Use one deadline for the whole scene and cancel the current
-  // worker request when it expires; already generated clips are kept and the rest use captions.
+  // Per-line worker timeouts prevent an infinite wait. The scene deadline sums those
+  // bounded allowances instead of cancelling a valid line at the old 60-second mark.
   const speechAbort = new AbortController();
   const forwardAbort = () => speechAbort.abort();
   if (signal?.aborted) forwardAbort();

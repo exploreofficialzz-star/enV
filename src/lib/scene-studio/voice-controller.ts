@@ -177,8 +177,8 @@ export class VoiceController {
       status: "installing",
       fraction: this.fraction,
       message: this.fraction >= 1
-        ? "The speech model and default female voice have downloaded. Starting the local voice engine…"
-        : `Downloading the speech engine and default female voice: ${percent(this.fraction)}. Other voices are downloaded only when you choose Download.`,
+        ? "The speech model and default voice have downloaded. Starting the local voice engine…"
+        : `Downloading the speech engine and default voice: ${percent(this.fraction)}. Other voices are downloaded only when you choose Download.`,
     };
     if (this.failure) return { status: "failed", fraction: 0, message: this.failure };
     if (!this.preference.enabled) return {
@@ -198,7 +198,7 @@ export class VoiceController {
     return {
       status: "not-installed",
       fraction: 0,
-      message: this.preference.installed ? "The speech model and default female voice are cached on this device and load when needed." : "Install the speech model and default female voice to use spoken dialogue.",
+      message: this.preference.installed ? "The speech model and default voice are cached on this device and load when needed." : "Install the speech model and default voice to use spoken dialogue.",
     };
   }
 
@@ -258,7 +258,7 @@ export class VoiceController {
   }
 
   /**
-   * Ensure the speech runtime and the single default female voice are installed.
+   * Ensure the speech runtime and the default voice are installed.
    * First-run UI calls this only after the person presses Install.
    */
   preloadVoiceCatalogue(): Promise<void> {
@@ -281,7 +281,7 @@ export class VoiceController {
           this.fraction = f;
           this.emit();
         });
-        // Ready is reported only after the single female default generates audible PCM.
+        // Ready is reported only after the installed default generates audible PCM.
         this.preparedVoices.clear();
         for (const voice of DEFAULT_SCENE_KOKORO_VOICES) this.preparedVoices.add(voice);
         this.ready = true;
@@ -317,10 +317,30 @@ export class VoiceController {
   /** Persist completion of the first-run audible playback check. */
   markTested(): void {
     if (!this.ready || !this.preparedVoices.has(DEFAULT_FEMALE_KOKORO_VOICE)) {
-      throw new Error("Install and prepare the default female voice before completing the voice test.");
+      throw new Error("Install and prepare the default voice before completing the voice test.");
     }
     this.save({ ...this.preference, tested: true });
     this.emit();
+  }
+
+  /**
+   * Wait for a saved voice to be rehydrated after the worker is recreated. This shares
+   * the same in-flight download promise as the Voice panel, avoiding a build/restore race.
+   */
+  async ensureVoicePrepared(voiceId: string): Promise<void> {
+    if (!this.preference.enabled) throw new Error("Turn on Voice before preparing spoken dialogue.");
+    if (!this.options.support.ok) throw new Error(this.options.support.reason);
+    if (voiceId === "auto") {
+      await this.install();
+      return;
+    }
+    if (!this.isVoiceInstalled(voiceId)) {
+      throw new Error(`The selected voice "${voiceId}" has not been downloaded. Open Voice and choose Download before building.`);
+    }
+    await this.downloadVoice(voiceId);
+    if (!this.isVoicePrepared(voiceId)) {
+      throw new Error(`The selected voice "${voiceId}" could not be prepared. Retry its download before building.`);
+    }
   }
 
   /** True only after this worker has generated an audible sample with the selected voice. */
@@ -432,7 +452,7 @@ export class VoiceController {
       if (!this.voiceNotes.has(requestedId)) {
         this.voiceNotes.set(
           requestedId,
-          `The requested voice "${requestedId}" has not been downloaded. This scene used the installed female default "${fallback}" instead. Select the voice and choose Download to use it.`,
+          `The requested voice "${requestedId}" has not been downloaded. This scene used the installed default voice "${fallback}" instead. Select the voice and choose Download to use it.`,
         );
       }
       return fallback;

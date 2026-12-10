@@ -262,7 +262,7 @@ export class KokoroVoiceEngine implements VoiceEngine {
           throw new Error(this.loadFailure);
         }
         try {
-          // "ready" means the installed female default has generated audible PCM, not merely
+          // "ready" means the installed default has generated audible PCM, not merely
           // that files downloaded or the worker emitted its ready event.
           for (const voice of DEFAULT_SCENE_KOKORO_VOICES) {
             const sample = await this.synthesizeQueued({ text: "Ready.", voice, speed: 1 });
@@ -338,7 +338,7 @@ export class KokoroVoiceEngine implements VoiceEngine {
           const fallback = DEFAULT_FEMALE_KOKORO_VOICE;
           if (!this.preparedVoices.has(fallback)) throw cause;
           this.voiceFallbacks.set(voice, fallback);
-          this.notes.add(`The voice "${voice}" is not available yet, so the installed female default "${fallback}" will be used. Download the selected voice in Scene Studio to use it.`);
+          this.notes.add(`The voice "${voice}" is not available yet, so the installed default voice "${fallback}" will be used. Download the selected voice in Scene Studio to use it.`);
         }
       }
       onProgress(i + 1, voices.length, voice);
@@ -373,7 +373,7 @@ export class KokoroVoiceEngine implements VoiceEngine {
       voice = fallback;
       this.voiceFallbacks.set(requestedVoice, fallback);
       this.notes.add(
-        `The voice "${requestedVoice}" has not been downloaded. The installed female voice "${fallback}" was used instead. Choose Download to install it.`,
+        `The voice "${requestedVoice}" has not been downloaded. The installed default voice "${fallback}" was used instead. Choose Download to install it.`,
       );
     }
 

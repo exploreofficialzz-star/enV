@@ -198,7 +198,7 @@ try {
     defaultVoiceAssetsStarted,
     new Promise((resolve) => setTimeout(() => resolve(false), 600000)),
   ]);
-  assert.equal(dependenciesStarted, true, "Install downloads the q8 model and one female default voice");
+  assert.equal(dependenciesStarted, true, "Install downloads the q8 model and one default voice");
   const testDialog = composer.getByRole("dialog", { name: "Test voice" });
   await testDialog.waitFor({ state: "visible", timeout: 600000 });
   await testDialog.getByRole("button", { name: "Test voice", exact: true }).click();
@@ -338,7 +338,7 @@ try {
       }
     }))].sort();
     assert.deepEqual(startupVoicePackFiles, ["af_bella.bin"],
-      "only the default female voice pack may be downloaded automatically");
+      "only the default voice pack may be downloaded automatically");
     record("Single automatic voice pack", startupVoicePackFiles.join(", ") + "; remaining voices remain manual");
   }
   if (statusText !== "Ready") {
@@ -360,7 +360,7 @@ try {
   const testVoiceButton = voiceDialog.getByRole("button", { name: "Test", exact: true });
   await testVoiceButton.click();
   await voiceDialog.getByText("Played", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
-  record("Default female voice synthesis and playback", "the automatically prepared female voice generated non-silent samples and completed browser audio playback");
+  record("Default voice synthesis and playback", "the automatically prepared voice generated non-silent samples and completed browser audio playback");
 
   await voiceSelect.selectOption("am_adam");
   const maleDownload = voiceDialog.getByRole("button", { name: "Download", exact: true });
