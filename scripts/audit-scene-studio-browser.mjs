@@ -41,11 +41,11 @@ const buildPanelEnd = engineSource.indexOf("// ---- the screen", buildPanelStart
 assert.ok(buildPanelStart >= 0 && buildPanelEnd > buildPanelStart, "the SceneBuildPanel source block must be locatable");
 const buildPanelSource = engineSource.slice(buildPanelStart, buildPanelEnd);
 assert.match(backendSource, /voices:\s*\[\s*DEFAULT_FEMALE_KOKORO_VOICE,?\s*\]/,
-  "first-run install must preload only the default female pack");
+  "first-run install must preload only the default voice pack");
 assert.doesNotMatch(buildPanelSource, /preloadVoiceCatalogue|prepareForScene|downloadVoice/,
   "video rendering must not download or warm voice packs");
-assert.match(engineSource, /await voiceController\.preloadVoiceCatalogue\(\)/,
-  "the input-screen build action must wait for default voice preloading");
+assert.match(engineSource, /await voiceController\.ensureVoicePrepared\(selectedVoice\)/,
+  "the input-screen build action must wait for the selected voice to be prepared");
 assert.match(engineSource, /await voiceController\.prepareForScene\(/,
   "scene voice preparation must finish before navigating to the video build");
 assert.match(voiceUiSource, /await controller\.downloadVoice\(selectedVoice\)/,
