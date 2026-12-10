@@ -168,7 +168,7 @@ export async function buildSpeechTimeline(
       missing.add(lines[remaining].speaker);
     }
     if (from < lines.length) {
-      notes.push(`The scene reached its ${Math.ceil(budget / 1000)}-second voice-generation budget. Remaining dialogue will use estimated captions so video rendering can continue.`);
+      notes.push(`The scene reached its ${Math.ceil(budget / 1000)}-second voice-generation budget before all dialogue could be synthesized.`);
       onProgress?.(lines.length, lines.length, lines[lines.length - 1]);
     }
   };

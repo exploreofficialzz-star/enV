@@ -145,6 +145,18 @@ test("exportMp4 renders every frame once, in order, and tells the encoder which 
   assert.equal(Buffer.from(bytes.subarray(4, 8)).toString("latin1"), "ftyp");
 });
 
+test("exportMp4 refuses to silently drop a requested audio track", async () => {
+  await assert.rejects(
+    exportMp4({
+      source: source(1),
+      audio: { sampleRate: 24000, samples: new Float32Array(240).fill(0.1) },
+      quality: "low",
+      video: fakeVideo(),
+    }),
+    /cannot encode audio.*No mute video was exported/i,
+  );
+});
+
 test("exportMp4 frame timing comes from the frame number, never from the clock", async () => {
   const a = fakeVideo();
   const b = fakeVideo();

@@ -171,6 +171,9 @@ export async function exportMp4(req: ExportRequest): Promise<Uint8Array> {
 
   try {
     checkAbort();
+    if (req.audio && req.audio.samples.length > 0 && !audioEncoder) {
+      throw new Error("An audio track was requested, but this browser cannot encode audio. No mute video was exported.");
+    }
     await video.configure({ width, height, fps, bitrate: bitrateFor(req.quality, width, height, fps), codec: avcCodecString(width, height, fps) });
     const withAudio = !!(audioEncoder && req.audio && req.audio.samples.length > 0);
     if (audioEncoder && withAudio) {
