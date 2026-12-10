@@ -22,7 +22,7 @@
 * SOFTWARE.
 */
 
-import * as utils from "./utils.mjs?v=20261209-voice-runtime-3";
+import * as utils from "./utils.mjs?v=20261209-voice-runtime-4";
 
 const traceMask = utils.traceMask ?? {
   connection: 1,
@@ -67,6 +67,11 @@ class HeadTTS {
       defaultLanguage: "en-us",
       defaultSpeed: 1,
       defaultAudioEncoding: "wav",
+
+      // How long a starting worker may stay silent: before its first message, and between later messages.
+      // The app sets both; these defaults are only for standalone use.
+      startTimeoutMs: 180000,
+      stallTimeoutMs: 60000,
 
       trace: 0
     }, settings || {});
@@ -285,13 +290,33 @@ class HeadTTS {
                 origTerminate.call(this);
               };
             } else {
-              const url = new URL("./worker-tts.mjs?v=20261209-voice-runtime-3", import.meta.url);
+              const url = new URL("./worker-tts.mjs?v=20261209-voice-runtime-4", import.meta.url);
               this.ww = new Worker(url, { type: 'module' });
             }
 
-            // Handle progress reports and wait for ready message
-            const rejectedTimeout = () => reject('Connection timed out after 180 seconds.');
-            let timeout = setTimeout(rejectedTimeout, 180000);
+            // Handle progress reports and wait for ready message. The worker is considered alive while it keeps
+            // sending progress or stage messages; it is stopped only after a silence of stallTimeoutMs (or
+            // startTimeoutMs before its first message). The timeout text names the step it was last seen on.
+            const startTimeoutMs = Number(this.settings.startTimeoutMs) > 0 ? Number(this.settings.startTimeoutMs) : 180000;
+            const stallTimeoutMs = Number(this.settings.stallTimeoutMs) > 0 ? Number(this.settings.stallTimeoutMs) : 60000;
+            let lastStage = "starting the speech worker";
+            const rejectedTimeout = (ms) => reject(
+              `Connection timed out: the speech worker sent no progress for ${Math.round(ms / 1000)} seconds while ${lastStage}.`
+            );
+            let timeout = setTimeout(() => rejectedTimeout(startTimeoutMs), startTimeoutMs);
+            const rearm = () => {
+              if (timeout) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => rejectedTimeout(stallTimeoutMs), stallTimeoutMs);
+              }
+            };
+            const reportProgress = (data) => {
+              if ( typeof onprogress === 'function' ) {
+                const event = new ProgressEvent('progress', data || {});
+                event.stage = lastStage;
+                onprogress( event );
+              }
+            };
 
             this.ww.onmessage = (ev) => {
               if ( ev.data?.type === "error" ) {
@@ -301,14 +326,15 @@ class HeadTTS {
                 }
                 const detail = ev.data.data?.error || "The speech worker failed during startup.";
                 reject(new Error(detail));
+              } else if ( ev.data?.type === 'stage' ) {
+                if ( typeof ev.data.data?.stage === 'string' && ev.data.data.stage ) {
+                  lastStage = ev.data.data.stage;
+                }
+                rearm();
+                reportProgress({ loaded: 0, total: 0 });
               } else if ( ev.data?.type === 'progress' ) {
-                if (timeout) {
-                  clearTimeout(timeout);
-                  timeout = setTimeout(rejectedTimeout, 60000);
-                }
-                if ( typeof onprogress === 'function' ) {
-                  onprogress( new ProgressEvent('progress', ev.data.data ));
-                }
+                rearm();
+                reportProgress(ev.data.data);
               } else if ( ev.data?.type === 'ready' ) {
                 if (timeout) {
                   clearTimeout(timeout);

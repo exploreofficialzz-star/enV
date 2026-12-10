@@ -15,6 +15,13 @@ The enV copy has these runtime reliability changes:
    The other catalogue voices are downloaded only after the person explicitly chooses Download.
 4. WAV decoding failures are returned as worker errors and release the pending request instead of leaving
    the request queued until the application's timeout.
+5. The start-up watchdog follows the application's limits. The app passes `startTimeoutMs` and `stallTimeoutMs`
+   (defaults 180 s and 60 s for standalone use), so the app's longer no-progress limit is no longer overridden by a
+   fixed 60-second inner timer. The worker also sends `stage` messages, which keep the watchdog fair and are named in
+   the timeout text ("... while downloading the speech runtime file ...").
+6. `ort-prewarm.mjs` (enV addition) downloads the ONNX Runtime files (the `.wasm` alone is about 27 MB) with real byte
+   progress and stores them in the Cache Storage entry Transformers.js reads. Transformers.js otherwise fetches them
+   silently after the model has finished downloading, which looked like a stalled worker on a slow connection.
 
 The WASM runtime uses the pinned q8 `model_quantized.onnx` artefact (about 92.4 MB), rather than the
 larger q4 artefact. The model and tokenizer use an immutable Hugging Face revision. The model and

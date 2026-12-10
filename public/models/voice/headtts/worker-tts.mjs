@@ -1,4 +1,5 @@
-import * as utils from "./utils.mjs?v=20261209-voice-runtime-3";
+import * as utils from "./utils.mjs?v=20261209-voice-runtime-4";
+import { prewarmOrtFiles } from "./ort-prewarm.mjs?v=20261209-voice-runtime-4";
 
 const traceMask = utils.traceMask ?? {
   connection: 1,
@@ -54,6 +55,14 @@ if (isNode) {
   eventHandler = parentPort;
 } else {
   eventHandler = self;
+}
+
+/**
+* Tell the page which step the worker is on. The page uses it to keep its startup watchdog fair and to say where
+* a stalled start stopped.
+*/
+function stage(name) {
+  eventHandler.postMessage({ type: "stage", data: { stage: name } });
 }
 
 /**
@@ -135,6 +144,8 @@ async function connect() {
     utils.trace( 'Loading model "' + settings.transformersModule + '" started.' );
   }
 
+  stage("loading the speech runtime");
+
   // Load modules dynamically
   try {
     ({ StyleTextToSpeech2Model, AutoTokenizer, Tensor, env, LogLevel } = await import(settings.transformersModule));
@@ -155,6 +166,19 @@ async function connect() {
 
     // Clear progress data
     filesProgress = {};
+
+    // Fetch the ONNX Runtime files with real progress before the model session needs them (see ort-prewarm.mjs).
+    // A failure here is not fatal: Transformers.js then fetches them itself, as it always did.
+    try {
+      await prewarmOrtFiles({
+        env: env,
+        stage,
+        report: (file, loaded, total) => progress({ status: "progress", file, loaded, total }),
+      });
+    } catch (error) {
+      console.warn("HeadTTS Worker: pre-downloading the runtime files failed; continuing without it.", error);
+    }
+    stage("downloading the voice model and starting the engine");
 
     const requestedVoices = [...new Set((settings.voices || []).filter((voice) => typeof voice === "string" && voice.trim()))];
     const voicePreloadConcurrency = 4;
@@ -212,6 +236,8 @@ async function connect() {
     console.error("HeadTTS Worker: Loading models failed, error=", error, " settings=", settings);
     throw new Error(`Loading models failed: ${error?.message ?? String(error)}`);
   }
+
+  stage("the voice engine is ready");
 
   // Ready
   isReady = true;

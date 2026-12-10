@@ -24,7 +24,7 @@ export const HEADTTS_PACKAGE_BASE = "https://cdn.jsdelivr.net/npm/@met4citizen/h
 /** Browser entrypoint is served by enV so the runtime can start a same-origin module worker directly. */
 export const HEADTTS_LOCAL_BASE = "/models/voice/headtts/";
 /** Cache key shared with the vendored HeadTTS module-worker dependency graph. */
-export const HEADTTS_RUNTIME_VERSION = "20261209-voice-runtime-3";
+export const HEADTTS_RUNTIME_VERSION = "20261209-voice-runtime-4";
 /** Must match HeadTTS 1.4.0's Transformers.js 4.3.x dependency. */
 export const TRANSFORMERS_MODULE_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
 /** Voice embeddings are fetched as model data; inference remains in the browser worker. */
@@ -318,6 +318,8 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
       }
       if (typeof mod?.HeadTTS !== "function") throw new Error("the pinned HeadTTS module did not export the expected runner.");
       const preferredRuntime = config.preferredRuntime ?? "wasm";
+      const connectTimeoutMs = Math.max(1, config.connectTimeoutMs ?? HEADTTS_CONNECT_TIMEOUT_MS);
+      const connectStallTimeoutMs = Math.max(1, config.connectStallTimeoutMs ?? HEADTTS_CONNECT_STALL_TIMEOUT_MS);
       const instance = new mod.HeadTTS({
         // HeadTTS tries endpoints in order; WebGPU falls back to the same q8 model on WASM.
         endpoints: preferredRuntime === "webgpu" ? ["webgpu", "wasm"] : ["wasm"],
@@ -342,14 +344,17 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         defaultAudioEncoding: "wav",
         splitSentences: true,
         splitLength: 500,
+        // HeadTTS has its own start-up watchdog. Keep it just behind this file's, so the limits above decide and
+        // the message that reaches the person (with the step it stopped on) is this file's.
+        startTimeoutMs: connectStallTimeoutMs + 15_000,
+        stallTimeoutMs: connectStallTimeoutMs + 15_000,
       });
       if (!instance || typeof instance.connect !== "function") {
         throw new Error("the pinned HeadTTS runner does not expose a usable connect() method.");
       }
       let best = 0;
       let connectionError: string | null = null;
-      const connectTimeoutMs = Math.max(1, config.connectTimeoutMs ?? HEADTTS_CONNECT_TIMEOUT_MS);
-      const connectStallTimeoutMs = Math.max(1, config.connectStallTimeoutMs ?? HEADTTS_CONNECT_STALL_TIMEOUT_MS);
+      let lastStage = "starting the speech worker";
       let connectTimer: ReturnType<typeof setTimeout> | undefined;
       let stallTimer: ReturnType<typeof setTimeout> | undefined;
       let rejectWorkerFailure: (error: Error) => void = () => undefined;
@@ -360,7 +365,7 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         if (stallTimer !== undefined) clearTimeout(stallTimer);
         stallTimer = setTimeout(
           () => rejectStall(new Error(
-            `The speech worker made no model-download or startup progress for ${timeoutLabel(connectStallTimeoutMs)}. Check the connection and retry.`,
+            `The speech worker made no model-download or startup progress for ${timeoutLabel(connectStallTimeoutMs)} (last step: ${lastStage}). Check the connection and retry.`,
           )),
           connectStallTimeoutMs,
         );
@@ -374,6 +379,8 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
             // Keep the timer alive on every progress event, including events for a new file whose
             // individual fraction is lower than the previous file's fraction.
             resetStallTimer();
+            const stage = (e as { stage?: unknown } | null)?.stage;
+            if (typeof stage === "string" && stage.length > 0) lastStage = stage;
             const f = progressFraction(e);
             if (f !== null && f > best) {
               best = Math.min(0.99, f); // the final worker handshake moves progress to 1
@@ -389,7 +396,7 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         const totalTimeout = new Promise<never>((_, reject) => {
           connectTimer = setTimeout(
             () => reject(new Error(
-              `Voice model startup exceeded its ${timeoutLabel(connectTimeoutMs)} total limit. Check the connection and retry.`,
+              `Voice model startup exceeded its ${timeoutLabel(connectTimeoutMs)} total limit (last step: ${lastStage}). Check the connection and retry.`,
             )),
             connectTimeoutMs,
           );
