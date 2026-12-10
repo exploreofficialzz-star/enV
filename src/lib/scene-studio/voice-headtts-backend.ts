@@ -69,6 +69,15 @@ export function audioToSamples(audio: unknown): { samples: Float32Array; sampleR
     return { samples: out, sampleRate: audio.sampleRate };
   }
   if (audio instanceof Float32Array) return { samples: new Float32Array(audio), sampleRate: KOKORO_SAMPLE_RATE };
+  if (audio instanceof ArrayBuffer) {
+    const view = new DataView(audio);
+    const samples = new Float32Array(Math.floor(view.byteLength / 2));
+    for (let i = 0; i < samples.length; i++) {
+      const pcm = view.getInt16(i * 2, true);
+      samples[i] = pcm < 0 ? pcm / 0x8000 : pcm / 0x7fff;
+    }
+    return { samples, sampleRate: KOKORO_SAMPLE_RATE };
+  }
   return null;
 }
 
@@ -301,7 +310,7 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
     if (activeSetupKey === key) return;
     await runWorkerRequest(
       instance,
-      () => instance.setup({ voice, language: "en-us", speed, audioEncoding: "wav" }),
+      () => instance.setup({ voice, language: "en-us", speed, audioEncoding: "pcm" }),
       setupTimeoutMs,
       `The speech worker did not finish preparing the ${voice} voice within ${Math.ceil(setupTimeoutMs / 1000)} seconds.`,
       signal,
@@ -343,7 +352,9 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         languages: ["en-us"],
         audioSampleRate: KOKORO_SAMPLE_RATE,
         defaultVoice: DEFAULT_FEMALE_KOKORO_VOICE,
-        defaultAudioEncoding: "wav",
+        // Raw PCM avoids AudioContext.decodeAudioData() in HeadTTS, which can remain pending on
+        // mobile browsers and turn a successful worker inference into a synthesis timeout.
+        defaultAudioEncoding: "pcm",
         splitSentences: true,
         splitLength: 500,
         cacheKey: HEADTTS_CACHE_NAME,

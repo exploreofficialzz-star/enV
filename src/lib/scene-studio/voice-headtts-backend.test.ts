@@ -104,7 +104,7 @@ test("constants match the manifest", () => {
   assert.equal(VOICE_PUBLIC_BASE, manifest.publicBase);
 });
 
-test("audio is copied to mono from an AudioBuffer or a Float32Array, and refused otherwise", () => {
+test("audio is copied to mono from an AudioBuffer, Float32Array, or raw PCM buffer", () => {
   const stereo = audioToSamples(audioBuffer([[1, 0, 0.5], [0, 1, 0.5]]))!;
   assert.deepEqual([...stereo.samples], [0.5, 0.5, 0.5]);
   assert.equal(stereo.sampleRate, 24000);
@@ -112,6 +112,11 @@ test("audio is copied to mono from an AudioBuffer or a Float32Array, and refused
   const copy = audioToSamples(f)!;
   assert.notEqual(copy.samples, f);
   assert.equal(copy.sampleRate, 24000);
+  const pcm = new ArrayBuffer(4);
+  const pcmView = new DataView(pcm);
+  pcmView.setInt16(0, 0x7fff, true);
+  pcmView.setInt16(2, -0x8000, true);
+  assert.deepEqual([...audioToSamples(pcm)!.samples], [1, -1]);
   assert.equal(audioToSamples("nope"), null);
   assert.equal(audioToSamples(null), null);
 });
@@ -310,13 +315,13 @@ test("the self-hosted override loads the matching HeadTTS module, worker and dic
   assert.equal(s.dtypeWebgpu, "q8");
   assert.equal(s.splitLength, 500);
   const out = await backend.synthesize({ text: "hello big world", voice: "af_bella", speed: 1.25 });
-  assert.deepEqual(FakeHeadTTS.last!.setups.at(-1), { voice: "af_bella", language: "en-us", speed: 1.25, audioEncoding: "wav" });
+  assert.deepEqual(FakeHeadTTS.last!.setups.at(-1), { voice: "af_bella", language: "en-us", speed: 1.25, audioEncoding: "pcm" });
   const setupCount = FakeHeadTTS.last!.setups.length;
   await backend.synthesize({ text: "again", voice: "af_bella", speed: 1.25 });
   assert.equal(FakeHeadTTS.last!.setups.length, setupCount, "identical voice settings should not be queued repeatedly");
   assert.equal(typeof backend.prepareVoice, "function");
   await backend.prepareVoice?.("am_adam");
-  assert.deepEqual(FakeHeadTTS.last!.setups.at(-1), { voice: "am_adam", language: "en-us", speed: 1, audioEncoding: "wav" });
+  assert.deepEqual(FakeHeadTTS.last!.setups.at(-1), { voice: "am_adam", language: "en-us", speed: 1, audioEncoding: "pcm" });
   assert.equal(FakeHeadTTS.last!.synthesizedInputs.at(-1), "Ready.", "the selected voice embedding must be fetched and warmed before rendering starts");
   assert.deepEqual(out.words, ["hello", "big", "world"]);
   backend.dispose();
