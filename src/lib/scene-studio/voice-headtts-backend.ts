@@ -535,8 +535,14 @@ export async function resolvePreferredVoiceRuntime(
   }
 }
 
-/** What the screen passes to the voice controller: loads the local runner only when Scene Studio opens. */
+/**
+ * What the screen passes to the voice controller: loads the local runner only when Scene Studio opens.
+ *
+ * Keep production on q8 WASM for now. Some mobile browsers expose a WebGPU adapter that passes the
+ * availability probe but stalls inside ONNX inference; that failure cannot be recovered without
+ * rebuilding the worker. The WebGPU resolver remains available for an explicit opt-in later.
+ */
 export const defaultVoiceBackendFactory = async (preferredRuntime: "webgpu" | "wasm" = "wasm"): Promise<SpeechBackend> => {
-  const runtime = await resolvePreferredVoiceRuntime(preferredRuntime);
-  return createHeadTtsBackend({ preferredRuntime: runtime });
+  void preferredRuntime;
+  return createHeadTtsBackend({ preferredRuntime: "wasm" });
 };
