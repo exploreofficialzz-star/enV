@@ -7,7 +7,6 @@
  */
 import {
   DEFAULT_FEMALE_KOKORO_VOICE,
-  DEFAULT_MALE_KOKORO_VOICE,
   DEFAULT_SCENE_KOKORO_VOICES,
   KOKORO_VOICES,
   KokoroVoiceEngine,
@@ -34,13 +33,15 @@ export interface VoicePreference {
   voice: string;
   /** True once the model has loaded on this device at least once (so it comes from the browser cache next time). */
   installed: boolean;
+  /** True only after the installed default passes the in-browser playback test. */
+  tested?: boolean;
   /** Voice embeddings that were downloaded and verified on this device. */
   installedVoices?: string[];
 }
 
 export const VOICE_PREFERENCE_KEY = "enV.sceneStudio.voice.v2";
 export const LEGACY_VOICE_PREFERENCE_KEY = "enV.sceneStudio.voice.v1";
-export const DEFAULT_VOICE_PREFERENCE: VoicePreference = { enabled: true, voice: "auto", installed: false, installedVoices: [] };
+export const DEFAULT_VOICE_PREFERENCE: VoicePreference = { enabled: true, voice: "auto", installed: false, tested: false, installedVoices: [] };
 
 /** Reads a saved preference, refusing anything that is not exactly the expected shape. Never throws. */
 export function parseVoicePreference(raw: string | null | undefined): VoicePreference {
@@ -58,6 +59,7 @@ export function parseVoicePreference(raw: string | null | undefined): VoicePrefe
       enabled: o.enabled === true,
       voice,
       installed,
+      tested: o.tested === true && installed,
       installedVoices: [...new Set([...savedVoices, ...(installed ? DEFAULT_SCENE_KOKORO_VOICES : [])])],
     };
   } catch {
@@ -69,6 +71,7 @@ export const serializeVoicePreference = (p: VoicePreference): string => JSON.str
   enabled: p.enabled,
   voice: p.voice,
   installed: p.installed,
+  tested: p.tested === true,
   installedVoices: [...new Set((p.installedVoices ?? []).filter((id) => KOKORO_VOICES.some((k) => k.id === id)))],
 });
 
@@ -174,16 +177,16 @@ export class VoiceController {
       status: "installing",
       fraction: this.fraction,
       message: this.fraction >= 1
-        ? "The speech model and both default voices have downloaded. Starting the local voice engine…"
-        : `Downloading the speech engine and male/female default voices: ${percent(this.fraction)}. Other voices are downloaded only when you choose Download.`,
+        ? "The speech model and default female voice have downloaded. Starting the local voice engine…"
+        : `Downloading the speech engine and default female voice: ${percent(this.fraction)}. Other voices are downloaded only when you choose Download.`,
     };
     if (this.failure) return { status: "failed", fraction: 0, message: this.failure };
     if (!this.preference.enabled) return {
       status: "off",
       fraction: 0,
       message: this.ready
-        ? "The voice is off. The default voice is prepared; spoken dialogue is disabled until voice is turned on."
-        : "The voice is off. The default voice still prepares when Scene Studio opens.",
+        ? "The voice is off. The installed files remain on this device."
+        : "The voice is off.",
     };
     if (this.ready) return {
       status: "ready",
@@ -195,7 +198,7 @@ export class VoiceController {
     return {
       status: "not-installed",
       fraction: 0,
-      message: this.preference.installed ? "The speech model and default voice are cached by this browser." : "The speech model and default voice load when Scene Studio opens.",
+      message: this.preference.installed ? "The speech model and default female voice are cached on this device and load when needed." : "Install the speech model and default female voice to use spoken dialogue.",
     };
   }
 
@@ -243,6 +246,7 @@ export class VoiceController {
   /** Turn the voice on or off. Turning it on starts the download when the model is not on this device yet. */
   setEnabled(enabled: boolean): void {
     this.save({ ...this.preference, enabled });
+    if (!enabled) this.releaseRuntime();
     this.emit();
     if (enabled && this.options.support.ok && !this.ready && !this.installing) void this.install().catch(() => undefined);
   }
@@ -254,8 +258,8 @@ export class VoiceController {
   }
 
   /**
-   * Preload the speech runtime and exactly the default female and male voices on Scene Studio open.
-   * Every other catalogue voice is downloaded only after the person explicitly chooses Download.
+   * Ensure the speech runtime and the single default female voice are installed.
+   * First-run UI calls this only after the person presses Install.
    */
   preloadVoiceCatalogue(): Promise<void> {
     return this.install();
@@ -277,8 +281,7 @@ export class VoiceController {
           this.fraction = f;
           this.emit();
         });
-        // The engine only resolves prepare() after audible samples have been generated
-        // with both of these default voice embeddings.
+        // Ready is reported only after the single female default generates audible PCM.
         this.preparedVoices.clear();
         for (const voice of DEFAULT_SCENE_KOKORO_VOICES) this.preparedVoices.add(voice);
         this.ready = true;
@@ -287,6 +290,14 @@ export class VoiceController {
         const installedVoices = [...new Set([...previousInstalledVoices, ...DEFAULT_SCENE_KOKORO_VOICES])];
         if (!this.preference.installed || installedVoices.length !== previousInstalledVoices.length) {
           this.save({ ...this.preference, installed: true, installedVoices });
+        }
+        // If voice was switched off during installation, keep files cached but release the worker.
+        if (!this.preference.enabled) {
+          const current = this.kokoro;
+          this.kokoro = null;
+          this.ready = false;
+          this.preparedVoices.clear();
+          current?.dispose();
         }
       } catch (e) {
         this.failure = errorText(e);
@@ -301,6 +312,15 @@ export class VoiceController {
     this.installing = run;
     this.emit();
     return run;
+  }
+
+  /** Persist completion of the first-run audible playback check. */
+  markTested(): void {
+    if (!this.ready || !this.preparedVoices.has(DEFAULT_FEMALE_KOKORO_VOICE)) {
+      throw new Error("Install and prepare the default female voice before completing the voice test.");
+    }
+    this.save({ ...this.preference, tested: true });
+    this.emit();
   }
 
   /** True only after this worker has generated an audible sample with the selected voice. */
@@ -407,14 +427,12 @@ export class VoiceController {
 
       // Scene prompts that ask for another catalogue voice do not silently download
       // it during a render. Use the matching default gender until the user downloads it.
-      const fallback = KOKORO_VOICES.find((voice) => voice.id === requestedId)?.gender === "male"
-        ? DEFAULT_MALE_KOKORO_VOICE
-        : DEFAULT_FEMALE_KOKORO_VOICE;
+      const fallback = DEFAULT_FEMALE_KOKORO_VOICE;
       kokoro.usePreparedFallback(requestedId, fallback);
       if (!this.voiceNotes.has(requestedId)) {
         this.voiceNotes.set(
           requestedId,
-          `The requested voice "${requestedId}" has not been downloaded. This scene used "${fallback}" instead. Select the voice and choose Download to use it.`,
+          `The requested voice "${requestedId}" has not been downloaded. This scene used the installed female default "${fallback}" instead. Select the voice and choose Download to use it.`,
         );
       }
       return fallback;
@@ -469,6 +487,20 @@ export class VoiceController {
       },
       report: () => [...new Set([...(engine.report?.() ?? []), ...this.voiceNotes.values()])],
     };
+  }
+
+  /** Release ONNX/WASM worker memory while keeping verified model and voice files cached. */
+  releaseRuntime(): void {
+    if (this.installing) return;
+    const current = this.kokoro;
+    this.kokoro = null;
+    this.ready = false;
+    this.fraction = 0;
+    this.failure = null;
+    this.preparedVoices.clear();
+    this.voiceNotes.clear();
+    current?.dispose();
+    this.emit();
   }
 
   dispose(): void {

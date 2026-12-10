@@ -305,7 +305,7 @@ test("the self-hosted override loads the matching HeadTTS module, worker and dic
   assert.equal(s.model, HEADTTS_MODEL_ID);
   assert.equal(s.revision, HEADTTS_MODEL_REVISION, "model and tokenizer downloads must use an immutable model snapshot");
   assert.equal(s.voiceURL, KOKORO_VOICE_BASE);
-  assert.deepEqual(s.voices, ["af_bella", "am_adam"], "Scene Studio preloads exactly one female and one male voice");
+  assert.deepEqual(s.voices, ["af_bella"], "Scene Studio installs only the default female voice automatically");
   assert.deepEqual(s.voiceHashes, KOKORO_VOICE_SHA256, "every voice download must be checked against its pinned manifest hash");
   assert.equal(s.workerModule, null, "the local HeadTTS entrypoint resolves its same-origin worker from import.meta.url");
   assert.equal(s.transformersModule, TRANSFORMERS_MODULE_URL);
@@ -437,15 +437,15 @@ test("the default browser runner uses one pinned CDN release and the compatible 
   assert.equal(s.workerModule, null, "worker code is served locally, not imported through a Blob worker");
 });
 
-test("an unavailable optional male voice falls back to the prepared male default", async () => {
-  const backend = createHeadTtsBackend({ installedVoices: ["af_bella", "am_adam"], importModule: async () => ({ HeadTTS: FakeHeadTTS }) });
+test("an unavailable optional male voice falls back to the installed female default", async () => {
+  const backend = createHeadTtsBackend({ installedVoices: ["af_bella"], importModule: async () => ({ HeadTTS: FakeHeadTTS }) });
   await backend.load(() => undefined);
   await assert.rejects(backend.synthesize({ text: "x", voice: "bm_lewis", speed: 1 }), /voice bm_lewis is not available in the selected voice catalogue/i);
   const engine = new KokoroVoiceEngine(backend);
   const audio = await engine.speak({ text: "hello there", voice: "bm_lewis", speed: 1, sampleRate: 24000 });
   assert.ok(audio && audio.words!.length === 2);
-  assert.deepEqual(FakeHeadTTS.last!.synthesizedInputs.slice(-3), ["Ready.", "Ready.", "hello there"]);
-  assert.match(engine.report()[0], /bm_lewis.*am_adam/);
+  assert.deepEqual(FakeHeadTTS.last!.synthesizedInputs.slice(-2), ["Ready.", "hello there"]);
+  assert.match(engine.report()[0], /bm_lewis.*af_bella/);
 });
 
 test("a missing or wrong remote runner gives a plain network or version error", async () => {

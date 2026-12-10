@@ -74,7 +74,7 @@ jobs:
       - name: Typecheck application after route generation
         run: npm run typecheck
 
-      - name: Verify on-entry dual preload, optional manual download and audible browser playback
+      - name: Verify first-run install, single female default and audible browser playback
         run: npm run audit:scene-studio:browser
 
       - name: Upload browser acceptance report

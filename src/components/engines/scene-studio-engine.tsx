@@ -30,7 +30,7 @@ import type { VoiceEngine } from "@/lib/scene-studio/voice";
 import type { VideoExportResult } from "./scene-studio-runtime";
 import { playbackOf, useSimulation } from "./scene-studio-physics";
 import type { SimulationState } from "./scene-studio-physics";
-import { useVoiceController, VoiceControls } from "./scene-studio-voice";
+import { useVoiceController, VoiceControls, testVoicePlayback } from "./scene-studio-voice";
 
 const manifest = assetManifestJson as unknown as AssetManifest;
 const library = libraryLookup(manifest);
@@ -244,9 +244,9 @@ function SceneBuildPanel({
     try {
       let activeVoice: VoiceEngine | undefined;
       if (voice && analysis.spokenLines.length > 0 && voice.currentPreference.enabled) {
-        // The input screen has already downloaded and warmed the model plus the two
-        // default voices before allowing navigation here. Never start model/voice
-        // downloads from inside the video-rendering phase.
+        // The input screen has installed and tested the model plus one default female
+        // voice before allowing navigation here. Never download optional voice packs
+        // from inside the video-rendering phase.
         activeVoice = voice.engine();
         if (!activeVoice) {
           throw new Error(
@@ -290,6 +290,7 @@ function SceneBuildPanel({
         telemetry?.finish("failure", "VIDEO_EXPORT_FAILED");
       }
     } finally {
+      voice?.releaseRuntime();
       setRunning(null);
       abortRef.current = null;
     }
@@ -524,8 +525,12 @@ export function SceneStudioEngine() {
   const [voiceMenuOpen, setVoiceMenuOpen] = useState(false);
   const [expandedPreviewOpen, setExpandedPreviewOpen] = useState(false);
   const [preparingBuild, setPreparingBuild] = useState(false);
-  const [preflightVoiceMessage, setPreflightVoiceMessage] = useState<string | null>(null);
   const [composerVoiceState, setComposerVoiceState] = useState<VoiceState | null>(null);
+  const [voiceSetupStep, setVoiceSetupStep] = useState<"install" | "test" | null>(null);
+  const [voiceSetupBusy, setVoiceSetupBusy] = useState(false);
+  const [voiceSetupError, setVoiceSetupError] = useState<string | null>(null);
+  const [voiceTestRunning, setVoiceTestRunning] = useState(false);
+  const [voiceTestPassed, setVoiceTestPassed] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const projectInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -537,6 +542,7 @@ export function SceneStudioEngine() {
       return;
     }
     setComposerVoiceState(voiceController.state);
+    if (!voiceController.currentPreference.tested) setVoiceSetupStep("install");
     return voiceController.subscribe(setComposerVoiceState);
   }, [voiceController]);
   useEffect(() => {
@@ -632,6 +638,14 @@ export function SceneStudioEngine() {
 
   const startBuild = async () => {
     if (preparingBuild) return;
+    if (!voiceController) {
+      flash("problem", "Scene Studio is still initializing. Try Build again in a moment.");
+      return;
+    }
+    if (!voiceController.currentPreference.tested) {
+      setVoiceSetupStep("install");
+      return;
+    }
     setAttachmentMenuOpen(false);
     setVoiceMenuOpen(false);
     let sceneText = text.trim();
@@ -667,7 +681,6 @@ export function SceneStudioEngine() {
     // the input screen. The actual video build must never download or warm voice packs.
     if (checked.spokenLines.length > 0 && voiceController?.currentPreference.enabled) {
       setPreparingBuild(true);
-      setPreflightVoiceMessage("Preparing the default female and male voices before video rendering…");
       try {
         await voiceController.preloadVoiceCatalogue();
         const selectedVoice = voiceController.currentPreference.voice;
@@ -677,7 +690,6 @@ export function SceneStudioEngine() {
         await voiceController.prepareForScene(
           checked.spokenLines,
           checked.scene?.voices ?? {},
-          (_completed, _total, voiceId) => setPreflightVoiceMessage(`Preparing ${voiceId} before video rendering…`),
         );
         if (!voiceController.engine()) {
           throw new Error(voiceController.state.message || "The local voice engine did not become ready.");
@@ -692,10 +704,9 @@ export function SceneStudioEngine() {
         return;
       } finally {
         setPreparingBuild(false);
-        setPreflightVoiceMessage(null);
       }
     } else if (checked.spokenLines.length > 0 && !voiceController) {
-      flash("problem", "Scene Studio is still initializing its voice controls. Wait for the default voices to prepare, then build again.");
+      flash("problem", "Scene Studio is still initializing its voice controls. Try Build again in a moment.");
       return;
     }
 
@@ -704,6 +715,28 @@ export function SceneStudioEngine() {
     setBuildAttempt((attempt) => attempt + 1);
   };
 
+  const installVoiceDependencies = async () => {
+    if (!voiceController || voiceSetupBusy) return;
+    setVoiceSetupBusy(true); setVoiceSetupError(null);
+    try {
+      try { if (typeof navigator.storage?.persist === "function") await navigator.storage.persist(); }
+      catch { /* Cache Storage remains reusable without persistent permission. */ }
+      voiceController.setEnabled(true);
+      await voiceController.install();
+      setVoiceTestPassed(false); setVoiceSetupStep("test");
+    } catch (cause) { setVoiceSetupError(cause instanceof Error ? cause.message : String(cause)); }
+    finally { setVoiceSetupBusy(false); }
+  };
+
+  const runFirstVoiceTest = async () => {
+    if (!voiceController || voiceTestRunning || voiceController.state.status !== "ready") return;
+    setVoiceTestRunning(true); setVoiceSetupError(null);
+    try {
+      await testVoicePlayback(voiceController);
+      voiceController.markTested(); setVoiceTestPassed(true);
+    } catch (cause) { setVoiceSetupError(cause instanceof Error ? cause.message : String(cause)); }
+    finally { setVoiceTestRunning(false); }
+  };
   const addFiles = async (picked: FileList | null) => {
     if (!picked || picked.length === 0) return;
     const next = new Map(files);
@@ -1032,31 +1065,6 @@ export function SceneStudioEngine() {
               </div>
             </div>
 
-            {(preparingBuild || preflightVoiceMessage || composerVoiceState) && (
-              <div className="flex items-center gap-2 text-xs text-muted" role="status" aria-live="polite">
-                {preparingBuild ? (
-                  <>
-                    <span className="inline-block size-2 animate-pulse rounded-full bg-accent" />
-                    <span>{preflightVoiceMessage ?? "Preparing the two default voices…"}</span>
-                  </>
-                ) : composerVoiceState?.status === "installing" ? (
-                  <>
-                    <span className="inline-block size-2 animate-pulse rounded-full bg-accent" />
-                    <span>
-                      {composerVoiceState.fraction >= 1
-                        ? "Starting the local voice engine…"
-                        : `Preparing the two default voices ${Math.round(composerVoiceState.fraction * 100)}%…`}
-                    </span>
-                  </>
-                ) : composerVoiceState?.status === "ready" ? (
-                  <span>Female and male default voices are ready. Other voices download only when selected.</span>
-                ) : composerVoiceState?.status === "failed" ? (
-                  <span>Default voice setup needs attention. Open the voice controls to retry.</span>
-                ) : composerVoiceState?.status === "unsupported" ? (
-                  <span>{composerVoiceState.message}</span>
-                ) : null}
-              </div>
-            )}
             {message && (
               <p role={message.kind === "problem" ? "alert" : "status"} aria-live={message.kind === "problem" ? "assertive" : "polite"}
                 className={"whitespace-pre-line rounded-lg border px-3 py-2 text-xs " + (message.kind === "problem" ? "border-danger/40 bg-danger/5 text-danger" : "border-border text-muted")}>
@@ -1094,7 +1102,46 @@ export function SceneStudioEngine() {
                 ))}
               </div>
             )}
-            {(attachmentMenuOpen || voiceMenuOpen || expandedPreviewOpen) && (
+            {voiceSetupStep !== null && (
+              <div data-scene-studio-popup-area="true" className="absolute inset-x-3 top-3 bottom-28 z-30 flex items-center justify-center rounded-2xl bg-black/35 p-3" role="presentation" onPointerDown={(event) => event.stopPropagation()}>
+                <section role="dialog" aria-modal="true" aria-label={voiceSetupStep === "install" ? "Download all dependencies" : "Test voice"} className="max-h-full w-full max-w-md space-y-3 overflow-y-auto rounded-2xl border border-border bg-surface p-4 shadow-2xl">
+                  {voiceSetupStep === "install" ? (
+                    <>
+                      <header><h3 className="text-base font-semibold text-fg">Download all dependencies</h3></header>
+                      {(voiceSetupBusy || composerVoiceState?.status === "installing") ? (
+                        <div className="space-y-2">
+                          <p className="text-sm font-medium text-fg">Installing... {Math.min(99, Math.round((composerVoiceState?.fraction ?? 0) * 100))}%</p>
+                          <div role="progressbar" aria-label="Installing dependencies" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(99, Math.round((composerVoiceState?.fraction ?? 0) * 100))} className="h-2 overflow-hidden rounded-full bg-surface-2">
+                            <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${Math.min(99, Math.round((composerVoiceState?.fraction ?? 0) * 100))}%` }} />
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <p className="text-sm text-muted">Install the speech model, runtime files and default female voice on this device.</p>
+                          {voiceSetupError && <p role="alert" className="text-xs text-danger">{voiceSetupError}</p>}
+                          {composerVoiceState?.status === "unsupported" && <p role="alert" className="text-xs text-danger">{composerVoiceState.message}</p>}
+                          <Button size="sm" className="h-10 w-full" disabled={!voiceController || composerVoiceState?.status === "unsupported"} onClick={() => void installVoiceDependencies()}>
+                            {composerVoiceState?.status === "failed" ? "Retry" : "Install"}
+                          </Button>
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <header><h3 className="text-base font-semibold text-fg">Test voice</h3></header>
+                      <p className="text-sm text-muted">Play a sample to confirm the voice works on this device.</p>
+                      <Button size="sm" className="h-10 w-full" disabled={!voiceController || voiceController.state.status !== "ready" || voiceTestRunning} onClick={() => void runFirstVoiceTest()}>
+                        {voiceTestRunning ? "Testing..." : voiceTestPassed ? "Play again" : "Test voice"}
+                      </Button>
+                      {voiceTestPassed && <p role="status" className="text-xs text-muted">Played</p>}
+                      {voiceSetupError && <p role="alert" className="text-xs text-danger">{voiceSetupError}</p>}
+                      <Button size="sm" variant="outline" className="h-10 w-full" disabled={!voiceTestPassed || voiceTestRunning} onClick={() => setVoiceSetupStep(null)}>Continue</Button>
+                    </>
+                  )}
+                </section>
+              </div>
+            )}
+            {voiceSetupStep === null && (attachmentMenuOpen || voiceMenuOpen || expandedPreviewOpen) && (
               <div
                 data-scene-studio-popup-area="true"
                 className="absolute inset-x-3 top-3 bottom-28 z-30 flex items-center justify-center rounded-2xl bg-black/35 p-3"

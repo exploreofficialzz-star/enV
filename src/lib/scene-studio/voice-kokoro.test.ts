@@ -25,10 +25,10 @@ test("an exact Kokoro id is used as is, and the same speaker always gets the sam
   assert.equal(resolveKokoroVoice("default"), DEFAULT_KOKORO_VOICE);
 });
 
-test("automatic speakers are spread across the two startup voices only", () => {
+test("automatic speakers use the single installed female voice", () => {
   const names = ["ana", "ben", "carl", "dina", "eli", "fay", "gus", "hana"];
   const used = new Set(names.map((n) => resolveKokoroVoice("default", n)));
-  assert.equal(used.size, 2);
+  assert.deepEqual([...used], [DEFAULT_FEMALE_KOKORO_VOICE]);
   assert.deepEqual([...used].sort(), [...DEFAULT_SCENE_KOKORO_VOICES].sort());
 });
 
@@ -59,7 +59,7 @@ test("the automatic startup voices are one female and one male catalogue entry",
   const male = KOKORO_VOICES.find((voice) => voice.id === DEFAULT_MALE_KOKORO_VOICE);
   assert.equal(female?.gender, "female");
   assert.equal(male?.gender, "male");
-  assert.deepEqual(DEFAULT_SCENE_KOKORO_VOICES, [DEFAULT_FEMALE_KOKORO_VOICE, DEFAULT_MALE_KOKORO_VOICE]);
+  assert.deepEqual(DEFAULT_SCENE_KOKORO_VOICES, [DEFAULT_FEMALE_KOKORO_VOICE]);
 });
 
 test("every catalogue voice id is unique and the default is in the list", () => {
@@ -156,12 +156,11 @@ test("the engine loads once, warms up, speaks with the chosen voice and returns 
   await engine.prepare();
   assert.equal(backend.loads, 1);
   assert.deepEqual(progress, [0.5, 1]);
-  assert.deepEqual(backend.calls.slice(0, 2).map(({ text, voice }) => [text, voice]), [
+  assert.deepEqual(backend.calls.slice(0, 1).map(({ text, voice }) => [text, voice]), [
     ["Ready.", "af_bella"],
-    ["Ready.", "am_adam"],
-  ]); // both default genders are warmed before the engine reports ready
+  ]); // female default warmed before engine reports ready
   const audio = (await engine.speak({ text: "hello world", voice: "am_adam", speed: 1.2, sampleRate: 44100, speaker: "ben" }))!;
-  assert.deepEqual(backend.calls[2], { text: "hello world", voice: "am_adam", speed: 1.2 });
+  assert.deepEqual(backend.calls[1], { text: "hello world", voice: "af_bella", speed: 1.2 });
   assert.equal(audio.sampleRate, 44100);
   assert.equal(audio.words!.length, 2);
   assert.ok(audio.words![0].start >= LEAD_SILENCE_SECONDS - 1e-9);
@@ -196,18 +195,18 @@ test("speed is held to 0.5 to 2 and blank text is not spoken", async () => {
   assert.equal(await engine.speak({ text: "   ", voice: "default", speed: 1, sampleRate: 1000 }), null);
 });
 
-test("an optional male voice is never fetched during synthesis and uses the prepared male default", async () => {
+test("an optional male voice is never fetched during synthesis and uses the installed female default", async () => {
   const backend = new FakeBackend();
   backend.missingVoices.add("bm_lewis");
   const engine = new KokoroVoiceEngine(backend);
   const a = await engine.speak({ text: "one", voice: "bm_lewis", speed: 1, sampleRate: 1000 });
   const b = await engine.speak({ text: "two", voice: "bm_lewis", speed: 1, sampleRate: 1000 });
   assert.ok(a && b);
-  assert.deepEqual(backend.calls.filter((c) => c.text === "one").map((c) => c.voice), [DEFAULT_MALE_KOKORO_VOICE]);
+  assert.deepEqual(backend.calls.filter((c) => c.text === "one").map((c) => c.voice), [DEFAULT_FEMALE_KOKORO_VOICE]);
   assert.equal(backend.calls.some((call) => call.voice === "bm_lewis"), false);
   const notes = engine.report();
   assert.equal(notes.length, 1);
-  assert.match(notes[0], /bm_lewis.*not been downloaded.*am_adam/);
+  assert.match(notes[0], /bm_lewis.*not been downloaded.*af_bella/);
 });
 
 test("other synthesis errors are not hidden", async () => {

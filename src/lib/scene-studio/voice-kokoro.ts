@@ -18,11 +18,8 @@ import type { SpeakRequest, SpokenAudio, SpokenViseme, SpokenWordTime, VoiceEngi
 export const KOKORO_SAMPLE_RATE = 24_000;
 export const DEFAULT_FEMALE_KOKORO_VOICE = "af_bella";
 export const DEFAULT_MALE_KOKORO_VOICE = "am_adam";
-/** The two small voice packs installed automatically when Scene Studio opens. */
-export const DEFAULT_SCENE_KOKORO_VOICES: readonly string[] = [
-  DEFAULT_FEMALE_KOKORO_VOICE,
-  DEFAULT_MALE_KOKORO_VOICE,
-];
+/** The single female voice pack installed during first-run setup. */
+export const DEFAULT_SCENE_KOKORO_VOICES: readonly string[] = [DEFAULT_FEMALE_KOKORO_VOICE];
 /** Backwards-compatible name for the default female voice. */
 export const DEFAULT_KOKORO_VOICE = DEFAULT_FEMALE_KOKORO_VOICE;
 
@@ -66,7 +63,7 @@ export const KOKORO_VOICES: readonly KokoroVoiceInfo[] = [
 
 const KNOWN_IDS = new Set(KOKORO_VOICES.map((v) => v.id));
 
-/** Scenes without explicit voice directions use only the two packs installed at startup. */
+/** Automatic scenes use the single female voice installed during setup. */
 const SPREAD: readonly string[] = DEFAULT_SCENE_KOKORO_VOICES;
 
 /** FNV-1a, 32 bit: the same text gives the same number on every platform. */
@@ -265,7 +262,7 @@ export class KokoroVoiceEngine implements VoiceEngine {
           throw new Error(this.loadFailure);
         }
         try {
-          // "ready" means both default genders have actually generated audible PCM, not merely
+          // "ready" means the installed female default has generated audible PCM, not merely
           // that files downloaded or the worker emitted its ready event.
           for (const voice of DEFAULT_SCENE_KOKORO_VOICES) {
             const sample = await this.synthesizeQueued({ text: "Ready.", voice, speed: 1 });
@@ -338,12 +335,10 @@ export class KokoroVoiceEngine implements VoiceEngine {
         } catch (cause) {
           if (signal?.aborted || (cause instanceof Error && cause.name === "AbortError") ||
               DEFAULT_SCENE_KOKORO_VOICES.includes(voice) || !isMissingVoiceError(cause)) throw cause;
-          const fallback = KOKORO_VOICES.find((item) => item.id === voice)?.gender === "male"
-            ? DEFAULT_MALE_KOKORO_VOICE
-            : DEFAULT_FEMALE_KOKORO_VOICE;
+          const fallback = DEFAULT_FEMALE_KOKORO_VOICE;
           if (!this.preparedVoices.has(fallback)) throw cause;
           this.voiceFallbacks.set(voice, fallback);
-          this.notes.add(`The voice "${voice}" is not available yet, so "${fallback}" will be used. Download the selected voice in Scene Studio to use it.`);
+          this.notes.add(`The voice "${voice}" is not available yet, so the installed female default "${fallback}" will be used. Download the selected voice in Scene Studio to use it.`);
         }
       }
       onProgress(i + 1, voices.length, voice);
@@ -364,8 +359,7 @@ export class KokoroVoiceEngine implements VoiceEngine {
     }
     const speed = clampSpeed(req.speed);
     const requestedVoice = resolveKokoroVoice(req.voice, req.speaker);
-    const gender = KOKORO_VOICES.find((item) => item.id === requestedVoice)?.gender ?? "female";
-    const fallback = gender === "male" ? DEFAULT_MALE_KOKORO_VOICE : DEFAULT_FEMALE_KOKORO_VOICE;
+    const fallback = DEFAULT_FEMALE_KOKORO_VOICE;
     let voice = this.voiceFallbacks.get(requestedVoice);
 
     // Never fetch an optional voice as a side effect of scene rendering or speech synthesis.
@@ -374,12 +368,12 @@ export class KokoroVoiceEngine implements VoiceEngine {
       voice = requestedVoice;
     } else if (!voice) {
       if (!this.preparedVoices.has(fallback)) {
-        throw new Error(`The prepared ${gender} default voice "${fallback}" is not available.`);
+        throw new Error(`The installed default voice "${fallback}" is not available.`);
       }
       voice = fallback;
       this.voiceFallbacks.set(requestedVoice, fallback);
       this.notes.add(
-        `The voice "${requestedVoice}" has not been downloaded. The prepared ${gender} voice "${fallback}" was used instead. Choose Download to install it.`,
+        `The voice "${requestedVoice}" has not been downloaded. The installed female voice "${fallback}" was used instead. Choose Download to install it.`,
       );
     }
 
@@ -389,7 +383,7 @@ export class KokoroVoiceEngine implements VoiceEngine {
     } catch (first) {
       if (req.signal?.aborted || (first instanceof Error && first.name === "AbortError") ||
           voice === fallback || !isMissingVoiceError(first)) throw first;
-      this.notes.add(`The voice "${voice}" is not installed, so the prepared ${gender} voice "${fallback}" was used for it.`);
+      this.notes.add(`The voice "${voice}" is not installed, so the installed female voice "${fallback}" was used for it.`);
       this.voiceFallbacks.set(requestedVoice, fallback);
       result = await this.synthesizeQueued({ text: req.text, voice: fallback, speed }, req.signal);
     }

@@ -31,8 +31,8 @@ let browser;
 let page;
 let exitCode = 0;
 
-// Guard the runtime contract too: the browser worker may preload only the two
-// defaults, and no voice download/preparation may run after video rendering starts.
+// First-run setup is explicit and installs one female default; other voices are manual.
+// Video rendering must never initiate optional catalogue downloads.
 const engineSource = await readFile(new URL("../src/components/engines/scene-studio-engine.tsx", import.meta.url), "utf8");
 const voiceUiSource = await readFile(new URL("../src/components/engines/scene-studio-voice.tsx", import.meta.url), "utf8");
 const backendSource = await readFile(new URL("../src/lib/scene-studio/voice-headtts-backend.ts", import.meta.url), "utf8");
@@ -40,8 +40,8 @@ const buildPanelStart = engineSource.indexOf("function SceneBuildPanel");
 const buildPanelEnd = engineSource.indexOf("// ---- the screen", buildPanelStart);
 assert.ok(buildPanelStart >= 0 && buildPanelEnd > buildPanelStart, "the SceneBuildPanel source block must be locatable");
 const buildPanelSource = engineSource.slice(buildPanelStart, buildPanelEnd);
-assert.match(backendSource, /voices:\s*\[\s*DEFAULT_FEMALE_KOKORO_VOICE,\s*DEFAULT_MALE_KOKORO_VOICE,?\s*\]/,
-  "automatic model startup must preload only the default female and male packs");
+assert.match(backendSource, /voices:\s*\[\s*DEFAULT_FEMALE_KOKORO_VOICE,?\s*\]/,
+  "first-run install must preload only the default female pack");
 assert.doesNotMatch(buildPanelSource, /preloadVoiceCatalogue|prepareForScene|downloadVoice/,
   "video rendering must not download or warm voice packs");
 assert.match(engineSource, /await voiceController\.preloadVoiceCatalogue\(\)/,
@@ -111,8 +111,7 @@ try {
     report.voiceRequests.push({ url, resourceType: request.resourceType() });
     if (url.includes("model_quantized.onnx")) defaultVoiceAssets.add("model");
     if (url.includes("af_bella.bin")) defaultVoiceAssets.add("female");
-    if (url.includes("am_adam.bin")) defaultVoiceAssets.add("male");
-    if (["model", "female", "male"].every((asset) => defaultVoiceAssets.has(asset))) {
+    if (["model", "female"].every((asset) => defaultVoiceAssets.has(asset))) {
       resolveDefaultVoiceAssets(true);
     }
   });
@@ -186,14 +185,26 @@ try {
   });
 
   await page.goto(origin + route, { waitUntil: "load", timeout: 120000 });
-  const defaultsStartedOnOpen = await Promise.race([
-    defaultVoiceAssetsStarted,
-    new Promise((resolve) => setTimeout(() => resolve(false), 45000)),
-  ]);
-  assert.equal(defaultsStartedOnOpen, true,
-    "opening Scene Studio must start the q8 model and both default voice downloads before the user opens the voice picker");
-  record("Automatic voice preload on Scene Studio open", "the 92.4 MB q8 model plus female and male default packs begin downloading on entry");
   const composer = page.locator('section[aria-label="Scene input"]');
+  const installDialog = composer.getByRole("dialog", { name: "Download all dependencies" });
+  await installDialog.waitFor({ state: "visible", timeout: 120000 });
+  const installRect = await installDialog.boundingBox();
+  assert.ok(installRect && installRect.width > 0, "the first-run popup must use compact composer dimensions");
+  await page.waitForTimeout(700);
+  assert.equal(report.voiceRequests.length, 0, "opening Scene Studio must not download model or voice files before Install");
+  record("First-run dependency popup", "popup appears and network requests wait for Install");
+  await installDialog.getByRole("button", { name: "Install", exact: true }).click();
+  const dependenciesStarted = await Promise.race([
+    defaultVoiceAssetsStarted,
+    new Promise((resolve) => setTimeout(() => resolve(false), 600000)),
+  ]);
+  assert.equal(dependenciesStarted, true, "Install downloads the q8 model and one female default voice");
+  const testDialog = composer.getByRole("dialog", { name: "Test voice" });
+  await testDialog.waitFor({ state: "visible", timeout: 600000 });
+  await testDialog.getByRole("button", { name: "Test voice", exact: true }).click();
+  await testDialog.getByText("Played", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
+  await testDialog.getByRole("button", { name: "Continue", exact: true }).click();
+  record("First-run audible voice test", "Bella generated and played a non-silent sample before continuing");
   const input = page.locator("#scene-studio-input");
   await input.waitFor({ state: "visible", timeout: 120000 });
   await page.waitForFunction(() => {
@@ -293,7 +304,7 @@ try {
   await previewDialog.waitFor({ state: "hidden" });
   record("Centred expand preview and outside dismissal", "preview opens in the composer centre and closes on outside tap");
 
-  // Opening the editor has already started the default male/female download; the mic opens its controls.
+  // Installation and audible first-run test complete before optional voice controls open.
   await micButton.click();
   const voiceDialog = composer.getByRole("dialog", { name: "Voice" });
   await voiceDialog.waitFor({ state: "visible" });
@@ -326,9 +337,9 @@ try {
         return [];
       }
     }))].sort();
-    assert.deepEqual(startupVoicePackFiles, ["af_bella.bin", "am_adam.bin"],
-      "only the two default female/male voice packs may be downloaded automatically");
-    record("Only two automatic voice packs", startupVoicePackFiles.join(", ") + "; optional packs remain manual");
+    assert.deepEqual(startupVoicePackFiles, ["af_bella.bin"],
+      "only the default female voice pack may be downloaded automatically");
+    record("Single automatic voice pack", startupVoicePackFiles.join(", ") + "; remaining voices remain manual");
   }
   if (statusText !== "Ready") {
     const disclosure = voiceDialog.locator("details");
@@ -352,14 +363,16 @@ try {
   record("Default female voice synthesis and playback", "the automatically prepared female voice generated non-silent samples and completed browser audio playback");
 
   await voiceSelect.selectOption("am_adam");
-  await page.waitForFunction(() => {
-    const dialog = document.querySelector('[role="dialog"][aria-label="Voice"]');
-    return dialog?.querySelector('select#scene-studio-voice')?.value === "am_adam" &&
-      [...dialog.querySelectorAll("button")].some((button) => button.textContent?.trim() === "Test");
-  }, null, { timeout: 15000 });
+  const maleDownload = voiceDialog.getByRole("button", { name: "Download", exact: true });
+  await maleDownload.waitFor({ state: "visible", timeout: 15000 });
+  await maleDownload.click();
+  await voiceDialog.getByText("Voice downloaded and synthesis verified. You can test it now.", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
+  assert.ok(report.voiceRequests.some((request) => {
+    try { return new URL(request.url).pathname.endsWith("/am_adam.bin"); } catch { return false; }
+  }), "Adam is downloaded only after explicit Download");
   await voiceDialog.getByRole("button", { name: "Test", exact: true }).click();
   await voiceDialog.getByText("Played", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
-  record("Default male voice synthesis and playback", "the automatically prepared male voice generated non-silent samples and completed browser audio playback");
+  record("Optional male voice manual download and playback", "Adam stays optional and passes playback after Download");
 
   await voiceSelect.selectOption("bf_emma");
   const optionalDownload = voiceDialog.getByRole("button", { name: "Download", exact: true });
@@ -372,7 +385,7 @@ try {
   }), "the optional voice pack must download only after the explicit Download action");
   await voiceDialog.getByRole("button", { name: "Test", exact: true }).click();
   await voiceDialog.getByText("Played", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
-  record("Optional voice manual download and playback", "a third voice was not preloaded; it downloaded only after the user selected Download, then passed synthesis and playback");
+  record("Optional voice manual download and playback", "an alternate voice stayed manual and passed playback after Download");
 
   await voiceSelect.selectOption("auto");
 

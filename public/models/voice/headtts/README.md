@@ -10,9 +10,9 @@ The enV copy has these runtime reliability changes:
    rather than creating a `blob:` worker that imports another origin.
 2. Module-worker capability detection checks for the Worker API rather than probing a blob URL.
    This avoids rejecting browsers whose policy permits same-origin workers but blocks blob workers.
-3. The worker preloads exactly the two startup voice packs (one female, one male), awaits both before
+3. The worker preloads exactly one startup voice pack (Bella, female), awaits it before
    sending its ready message, retries transient fetch failures three times, and reports which voice failed.
-   The other catalogue voices are downloaded only after the person explicitly chooses Download.
+   The other 27 catalogue voices are downloaded only after the person explicitly chooses Download.
 4. WAV decoding failures are returned as worker errors and release the pending request instead of leaving
    the request queued until the application's timeout.
 5. The start-up watchdog follows the application's limits. The app passes `startTimeoutMs` and `stallTimeoutMs`
@@ -24,8 +24,10 @@ The enV copy has these runtime reliability changes:
    silently after the model has finished downloading, which looked like a stalled worker on a slow connection.
 
 The WASM runtime uses the pinned q8 `model_quantized.onnx` artefact (about 92.4 MB), rather than the
-larger q4 artefact. The model and tokenizer use an immutable Hugging Face revision. The model and
-selected voice embeddings remain fetched from the official Hugging Face repository.
+larger q4 artefact. This q8 model is already the lighter option for the current WASM path. Runtime ZIP
+compression would require decompression and additional memory on low-end phones, so it is not used.
+The model and tokenizer use an immutable Hugging Face revision. The model and selected voice
+embeddings remain fetched from the official Hugging Face repository.
 The Transformers.js runtime and en-US dictionary remain on the pinned jsDelivr release. The model and
 voice weights are not committed to this source directory.
 

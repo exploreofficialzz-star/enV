@@ -5,7 +5,6 @@
  */
 import {
   DEFAULT_FEMALE_KOKORO_VOICE,
-  DEFAULT_MALE_KOKORO_VOICE,
   KOKORO_SAMPLE_RATE,
   KOKORO_VOICES,
   resampleLinear,
@@ -345,9 +344,9 @@ export function createHeadTtsBackend(config: HeadTtsBackendConfig = {}): SpeechB
         dtypeWasm: "q8",
         voiceURL: KOKORO_VOICE_BASE,
         dictionaryURL: new URL("dictionaries/", HEADTTS_PACKAGE_BASE).href,
-        // Only the two startup defaults are fetched automatically. The other 26 packs
+        // Only the default female pack is fetched automatically. Other 27 packs
         // are warmed after an explicit user Download action.
-        voices: [DEFAULT_FEMALE_KOKORO_VOICE, DEFAULT_MALE_KOKORO_VOICE],
+        voices: [DEFAULT_FEMALE_KOKORO_VOICE],
         voiceHashes: KOKORO_VOICE_SHA256,
         languages: ["en-us"],
         audioSampleRate: KOKORO_SAMPLE_RATE,
