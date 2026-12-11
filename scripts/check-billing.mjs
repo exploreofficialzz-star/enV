@@ -576,7 +576,7 @@ assert.match(fundingOptionsRoute, /card: isCustomerPaymentMethodAvailable/);
 assert.match(fundingOptionsRoute, /local: isCustomerPaymentMethodAvailable/);
 assert.match(fundingOptionsRoute, /more: isCustomerPaymentMethodAvailable/);
 assert.match(fundingOptionsRoute, /message: funding\.message/);
-assert.match(fundingService, /Nigeria is handled by the local Paystack route/);
+assert.match(fundingService, /Paystack resolves the configured merchant country/);
 
 assert.doesNotMatch(fundingOptionsRoute, /label: provider\.label|providers: provider\.packs/,
   "the wallet options API must not return gateway labels or provider pack cards");
