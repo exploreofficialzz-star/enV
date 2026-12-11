@@ -72,8 +72,9 @@ async function testMarket(country, market, key) {
 
 async function main() {
   const requestedArg = process.argv.find((value) => value.startsWith("--country="));
-  const requested = requestedArg
-    ? requestedArg.slice("--country=".length).split(",").map((item) => item.trim().toUpperCase()).filter(Boolean)
+  const requestedValue = requestedArg?.slice("--country=".length) || process.env.PAYSTACK_TEST_MARKETS || "";
+  const requested = requestedValue
+    ? requestedValue.split(",").map((item) => item.trim().toUpperCase()).filter(Boolean)
     : Object.keys(MARKETS);
   const unknown = requested.filter((country) => !MARKETS[country]);
   if (unknown.length) throw new Error("Unsupported Paystack merchant market(s): " + unknown.join(", "));
