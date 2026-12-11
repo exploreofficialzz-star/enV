@@ -53,7 +53,6 @@ jobs:
 
       - name: Test Flutterwave V4 sandbox across enV country profiles
         if: ${{ env.FLW_TEST_CLIENT_ID != '' && env.FLW_TEST_SECRET_KEY != '' && env.FLW_TEST_ENCRYPTION_KEY != '' }}
-        env:
         shell: bash
         run: |
           mkdir -p artifacts/payment-sandbox
@@ -61,7 +60,6 @@ jobs:
 
       - name: Test Paystack test-mode merchant accounts
         if: ${{ env.PAYSTACK_TEST_SECRET_KEY_NG != '' || env.PAYSTACK_TEST_SECRET_KEY_GH != '' || env.PAYSTACK_TEST_SECRET_KEY_KE != '' || env.PAYSTACK_TEST_SECRET_KEY_ZA != '' }}
-        env:
         shell: bash
         run: |
           mkdir -p artifacts/payment-sandbox
