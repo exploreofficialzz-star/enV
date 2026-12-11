@@ -13,12 +13,12 @@ const android = source("apps/android/app/src/main/java/com/chastech/env/MainActi
 const androidClient = source("apps/android/app/src/main/java/com/chastech/env/NativeTrendingToolsClient.kt");
 const ios = source("apps/ios/enV/ContentViews.swift");
 
-test("public Trending contains only ranked, consented tool starts", () => {
+test("public Trending counts every real consented tool start, including one installation", () => {
   assert.ok(analyticsServer.includes("export async function getPublicTrendingTools()"));
   assert.match(analyticsServer, /ANALYTICS_ENABLED !== "true"/);
   assert.ok(analyticsServer.includes("count(*) filter (where event_name='tool_started') as starts"));
-  assert.ok(analyticsServer.includes("count(distinct anonymous_subject_digest) filter (where event_name='tool_started') as starting_installations"));
-  assert.match(analyticsServer, /where starts > 0 and starting_installations >= 3/);
+  assert.match(analyticsServer, /where starts > 0/);
+  assert.doesNotMatch(analyticsServer, /starting_installations|count\(distinct anonymous_subject_digest\)|>=\s*3/);
   assert.match(analyticsServer, /order by starts desc, completed desc, views desc, tool_id asc/);
   assert.ok(analyticsServer.includes("PUBLIC_TRENDING_TOOL_LIMIT * 3"));
   assert.ok(analyticsServer.includes("activeToolIds.has(id)"));
@@ -47,17 +47,10 @@ test("Web Home shows Trending without helper copy or advertising placements", ()
   assert.doesNotMatch(home, /daily rotating|Ranked by actual tool starts/);
   assert.doesNotMatch(home, /Adsterra|AdSlot|AdSensePageUnit|getPopularTools/);
   assert.match(homeTrendingLoader, /getPublicTrendingTools\(\)/);
-  assert.match(homeTrendingLoader, /getActiveTools\(\)/);
-  assert.match(homeTrendingLoader, /isToolUnderProduction/);
-  assert.match(homeTrendingLoader, /Math\.random\(\)/);
-  assert.match(homeTrendingLoader, /byCategory/);
-  assert.match(homeTrendingLoader, /randomCrossCategoryTools\(getActiveTools\(\), 12\)/);
-  assert.match(homeTrendingLoader, /isToolUnderProduction\(tool\)/);
-  assert.match(homeTrendingLoader, /while \(selection\.length < limit\)/);
-  assert.match(homeTrendingLoader, /mode: "discovery"/);
-  assert.match(home, /hasLiveTrendingData/);
+  assert.doesNotMatch(homeTrendingLoader, /getActiveTools|Math\.random|randomCrossCategoryTools|mode:\s*"discovery"/);
   assert.match(home, /5 \* 60 \* 1000/);
-  assert.match(home, /if \(ranked\.length > 0\)/);
+  assert.match(home, /setTrendingTools\(ranked\)/);
+  assert.doesNotMatch(home, /hasLiveTrendingData|Keep the random discovery set|if \(ranked\.length > 0\)/);
 });
 
 test("the private User Behavior dashboard lists every opened tool and reports its actual activity", () => {
@@ -80,8 +73,9 @@ test("Android consumes the shared real-usage order without adding Trending helpe
   assert.ok(homeSource.length > 0);
   assert.match(homeSource, /NativeTrendingToolsClient\.fetchFeed\(\)/);
   assert.match(homeSource, /trendingIds\.mapNotNull/);
-  assert.match(homeSource, /randomCrossCategoryTrendingTools\(availableTrendingTools\)/);
-  assert.match(android, /groupBy \{ it\.category \}/);
+  assert.match(homeSource, /mutableStateOf\(emptyList<String>\(\)\)/);
+  assert.match(homeSource, /feed\.mode == "analytics"/);
+  assert.doesNotMatch(android, /randomCrossCategoryTrendingTools|Math\.random\(\)/);
   assert.match(android, /!it\.isUnderProduction\(\)/);
   assert.match(homeSource, /trending\.take\(if \(screenWidth >= 640\) 12 else 6\)\.chunked\(homeColumns\)/, "Android phone Trending shows six cards while tablet and desktop retain twelve");
   assert.match(homeSource, /feed\.toolIds\.filter/);
@@ -99,9 +93,10 @@ test("iOS consumes the shared real-usage order without adding Trending helper co
   const homeSource = ios.split("struct HomeView: View")[1]?.split("private struct ResponsiveToolGrid")[0] ?? "";
   assert.ok(homeSource.length > 0);
   assert.match(homeSource, /NativeTrendingToolsClient\.fetchFeed\(\)/);
-  assert.match(homeSource, /trendingToolIDs\.isEmpty\s*\?\s*fallbackTrendingToolIDs\s*:/);
-  assert.match(homeSource, /fallbackTrendingToolIDs = randomCrossCategoryTrendingTools/);
-  assert.ok(ios.includes("by: \\.category"));
+  assert.match(homeSource, /trendingToolIDs\.compactMap/);
+  assert.match(homeSource, /feed\.mode == "analytics"/);
+  assert.doesNotMatch(homeSource, /fallbackTrendingToolIDs|randomCrossCategoryTrendingTools|\.shuffled\(\)/);
+  assert.doesNotMatch(ios, /randomCrossCategoryTrendingTools/);
   assert.match(homeSource, /let liveIDs = feed\.toolIDs\.filter/);
   assert.match(homeSource, /Task\.sleep\(nanoseconds: 300_000_000_000\)/);
   assert.match(homeSource, /selectedIDs\.compactMap/);
