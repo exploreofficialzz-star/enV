@@ -186,7 +186,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
       - name: Build signed release APK and AAB
-        run: ./gradlew --no-daemon --max-workers=2 --stacktrace -PenvRequireProductionSigning=true :app:assembleRelease :app:bundleRelease
+        run: ./gradlew --no-daemon --max-workers=2 --stacktrace -PenvRequireProductionSigning=true -PenvAnalyticsEnabled=true :app:assembleRelease :app:bundleRelease
       - name: Verify release APK signature
         working-directory: ${{ github.workspace }}
         run: |
