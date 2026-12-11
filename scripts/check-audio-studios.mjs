@@ -4,7 +4,7 @@ import { tools } from "../src/data/catalog.ts";
 
 const shared = JSON.parse(fs.readFileSync(new URL("../apps/shared/catalog.json", import.meta.url), "utf8"));
 const categoryTools = tools.filter((tool) => tool.category === "audio");
-const baseline = JSON.parse(fs.readFileSync(new URL("../docs/audits/enV-audio-studios-baseline-slugs.json", import.meta.url), "utf8"));
+const baseline = JSON.parse(fs.readFileSync(new URL("../audit/enV-audio-studios-baseline-slugs.json", import.meta.url), "utf8"));
 const expectedRuntimeToolCount = tools.length;
 const byId = new Map(tools.map((tool) => [tool.id, tool]));
 assert.equal(byId.size, tools.length, "runtime catalog must have globally unique tool IDs");
