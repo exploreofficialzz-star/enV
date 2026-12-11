@@ -149,13 +149,14 @@ async function testCardCountry(profile, token, encryptionKey, redirectUrl) {
     const data = payload?.data && typeof payload.data === "object" ? payload.data : null;
     const returnedReference = typeof data?.reference === "string" ? data.reference : "";
     const chargeId = typeof data?.id === "string" ? data.id : "";
-    if (response.ok && chargeId && returnedReference === reference) {
+    const providerStatus = typeof data?.status === "string" ? data.status.toLowerCase() : "created";
+    if (response.ok && chargeId && returnedReference === reference && !["failed", "voided"].includes(providerStatus)) {
       const nextAction = typeof data?.next_action?.type === "string" ? data.next_action.type : "none";
       return {
         country: profile.countryCode,
         currency: profile.currency,
         status: "PASS",
-        providerStatus: typeof data.status === "string" ? data.status : "created",
+        providerStatus,
         nextAction,
         reference,
         note: "Sandbox charge initialized; finish the returned authorization step to test settlement/webhook completion.",
@@ -229,7 +230,9 @@ async function main() {
   const cardFail = cardResults.filter((item) => item.status === "FAIL" || item.status === "ERROR").length;
   const cardSkipped = cardResults.filter((item) => item.status === "SKIPPED").length;
   const mobilePass = mobileResults.filter((item) => item.status === "PASS").length;
-  const mobileFail = mobileResults.filter((item) => item.status === "FAIL" || item.status === "ERROR").length;
+  const mobileFail = mobileResults.filter((item) =>
+    item.status === "FAIL" || item.status === "ERROR" || item.status === "NO_NETWORKS",
+  ).length;
 
   console.log("\nCARD CURRENCY / COUNTRY INITIALIZATION");
   for (const item of cardResults) console.log(JSON.stringify(item));
