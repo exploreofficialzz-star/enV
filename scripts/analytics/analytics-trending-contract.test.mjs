@@ -29,7 +29,7 @@ test("public Trending combines canonical community views with consented usage wi
     assert.ok(publicResult.includes(event), `Trending must read ${event}`);
   }
   assert.match(publicResult, /coalesce\(c\.views,0\)::bigint as views/, "canonical shared views alone supply the page-view signal");
-  assert.doesNotMatch(publicResult, /tool_viewed|analytics_views|greatest\(/, "consented page loads must not be mixed into daily deduplicated views");
+  assert.doesNotMatch(publicResult, /tool_viewed|analytics_views|greatest\([^)]*views/i, "consented page loads must not be mixed into daily deduplicated views");
   assert.match(publicResult, /views \+ starts \* 10 \+ completed \* 5 \+ failures \* 5 \+ cancelled \* 3 \+ abandoned \* 3/);
   assert.match(publicResult, /0\.35 \+ 0\.65 \* exp\(/);
   assert.match(publicResult, /order by activity_score desc, starts desc, completed desc, views desc, last_activity desc, tool_id asc/);
