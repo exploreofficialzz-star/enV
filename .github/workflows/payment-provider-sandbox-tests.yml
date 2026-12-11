@@ -26,6 +26,18 @@ jobs:
     name: Provider sandbox API checks (no deployments)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      FLW_TEST_CLIENT_ID: ${{ secrets.FLW_TEST_CLIENT_ID }}
+      FLW_TEST_SECRET_KEY: ${{ secrets.FLW_TEST_SECRET_KEY }}
+      FLW_TEST_ENCRYPTION_KEY: ${{ secrets.FLW_TEST_ENCRYPTION_KEY }}
+      FLW_TEST_SECRET_HASH: ${{ secrets.FLW_TEST_SECRET_HASH }}
+      FLW_TEST_REDIRECT_URL: ${{ vars.FLW_TEST_REDIRECT_URL }}
+      FLW_TEST_COUNTRIES: ${{ inputs.flutterwave_countries }}
+      PAYSTACK_TEST_SECRET_KEY_NG: ${{ secrets.PAYSTACK_TEST_SECRET_KEY_NG }}
+      PAYSTACK_TEST_SECRET_KEY_GH: ${{ secrets.PAYSTACK_TEST_SECRET_KEY_GH }}
+      PAYSTACK_TEST_SECRET_KEY_KE: ${{ secrets.PAYSTACK_TEST_SECRET_KEY_KE }}
+      PAYSTACK_TEST_SECRET_KEY_ZA: ${{ secrets.PAYSTACK_TEST_SECRET_KEY_ZA }}
+      PAYSTACK_TEST_MARKETS: ${{ inputs.paystack_markets }}
     steps:
       - name: Check out selected branch
         uses: actions/checkout@v4
@@ -42,12 +54,6 @@ jobs:
       - name: Test Flutterwave V4 sandbox across enV country profiles
         if: ${{ env.FLW_TEST_CLIENT_ID != '' && env.FLW_TEST_SECRET_KEY != '' && env.FLW_TEST_ENCRYPTION_KEY != '' }}
         env:
-          FLW_TEST_CLIENT_ID: ${{ secrets.FLW_TEST_CLIENT_ID }}
-          FLW_TEST_SECRET_KEY: ${{ secrets.FLW_TEST_SECRET_KEY }}
-          FLW_TEST_ENCRYPTION_KEY: ${{ secrets.FLW_TEST_ENCRYPTION_KEY }}
-          FLW_TEST_SECRET_HASH: ${{ secrets.FLW_TEST_SECRET_HASH }}
-          FLW_TEST_REDIRECT_URL: ${{ vars.FLW_TEST_REDIRECT_URL }}
-          FLW_TEST_COUNTRIES: ${{ inputs.flutterwave_countries }}
         shell: bash
         run: |
           mkdir -p artifacts/payment-sandbox
@@ -56,11 +62,6 @@ jobs:
       - name: Test Paystack test-mode merchant accounts
         if: ${{ env.PAYSTACK_TEST_SECRET_KEY_NG != '' || env.PAYSTACK_TEST_SECRET_KEY_GH != '' || env.PAYSTACK_TEST_SECRET_KEY_KE != '' || env.PAYSTACK_TEST_SECRET_KEY_ZA != '' }}
         env:
-          PAYSTACK_TEST_SECRET_KEY_NG: ${{ secrets.PAYSTACK_TEST_SECRET_KEY_NG }}
-          PAYSTACK_TEST_SECRET_KEY_GH: ${{ secrets.PAYSTACK_TEST_SECRET_KEY_GH }}
-          PAYSTACK_TEST_SECRET_KEY_KE: ${{ secrets.PAYSTACK_TEST_SECRET_KEY_KE }}
-          PAYSTACK_TEST_SECRET_KEY_ZA: ${{ secrets.PAYSTACK_TEST_SECRET_KEY_ZA }}
-          PAYSTACK_TEST_MARKETS: ${{ inputs.paystack_markets }}
         shell: bash
         run: |
           mkdir -p artifacts/payment-sandbox
