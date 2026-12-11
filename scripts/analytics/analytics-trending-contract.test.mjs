@@ -25,10 +25,11 @@ test("public Trending combines canonical community views with consented usage wi
   assert.match(publicResult, /product_analytics_events/);
   assert.match(publicResult, /received_at >= now\(\) - interval '90 days'/);
   assert.match(publicResult, /not exists \([\s\S]*?s\.snapshot_day = e\.received_at::date[\s\S]*?s\.platform = e\.platform[\s\S]*?s\.tool_id = e\.tool_id[\s\S]*?s\.event_name = e\.event_name/);
-  for (const event of ["tool_viewed", "tool_started", "tool_completed", "tool_failed", "tool_cancelled", "tool_abandoned"]) {
+  for (const event of ["tool_started", "tool_completed", "tool_failed", "tool_cancelled", "tool_abandoned"]) {
     assert.ok(publicResult.includes(event), `Trending must read ${event}`);
   }
-  assert.match(publicResult, /greatest\(coalesce\(c\.views,0\), coalesce\(e\.analytics_views,0\)\)/, "community view counts and opt-in event views are reconciled per day instead of added");
+  assert.match(publicResult, /coalesce\(c\.views,0\)::bigint as views/, "canonical shared views alone supply the page-view signal");
+  assert.doesNotMatch(publicResult, /tool_viewed|analytics_views|greatest\(/, "consented page loads must not be mixed into daily deduplicated views");
   assert.match(publicResult, /views \+ starts \* 10 \+ completed \* 5 \+ failures \* 5 \+ cancelled \* 3 \+ abandoned \* 3/);
   assert.match(publicResult, /0\.35 \+ 0\.65 \* exp\(/);
   assert.match(publicResult, /order by activity_score desc, starts desc, completed desc, views desc, last_activity desc, tool_id asc/);
@@ -66,19 +67,24 @@ test("Web Home shows Trending without helper copy or advertising placements", ()
   assert.doesNotMatch(home, /hasLiveTrendingData|Keep the random discovery set|if \(ranked\.length > 0\)/);
 });
 
-test("the private User Behavior dashboard lists every opened tool and reports its actual activity", () => {
+test("the private User Behavior dashboard combines shared public views with consented execution analytics", () => {
   const summaryStart = analyticsServer.indexOf("export async function getAnalyticsSummary");
   const summaryEnd = analyticsServer.indexOf("export async function getAnalyticsToolSummary", summaryStart);
   const summary = analyticsServer.slice(summaryStart, summaryEnd);
+  assert.match(summary, /tool_community_daily_view_snapshots/);
+  assert.match(summary, /tool_community_views/);
+  assert.match(summary, /not exists\s*\([\s\S]*?s\.snapshot_day = v\.view_date[\s\S]*?s\.tool_id = v\.tool_id/);
   assert.match(summary, /count\(\*\) filter\(where event_name='tool_started'\)::bigint starts/);
-  assert.match(summary, /group by tool_id order by views desc,starts desc,completed desc,tool_id asc/);
+  assert.match(summary, /publicViews:dailyViewRows\.reduce/);
+  assert.match(summary, /toolsUsed:tools\.length/);
+  assert.doesNotMatch(summary, /historyDays:365/);
   assert.doesNotMatch(summary, /limit 25/);
   assert.match(dashboard, /type ToolActivity = \{/);
+  assert.match(dashboard, /publicViews: number;/);
   assert.match(dashboard, /views: number;/);
-  assert.match(dashboard, /starts: number;/);
-  assert.match(dashboard, /\["Tool", "Views", "Starts", "Completed", "Failures"/);
-  assert.match(dashboard, /\{row\.views\.toLocaleString\(\)\} views/);
-  assert.match(dashboard, /Views and execution trend/);
+  assert.match(dashboard, /\["Tool", "Public views", "Opt-in starts", "Opt-in completed"/);
+  assert.match(dashboard, /Daily public views and opt-in events/);
+  assert.match(dashboard, /Public views and opt-in execution trend/);
 });
 
 test("Android consumes the shared real-usage order without adding Trending helper copy", () => {
