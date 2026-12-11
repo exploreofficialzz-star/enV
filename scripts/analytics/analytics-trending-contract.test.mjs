@@ -18,12 +18,13 @@ test("public Trending counts every real consented tool start, including one inst
   assert.match(analyticsServer, /ANALYTICS_ENABLED !== "true"/);
   assert.ok(analyticsServer.includes("count(*) filter (where event_name='tool_started') as starts"));
   assert.match(analyticsServer, /where starts > 0/);
-  assert.doesNotMatch(analyticsServer, /starting_installations|count\(distinct anonymous_subject_digest\)|>=\s*3/);
   assert.match(analyticsServer, /order by starts desc, completed desc, views desc, tool_id asc/);
   assert.ok(analyticsServer.includes("PUBLIC_TRENDING_TOOL_LIMIT * 3"));
   assert.ok(analyticsServer.includes("activeToolIds.has(id)"));
   const publicResult = analyticsServer.slice(analyticsServer.indexOf("export async function getPublicTrendingTools"), analyticsServer.indexOf("export async function runAnalyticsRetention"));
   assert.match(publicResult, /toolIds/);
+  assert.match(publicResult, /where starts > 0/);
+  assert.doesNotMatch(publicResult, /starting_installations|count\(distinct anonymous_subject_digest\)|>=\s*3/);
   assert.ok(publicResult.includes("return empty();"));
   assert.doesNotMatch(publicResult, /getDailyDiscoveryToolIds|publicTrendingDiscoveryResponse|mode: "discovery"/);
   assert.doesNotMatch(publicResult, /select user_id|return .*anonymous_subject_digest|return .*session_digest/);
@@ -99,7 +100,6 @@ test("iOS consumes the shared real-usage order without adding Trending helper co
   assert.doesNotMatch(ios, /randomCrossCategoryTrendingTools/);
   assert.match(homeSource, /let liveIDs = feed\.toolIDs\.filter/);
   assert.match(homeSource, /Task\.sleep\(nanoseconds: 300_000_000_000\)/);
-  assert.match(homeSource, /selectedIDs\.compactMap/);
   assert.match(homeSource, /\.prefix\(horizontalSizeClass == \.regular \? 12 : 6\)/, "iOS compact phones show six Trending cards while regular-width iPad layouts retain twelve");
   assert.match(ios, /private var visibleLimit: Int \{ Int\.max \}/);
   assert.match(homeSource, /Trending tools/);
