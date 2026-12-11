@@ -524,7 +524,7 @@ private fun HomeScreen(catalog: Catalog, favorites: Set<String>, mostUsedIds: Li
             if (feed.mode == "analytics") {
                 trendingIds = feed.toolIds.filter { it in availableTrendingById }
             }
-            kotlinx.coroutines.delay(5 * 60 * 1000L)
+            kotlinx.coroutines.delay(60 * 1000L)
         }
     }
     val trending = remember(availableTrendingById, trendingIds) {
