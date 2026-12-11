@@ -4,6 +4,10 @@ import {
   resolveFlutterwaveCredentials,
   resolveFlutterwaveEnvironment,
 } from "./flutterwave-environment.ts";
+import {
+  FLUTTERWAVE_CARD_CURRENCIES,
+  FLUTTERWAVE_MOBILE_MONEY_COUNTRY_CODES,
+} from "./flutterwave-coverage.ts";
 
 test("local development defaults to sandbox and hosted deployments default to production", () => {
   assert.equal(resolveFlutterwaveEnvironment({ NODE_ENV: "development" }), "sandbox");
@@ -65,4 +69,15 @@ test("production keeps the existing Flutterwave credential names and legacy over
     FLW_SECRET_KEY: "fallback-secret",
     FLW_CLIENT_SECRET: "override-secret",
   }).clientSecret, "override-secret");
+});
+
+test("Flutterwave sandbox harness coverage lists match the documented card and local-money scopes", () => {
+  assert.ok(FLUTTERWAVE_CARD_CURRENCIES.includes("NGN"));
+  assert.ok(FLUTTERWAVE_CARD_CURRENCIES.includes("GHS"));
+  assert.ok(FLUTTERWAVE_CARD_CURRENCIES.includes("KES"));
+  assert.ok(FLUTTERWAVE_CARD_CURRENCIES.includes("ZAR"));
+  assert.equal(FLUTTERWAVE_CARD_CURRENCIES.includes("MWK" as never), false);
+  assert.equal(FLUTTERWAVE_MOBILE_MONEY_COUNTRY_CODES.length, 15);
+  assert.ok(FLUTTERWAVE_MOBILE_MONEY_COUNTRY_CODES.includes("MW"));
+  assert.ok(FLUTTERWAVE_MOBILE_MONEY_COUNTRY_CODES.includes("CI"));
 });
