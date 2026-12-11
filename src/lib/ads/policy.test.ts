@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { hasApprovedToolAccessPrice, isAdsterraQualifiedTool, isHybridAccessToolId, isPaidHybridAccessToolId } from "./policy.ts";
+import { DEVELOPER_STUDIOS } from "../developer-studios-catalog.ts";
 const selected = { toolIds: "average-speed-calculator,json-formatter,average-speed-calculator" };
 function tool(overrides: Record<string, unknown> = {}) {
   return {
@@ -67,6 +68,20 @@ test("all approved local tools have online token prices independently from offli
   assert.equal(hasApprovedToolAccessPrice("math-exercise-annuity-future-value-FV"), true);
   assert.equal(hasApprovedToolAccessPrice("camera-studio"), true);
   assert.equal(hasApprovedToolAccessPrice("../wallet"), false);
+});
+
+test("all virtual Developer Studios are individually token-priced and excluded from Adsterra", () => {
+  assert.equal(DEVELOPER_STUDIOS.length, 14);
+  for (const studio of DEVELOPER_STUDIOS) {
+    assert.equal(hasApprovedToolAccessPrice(studio.id), true, studio.id);
+    assert.equal(isAdsterraQualifiedTool(tool({
+      id: studio.id,
+      name: studio.name,
+      category: "developer",
+      tags: ["developer-studio", studio.id],
+      engine: { type: "developer", id: studio.id },
+    })), false, studio.id);
+  }
 });
 
 test("paid hybrid access remains restricted to the selected offline cohort", () => {

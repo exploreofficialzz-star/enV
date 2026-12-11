@@ -5,6 +5,10 @@ import { resolve } from "node:path";
 const read = (path) => readFileSync(resolve(path), "utf8");
 const root = read("src/routes/__root.tsx");
 const shell = read("src/components/tools/tool-shell.tsx");
+const executionActions = read("src/lib/billing/tool-execution-actions.ts");
+const worldLabRoute = read("src/routes/tools/$category/$slug.tsx");
+const worldLab = read("src/components/world-lab/world-lab.tsx");
+const developerStudioCatalog = read("src/lib/developer-studios-catalog.ts");
 const gate = read("src/components/tools/tool-access-gate.tsx");
 const settings = read("src/routes/settings.tsx");
 const accessMode = read("src/lib/ads/access-mode.ts");
@@ -285,5 +289,24 @@ assert.equal(approvals.toolCount, approvals.profiles.length, "The server-side ap
 assert.equal(sharedTokenTools.toolCount, approvedTokenToolIds.length, "The Web/Android/iOS token-access manifest must export every approved price.");
 assert.deepEqual(sharedTokenTools.toolIds, approvedTokenToolIds, "The client token gate and server-side approved-price registry must contain exactly the same tool IDs.");
 assert.match(shell, /setAccessAttemptNonce\(\(value\) => value \+ 1\)/, "A settled reservation must re-arm token access for the next run.");
+
+assert.match(shell, /isToolExecutionActionLabel/, "Every standard tool must use the shared execution-action classifier.");
+assert.match(shell, /data-env-tool-operation/, "Tool authors must be able to mark non-operation controls explicitly.");
+assert.match(executionActions, /NON_OPERATION_CONTROL_LABEL/, "Routine navigation such as See more must not open billing or ads.");
+assert.match(worldLabRoute, /ToolShell tool=\{worldLabTool\} minimal/, "The immersive World Lab route must not bypass the common access/telemetry shell.");
+assert.match(worldLab, /useToolExecutionTelemetry/, "World Lab solver actions must report their actual execution outcomes.");
+for (const handler of ["runModel", "startDropWithSelectedSolid", "startActuatorWithSelectedSolid", "startDigitalMotor", "simulateFluidMotion", "calculateChemicalReaction", "runFluidTest", "calculateCircuit"]) {
+  const block = worldLab.split("function " + handler + "(")[1]?.split("\n  function ")[0] ?? "";
+  assert.match(block, /telemetry\?\.finish\("success"\)/, "World Lab " + handler + " must settle successful local operations.");
+  assert.match(block, /telemetry\?\.finish\("failure"/, "World Lab " + handler + " must release failed local operations.");
+}
+const studioSection = developerStudioCatalog.split("export const DEVELOPER_STUDIOS")[1]?.split("];")[0] ?? "";
+const developerStudioIds = [...studioSection.matchAll(/\bid:\s*"([^"]+)"/g)].map((match) => match[1]);
+assert.equal(developerStudioIds.length, 14, "The Developer Studio billing audit must cover all virtual studios.");
+for (const studioId of developerStudioIds) {
+  assert.ok(approvals.profiles.some((profile) => profile.toolId === studioId && profile.adFreeAccessEnabled === true), "Missing approved token tariff for " + studioId);
+  assert.ok(sharedTokenTools.toolIds.includes(studioId), "Missing Web/Android/iOS token-access ID for " + studioId);
+  assert.ok(billingRuntimeProfiles.profiles.some((profile) => profile.toolId === studioId && profile.adsEligible === false), "Missing ad-free runtime billing profile for " + studioId);
+}
 
 console.log("PASS: Adsterra Web consent and placements, synchronised approved token gates on Web/Android/iOS, and separate fail-closed offline allowances.");

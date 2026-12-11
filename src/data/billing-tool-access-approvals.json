@@ -1,7 +1,7 @@
 {
   "pricingVersion": "env-tool-access-local-catalog-v2",
   "approvalBasis": "Owner-directed initial local tariff; category rates are provisional usage prices, not measured device energy or cloud-provider invoice costs.",
-  "toolCount": 9805,
+  "toolCount": 9819,
   "profiles": [
     {
       "toolId": "a-book",
@@ -7996,6 +7996,15 @@
       "pricingBasis": "owner-directed-local-operation-class"
     },
     {
+      "toolId": "devops-studio",
+      "billingKey": "local.general",
+      "subunitsPerSession": 1000,
+      "unitLabel": "operation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-premium-local-floor"
+    },
+    {
       "toolId": "dice-bracket-generator",
       "billingKey": "local.general",
       "subunitsPerSession": 200,
@@ -8057,6 +8066,15 @@
       "pricingVersion": "env-tool-access-local-catalog-v2",
       "adFreeAccessEnabled": true,
       "pricingBasis": "owner-directed-local-operation-class"
+    },
+    {
+      "toolId": "diff-inspect-studio",
+      "billingKey": "local.general",
+      "subunitsPerSession": 1000,
+      "unitLabel": "operation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-premium-local-floor"
     },
     {
       "toolId": "dinner-agenda-generator",
@@ -9452,6 +9470,15 @@
       "pricingVersion": "env-tool-access-local-catalog-v2",
       "adFreeAccessEnabled": true,
       "pricingBasis": "owner-directed-local-operation-class"
+    },
+    {
+      "toolId": "encoding-studio",
+      "billingKey": "local.general",
+      "subunitsPerSession": 1000,
+      "unitLabel": "operation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-premium-local-floor"
     },
     {
       "toolId": "encounter-bracket-generator",
@@ -13684,6 +13711,15 @@
       "pricingBasis": "owner-directed-local-operation-class"
     },
     {
+      "toolId": "hash-studio",
+      "billingKey": "local.general",
+      "subunitsPerSession": 1000,
+      "unitLabel": "operation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-premium-local-floor"
+    },
+    {
       "toolId": "hash-tester",
       "billingKey": "local.general",
       "subunitsPerSession": 200,
@@ -14195,6 +14231,15 @@
       "pricingVersion": "env-tool-access-local-catalog-v2",
       "adFreeAccessEnabled": true,
       "pricingBasis": "owner-directed-local-operation-class"
+    },
+    {
+      "toolId": "http-api-studio",
+      "billingKey": "local.general",
+      "subunitsPerSession": 1000,
+      "unitLabel": "operation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-premium-local-floor"
     },
     {
       "toolId": "http-beautifier",
@@ -16807,6 +16852,15 @@
       "pricingBasis": "owner-directed-local-operation-class"
     },
     {
+      "toolId": "json-studio",
+      "billingKey": "local.general",
+      "subunitsPerSession": 1000,
+      "unitLabel": "operation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-premium-local-floor"
+    },
+    {
       "toolId": "json-tester",
       "billingKey": "local.general",
       "subunitsPerSession": 200,
@@ -16976,6 +17030,15 @@
       "pricingVersion": "env-tool-access-local-catalog-v2",
       "adFreeAccessEnabled": true,
       "pricingBasis": "owner-directed-local-operation-class"
+    },
+    {
+      "toolId": "jwt-studio",
+      "billingKey": "local.general",
+      "subunitsPerSession": 1000,
+      "unitLabel": "operation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-premium-local-floor"
     },
     {
       "toolId": "jwt-tester",
@@ -18821,6 +18884,15 @@
       "pricingVersion": "env-tool-access-local-catalog-v2",
       "adFreeAccessEnabled": true,
       "pricingBasis": "owner-directed-local-operation-class"
+    },
+    {
+      "toolId": "markup-studio",
+      "billingKey": "local.general",
+      "subunitsPerSession": 1000,
+      "unitLabel": "operation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-premium-local-floor"
     },
     {
       "toolId": "markup-template",
@@ -78475,6 +78547,15 @@
       "pricingBasis": "owner-directed-local-operation-class"
     },
     {
+      "toolId": "regex-studio",
+      "billingKey": "local.general",
+      "subunitsPerSession": 1000,
+      "unitLabel": "operation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-premium-local-floor"
+    },
+    {
       "toolId": "regex-tester",
       "billingKey": "local.general",
       "subunitsPerSession": 200,
@@ -81805,6 +81886,15 @@
       "pricingBasis": "owner-directed-local-operation-class"
     },
     {
+      "toolId": "sql-studio",
+      "billingKey": "local.general",
+      "subunitsPerSession": 1000,
+      "unitLabel": "operation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-premium-local-floor"
+    },
+    {
       "toolId": "sql-tester",
       "billingKey": "local.general",
       "subunitsPerSession": 200,
@@ -83074,6 +83164,15 @@
       "pricingBasis": "owner-directed-local-operation-class"
     },
     {
+      "toolId": "the-world-lab",
+      "billingKey": "local.general",
+      "subunitsPerSession": 1000,
+      "unitLabel": "operation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-premium-local-floor"
+    },
+    {
       "toolId": "thermal-carnot-efficiency",
       "billingKey": "local.calculator",
       "subunitsPerSession": 100,
@@ -84071,6 +84170,15 @@
       "pricingVersion": "env-tool-access-local-catalog-v2",
       "adFreeAccessEnabled": true,
       "pricingBasis": "owner-directed-local-operation-class"
+    },
+    {
+      "toolId": "time-cron-studio",
+      "billingKey": "local.general",
+      "subunitsPerSession": 1000,
+      "unitLabel": "operation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-premium-local-floor"
     },
     {
       "toolId": "time-generator",
@@ -85900,6 +86008,15 @@
       "pricingBasis": "owner-directed-local-operation-class"
     },
     {
+      "toolId": "uuid-studio",
+      "billingKey": "local.general",
+      "subunitsPerSession": 1000,
+      "unitLabel": "operation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-premium-local-floor"
+    },
+    {
       "toolId": "uuid-tester",
       "billingKey": "local.general",
       "subunitsPerSession": 200,
@@ -85916,6 +86033,15 @@
       "pricingVersion": "env-tool-access-local-catalog-v2",
       "adFreeAccessEnabled": true,
       "pricingBasis": "owner-directed-local-operation-class"
+    },
+    {
+      "toolId": "ux-ui-studio",
+      "billingKey": "local.general",
+      "subunitsPerSession": 1000,
+      "unitLabel": "operation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-premium-local-floor"
     },
     {
       "toolId": "valentine-countdown",

@@ -8,6 +8,7 @@ import { isOfflineLocalToolRecord, OFFLINE_LOCAL_DOCUMENT_TOOL_IDS } from "../sr
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const { tools: catalogTools } = await import("../src/data/catalog.ts");
 const { getAllTools } = await import("../src/lib/registry.ts");
+const { DEVELOPER_STUDIOS } = await import("../src/lib/developer-studios-catalog.ts");
 const nativeInventory = JSON.parse(await readFile(join(root, "apps/shared/native-engine-inventory.json"), "utf8"));
 const { DATETIME_TOOL_EXTENSIONS } = await import("../src/lib/datetime/catalog-tools.ts");
 
@@ -149,6 +150,42 @@ const profiles = sortedTools.map(profile);
 const runtimeExtensionProfiles = [...runtimeExtensionTools]
   .sort((a, b) => a.id.localeCompare(b.id))
   .map(profile);
+
+// Virtual Developer Studios are separate tool identities. Reuse only an active,
+// local per-operation source profile, and let the approval generator apply the
+// established one-token Studio/Lab floor.
+const profileByToolId = new Map([...profiles, ...runtimeExtensionProfiles].map((entry) => [entry.toolId, entry]));
+for (const studio of DEVELOPER_STUDIOS) {
+  if (profileByToolId.has(studio.id)) {
+    throw new Error("Developer Studio \"" + studio.id + "\" already has a base/runtime billing profile.");
+  }
+  const source = profileByToolId.get(studio.sourceId);
+  if (!source || source.toolStatus !== "active" || !source.billingKey.startsWith("local.") ||
+      source.pricingMode !== "per-unit-hypothesis" || !Number.isSafeInteger(source.provisionalSubunitsPerUnit) ||
+      source.provisionalSubunitsPerUnit <= 0) {
+    throw new Error("Developer Studio \"" + studio.id + "\" has no approved local operation class from \"" + studio.sourceId + "\".");
+  }
+  const studioProfile = {
+    ...source,
+    toolId: studio.id,
+    toolName: studio.name,
+    category: "developer",
+    toolStatus: "active",
+    engineType: "developer",
+    clientSide: true,
+    requiresBackend: false,
+    executionMode: "local-device",
+    optionalAiAssistProfile: null,
+    premiumRequired: false,
+    adsEligible: false,
+    priceStatus: "provisional",
+    manualAuditRequired: true,
+    classificationReason: "Virtual Developer Studio inherits the local operation family of " + studio.sourceId + "; each Studio has its own separately approved token price and remains ad-free.",
+  };
+  runtimeExtensionProfiles.push(studioProfile);
+  profileByToolId.set(studio.id, studioProfile);
+}
+runtimeExtensionProfiles.sort((a, b) => a.toolId.localeCompare(b.toolId));
 const allGeneratedProfiles = [...profiles, ...runtimeExtensionProfiles];
 const duplicateIds = allGeneratedProfiles.filter((p, i) => allGeneratedProfiles.findIndex((other) => other.toolId === p.toolId) !== i).map((p) => p.toolId);
 if (duplicateIds.length) throw new Error(`Duplicate tool profile IDs: ${duplicateIds.slice(0, 10).join(", ")}`);

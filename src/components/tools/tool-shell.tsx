@@ -31,16 +31,20 @@ import type { PublicCommunityFeed } from "@/lib/community/public-feed.functions"
 import { ToolExecutionTelemetryContext, type ToolExecutionTelemetry, type ToolExecutionOutcome } from "@/components/tools/tool-execution-context";
 import { UnderProductionDialog } from "@/components/tools/under-production";
 import { isToolUnderProduction } from "@/lib/production-notice";
+import { isToolExecutionActionLabel } from "@/lib/billing/tool-execution-actions";
 import "@/components/engines/creator-engine.css";
 
 export function ToolShell({
   tool,
   children,
   initialCommunityFeed,
+  minimal = false,
 }: {
   tool: ToolMeta;
   children: React.ReactNode;
   initialCommunityFeed?: PublicCommunityFeed | null;
+  /** Keep only the gated execution surface for immersive tools with their own full-screen UI. */
+  minimal?: boolean;
 }) {
   const related = useMemo(() => getRelatedTools(tool, Number.MAX_SAFE_INTEGER), [tool]);
   const [visibleRelatedCount, setVisibleRelatedCount] = useState(6);
@@ -629,7 +633,7 @@ export function ToolShell({
   ) : children;
 
   return (
-    <article className={tool.category === "creators" ? "env-device-tool-page" : "mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10" + (isMusicSandbox ? " env-music-sandbox-shell" : "")}>
+    <article className={minimal ? "env-tool-shell-minimal" : tool.category === "creators" ? "env-device-tool-page" : "mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10" + (isMusicSandbox ? " env-music-sandbox-shell" : "")}>
       {tool.category !== "creators" ? (
       <nav className="flex flex-wrap items-center gap-2 text-xs text-muted" aria-label="Breadcrumb">
         <Link to="/" className="hover:text-fg">
@@ -698,9 +702,11 @@ export function ToolShell({
         ref={toolInterfaceRef}
         data-env-tool-id={tool.id}
         data-env-ad-eligible={adsterraAdsEnabled ? "true" : undefined}
-        className={isFullscreen
-          ? "env-tool-interface env-tool-fullscreen"
-          : tool.category === "creators" ? "env-device-tool-interface"
+        className={minimal
+          ? "env-tool-interface env-world-lab-access-shell"
+          : isFullscreen
+            ? "env-tool-interface env-tool-fullscreen"
+            : tool.category === "creators" ? "env-device-tool-interface"
           : ["song-metadata-analyzer", "audio-analyze-studio"].includes(tool.id) ? "env-tool-interface relative mt-6" : "env-tool-interface relative mt-6 rounded-2xl bg-surface p-4 shadow-[var(--shadow-border)] sm:p-6"}
         role={isFullscreen ? "dialog" : undefined}
         aria-modal={isFullscreen || undefined}
@@ -711,7 +717,8 @@ export function ToolShell({
           const action = target.closest("button,a,[role=button]");
           if (!action || (action instanceof HTMLButtonElement && action.disabled)) return;
           const label = [action.getAttribute("aria-label"), action.getAttribute("title"), action.textContent].filter(Boolean).join(" ");
-          if (/\b(run|calculate|convert|generate|analy[sz]e|process|format|validate|inspect|scan|encode|decode|resize|compress|extract|transcribe|create|execute|search|lookup|compare|merge|split|apply|build|render|submit|start|output|result|estimate|draft|plan|organize|rename|find|export|archive|more|make|capture|record|take photo|remove background|create icon|cutout|chroma key)\b/i.test(label)) {
+          const operationOverride = action.getAttribute("data-env-tool-operation");
+          if (operationOverride === "true" || (operationOverride !== "false" && isToolExecutionActionLabel(label))) {
             if (toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
               blockToolAction(event);
               return;
@@ -775,7 +782,7 @@ export function ToolShell({
             </p>
           </div>
         ) : null}
-        {!isFullscreen && tool.category !== "creators" ? <ToolCommunityPanel toolId={tool.id} discussionHref={"/community" + toolPath(tool)} initialFeed={initialCommunityFeed} /> : null}
+        {!minimal && !isFullscreen && tool.category !== "creators" ? <ToolCommunityPanel toolId={tool.id} discussionHref={"/community" + toolPath(tool)} initialFeed={initialCommunityFeed} /> : null}
       </section>
 
       {!isFullscreen && adsterraAdsEnabled ? (

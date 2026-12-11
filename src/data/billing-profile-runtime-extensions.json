@@ -1,6 +1,6 @@
 {
   "pricingVersion": "env-metering-preview-2026-10-18-v1",
-  "toolCount": 13,
+  "toolCount": 27,
   "profiles": [
     {
       "toolId": "a-book",
@@ -80,6 +80,54 @@
       "pricingVersion": "env-metering-preview-2026-10-18-v1"
     },
     {
+      "toolId": "devops-studio",
+      "toolName": "DevOps Config Studio",
+      "category": "developer",
+      "toolStatus": "active",
+      "engineType": "developer",
+      "clientSide": true,
+      "requiresBackend": false,
+      "executionMode": "local-device",
+      "billingKey": "local.general",
+      "pricingMode": "per-unit-hypothesis",
+      "provisionalSubunitsPerUnit": 200,
+      "unitLabel": "operation",
+      "meteringDimensions": [
+        "operation-count"
+      ],
+      "optionalAiAssistProfile": null,
+      "premiumRequired": false,
+      "adsEligible": false,
+      "priceStatus": "provisional",
+      "manualAuditRequired": true,
+      "classificationReason": "Virtual Developer Studio inherits the local operation family of developer-gitignore-generator; each Studio has its own separately approved token price and remains ad-free.",
+      "pricingVersion": "env-metering-preview-2026-10-18-v1"
+    },
+    {
+      "toolId": "diff-inspect-studio",
+      "toolName": "Diff & Inspect Studio",
+      "category": "developer",
+      "toolStatus": "active",
+      "engineType": "developer",
+      "clientSide": true,
+      "requiresBackend": false,
+      "executionMode": "local-device",
+      "billingKey": "local.general",
+      "pricingMode": "per-unit-hypothesis",
+      "provisionalSubunitsPerUnit": 200,
+      "unitLabel": "operation",
+      "meteringDimensions": [
+        "operation-count"
+      ],
+      "optionalAiAssistProfile": null,
+      "premiumRequired": false,
+      "adsEligible": false,
+      "priceStatus": "provisional",
+      "manualAuditRequired": true,
+      "classificationReason": "Virtual Developer Studio inherits the local operation family of json-diff; each Studio has its own separately approved token price and remains ad-free.",
+      "pricingVersion": "env-metering-preview-2026-10-18-v1"
+    },
+    {
       "toolId": "duplicate-file-finder",
       "toolName": "Duplicate File Finder",
       "category": "files",
@@ -104,6 +152,30 @@
       "priceStatus": "provisional",
       "manualAuditRequired": true,
       "classificationReason": "Backend execution metadata; a per-tool processor-cost mapping is still required.",
+      "pricingVersion": "env-metering-preview-2026-10-18-v1"
+    },
+    {
+      "toolId": "encoding-studio",
+      "toolName": "Encoding Studio",
+      "category": "developer",
+      "toolStatus": "active",
+      "engineType": "developer",
+      "clientSide": true,
+      "requiresBackend": false,
+      "executionMode": "local-device",
+      "billingKey": "local.general",
+      "pricingMode": "per-unit-hypothesis",
+      "provisionalSubunitsPerUnit": 200,
+      "unitLabel": "operation",
+      "meteringDimensions": [
+        "operation-count"
+      ],
+      "optionalAiAssistProfile": null,
+      "premiumRequired": false,
+      "adsEligible": false,
+      "priceStatus": "provisional",
+      "manualAuditRequired": true,
+      "classificationReason": "Virtual Developer Studio inherits the local operation family of base64-encoder; each Studio has its own separately approved token price and remains ad-free.",
       "pricingVersion": "env-metering-preview-2026-10-18-v1"
     },
     {
@@ -240,6 +312,126 @@
       "pricingVersion": "env-metering-preview-2026-10-18-v1"
     },
     {
+      "toolId": "hash-studio",
+      "toolName": "Hash Studio",
+      "category": "developer",
+      "toolStatus": "active",
+      "engineType": "developer",
+      "clientSide": true,
+      "requiresBackend": false,
+      "executionMode": "local-device",
+      "billingKey": "local.general",
+      "pricingMode": "per-unit-hypothesis",
+      "provisionalSubunitsPerUnit": 200,
+      "unitLabel": "operation",
+      "meteringDimensions": [
+        "operation-count"
+      ],
+      "optionalAiAssistProfile": null,
+      "premiumRequired": false,
+      "adsEligible": false,
+      "priceStatus": "provisional",
+      "manualAuditRequired": true,
+      "classificationReason": "Virtual Developer Studio inherits the local operation family of sha256-hash; each Studio has its own separately approved token price and remains ad-free.",
+      "pricingVersion": "env-metering-preview-2026-10-18-v1"
+    },
+    {
+      "toolId": "http-api-studio",
+      "toolName": "HTTP & API Studio",
+      "category": "developer",
+      "toolStatus": "active",
+      "engineType": "developer",
+      "clientSide": true,
+      "requiresBackend": false,
+      "executionMode": "local-device",
+      "billingKey": "local.general",
+      "pricingMode": "per-unit-hypothesis",
+      "provisionalSubunitsPerUnit": 200,
+      "unitLabel": "operation",
+      "meteringDimensions": [
+        "operation-count"
+      ],
+      "optionalAiAssistProfile": null,
+      "premiumRequired": false,
+      "adsEligible": false,
+      "priceStatus": "provisional",
+      "manualAuditRequired": true,
+      "classificationReason": "Virtual Developer Studio inherits the local operation family of http-status-lookup; each Studio has its own separately approved token price and remains ad-free.",
+      "pricingVersion": "env-metering-preview-2026-10-18-v1"
+    },
+    {
+      "toolId": "json-studio",
+      "toolName": "JSON Studio",
+      "category": "developer",
+      "toolStatus": "active",
+      "engineType": "developer",
+      "clientSide": true,
+      "requiresBackend": false,
+      "executionMode": "local-device",
+      "billingKey": "local.general",
+      "pricingMode": "per-unit-hypothesis",
+      "provisionalSubunitsPerUnit": 200,
+      "unitLabel": "operation",
+      "meteringDimensions": [
+        "operation-count"
+      ],
+      "optionalAiAssistProfile": null,
+      "premiumRequired": false,
+      "adsEligible": false,
+      "priceStatus": "provisional",
+      "manualAuditRequired": true,
+      "classificationReason": "Virtual Developer Studio inherits the local operation family of json-formatter; each Studio has its own separately approved token price and remains ad-free.",
+      "pricingVersion": "env-metering-preview-2026-10-18-v1"
+    },
+    {
+      "toolId": "jwt-studio",
+      "toolName": "JWT Studio",
+      "category": "developer",
+      "toolStatus": "active",
+      "engineType": "developer",
+      "clientSide": true,
+      "requiresBackend": false,
+      "executionMode": "local-device",
+      "billingKey": "local.general",
+      "pricingMode": "per-unit-hypothesis",
+      "provisionalSubunitsPerUnit": 200,
+      "unitLabel": "operation",
+      "meteringDimensions": [
+        "operation-count"
+      ],
+      "optionalAiAssistProfile": null,
+      "premiumRequired": false,
+      "adsEligible": false,
+      "priceStatus": "provisional",
+      "manualAuditRequired": true,
+      "classificationReason": "Virtual Developer Studio inherits the local operation family of jwt-decoder; each Studio has its own separately approved token price and remains ad-free.",
+      "pricingVersion": "env-metering-preview-2026-10-18-v1"
+    },
+    {
+      "toolId": "markup-studio",
+      "toolName": "Markup & Style Studio",
+      "category": "developer",
+      "toolStatus": "active",
+      "engineType": "developer",
+      "clientSide": true,
+      "requiresBackend": false,
+      "executionMode": "local-device",
+      "billingKey": "local.general",
+      "pricingMode": "per-unit-hypothesis",
+      "provisionalSubunitsPerUnit": 200,
+      "unitLabel": "operation",
+      "meteringDimensions": [
+        "operation-count"
+      ],
+      "optionalAiAssistProfile": null,
+      "premiumRequired": false,
+      "adsEligible": false,
+      "priceStatus": "provisional",
+      "manualAuditRequired": true,
+      "classificationReason": "Virtual Developer Studio inherits the local operation family of javascript-formatter; each Studio has its own separately approved token price and remains ad-free.",
+      "pricingVersion": "env-metering-preview-2026-10-18-v1"
+    },
+    {
       "toolId": "music-downloader",
       "toolName": "Music Downloader",
       "category": "audio",
@@ -266,6 +458,30 @@
       "priceStatus": "provisional",
       "manualAuditRequired": true,
       "classificationReason": "Backend execution metadata and audio category/engine.",
+      "pricingVersion": "env-metering-preview-2026-10-18-v1"
+    },
+    {
+      "toolId": "regex-studio",
+      "toolName": "Regex Studio",
+      "category": "developer",
+      "toolStatus": "active",
+      "engineType": "developer",
+      "clientSide": true,
+      "requiresBackend": false,
+      "executionMode": "local-device",
+      "billingKey": "local.general",
+      "pricingMode": "per-unit-hypothesis",
+      "provisionalSubunitsPerUnit": 200,
+      "unitLabel": "operation",
+      "meteringDimensions": [
+        "operation-count"
+      ],
+      "optionalAiAssistProfile": null,
+      "premiumRequired": false,
+      "adsEligible": false,
+      "priceStatus": "provisional",
+      "manualAuditRequired": true,
+      "classificationReason": "Virtual Developer Studio inherits the local operation family of regex-tester; each Studio has its own separately approved token price and remains ad-free.",
       "pricingVersion": "env-metering-preview-2026-10-18-v1"
     },
     {
@@ -319,6 +535,126 @@
       "priceStatus": "provisional",
       "manualAuditRequired": true,
       "classificationReason": "Backend execution metadata; a per-tool processor-cost mapping is still required.",
+      "pricingVersion": "env-metering-preview-2026-10-18-v1"
+    },
+    {
+      "toolId": "sql-studio",
+      "toolName": "SQL Studio",
+      "category": "developer",
+      "toolStatus": "active",
+      "engineType": "developer",
+      "clientSide": true,
+      "requiresBackend": false,
+      "executionMode": "local-device",
+      "billingKey": "local.general",
+      "pricingMode": "per-unit-hypothesis",
+      "provisionalSubunitsPerUnit": 200,
+      "unitLabel": "operation",
+      "meteringDimensions": [
+        "operation-count"
+      ],
+      "optionalAiAssistProfile": null,
+      "premiumRequired": false,
+      "adsEligible": false,
+      "priceStatus": "provisional",
+      "manualAuditRequired": true,
+      "classificationReason": "Virtual Developer Studio inherits the local operation family of sql-formatter; each Studio has its own separately approved token price and remains ad-free.",
+      "pricingVersion": "env-metering-preview-2026-10-18-v1"
+    },
+    {
+      "toolId": "the-world-lab",
+      "toolName": "The World Lab",
+      "category": "developer",
+      "toolStatus": "active",
+      "engineType": "developer",
+      "clientSide": true,
+      "requiresBackend": false,
+      "executionMode": "local-device",
+      "billingKey": "local.general",
+      "pricingMode": "per-unit-hypothesis",
+      "provisionalSubunitsPerUnit": 200,
+      "unitLabel": "operation",
+      "meteringDimensions": [
+        "operation-count"
+      ],
+      "optionalAiAssistProfile": null,
+      "premiumRequired": false,
+      "adsEligible": false,
+      "priceStatus": "provisional",
+      "manualAuditRequired": true,
+      "classificationReason": "Virtual Developer Studio inherits the local operation family of javascript-formatter; each Studio has its own separately approved token price and remains ad-free.",
+      "pricingVersion": "env-metering-preview-2026-10-18-v1"
+    },
+    {
+      "toolId": "time-cron-studio",
+      "toolName": "Time & Cron Studio",
+      "category": "developer",
+      "toolStatus": "active",
+      "engineType": "developer",
+      "clientSide": true,
+      "requiresBackend": false,
+      "executionMode": "local-device",
+      "billingKey": "local.general",
+      "pricingMode": "per-unit-hypothesis",
+      "provisionalSubunitsPerUnit": 200,
+      "unitLabel": "operation",
+      "meteringDimensions": [
+        "operation-count"
+      ],
+      "optionalAiAssistProfile": null,
+      "premiumRequired": false,
+      "adsEligible": false,
+      "priceStatus": "provisional",
+      "manualAuditRequired": true,
+      "classificationReason": "Virtual Developer Studio inherits the local operation family of cron-parser; each Studio has its own separately approved token price and remains ad-free.",
+      "pricingVersion": "env-metering-preview-2026-10-18-v1"
+    },
+    {
+      "toolId": "uuid-studio",
+      "toolName": "UUID Studio",
+      "category": "developer",
+      "toolStatus": "active",
+      "engineType": "developer",
+      "clientSide": true,
+      "requiresBackend": false,
+      "executionMode": "local-device",
+      "billingKey": "local.general",
+      "pricingMode": "per-unit-hypothesis",
+      "provisionalSubunitsPerUnit": 200,
+      "unitLabel": "operation",
+      "meteringDimensions": [
+        "operation-count"
+      ],
+      "optionalAiAssistProfile": null,
+      "premiumRequired": false,
+      "adsEligible": false,
+      "priceStatus": "provisional",
+      "manualAuditRequired": true,
+      "classificationReason": "Virtual Developer Studio inherits the local operation family of uuid-generator; each Studio has its own separately approved token price and remains ad-free.",
+      "pricingVersion": "env-metering-preview-2026-10-18-v1"
+    },
+    {
+      "toolId": "ux-ui-studio",
+      "toolName": "UX/UI Studio",
+      "category": "developer",
+      "toolStatus": "active",
+      "engineType": "developer",
+      "clientSide": true,
+      "requiresBackend": false,
+      "executionMode": "local-device",
+      "billingKey": "local.general",
+      "pricingMode": "per-unit-hypothesis",
+      "provisionalSubunitsPerUnit": 200,
+      "unitLabel": "operation",
+      "meteringDimensions": [
+        "operation-count"
+      ],
+      "optionalAiAssistProfile": null,
+      "premiumRequired": false,
+      "adsEligible": false,
+      "priceStatus": "provisional",
+      "manualAuditRequired": true,
+      "classificationReason": "Virtual Developer Studio inherits the local operation family of javascript-formatter; each Studio has its own separately approved token price and remains ad-free.",
       "pricingVersion": "env-metering-preview-2026-10-18-v1"
     },
     {

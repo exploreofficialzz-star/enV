@@ -1927,7 +1927,7 @@ export default function WorldLab() {
   async function importCadGeometry(file:File|undefined){
     if(!file)return;
     const current=projectForEdits.current;
-    if(!current){setError("Create or open an invention before importing CAD geometry.");return;}
+    if(!current){telemetry?.finish("failure", "WORLD_LAB_PROJECT_REQUIRED");setError("Create or open an invention before importing CAD geometry.");return;}
     try{
       if(file.size>1024*1024)throw new Error("CAD geometry files must be 1 MB or smaller.");
       const exchange=parseWorldLabCadExchange(await file.text());
@@ -1936,7 +1936,8 @@ export default function WorldLab() {
       mutateProject(()=>merged);
       setMessage("Imported "+importedCount+" supported CAD part(s). Existing scientific records and project settings were preserved.");
       setError("");
-    }catch(cause){setError(cause instanceof Error?cause.message:"CAD geometry could not be imported.");}
+      telemetry?.finish("success");
+    }catch(cause){telemetry?.finish("failure", "WORLD_LAB_CAD_IMPORT_FAILED");setError(cause instanceof Error?cause.message:"CAD geometry could not be imported.");}
   }
   async function exportCadGlb(){
     const current=projectForEdits.current,handles=sceneRef.current;
@@ -2015,7 +2016,7 @@ export default function WorldLab() {
         imported=readWorldLabProjectJson(json);
       }
       if((workspaceDirty || (savedRevision === null && runs.length > 0)) &&
-         !window.confirm("Discard unsaved local edits or recorded experiments and import a different project?")) return;
+         !window.confirm("Discard unsaved local edits or recorded experiments and import a different project?")) { telemetry?.finish("cancelled"); return; }
       restoreRunsEpoch.current++;
       const now=new Date().toISOString();
       setProject(parseWorldLabProject({...imported,
@@ -2035,7 +2036,8 @@ export default function WorldLab() {
       setMessage(isCompleteArchive?
         "Imported the complete invention, original revision and scientific history. Save locally to preserve all evidence on this device.":
         "Imported a local project copy. Save it to keep it on this device.");
-    }catch(cause){setError(cause instanceof Error?cause.message:"This file could not be imported.");}
+      telemetry?.finish("success");
+    }catch(cause){telemetry?.finish("failure", "WORLD_LAB_PROJECT_IMPORT_FAILED");setError(cause instanceof Error?cause.message:"This file could not be imported.");}
   }
   function openSavedProject(id:string){
     const saved=savedProjects.find(p=>p.id===id);

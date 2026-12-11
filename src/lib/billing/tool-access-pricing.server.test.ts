@@ -4,6 +4,7 @@ import approvedPrices from "../../data/billing-tool-access-approvals.json" with 
 import billingProfiles from "../../data/billing-profiles.json" with { type: "json" };
 import runtimeProfiles from "../../data/billing-profile-runtime-extensions.json" with { type: "json" };
 import offlineEligibleTools from "../../data/offline-eligible-tools.json" with { type: "json" };
+import { DEVELOPER_STUDIOS } from "../developer-studios-catalog.ts";
 import { getBillingProfileIndexSummary, getToolBillingProfile } from "./tool-profiles.server.ts";
 import { getApprovedToolAccessPrice, getToolAccessPricingDiagnostics, getToolAccessPricingSummary, isToolAccessBillingEnabled } from "./tool-access-pricing.server.ts";
 
@@ -123,6 +124,21 @@ test("every owner-approved local tariff entry validates independently and remain
     profile.billingKey.startsWith("local.") &&
     ["web", "android", "ios"].every((platform) => profile.platforms.includes(platform))
   ));
+});
+
+test("every virtual Developer Studio has its own approved ad-free local tariff", () => {
+  assert.equal(DEVELOPER_STUDIOS.length, 14);
+  for (const studio of DEVELOPER_STUDIOS) {
+    const source = getToolBillingProfile(studio.sourceId);
+    const profile = getToolBillingProfile(studio.id);
+    const price = getApprovedToolAccessPrice(studio.id);
+    assert.ok(source && source.billingKey.startsWith("local."), studio.sourceId);
+    assert.ok(profile, studio.id);
+    assert.ok(price, studio.id);
+    assert.equal(profile.billingKey, source.billingKey, studio.id);
+    assert.equal(price.subunitsPerSession >= 1_000, true, studio.id);
+    assert.equal(price.pricingBasis, "owner-directed-premium-local-floor", studio.id);
+  }
 });
 
 test("unpriced cloud, unknown and malformed tool IDs never resolve to a local tariff", () => {

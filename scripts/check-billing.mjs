@@ -88,6 +88,7 @@ const nativeInventory = JSON.parse(nativeInventoryText);
 const offlineEligibleToolIds = new Set(JSON.parse(await read("src/data/offline-eligible-tools.json")).profiles.map((profile) => profile.toolId));
 const manuallyApprovedToolAccessIds = new Set(JSON.parse(await read("src/data/billing-tool-access-approvals.json")).profiles.map((profile) => profile.toolId));
 const { DATETIME_TOOL_EXTENSIONS } = await import("../src/lib/datetime/catalog-tools.ts");
+const { DEVELOPER_STUDIOS } = await import("../src/lib/developer-studios-catalog.ts");
 const baseProfileIds = new Set(profiles.profiles.map((profile) => profile.toolId));
 const runtimeExtensionProfileIds = new Set(runtimeExtensionProfileIndex.profiles.map((profile) => profile.toolId));
 const profileIds = new Set([...baseProfileIds, ...runtimeExtensionProfileIds]);
@@ -95,6 +96,7 @@ const runtimeCatalog = parseFinalCatalog(await read("src/data/catalog.ts"));
 const expectedRuntimeToolIds = new Set(runtimeCatalog.map((tool) => tool.id));
 for (const id of nativeInventory.runtimeExtensionIds ?? []) expectedRuntimeToolIds.add(id);
 for (const tool of DATETIME_TOOL_EXTENSIONS) expectedRuntimeToolIds.add(tool.id);
+for (const studio of DEVELOPER_STUDIOS) expectedRuntimeToolIds.add(studio.id);
 
 for (const table of ["billing_accounts", "billing_credit_ledger", "billing_reservations", "billing_purchase_intents", "billing_entitlements", "billing_entitlement_events", "billing_webhook_events", "billing_usage_events"]) {
   assert.match(migration, new RegExp(`create table if not exists ${table}\\b`, "i"), `missing table ${table}`);
@@ -197,7 +199,7 @@ assert.equal(profiles.toolCount, runtimeCatalog.length, "generated base-catalogu
 assert.deepEqual([...expectedRuntimeToolIds].filter((id) => !profileIds.has(id)), [], "every base-catalogue and native runtime-extension tool must have an auditable billing profile");
 assert.equal(runtimeExtensionProfileIndex.toolCount, runtimeExtensionProfileIndex.profiles.length, "runtime-extension profile count must match its header");
 assert.equal(runtimeExtensionProfileIds.size, runtimeExtensionProfileIndex.profiles.length, "runtime-extension profile IDs must be unique");
-const expectedExtensionIds = [...new Set([...(nativeInventory.runtimeExtensionIds ?? []), ...DATETIME_TOOL_EXTENSIONS.map((tool) => tool.id)])].filter((id) => !new Set(runtimeCatalog.map((tool) => tool.id)).has(id)).sort();
+const expectedExtensionIds = [...new Set([...(nativeInventory.runtimeExtensionIds ?? []), ...DATETIME_TOOL_EXTENSIONS.map((tool) => tool.id), ...DEVELOPER_STUDIOS.map((studio) => studio.id)])].filter((id) => !new Set(runtimeCatalog.map((tool) => tool.id)).has(id)).sort();
 assert.deepEqual([...runtimeExtensionProfileIds].sort(), expectedExtensionIds, "supplemental billing profiles must exactly cover native runtime extensions missing from the catalogue");
 assert.ok(runtimeExtensionProfileIndex.profiles.every((profile) => profile.billingKey && profile.pricingMode && profile.manualAuditRequired === true && profile.adsEligible === false && profile.priceStatus === "provisional"), "runtime extensions require explicit, provisional, ad-free billing profiles");
 const sceneStudioBillingProfile = runtimeExtensionProfileIndex.profiles.find((profile) => profile.toolId === "scene-studio");

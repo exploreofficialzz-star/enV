@@ -420,3 +420,23 @@
     outline-offset: 2px;
   }
 }
+
+/* Minimal access shell: preserve World Lab's immersive, edge-to-edge workspace. */
+.env-tool-shell-minimal {
+  width: 100%;
+  max-width: none !important;
+  min-height: 100dvh;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.env-tool-shell-minimal > :not(.env-world-lab-access-shell) {
+  display: none !important;
+}
+.env-world-lab-access-shell {
+  min-height: 100dvh;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
