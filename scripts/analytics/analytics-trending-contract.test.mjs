@@ -81,6 +81,7 @@ test("Android consumes the shared real-usage order without adding Trending helpe
   const homeSource = android.split("private fun HomeScreen(")[1]?.split("@Composable\nprivate fun MostUsedToolsTray")[0] ?? "";
   assert.ok(homeSource.length > 0);
   assert.match(homeSource, /NativeTrendingToolsClient\.fetchFeed\(\)/);
+  assert.match(homeSource, /catalog\.accessibilityDiscoveryTools\(\) \+ catalog\.developerStudioTools\(\)/, "Android Trending must resolve virtual Developer Studios as well as the other catalog records");
   assert.match(homeSource, /trendingIds\.mapNotNull/);
   assert.match(homeSource, /mutableStateOf\(emptyList<String>\(\)\)/);
   assert.match(homeSource, /feed\.mode == "analytics"/);
@@ -102,6 +103,7 @@ test("iOS consumes the shared real-usage order without adding Trending helper co
   const homeSource = ios.split("struct HomeView: View")[1]?.split("private struct ResponsiveToolGrid")[0] ?? "";
   assert.ok(homeSource.length > 0);
   assert.match(homeSource, /NativeTrendingToolsClient\.fetchFeed\(\)/);
+  assert.match(homeSource, /store\.catalog\.accessibilityDiscoveryTools\(\) \+ store\.catalog\.developerStudioTools\(\)/, "iOS Trending must resolve virtual Developer Studios as well as the other catalog records");
   assert.match(homeSource, /trendingToolIDs\.compactMap/);
   assert.match(homeSource, /feed\.mode == "analytics"/);
   assert.doesNotMatch(homeSource, /fallbackTrendingToolIDs|randomCrossCategoryTrendingTools|\.shuffled\(\)/);
