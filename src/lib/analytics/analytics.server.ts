@@ -381,7 +381,7 @@ export async function getPublicTrendingTools() {
          select tool_id,
            count(*) filter (where event_name='tool_started') as starts,
            count(*) filter (where event_name='tool_completed') as completed,
-           count(*) filter (where event_name='tool_viewed') as views,
+           count(*) filter (where event_name='tool_viewed') as views
          from product_analytics_events
          where received_at >= now() - interval '30 days' and tool_id is not null
          group by tool_id
