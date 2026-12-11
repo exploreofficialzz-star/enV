@@ -466,23 +466,6 @@ private struct NativeTrendingFeed {
     let mode: String
 }
 
-private func randomCrossCategoryTrendingTools(from tools: [Tool], limit: Int = 12) -> [Tool] {
-    var groups = Dictionary(grouping: tools.filter {
-        ($0.status == "active" || $0.status == "beta") && !$0.isUnderProduction
-    }, by: \.category).values.map { $0.shuffled() }.shuffled()
-    var selection: [Tool] = []
-    while selection.count < limit {
-        var addedInRound = false
-        for index in groups.indices where selection.count < limit {
-            guard !groups[index].isEmpty else { continue }
-            selection.append(groups[index].removeFirst())
-            addedInRound = true
-        }
-        if !addedInRound { break }
-    }
-    return selection
-}
-
 private enum NativeTrendingToolsClient {
     static func fetchFeed() async -> NativeTrendingFeed {
         guard let raw = Bundle.main.object(forInfoDictionaryKey: "ENV_API_BASE_URL") as? String,
@@ -533,7 +516,6 @@ struct HomeView: View {
     let onAssistant: () -> Void
     @State private var searchText = ""
     @State private var trendingToolIDs: [String] = []
-    @State private var fallbackTrendingToolIDs: [String] = []
     @State private var homePath = NavigationPath()
     @FocusState private var isHomeSearchFocused: Bool
     private var hasSearchText: Bool { !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -543,8 +525,7 @@ struct HomeView: View {
         else { onSearch(searchText.trimmingCharacters(in: .whitespacesAndNewlines)) }
     }
     private var homeTools: [Tool] {
-        let selectedIDs = trendingToolIDs.isEmpty ? fallbackTrendingToolIDs : trendingToolIDs
-        return selectedIDs.compactMap { store.catalog.displayTool(for: $0) }
+        return trendingToolIDs.compactMap { store.catalog.displayTool(for: $0) }
             .filter { ($0.status == "active" || $0.status == "beta") && !$0.isUnderProduction }
             .prefix(horizontalSizeClass == .regular ? 12 : 6)
             .map { $0 }
@@ -682,23 +663,14 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity)
             }
             .modifier(Screen())
-            .onAppear {
-                if fallbackTrendingToolIDs.isEmpty {
-                    fallbackTrendingToolIDs = randomCrossCategoryTrendingTools(
-                        from: store.catalog.accessibilityDiscoveryTools()
-                    ).map(\.id)
-                }
-            }
             .task {
                 while !Task.isCancelled {
                     let feed = await NativeTrendingToolsClient.fetchFeed()
-                    let eligibleIDs = Set(store.catalog.accessibilityDiscoveryTools()
-                        .filter { ($0.status == "active" || $0.status == "beta") && !$0.isUnderProduction }
-                        .map(\.id))
-                    let liveIDs = feed.toolIDs.filter { eligibleIDs.contains($0) }
-                    if !liveIDs.isEmpty {
-                        trendingToolIDs = liveIDs
-                        break
+                    if feed.mode == "analytics" {
+                        let eligibleIDs = Set(store.catalog.accessibilityDiscoveryTools()
+                            .filter { ($0.status == "active" || $0.status == "beta") && !$0.isUnderProduction }
+                            .map(\.id))
+                        trendingToolIDs = feed.toolIDs.filter { eligibleIDs.contains($0) }
                     }
                     do {
                         try await Task.sleep(nanoseconds: 300_000_000_000)
