@@ -66,6 +66,6 @@ const footer = `
 - The native implementation covers offline calculators and reference guidance. Stem AI and broader Web Audio DSP remain Web-first; catalogue presence is not native parity.
 - LUFS-like values are labelled approximate and are not BS.1770/EBU R128 compliance readings. Practice preview uses playback-rate pitch/speed changes (no pitch lock), and those playback-rate controls are not baked into the exported WAV.
 `;
-const output = new URL("../docs/audits/enV-audio-studios-slug-map.md", import.meta.url);
+const output = new URL("../audit/enV-audio-studios-slug-map.md", import.meta.url);
 fs.writeFileSync(output, header + rows + footer);
 console.log(`Wrote slug map for ${audio.length} Audio routes to ${output.pathname}`);

@@ -15,8 +15,8 @@ const requiredFiles = [
   'src/data/blog-articles.ts',
   'server/routes/api/billing/tool.get.ts',
   'migrations/0003_offline_wallet.sql',
-  'docs/billing-offline-wallet-security.md',
-  'docs/support-center-content-and-editorial.md',
+  'audit/billing-offline-wallet-security.md',
+  'audit/support-center-content-and-editorial.md',
 ];
 for (const file of requiredFiles) assert.ok(existsSync(file), `Missing support-center artifact: ${file}`);
 
@@ -42,7 +42,7 @@ const help = read('src/routes/help.tsx');
 const tokens = read('src/routes/token-guide.tsx');
 const detail = read('src/routes/tokens.$toolId.tsx');
 const migration = read('migrations/0003_offline_wallet.sql');
-const security = read('docs/billing-offline-wallet-security.md');
+const security = read('audit/billing-offline-wallet-security.md');
 
 for (const path of ['/blog', '/help', '/token-guide', '/report-bugs', '/suggest-tool']) assert.ok(header.includes(path), `overflow header menu is missing ${path}`);
 const feedbackRequest = read('src/components/feedback/feedback-request-page.tsx');

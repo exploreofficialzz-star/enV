@@ -19,14 +19,14 @@ const iosCatalogTests = read("apps/ios/enVTests/CatalogCoreTests.swift");
 const iosInfo = read("apps/ios/enV/Info.plist");
 const androidManifest = read("apps/android/app/src/main/AndroidManifest.xml");
 const vercelConfig = JSON.parse(read("vercel.json"));
-const productionReadiness = read("docs/production-readiness.md");
+const productionReadiness = read("audit/production-readiness.md");
 const iosProject = read("apps/ios/enV.xcodeproj/project.pbxproj");
 const nativeCoverage = read("scripts/check-native-coverage.mjs");
 const androidCoverage = read("apps/android/native-tool-coverage.txt");
 const iosCoverage = read("apps/ios/native-tool-coverage.txt");
 const inventory = JSON.parse(read("apps/shared/native-engine-inventory.json"));
 const billingProfiles = JSON.parse(read("src/data/billing-profile-runtime-extensions.json"));
-const deviceAcceptance = read("docs/camera-studio-device-acceptance.md");
+const deviceAcceptance = read("audit/camera-studio-device-acceptance.md");
 const androidBuild = read("apps/android/app/build.gradle.kts");
 
 

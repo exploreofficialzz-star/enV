@@ -40,8 +40,8 @@ const required = [
   "apps/ios/enV/OfflineWalletNativeAPI.swift",
   "apps/ios/enVTests/OfflineWalletProtocolTests.swift",
   "apps/ios/enV.xcodeproj/project.pbxproj",
-  "docs/billing-offline-wallet-security.md",
-  "docs/billing-offline-wallet-integration-phase5.md",
+  "audit/billing-offline-wallet-security.md",
+  "audit/billing-offline-wallet-integration-phase5.md",
   ".env.example",
 ];
 for (const file of required) assert.ok(existsSync(file), `Missing offline-wallet artifact: ${file}`);

@@ -48,7 +48,7 @@ const iosApp = read("apps/ios/enV/enVApp.swift");
 const iosInfo = read("apps/ios/enV/ContentViews.swift");
 const iosInfoPlist = read("apps/ios/enV/Info.plist");
 const iosProject = read("apps/ios/enV.xcodeproj/project.pbxproj");
-const rollout = read("docs/adsterra-web-rollout.md");
+const rollout = read("audit/adsterra-web-rollout.md");
 
 assert.doesNotMatch(root, /google-adsense-account|ca-pub-\\d{16}/, "The Web document head must not publish AdSense verification metadata.");
 assert.doesNotMatch(shell, /AdSlot|showGoogleRewardedAd|rewardedUnitPath|rewardedAdsConfigured/, "Web tool access must not depend on AdSense or Google Ad Manager.");

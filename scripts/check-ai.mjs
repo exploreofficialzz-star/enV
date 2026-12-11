@@ -9,7 +9,7 @@
  *  - a secret-looking name carries the public VITE_ prefix anywhere in tracked config/source;
  *  - AI code persists to web storage, evals, or renders HTML from model output;
  *  - the task, model or feature registries are inconsistent with each other or the catalog;
- *  - the AI environment variables are not documented in .env.example and docs/ai-infrastructure.md;
+ *  - the AI environment variables are not documented in .env.example and audit/ai-infrastructure.md;
  *  - the AI tests are not part of `npm test`, or this audit is not part of `npm run verify`.
  * Warnings (never fail) describe the current environment, e.g. no provider configured.
  */
@@ -239,11 +239,11 @@ for (const name of SECRET_ENV_NAMES) if (!readNames.has(name) && !["HF_TOKEN"].i
 const envExample = existsSync(join(root, ".env.example")) ? read(join(root, ".env.example")) : "";
 const docs = existsSync(join(root, "docs", "ai-infrastructure.md")) ? read(join(root, "docs", "ai-infrastructure.md")) : "";
 if (!envExample) fail(".env.example is missing");
-if (!docs) fail("docs/ai-infrastructure.md is missing");
+if (!docs) fail("audit/ai-infrastructure.md is missing");
 for (const name of readNames) {
   if (name === "VITE_AUTH_ENABLED") continue;
   if (!envExample.includes(name)) fail(`${name} is read by config.ts but not documented in .env.example`);
-  if (!docs.includes(name)) fail(`${name} is read by config.ts but not documented in docs/ai-infrastructure.md`);
+  if (!docs.includes(name)) fail(`${name} is read by config.ts but not documented in audit/ai-infrastructure.md`);
 }
 for (const m of envExample.matchAll(/^\s*#?\s*([A-Z][A-Z0-9_]+)=(.+)$/gm)) {
   const [, name, value] = m;

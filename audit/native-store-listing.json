@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "status": "draft-not-submitted",
+  "reviewedAt": "2026-12-07",
+  "productName": "enV",
+  "publisher": "chAs Technologies LLC",
+  "canonicalWebsite": "https://envtools.store",
+  "android": {
+    "appName": "enV",
+    "applicationId": "com.chastech.env",
+    "category": "Tools",
+    "shortDescription": "One tools platform: native business, file, developer and scanning workflows.",
+    "fullDescription": "enV is a cross-platform tools ecosystem for work across development, business, creative and productivity workflows.\n\nThe Android app provides native screens and workflows for supported business tasks, file and document operations, developer utilities, QR and barcode scanning, and selected everyday tools. Each tool lists its available inputs, options and result checks.\n\nExplore the wider enV platform at https://envtools.store. Tools that are available on enV Web but not in the native app open as separate pages in your system browser; the website is not embedded inside the app.\n\nProcessing varies by tool. Some tasks run on your device; connected services require an internet connection. Review the tool's notice before submitting information.\n\nUse enV for focused tasks and supported workflows, inspect each result, and choose how to save or share it.",
+    "supportUrl": "https://envtools.store/help",
+    "privacyPolicyUrl": "https://envtools.store/privacy",
+    "listingUrl": null,
+    "assetReadiness": "Not verified. Capture screenshots from the actual release build on supported Android devices before submission."
+  },
+  "ios": {
+    "appName": "enV",
+    "bundleIdentifier": "com.chastech.env",
+    "subtitle": "Work, business & creation",
+    "promotionalText": "Explore enV's wider tools platform. Native workflows cover business, files, developer tasks and scanning; Web-only tools open separately in your browser.",
+    "description": "enV is a cross-platform tools ecosystem for work across development, business, creative and productivity workflows.\n\nThe iOS app provides native screens and workflows for supported business tasks, file and document operations, developer utilities, QR and barcode scanning, and selected everyday tools. Each tool lists its available inputs, options and result checks.\n\nExplore the wider enV platform at https://envtools.store. Tools that are available on enV Web but not in the native app open as separate pages in your system browser; the website is not embedded inside the app.\n\nProcessing varies by tool. Some tasks run on your device; connected services require an internet connection. Review the tool's notice before submitting information.\n\nUse enV for focused tasks and supported workflows, inspect each result, and choose how to save or share it.",
+    "keywords": "productivity,developer,business,design,files,documents,qr,barcode,creative,tools",
+    "primaryCategory": "Utilities",
+    "secondaryCategory": "Productivity",
+    "supportUrl": "https://envtools.store/help",
+    "privacyPolicyUrl": "https://envtools.store/privacy",
+    "listingUrl": null,
+    "assetReadiness": "Not verified. Capture screenshots from the actual release build on supported iPhone sizes before submission."
+  },
+  "crossSurface": {
+    "nativeAppPolicy": "Native Android and iOS screens execute native-ready tools. Web-only tools are opened as separate pages in the system browser.",
+    "networkDisclosure": "Do not claim that the whole app works offline. Network and local-processing requirements vary by tool.",
+    "screenshotsRequired": [
+      "Native home and tool discovery",
+      "A native calculator input and result",
+      "Native QR or barcode scanning with permission granted",
+      "A native file workflow and its exported result",
+      "The Web-only handoff shown without embedding the Web application"
+    ],
+    "publication": "No Google Play or Apple App Store listing URL is recorded until the live product page and store account release are verified."
+  }
+}
