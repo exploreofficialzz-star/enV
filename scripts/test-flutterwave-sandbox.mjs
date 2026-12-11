@@ -233,6 +233,7 @@ async function main() {
   const mobileFail = mobileResults.filter((item) =>
     item.status === "FAIL" || item.status === "ERROR" || item.status === "NO_NETWORKS",
   ).length;
+  const mobileNoNetworks = mobileResults.filter((item) => item.status === "NO_NETWORKS").length;
 
   console.log("\nCARD CURRENCY / COUNTRY INITIALIZATION");
   for (const item of cardResults) console.log(JSON.stringify(item));
@@ -245,6 +246,7 @@ async function main() {
     cardSkippedByPublishedCurrencyCoverage: cardSkipped,
     mobileCountries: mobileResults.length,
     mobileWithNetworks: mobilePass,
+    mobileNoNetworks,
     mobileFailed: mobileFail,
     mode: "sandbox",
     liveMoneyMovement: false,
