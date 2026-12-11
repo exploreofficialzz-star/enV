@@ -170,7 +170,7 @@ TOP-LEVEL FIELDS
 "post": { "bloom": 0 to 3, "bloomThreshold": 0 to 1, "vignette": 0 to 1, "grain": 0 to 1, "depthOfField": 0 to 1, "focusDistance": metres, "toneMapping": ${list(TONE_MAPPINGS)}, "exposure": 0.1 to 4, "contrast": 0.5 to 2, "saturation": 0 to 2 }
 "objects": [ ... ]   "layers": [ ... ]   "audio": [ ... ]   "animations": [ ... ]
 "dialogue": [ { "speaker": "hero", "text": "Hello", "start": 1 } ]   "voices": { "hero": { "voice": "default", "speed": 1 } }
-- In the "voices" map, use one entry for each exact dialogue speaker name. The "voice" may be "female", "male", "british female", "british male", "default", or an exact voice id; "speed" is 0.5 to 2.
+- In the "voices" map, use one entry for each exact dialogue speaker name. The "voice" may be "female", "male", "british female", "british male", "default", or an exact voice id (for example "zoey", "easton", "maeve", "hugh", or a character voice such as "grub-the-ogre"); "speed" is 0.5 to 2.
 - Follow natural-language requests such as "use a female narrator", "make the hero male", or "switch between female and male voices for different speakers". Keep each speaker voice stable across all its lines; use "default" when gender is not specified.
 "captions": { "enabled": true, "style": ${list(CAPTION_STYLES)}, "placement": ${list(CAPTION_PLACEMENTS)}, "anchorY": 0.1 to 0.95, "fontScale": 0.5 to 2, "wordsPerGroup": 1 to 6, "highlightColor": "#ffd400", "speakerColors": { "hero": "#ffd400" } }  (captions show a few words at a time, timed to the speech)
 "export": { "format": "mp4" | "webm", "quality": "low" | "medium" | "high" }

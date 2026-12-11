@@ -6,7 +6,7 @@ on:
       - "src/lib/scene-studio/**"
       - "src/components/engines/scene-studio-voice.tsx"
       - "src/components/engines/scene-studio-engine.tsx"
-      - "public/models/voice/headtts/**"
+      - "public/models/voice/phonon-tts-*/**"
       - "scripts/audit-scene-studio-browser.mjs"
       - ".github/workflows/scene-studio-voice-acceptance.yml"
   push:
@@ -15,7 +15,7 @@ on:
       - "src/lib/scene-studio/**"
       - "src/components/engines/scene-studio-voice.tsx"
       - "src/components/engines/scene-studio-engine.tsx"
-      - "public/models/voice/headtts/**"
+      - "public/models/voice/phonon-tts-*/**"
       - "scripts/audit-scene-studio-browser.mjs"
       - ".github/workflows/scene-studio-voice-acceptance.yml"
 
@@ -74,7 +74,7 @@ jobs:
       - name: Typecheck application after route generation
         run: npm run typecheck
 
-      - name: Verify first-run install, single female default and audible browser playback
+      - name: Verify first-run install, the two Phonon default voices and audible browser playback
         run: npm run audit:scene-studio:browser
 
       - name: Upload browser acceptance report

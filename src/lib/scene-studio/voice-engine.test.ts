@@ -1,73 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  DEFAULT_FEMALE_KOKORO_VOICE,
-  DEFAULT_KOKORO_VOICE,
-  DEFAULT_MALE_KOKORO_VOICE,
-  DEFAULT_SCENE_KOKORO_VOICES,
-  KOKORO_VOICES,
-  KokoroVoiceEngine,
-  LEAD_SILENCE_SECONDS,
-  fnv1a,
-  resampleLinear,
-  resolveKokoroVoice,
-  toSpokenAudio,
-  visemeTimesFrom,
-  wordTimesFrom,
-} from "./voice-kokoro.ts";
-import type { BackendSynthesis, BackendSynthesisRequest, SpeechBackend } from "./voice-kokoro.ts";
+import { LEAD_SILENCE_SECONDS, LocalVoiceEngine, fnv1a, resampleLinear, toSpokenAudio, visemeTimesFrom, wordTimesFrom } from "./voice-engine.ts";
+import type { BackendSynthesis, BackendSynthesisRequest, SpeechBackend } from "./voice-engine.ts";
+import { DEFAULT_FEMALE_PHONON_VOICE, DEFAULT_MALE_PHONON_VOICE, PHONON_PROFILE } from "./voice-phonon.ts";
 
-test("an exact Kokoro id is used as is, and the same speaker always gets the same voice", () => {
-  assert.equal(resolveKokoroVoice("am_adam", "ana"), "am_adam");
-  assert.equal(resolveKokoroVoice("AM_ADAM", "ana"), "am_adam");
-  assert.equal(resolveKokoroVoice("default", "ana"), resolveKokoroVoice("default", "ana"));
-  assert.equal(resolveKokoroVoice(undefined), DEFAULT_KOKORO_VOICE);
-  assert.equal(resolveKokoroVoice("default"), DEFAULT_KOKORO_VOICE);
-});
-
-test("automatic speakers use the single installed female voice", () => {
-  const names = ["ana", "ben", "carl", "dina", "eli", "fay", "gus", "hana"];
-  const used = new Set(names.map((n) => resolveKokoroVoice("default", n)));
-  assert.deepEqual([...used], [DEFAULT_FEMALE_KOKORO_VOICE]);
-  assert.deepEqual([...used].sort(), [...DEFAULT_SCENE_KOKORO_VOICES].sort());
-});
-
-test("words like female, man and british pick matching voices", () => {
-  const info = (id: string) => KOKORO_VOICES.find((v) => v.id === id)!;
-  for (const speaker of ["ana", "ben", "carl", "dina"]) {
-    assert.equal(info(resolveKokoroVoice("female", speaker)).gender, "female");
-    assert.equal(info(resolveKokoroVoice("a deep male voice", speaker)).gender, "male");
-    assert.equal(info(resolveKokoroVoice("british", speaker)).accent, "british");
-    const both = info(resolveKokoroVoice("british woman", speaker));
-    assert.deepEqual([both.gender, both.accent], ["female", "british"]);
-  }
-});
+const newEngine = (backend: SpeechBackend) => new LocalVoiceEngine(backend, { profile: PHONON_PROFILE });
 
 test("prepareVoices synthesizes each distinct optional voice once and reports progress", async () => {
   const backend = new FakeBackend();
-  const engine = new KokoroVoiceEngine(backend);
+  const engine = newEngine(backend);
   const progress: string[] = [];
-  await engine.prepareVoices(["am_adam", "am_adam", "bf_emma"], (_done, _total, voice) => progress.push(voice));
+  await engine.prepareVoices(["micah", "micah", "maeve"], (_done, _total, voice) => progress.push(voice));
   assert.deepEqual(backend.calls.filter((call) => call.text === "Ready.").map((call) => call.voice), [
-    "af_bella", "am_adam", "bf_emma",
+    "zoey", "easton", "micah", "maeve",
   ]);
-  assert.deepEqual(progress, ["am_adam", "bf_emma"]);
-});
-
-test("the automatic startup voices are one female and one male catalogue entry", () => {
-  const female = KOKORO_VOICES.find((voice) => voice.id === DEFAULT_FEMALE_KOKORO_VOICE);
-  const male = KOKORO_VOICES.find((voice) => voice.id === DEFAULT_MALE_KOKORO_VOICE);
-  assert.equal(female?.gender, "female");
-  assert.equal(male?.gender, "male");
-  assert.deepEqual(DEFAULT_SCENE_KOKORO_VOICES, [DEFAULT_FEMALE_KOKORO_VOICE]);
-});
-
-test("every catalogue voice id is unique and the default is in the list", () => {
-  const ids = KOKORO_VOICES.map((v) => v.id);
-  assert.equal(new Set(ids).size, ids.length);
-  assert.ok(ids.includes(DEFAULT_KOKORO_VOICE));
-  assert.equal(KOKORO_VOICES.length, 28);
-  for (const v of KOKORO_VOICES) assert.match(v.id, /^[ab][fm]_[a-z]+$/, v.id);
+  assert.deepEqual(progress, ["micah", "maeve"]);
 });
 
 test("fnv1a matches the published reference values", () => {
@@ -129,9 +76,6 @@ class FakeBackend implements SpeechBackend {
   calls: BackendSynthesisRequest[] = [];
   failLoad: string | null = null;
   missingVoices = new Set<string>();
-  prepareVoice: (voice: string) => Promise<void> = async (voice) => {
-    if (this.missingVoices.has(voice)) throw new Error(`Voice ${voice} not found`);
-  };
   async load(onProgress: (f: number) => void) {
     this.loads++;
     onProgress(0.5);
@@ -140,7 +84,7 @@ class FakeBackend implements SpeechBackend {
   }
   async synthesize(req: BackendSynthesisRequest): Promise<BackendSynthesis> {
     this.calls.push(req);
-    if (this.missingVoices.has(req.voice)) throw new Error(`Voice ${req.voice} not found`);
+    if (this.missingVoices.has(req.voice)) throw new Error(`failed to fetch voices/${req.voice}.safetensors: HTTP 404`);
     return { samples: new Float32Array(2400).fill(0.2), sampleRate: 24000, words: req.text.split(" "), wtimes: req.text.split(" ").map((_, i) => i * 50), wdurations: req.text.split(" ").map(() => 45) };
   }
   dispose() {
@@ -148,25 +92,27 @@ class FakeBackend implements SpeechBackend {
   }
 }
 
-test("the engine loads once, warms up, speaks with the chosen voice and returns timed audio", async () => {
+test("the engine loads once, warms up both startup voices, speaks with the chosen voice and returns timed audio", async () => {
   const backend = new FakeBackend();
-  const engine = new KokoroVoiceEngine(backend);
+  const engine = newEngine(backend);
   const progress: number[] = [];
   await engine.prepare((f) => progress.push(f));
   await engine.prepare();
   assert.equal(backend.loads, 1);
   assert.deepEqual(progress, [0.5, 1]);
-  await engine.prepareExactVoice("am_adam"); // simulate the explicit Download action before selection
-  assert.deepEqual(backend.calls.slice(0, 2).map(({ text, voice }) => [text, voice]), [
-    ["Ready.", "af_bella"],
-    ["Ready.", "am_adam"],
+  await engine.prepareExactVoice("micah"); // simulate the explicit Download action before selection
+  assert.deepEqual(backend.calls.slice(0, 3).map(({ text, voice }) => [text, voice]), [
+    ["Ready.", "zoey"],
+    ["Ready.", "easton"],
+    ["Ready.", "micah"],
   ]);
-  const audio = (await engine.speak({ text: "hello world", voice: "am_adam", speed: 1.2, sampleRate: 44100, speaker: "ben" }))!;
-  assert.deepEqual(backend.calls[2], { text: "hello world", voice: "am_adam", speed: 1.2 });
+  const audio = (await engine.speak({ text: "hello world", voice: "micah", speed: 1.2, sampleRate: 44100, speaker: "ben" }))!;
+  assert.deepEqual(backend.calls[3], { text: "hello world", voice: "micah", speed: 1.2 });
   assert.equal(audio.sampleRate, 44100);
   assert.equal(audio.words!.length, 2);
   assert.ok(audio.words![0].start >= LEAD_SILENCE_SECONDS - 1e-9);
-  assert.equal(engine.id, "kokoro");
+  assert.equal(engine.id, "phonon");
+  assert.equal(engine.note, PHONON_PROFILE.note);
   assert.deepEqual(engine.report(), []);
   engine.dispose();
   assert.equal(backend.disposed, true);
@@ -176,20 +122,20 @@ test("the voice is not marked ready when the first model warm-up cannot synthesi
   const backend = new FakeBackend();
   backend.synthesize = async (request) => {
     backend.calls.push(request);
-    throw new Error("the ONNX model did not finish loading");
+    throw new Error("the model did not finish loading");
   };
-  const engine = new KokoroVoiceEngine(backend);
-  await assert.rejects(engine.prepare(), /The voice could not start: the ONNX model did not finish loading/);
-  await assert.rejects(engine.prepare(), /The voice could not start: the ONNX model did not finish loading/);
+  const engine = newEngine(backend);
+  await assert.rejects(engine.prepare(), /The voice could not start: the model did not finish loading/);
+  await assert.rejects(engine.prepare(), /The voice could not start: the model did not finish loading/);
   assert.equal(backend.loads, 1);
   assert.deepEqual(backend.calls.map((call) => call.text), ["Ready."]);
-  await assert.rejects(engine.speak({ text: "hello", voice: "default", speed: 1, sampleRate: 24000 }), /ONNX model did not finish loading/);
-  assert.match(engine.report()[0], /ONNX model did not finish loading/);
+  await assert.rejects(engine.speak({ text: "hello", voice: "default", speed: 1, sampleRate: 24000 }), /model did not finish loading/);
+  assert.match(engine.report()[0], /model did not finish loading/);
 });
 
 test("speed is held to 0.5 to 2 and blank text is not spoken", async () => {
   const backend = new FakeBackend();
-  const engine = new KokoroVoiceEngine(backend);
+  const engine = newEngine(backend);
   await engine.speak({ text: "fast", voice: "default", speed: 9, sampleRate: 1000 });
   await engine.speak({ text: "slow", voice: "default", speed: 0.01, sampleRate: 1000 });
   assert.equal(backend.calls.find((c) => c.text === "fast")!.speed, 2);
@@ -197,18 +143,33 @@ test("speed is held to 0.5 to 2 and blank text is not spoken", async () => {
   assert.equal(await engine.speak({ text: "   ", voice: "default", speed: 1, sampleRate: 1000 }), null);
 });
 
-test("an optional male voice is never fetched during synthesis and uses the installed female default", async () => {
+test("an optional voice is never fetched during synthesis and uses the installed voice of the same gender", async () => {
   const backend = new FakeBackend();
-  backend.missingVoices.add("bm_lewis");
-  const engine = new KokoroVoiceEngine(backend);
-  const a = await engine.speak({ text: "one", voice: "bm_lewis", speed: 1, sampleRate: 1000 });
-  const b = await engine.speak({ text: "two", voice: "bm_lewis", speed: 1, sampleRate: 1000 });
-  assert.ok(a && b);
-  assert.deepEqual(backend.calls.filter((c) => c.text === "one").map((c) => c.voice), [DEFAULT_FEMALE_KOKORO_VOICE]);
-  assert.equal(backend.calls.some((call) => call.voice === "bm_lewis"), false);
+  const engine = newEngine(backend);
+  const male = await engine.speak({ text: "one", voice: "hugh", speed: 1, sampleRate: 1000 });
+  const again = await engine.speak({ text: "two", voice: "hugh", speed: 1, sampleRate: 1000 });
+  const female = await engine.speak({ text: "three", voice: "maeve", speed: 1, sampleRate: 1000 });
+  const character = await engine.speak({ text: "four", voice: "grub-the-ogre", speed: 1, sampleRate: 1000 });
+  assert.ok(male && again && female && character);
+  assert.equal(backend.calls.find((c) => c.text === "one")!.voice, DEFAULT_MALE_PHONON_VOICE);
+  assert.equal(backend.calls.find((c) => c.text === "three")!.voice, DEFAULT_FEMALE_PHONON_VOICE);
+  assert.equal(backend.calls.find((c) => c.text === "four")!.voice, DEFAULT_FEMALE_PHONON_VOICE);
+  assert.equal(backend.calls.some((call) => ["hugh", "maeve", "grub-the-ogre"].includes(call.voice)), false);
   const notes = engine.report();
-  assert.equal(notes.length, 1);
-  assert.match(notes[0], /bm_lewis.*not been downloaded.*af_bella/);
+  assert.equal(notes.length, 3);
+  assert.match(notes[0], /hugh.*not been downloaded.*easton/);
+  assert.match(notes[1], /maeve.*not been downloaded.*zoey/);
+});
+
+test("a voice that fails to fetch mid-scene falls back with a note naming the fallback's gender", async () => {
+  const backend = new FakeBackend();
+  const engine = newEngine(backend);
+  await engine.prepareExactVoice("micah");
+  backend.missingVoices.add("micah");
+  const audio = await engine.speak({ text: "hello", voice: "micah", speed: 1, sampleRate: 1000 });
+  assert.ok(audio);
+  assert.equal(backend.calls.at(-1)!.voice, "easton");
+  assert.match(engine.report()[0], /"micah" is not installed, so the installed male voice "easton"/);
 });
 
 test("other synthesis errors are not hidden", async () => {
@@ -216,14 +177,14 @@ test("other synthesis errors are not hidden", async () => {
   backend.synthesize = async () => {
     throw new Error("out of memory");
   };
-  const engine = new KokoroVoiceEngine(backend);
+  const engine = newEngine(backend);
   await assert.rejects(engine.speak({ text: "hi", voice: "default", speed: 1, sampleRate: 1000 }), /out of memory/);
 });
 
 test("when the model cannot start, every line returns null and one plain-words note explains why", async () => {
   const backend = new FakeBackend();
   backend.failLoad = "the model files are missing";
-  const engine = new KokoroVoiceEngine(backend);
+  const engine = newEngine(backend);
   assert.equal(await engine.speak({ text: "hi", voice: "default", speed: 1, sampleRate: 1000 }), null);
   assert.equal(await engine.speak({ text: "again", voice: "default", speed: 1, sampleRate: 1000 }), null);
   assert.equal(backend.loads, 1, "a failed load is not retried for every line");

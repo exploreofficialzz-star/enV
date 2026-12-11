@@ -24,9 +24,9 @@ __pycache__/
 .venv/
 local-song-analyzer/data/
 
-# Speech model files are downloaded by `npm run fetch:voice-models`; only the shim is source.
+# Scene Studio's voice runtime (phonon-tts) is vendored and committed; its model files download in the browser.
 public/models/voice/*
-!public/models/voice/worker-shim.mjs
+!public/models/voice/phonon-tts-0.8.4/
 
 # Scene Studio asset bundles are large source inputs; commit only descriptors and manifests.
 /training/data/env-assets/*

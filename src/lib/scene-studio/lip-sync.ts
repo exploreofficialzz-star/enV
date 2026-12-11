@@ -4,7 +4,7 @@
  * Pure arithmetic on the speech timing (no clock, no randomness), so any frame can be drawn in any order, an export
  * repeats exactly, and Android and iOS can reproduce the same numbers.
  *
- * Mouth shapes use the 15 Oculus visemes (the set speech engines such as HeadTTS report). Each shape is two numbers:
+ * Mouth shapes use the 15 Oculus visemes (the set many speech engines report). Each shape is two numbers:
  *  - `open` 0 (lips together) to 1 (wide open jaw);
  *  - `wide` 0 (rounded, pursed) to 1 (stretched sideways).
  * When an engine reports real viseme timing it is used as is. When it does not (the silent engine, recorded audio,

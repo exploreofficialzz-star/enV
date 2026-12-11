@@ -2,7 +2,7 @@
   "version": "1.1",
   "settings": { "width": 1080, "height": 1920, "fps": 30, "duration": 4, "background": "#101826" },
   "objects": [{ "id": "hero", "type": "character", "style": "simple", "color": "#f4b942", "position": [0, 0, 0] }],
-  "voices": { "hero": { "voice": "am_adam", "speed": 1 } },
+  "voices": { "hero": { "voice": "easton", "speed": 1 } },
   "dialogue": [
     {
       "speaker": "hero",

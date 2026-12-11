@@ -13,6 +13,7 @@ import { CAMERA_WORDS, COLOURS, FORMAT_SIZES, MAX_COUNT, NOUNS, PLACES, VERBS } 
 import type { Behaviour, CameraName, FormatName, GroundName, WeatherName } from "./director-lexicon.ts";
 import { parseFormula } from "./generator-expr.ts";
 import type { SceneIssue } from "./types.ts";
+import { isPhononVoiceName } from "./voice-phonon.ts";
 
 export interface BriefSubject {
   /** The noun's id in the lexicon ("girl", "tree", "dog"). */
@@ -51,7 +52,7 @@ export interface BriefSpeech {
   /** A subject's name or noun, or "narrator". */
   speaker: string;
   text: string;
-  /** Optional explicit voice instruction, e.g. "british female" or a Kokoro voice id. */
+  /** Optional explicit voice instruction, e.g. "british female" or a voice id such as "zoey". */
   voice?: string;
 }
 
@@ -256,8 +257,9 @@ export function checkBrief(input: unknown): { brief: Brief; issues: SceneIssue[]
     }
     const speaker = clean((raw as Record<string, unknown>).speaker, MAX_NAME_CHARS) || "narrator";
     const rawVoice = clean((raw as Record<string, unknown>).voice, 64).toLowerCase();
-    const knownVoice = /^(?:default|female|male|(?:british|american) (?:female|male)|(?:af|am|bf|bm)_[a-z]+)$/.test(rawVoice);
-    if (rawVoice && !knownVoice) warn(`$.speech[${i}].voice`, "brief-speech-voice", `The voice "${rawVoice}" is not a supported choice.`, "Use female, male, british female, british male, american female, american male, default or an exact voice id.");
+    // Older briefs name voices like "am_adam"; the voice resolver reads those as their gender and accent.
+    const knownVoice = /^(?:default|female|male|(?:british|american) (?:female|male)|(?:af|am|bf|bm)_[a-z]+)$/.test(rawVoice) || isPhononVoiceName(rawVoice);
+    if (rawVoice && !knownVoice) warn(`$.speech[${i}].voice`, "brief-speech-voice", `The voice "${rawVoice}" is not a supported choice.`, "Use female, male, british female, british male, american female, american male, default or a voice id such as zoey, easton or maeve.");
     brief.speech.push({ speaker, text, ...(knownVoice ? { voice: rawVoice } : {}) });
   }
 

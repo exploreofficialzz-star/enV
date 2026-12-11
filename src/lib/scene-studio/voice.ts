@@ -2,7 +2,7 @@
  * Voice and sound: turn dialogue into timed speech, and mix speech with sound tracks into one mono audio buffer.
  *
  * Honest scope: this file contains no speech synthesiser. A {@link VoiceEngine} is the plug-in point for one that runs
- * on the person's own device (voice-kokoro.ts adapts the Kokoro model once its files are installed). Without one, the
+ * on the person's own device (voice-engine.ts with voice-phonon-backend.ts runs Phonon 31m once its files are installed). Without one, the
  * scene still gets correct caption timing (estimated) and a silent speech track, and says so in plain words.
  * Recorded narration goes in as normal audio tracks. An engine that reports per-word and mouth-shape timing makes the
  * captions and the character's mouth follow the real voice.
@@ -96,13 +96,13 @@ export interface SpeechTimeline {
   notes: string[];
 }
 
-/** Minimum per-line allowance; the HeadTTS worker itself allows 60–180 seconds per line. */
+/** Minimum per-line allowance; the speech worker itself allows 60–180 seconds per line (voice-phonon-backend.ts). */
 export const SCENE_SPEECH_BUDGET_MS = 60_000;
 /** A scene-level safety ceiling, not a per-line cutoff. */
 export const MAX_SCENE_SPEECH_BUDGET_MS = 15 * 60_000;
 
 /**
- * Give every dialogue line enough time to use the same text-scaled window as HeadTTS.
+ * Give every dialogue line enough time to use the same text-scaled window as the speech worker.
  * The former 60-second scene deadline could cancel one valid line before its own timeout.
  */
 export function speechBudgetForLines(lines: readonly Pick<SpokenLine, "text">[]): number {

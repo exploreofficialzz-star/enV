@@ -1,0 +1,140 @@
+{
+  "package": "phonon-tts",
+  "version": "0.8.4",
+  "license": "MIT OR Apache-2.0",
+  "source": "https://registry.npmjs.org/phonon-tts/-/phonon-tts-0.8.4.tgz",
+  "integrity": "sha512-PjRj+h1SjLcRd6rfZigIi5L3dFabm5d/OY379+OGzq7gKzsPbUEJhaAlKPNQvj0CWFdli7VOijbee2P6P1LWww==",
+  "omitted": [
+    "index.d.ts",
+    "*.d.ts",
+    "README.md",
+    "wasm-threads/ (needs a cross-origin isolated page)"
+  ],
+  "files": [
+    {
+      "path": "LICENSE-APACHE",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "LICENSE-MIT",
+      "bytes": 1023,
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    {
+      "path": "THIRD_PARTY_LICENSES.md",
+      "bytes": 223724,
+      "sha256": "9432b6491132af55ab25acfc0b2597f3358932c12dfeeb70604f483de656388b"
+    },
+    {
+      "path": "client.js",
+      "bytes": 4946,
+      "sha256": "11effb4d55c3640acb9ee05d9462f36c468a0f834fdce104aa68056448af1460"
+    },
+    {
+      "path": "device.js",
+      "bytes": 3251,
+      "sha256": "db390629ec99f1ac53c4fa03a69f687adb11e0c4c53373184387f331e3b4ec38"
+    },
+    {
+      "path": "fetch.js",
+      "bytes": 4622,
+      "sha256": "fe28ae73b476a1b014098843335141efad3a943c98939a72d2d907ee4596582c"
+    },
+    {
+      "path": "gpu/codec.js",
+      "bytes": 8873,
+      "sha256": "9d8a060cf9dc4d7830d064bbfad063a2d30f73cd00023a909b16a1eb492cef6f"
+    },
+    {
+      "path": "gpu/dispatch.js",
+      "bytes": 4609,
+      "sha256": "40eb25be815281defcd79e57e25379d382f8cf7df971578dd9dae6f86605a2c4"
+    },
+    {
+      "path": "gpu/engine.js",
+      "bytes": 18455,
+      "sha256": "1560b9112ff420168dd86e4019b08aab38e6583d4cd26c15f32ceb085d65419c"
+    },
+    {
+      "path": "gpu/gguf.js",
+      "bytes": 4048,
+      "sha256": "bd3f277d0357c0b7ba1e16edae38a5d6fba43980293ef1ae0e2986160046f126"
+    },
+    {
+      "path": "gpu/kernels.js",
+      "bytes": 48371,
+      "sha256": "cd2b5c534fb84021ac4e7567782ee64619de3feb1c0a40b815b7fb01740d0e49"
+    },
+    {
+      "path": "gpu/lm.js",
+      "bytes": 8782,
+      "sha256": "7fddcd2b848c963161c8e62c0dd88f912d3377b1c1190947f19811c0b9570145"
+    },
+    {
+      "path": "gpu/support.js",
+      "bytes": 5751,
+      "sha256": "411844132da76bfb9b3418b1b8513b2bca484e1a803dcb4ca47a1fc6483f2840"
+    },
+    {
+      "path": "gpu/weights.js",
+      "bytes": 11577,
+      "sha256": "4d43f102d7650ec5bcffcd0887b714c5461b7f8c547b2e9e77d3e4461fdbf7a6"
+    },
+    {
+      "path": "hub.js",
+      "bytes": 5694,
+      "sha256": "eb500b1096901747d3fd57d2ebd687b4ea22a1432eeb73c4db655964ec8fcdfe"
+    },
+    {
+      "path": "index.js",
+      "bytes": 13857,
+      "sha256": "c10070adeff5883037aab6b21baf2cfb274af89c2d74bf0fa182523af8995bee"
+    },
+    {
+      "path": "package.json",
+      "bytes": 2065,
+      "sha256": "639c2f213ff05bfe8b71fb6de3b0cd3fe32d7d840162d95595a8fcf54cd1c292"
+    },
+    {
+      "path": "simd.js",
+      "bytes": 894,
+      "sha256": "002ae86d173038fe83449b623510c2e697f3837e3a9f39c2c7445525efd9fb3b"
+    },
+    {
+      "path": "stt.js",
+      "bytes": 6617,
+      "sha256": "89ecdeb52411b3b630aa70b0952adde77c347692a6ca81868378d266d6b57571"
+    },
+    {
+      "path": "threads.js",
+      "bytes": 1664,
+      "sha256": "19782737d03b71e028b7924d80cd5d14820f23e28ca352e65975c1a0dfccea0f"
+    },
+    {
+      "path": "wasm/phonon_tts.js",
+      "bytes": 38107,
+      "sha256": "2fdfd3986937b3ec5bfc5895590b7a9b7da27c74bfaaa3da6bf2327a67051e9e"
+    },
+    {
+      "path": "wasm/phonon_tts_bg.wasm",
+      "bytes": 5197685,
+      "sha256": "694c149b29e19bd4e2e7815a31a1a980de504a78962a3a04411e77c9899a9345"
+    },
+    {
+      "path": "wasm/phonon_tts_simd_bg.wasm",
+      "bytes": 5178431,
+      "sha256": "ecea2213974e3be5e69561c453bc7ee7199d8d1692f252bfab58d62d45c9142e"
+    },
+    {
+      "path": "wav.js",
+      "bytes": 1519,
+      "sha256": "ffe180a940387cf3e5259e68b0a052934b9860034d2f9c82527c986e132d9ce1"
+    },
+    {
+      "path": "worker.js",
+      "bytes": 20781,
+      "sha256": "cb075b75c5242a455f46390a77ac82c4429278ba1f2f1b5c6501f42f371d7a05"
+    }
+  ]
+}

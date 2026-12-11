@@ -1,70 +1,17 @@
 /**
- * Kokoro voice for Scene Studio: a {@link VoiceEngine} that speaks with the Kokoro-82M model on the person's device.
+ * The local voice engine for Scene Studio: a {@link VoiceEngine} that speaks with a speech model on the person's device.
  *
- * This file holds everything that can be tested without a browser: choosing a voice for each speaker, resampling,
- * turning the model's word and mouth-shape timing into {@link SpokenAudio}, and the engine itself. The model is
- * reached through a {@link SpeechBackend}; the one real backend (voice-headtts-backend.ts) is the only code that
- * touches the browser, a Web Worker or the model files, and it is loaded on demand so a missing model can never
- * break the build or the rest of the tool.
+ * This file holds everything that can be tested without a browser: the voice profile a model supplies, resampling,
+ * turning a model's word and mouth-shape timing into {@link SpokenAudio}, and the engine itself (one shared start-up,
+ * an audible check of the startup voices, explicit voice downloads, gender-matched fallbacks with plain-words notes,
+ * and one synthesis at a time). The model is reached through a {@link SpeechBackend}; the one real backend
+ * (voice-phonon-backend.ts, Phonon 31m) is the only code that touches the browser, a Web Worker or the model files, and
+ * it is loaded on demand so a missing model can never break the build or the rest of the tool.
  *
- * Voices: Kokoro-82M is Apache-2.0 and the HeadTTS runner used here is MIT (both read from their repositories on 24 Nov
- * 2026). HeadTTS documents English only, so the catalogue below is the 28 English voices. Every id was checked against
- * the model's published `voices/` folder (see apps/shared/scene-studio/voice-models.json, which pins each file by
- * SHA-256). A voice that is missing from the installed files is still swapped for the default one with a plain-words
- * note, never a failure.
+ * A voice that is missing from the installed files is swapped for an installed default with a plain-words note, never
+ * a failure.
  */
 import type { SpeakRequest, SpokenAudio, SpokenViseme, SpokenWordTime, VoiceEngine } from "./voice.ts";
-
-export const KOKORO_SAMPLE_RATE = 24_000;
-export const DEFAULT_FEMALE_KOKORO_VOICE = "af_bella";
-export const DEFAULT_MALE_KOKORO_VOICE = "am_adam";
-/** The single female voice pack installed during first-run setup. */
-export const DEFAULT_SCENE_KOKORO_VOICES: readonly string[] = [DEFAULT_FEMALE_KOKORO_VOICE];
-/** Backwards-compatible name for the default female voice. */
-export const DEFAULT_KOKORO_VOICE = DEFAULT_FEMALE_KOKORO_VOICE;
-
-export interface KokoroVoiceInfo {
-  id: string;
-  label: string;
-  gender: "female" | "male";
-  accent: "american" | "british";
-}
-
-export const KOKORO_VOICES: readonly KokoroVoiceInfo[] = [
-  { id: "af_alloy", label: "Alloy (American, female)", gender: "female", accent: "american" },
-  { id: "af_aoede", label: "Aoede (American, female)", gender: "female", accent: "american" },
-  { id: "af_bella", label: "Bella (American, female)", gender: "female", accent: "american" },
-  { id: "af_heart", label: "Heart (American, female)", gender: "female", accent: "american" },
-  { id: "af_jessica", label: "Jessica (American, female)", gender: "female", accent: "american" },
-  { id: "af_kore", label: "Kore (American, female)", gender: "female", accent: "american" },
-  { id: "af_nicole", label: "Nicole (American, female)", gender: "female", accent: "american" },
-  { id: "af_nova", label: "Nova (American, female)", gender: "female", accent: "american" },
-  { id: "af_river", label: "River (American, female)", gender: "female", accent: "american" },
-  { id: "af_sarah", label: "Sarah (American, female)", gender: "female", accent: "american" },
-  { id: "af_sky", label: "Sky (American, female)", gender: "female", accent: "american" },
-  { id: "am_adam", label: "Adam (American, male)", gender: "male", accent: "american" },
-  { id: "am_echo", label: "Echo (American, male)", gender: "male", accent: "american" },
-  { id: "am_eric", label: "Eric (American, male)", gender: "male", accent: "american" },
-  { id: "am_fenrir", label: "Fenrir (American, male)", gender: "male", accent: "american" },
-  { id: "am_liam", label: "Liam (American, male)", gender: "male", accent: "american" },
-  { id: "am_michael", label: "Michael (American, male)", gender: "male", accent: "american" },
-  { id: "am_onyx", label: "Onyx (American, male)", gender: "male", accent: "american" },
-  { id: "am_puck", label: "Puck (American, male)", gender: "male", accent: "american" },
-  { id: "am_santa", label: "Santa (American, male)", gender: "male", accent: "american" },
-  { id: "bf_alice", label: "Alice (British, female)", gender: "female", accent: "british" },
-  { id: "bf_emma", label: "Emma (British, female)", gender: "female", accent: "british" },
-  { id: "bf_isabella", label: "Isabella (British, female)", gender: "female", accent: "british" },
-  { id: "bf_lily", label: "Lily (British, female)", gender: "female", accent: "british" },
-  { id: "bm_daniel", label: "Daniel (British, male)", gender: "male", accent: "british" },
-  { id: "bm_fable", label: "Fable (British, male)", gender: "male", accent: "british" },
-  { id: "bm_george", label: "George (British, male)", gender: "male", accent: "british" },
-  { id: "bm_lewis", label: "Lewis (British, male)", gender: "male", accent: "british" },
-];
-
-const KNOWN_IDS = new Set(KOKORO_VOICES.map((v) => v.id));
-
-/** Automatic scenes use the single female voice installed during setup. */
-const SPREAD: readonly string[] = DEFAULT_SCENE_KOKORO_VOICES;
 
 /** FNV-1a, 32 bit: the same text gives the same number on every platform. */
 export function fnv1a(text: string): number {
@@ -76,32 +23,32 @@ export function fnv1a(text: string): number {
   return h >>> 0;
 }
 
-const poolFor = (gender: "female" | "male" | null, accent: "american" | "british" | null): string[] =>
-  KOKORO_VOICES.filter((v) => (!gender || v.gender === gender) && (!accent || v.accent === accent)).map((v) => v.id);
+// ---- voice profiles --------------------------------------------------------------------------
+
+/** One voice in a speech model's catalogue. Phonon's character voices have no gender. */
+export interface CatalogueVoice {
+  id: string;
+  label: string;
+  gender: "female" | "male" | "character";
+  accent: string;
+}
 
 /**
- * The Kokoro voice for a scene's `voice` value and the speaker's name.
- *  - An exact Kokoro id ("am_adam") is used as is.
- *  - Words like "female", "man", "british" pick from the matching voices, one per speaker name.
- *  - "default" or anything unknown spreads speakers over a fixed list by name.
- * No speaker name gives the default voice.
+ * Everything the engine and the controller need to know about one speech model's voices, so the engine, download
+ * rules, fallbacks and notes stay model-neutral. voice-phonon.ts supplies PHONON_PROFILE.
  */
-export function resolveKokoroVoice(requested: string | undefined, speaker?: string): string {
-  const wanted = (requested ?? "default").trim().toLowerCase();
-  if (KNOWN_IDS.has(wanted)) return wanted;
-  const key = speaker ? fnv1a(speaker.toLowerCase()) : 0;
-  const words = wanted.split(/[\s_,/-]+/).filter(Boolean);
-  const has = (...names: string[]) => words.some((w) => names.includes(w));
-  const gender = has("female", "woman", "girl", "lady", "f") ? "female" : has("male", "man", "boy", "guy", "m") ? "male" : null;
-  const accent = has("british", "uk", "english") ? "british" : has("american", "us") ? "american" : null;
-  if (gender && (!accent || accent === "american")) {
-    return gender === "male" ? DEFAULT_MALE_KOKORO_VOICE : DEFAULT_FEMALE_KOKORO_VOICE;
-  }
-  if (gender || accent) {
-    const pool = poolFor(gender, accent);
-    if (pool.length > 0) return speaker ? pool[key % pool.length] : pool[0];
-  }
-  return speaker ? SPREAD[key % SPREAD.length] : DEFAULT_KOKORO_VOICE;
+export interface VoiceProfile {
+  /** The engine's `id` ("phonon"). */
+  engineId: string;
+  /** The engine's plain-words note shown with a finished video. */
+  note: string;
+  voices: readonly CatalogueVoice[];
+  /** Installed and checked for audible speech during first-run setup; the first one is the voice the Test plays. */
+  startupVoices: readonly string[];
+  /** The catalogue voice for a scene's `voice` value and the speaker's name. */
+  resolve(requested: string | undefined, speaker?: string): string;
+  /** The installed startup voice to use while `voiceId` is not downloaded. */
+  fallbackFor(voiceId: string): string;
 }
 
 // ---- audio helpers ---------------------------------------------------------------------------
@@ -133,12 +80,12 @@ export function resampleLinear(samples: Float32Array, fromRate: number, toRate: 
 
 export interface BackendSynthesisRequest {
   text: string;
-  /** A Kokoro voice id. */
+  /** A catalogue voice id of the engine's profile. */
   voice: string;
   speed: number;
 }
 
-/** What a model runner returns for one piece of text. Times are milliseconds from the start of the audio (HeadTTS's units). */
+/** What a model runner returns for one piece of text. Times are milliseconds from the start of the audio. */
 export interface BackendSynthesis {
   samples: Float32Array;
   sampleRate: number;
@@ -227,23 +174,27 @@ function assertAudibleSynthesis(result: BackendSynthesis, voice: string): void {
   if (peak < 0.00001) throw new Error(`The ${voice} voice generated silent audio.`);
 }
 
-export class KokoroVoiceEngine implements VoiceEngine {
-  readonly id = "kokoro";
-  readonly note = "Speech is made on this device with the Kokoro voice.";
+export class LocalVoiceEngine implements VoiceEngine {
+  readonly id: string;
+  readonly note: string;
   private readonly backend: SpeechBackend;
   private readonly lead: number;
+  private readonly profile: VoiceProfile;
   private readonly notes = new Set<string>();
   private readonly voiceFallbacks = new Map<string, string>();
   private readonly preparedVoices = new Set<string>();
-  /** HeadTTS keeps voice/speed in shared worker state, so each setup+synthesis pair is serialized. */
+  /** The model runs in one worker, so each setup+synthesis pair is serialized. */
   private synthesisQueue: Promise<void> = Promise.resolve();
   private loading: Promise<void> | null = null;
   private loadFailure: string | null = null;
   private warmupFailure: string | null = null;
 
-  constructor(backend: SpeechBackend, options: { leadSilenceSeconds?: number } = {}) {
+  constructor(backend: SpeechBackend, options: { profile: VoiceProfile; leadSilenceSeconds?: number }) {
     this.backend = backend;
     this.lead = options.leadSilenceSeconds ?? LEAD_SILENCE_SECONDS;
+    this.profile = options.profile;
+    this.id = this.profile.engineId;
+    this.note = this.profile.note;
   }
 
   /**
@@ -264,7 +215,7 @@ export class KokoroVoiceEngine implements VoiceEngine {
         try {
           // "ready" means the installed default has generated audible PCM, not merely
           // that files downloaded or the worker emitted its ready event.
-          for (const voice of DEFAULT_SCENE_KOKORO_VOICES) {
+          for (const voice of this.profile.startupVoices) {
             const sample = await this.synthesizeQueued({ text: "Ready.", voice, speed: 1 });
             assertAudibleSynthesis(sample, voice);
             this.preparedVoices.add(voice);
@@ -280,7 +231,7 @@ export class KokoroVoiceEngine implements VoiceEngine {
     return this.loading;
   }
 
-  /** Queue an entire setup+synthesis operation because HeadTTS has one worker-wide voice setting. */
+  /** Queue an entire setup+synthesis operation: the worker makes one line at a time. */
   private synthesizeQueued(request: BackendSynthesisRequest, signal?: AbortSignal): Promise<BackendSynthesis> {
     const work = this.synthesisQueue.catch(() => undefined).then(() => this.backend.synthesize(request, signal));
     this.synthesisQueue = work.then(() => undefined, () => undefined);
@@ -295,7 +246,7 @@ export class KokoroVoiceEngine implements VoiceEngine {
       error.name = "AbortError";
       throw error;
     }
-    const voice = resolveKokoroVoice(requestedVoice);
+    const voice = this.profile.resolve(requestedVoice);
     if (this.preparedVoices.has(voice)) return;
     const sample = await this.synthesizeQueued({ text: "Ready.", voice, speed: 1 }, signal);
     assertAudibleSynthesis(sample, voice);
@@ -305,15 +256,15 @@ export class KokoroVoiceEngine implements VoiceEngine {
 
   /** Map a prompt-requested voice to a prepared gender-matched default until its download completes. */
   usePreparedFallback(requestedVoice: string, fallbackVoice: string): void {
-    const requested = resolveKokoroVoice(requestedVoice);
-    const fallback = resolveKokoroVoice(fallbackVoice);
+    const requested = this.profile.resolve(requestedVoice);
+    const fallback = this.profile.resolve(fallbackVoice);
     if (!this.preparedVoices.has(fallback)) throw new Error(`The fallback voice "${fallback}" is not prepared.`);
     this.voiceFallbacks.set(requested, fallback);
   }
 
   /**
-   * Load each voice embedding needed by a scene before its first spoken line. HeadTTS
-   * stores these in its worker, so a late first-use download cannot stall the middle of a render.
+   * Load each voice embedding needed by a scene before its first spoken line. The worker
+   * keeps these, so a late first-use download cannot stall the middle of a render.
    */
   async prepareVoices(
     requestedVoices: readonly string[],
@@ -321,7 +272,7 @@ export class KokoroVoiceEngine implements VoiceEngine {
     signal?: AbortSignal,
   ): Promise<void> {
     await this.prepare();
-    const voices = [...new Set(requestedVoices.map((voice) => resolveKokoroVoice(voice)))];
+    const voices = [...new Set(requestedVoices.map((voice) => this.profile.resolve(voice)))];
     for (let i = 0; i < voices.length; i++) {
       if (signal?.aborted) {
         const error = new Error("Voice preparation was cancelled.");
@@ -334,8 +285,8 @@ export class KokoroVoiceEngine implements VoiceEngine {
           await this.prepareExactVoice(voice, signal);
         } catch (cause) {
           if (signal?.aborted || (cause instanceof Error && cause.name === "AbortError") ||
-              DEFAULT_SCENE_KOKORO_VOICES.includes(voice) || !isMissingVoiceError(cause)) throw cause;
-          const fallback = DEFAULT_FEMALE_KOKORO_VOICE;
+              this.profile.startupVoices.includes(voice) || !isMissingVoiceError(cause)) throw cause;
+          const fallback = this.profile.fallbackFor(voice);
           if (!this.preparedVoices.has(fallback)) throw cause;
           this.voiceFallbacks.set(voice, fallback);
           this.notes.add(`The voice "${voice}" is not available yet, so the installed default voice "${fallback}" will be used. Download the selected voice in Scene Studio to use it.`);
@@ -358,8 +309,8 @@ export class KokoroVoiceEngine implements VoiceEngine {
       return null;
     }
     const speed = clampSpeed(req.speed);
-    const requestedVoice = resolveKokoroVoice(req.voice, req.speaker);
-    const fallback = DEFAULT_FEMALE_KOKORO_VOICE;
+    const requestedVoice = this.profile.resolve(req.voice, req.speaker);
+    const fallback = this.profile.fallbackFor(requestedVoice);
     let voice = this.voiceFallbacks.get(requestedVoice);
 
     // Never fetch an optional voice as a side effect of scene rendering or speech synthesis.
@@ -383,7 +334,8 @@ export class KokoroVoiceEngine implements VoiceEngine {
     } catch (first) {
       if (req.signal?.aborted || (first instanceof Error && first.name === "AbortError") ||
           voice === fallback || !isMissingVoiceError(first)) throw first;
-      this.notes.add(`The voice "${voice}" is not installed, so the installed female voice "${fallback}" was used for it.`);
+      const kind = this.profile.voices.find((v) => v.id === fallback)?.gender;
+      this.notes.add(`The voice "${voice}" is not installed, so the installed ${kind === "male" || kind === "female" ? kind : "default"} voice "${fallback}" was used for it.`);
       this.voiceFallbacks.set(requestedVoice, fallback);
       result = await this.synthesizeQueued({ text: req.text, voice: fallback, speed }, req.signal);
     }

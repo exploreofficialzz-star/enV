@@ -2,17 +2,13 @@
  * The voice on/off switch, its download progress and the person's voice choice, without any screen code.
  * The Scene Studio screen is a thin view over this class, so every rule here is tested in Node.
  *
- * The speech model is large and downloads on first use. HeadTTS and model files are fetched from pinned public
- * package/model hosts; the dialogue text is synthesized in the browser worker and is not sent to a speech API.
+ * The speech model (Phonon 31m) downloads on first use. Its runtime is served by enV and its model and voice files are
+ * fetched from pinned Hugging Face commits; the dialogue text is synthesized in the browser worker and is not sent to a
+ * speech API.
  */
-import {
-  DEFAULT_FEMALE_KOKORO_VOICE,
-  DEFAULT_SCENE_KOKORO_VOICES,
-  KOKORO_VOICES,
-  KokoroVoiceEngine,
-  resolveKokoroVoice,
-} from "./voice-kokoro.ts";
-import type { SpeechBackend } from "./voice-kokoro.ts";
+import { LocalVoiceEngine } from "./voice-engine.ts";
+import type { SpeechBackend, VoiceProfile } from "./voice-engine.ts";
+import { PHONON_PROFILE } from "./voice-phonon.ts";
 import type { SpeakRequest, SpokenAudio, VoiceEngine } from "./voice.ts";
 import type { SpokenLine } from "./captions.ts";
 import type { VoiceSetting } from "./types.ts";
@@ -29,7 +25,7 @@ export interface VoiceState {
 
 export interface VoicePreference {
   enabled: boolean;
-  /** "auto" gives each speaker a different voice; otherwise a Kokoro voice id used for every speaker without one of their own. */
+  /** "auto" gives each speaker a different voice; otherwise a catalogue voice id used for every speaker without one of their own. */
   voice: string;
   /** True once the model has loaded on this device at least once (so it comes from the browser cache next time). */
   installed: boolean;
@@ -39,40 +35,69 @@ export interface VoicePreference {
   installedVoices?: string[];
 }
 
-export const VOICE_PREFERENCE_KEY = "enV.sceneStudio.voice.v2";
-export const LEGACY_VOICE_PREFERENCE_KEY = "enV.sceneStudio.voice.v1";
+export const VOICE_PREFERENCE_KEY = "enV.sceneStudio.voice.v3";
+/** Settings saved by the earlier Kokoro voice. Removed, not migrated: Phonon is a new download with its own voices. */
+export const LEGACY_VOICE_PREFERENCE_KEYS: readonly string[] = ["enV.sceneStudio.voice.v1", "enV.sceneStudio.voice.v2"];
+/** Cache Storage names the earlier Kokoro voice filled (its runtime, ONNX model and voice packs, about 125 MB). */
+export const LEGACY_VOICE_CACHE_PREFIX = "enV-voice-";
+
+/**
+ * Free what the earlier Kokoro voice left on this device: its saved settings and its cached model files. Phonon keeps
+ * its own files under another cache name ("phonon-tts-v1"), which this never touches. Never throws.
+ */
+export async function clearLegacyVoiceData(
+  storage: Pick<Storage, "removeItem"> | null | undefined,
+  cacheStorage: Pick<CacheStorage, "keys" | "delete"> | null | undefined,
+): Promise<string[]> {
+  for (const key of LEGACY_VOICE_PREFERENCE_KEYS) {
+    try {
+      storage?.removeItem(key);
+    } catch {
+      // Storage can be blocked; nothing to free then.
+    }
+  }
+  const removed: string[] = [];
+  try {
+    for (const name of (await cacheStorage?.keys()) ?? []) {
+      if (name.startsWith(LEGACY_VOICE_CACHE_PREFIX) && (await cacheStorage!.delete(name))) removed.push(name);
+    }
+  } catch {
+    // Cache Storage can be unavailable (private windows, insecure pages).
+  }
+  return removed;
+}
 export const DEFAULT_VOICE_PREFERENCE: VoicePreference = { enabled: true, voice: "auto", installed: false, tested: false, installedVoices: [] };
 
 /** Reads a saved preference, refusing anything that is not exactly the expected shape. Never throws. */
-export function parseVoicePreference(raw: string | null | undefined): VoicePreference {
+export function parseVoicePreference(raw: string | null | undefined, profile: VoiceProfile = PHONON_PROFILE): VoicePreference {
   if (!raw) return DEFAULT_VOICE_PREFERENCE;
   try {
     const v: unknown = JSON.parse(raw);
     if (typeof v !== "object" || v === null || Array.isArray(v)) return DEFAULT_VOICE_PREFERENCE;
     const o = v as Record<string, unknown>;
-    const voice = typeof o.voice === "string" && (o.voice === "auto" || KOKORO_VOICES.some((k) => k.id === o.voice)) ? o.voice : "auto";
+    const voice = typeof o.voice === "string" && (o.voice === "auto" || profile.voices.some((k) => k.id === o.voice)) ? o.voice : "auto";
     const installed = o.installed === true;
     const savedVoices = Array.isArray(o.installedVoices)
-      ? o.installedVoices.filter((id): id is string => typeof id === "string" && KOKORO_VOICES.some((k) => k.id === id))
+      ? o.installedVoices.filter((id): id is string => typeof id === "string" && profile.voices.some((k) => k.id === id))
       : [];
     return {
       enabled: o.enabled === true,
       voice,
       installed,
       tested: o.tested === true && installed,
-      installedVoices: [...new Set([...savedVoices, ...(installed ? DEFAULT_SCENE_KOKORO_VOICES : [])])],
+      installedVoices: [...new Set([...savedVoices, ...(installed ? profile.startupVoices : [])])],
     };
   } catch {
     return DEFAULT_VOICE_PREFERENCE;
   }
 }
 
-export const serializeVoicePreference = (p: VoicePreference): string => JSON.stringify({
+export const serializeVoicePreference = (p: VoicePreference, profile: VoiceProfile = PHONON_PROFILE): string => JSON.stringify({
   enabled: p.enabled,
   voice: p.voice,
   installed: p.installed,
   tested: p.tested === true,
-  installedVoices: [...new Set((p.installedVoices ?? []).filter((id) => KOKORO_VOICES.some((k) => k.id === id)))],
+  installedVoices: [...new Set((p.installedVoices ?? []).filter((id) => profile.voices.some((k) => k.id === id)))],
 });
 
 export interface VoiceEnvironment {
@@ -92,9 +117,9 @@ export function voiceSupport(env: VoiceEnvironment): VoiceSupport {
   if (!env.secureContext) return { ok: false, reason: "The voice needs a secure page (https, or localhost while testing)." };
   if (!env.hasWorker) return { ok: false, reason: "This browser cannot run background workers, which the voice needs." };
   if (!env.hasWebAssembly) return { ok: false, reason: "This browser cannot run WebAssembly, which the voice needs." };
-  // HeadTTS tries WebGPU first when exposed and keeps WASM as its fallback. On browsers without
-  // WebGPU, the quantized WASM runner remains the compatible path.
-  return { ok: true, path: env.hasWebGpu ? "webgpu" : "wasm" };
+  // Phonon runs on its quantized WASM (processor) build everywhere: some phones expose a WebGPU
+  // adapter that then stalls, and the processor build is the one that loads on every browser.
+  return { ok: true, path: "wasm" };
 }
 
 /** The answer to "what is this browser?" taken from the real globals. Browser-only; Node tests pass their own. */
@@ -126,6 +151,8 @@ export interface VoiceControllerOptions {
   preference?: VoicePreference;
   /** Called whenever the saved preference should change, so the screen can store it. */
   onPreferenceChange?: (preference: VoicePreference) => void;
+  /** The speech model's voices (catalogue, startup voices, fallbacks). Phonon when left out. */
+  profile?: VoiceProfile;
 }
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -152,8 +179,9 @@ function waitForAbortable<T>(promise: Promise<T>, signal?: AbortSignal): Promise
 
 export class VoiceController {
   private readonly options: VoiceControllerOptions;
+  private readonly profile: VoiceProfile;
   private preference: VoicePreference;
-  private kokoro: KokoroVoiceEngine | null = null;
+  private local: LocalVoiceEngine | null = null;
   private installing: Promise<void> | null = null;
   private ready = false;
   private fraction = 0;
@@ -167,6 +195,7 @@ export class VoiceController {
 
   constructor(options: VoiceControllerOptions) {
     this.options = options;
+    this.profile = options.profile ?? PHONON_PROFILE;
     this.preference = options.preference ?? DEFAULT_VOICE_PREFERENCE;
   }
 
@@ -191,9 +220,7 @@ export class VoiceController {
     if (this.ready) return {
       status: "ready",
       fraction: 1,
-      message: support.path === "webgpu"
-        ? "The voice is ready. Speech is synthesized in this browser, with WebGPU preferred and WASM available as a fallback."
-        : "The voice is ready. Speech is synthesized in this browser on the quantized WASM path.",
+      message: "The voice is ready. Speech is synthesized in this browser on the quantized WASM path.",
     };
     return {
       status: "not-installed",
@@ -226,9 +253,9 @@ export class VoiceController {
 
   /** A worker timeout or runtime error invalidates the prepared engine; the next retry creates a fresh worker. */
   private invalidateWorker(cause: unknown): void {
-    if (!this.kokoro) return;
-    const current = this.kokoro;
-    this.kokoro = null;
+    if (!this.local) return;
+    const current = this.local;
+    this.local = null;
     this.ready = false;
     this.preparedVoices.clear();
     this.failure = cause instanceof Error && cause.name === "AbortError"
@@ -252,7 +279,7 @@ export class VoiceController {
   }
 
   setVoice(voice: string): void {
-    const valid = voice === "auto" || KOKORO_VOICES.some((k) => k.id === voice);
+    const valid = voice === "auto" || this.profile.voices.some((k) => k.id === voice);
     this.save({ ...this.preference, voice: valid ? voice : "auto" });
     this.emit();
   }
@@ -276,33 +303,33 @@ export class VoiceController {
     const run = (async () => {
       await Promise.resolve(); // so `installing` below is always set before this body can finish, even if the factory throws at once
       try {
-        if (!this.kokoro) this.kokoro = new KokoroVoiceEngine(await this.options.backendFactory(preferredRuntime));
-        await this.kokoro.prepare((f) => {
+        if (!this.local) this.local = new LocalVoiceEngine(await this.options.backendFactory(preferredRuntime), { profile: this.profile });
+        await this.local.prepare((f) => {
           this.fraction = f;
           this.emit();
         });
         // Ready is reported only after the installed default generates audible PCM.
         this.preparedVoices.clear();
-        for (const voice of DEFAULT_SCENE_KOKORO_VOICES) this.preparedVoices.add(voice);
+        for (const voice of this.profile.startupVoices) this.preparedVoices.add(voice);
         this.ready = true;
         this.fraction = 1;
         const previousInstalledVoices = this.preference.installedVoices ?? [];
-        const installedVoices = [...new Set([...previousInstalledVoices, ...DEFAULT_SCENE_KOKORO_VOICES])];
+        const installedVoices = [...new Set([...previousInstalledVoices, ...this.profile.startupVoices])];
         if (!this.preference.installed || installedVoices.length !== previousInstalledVoices.length) {
           this.save({ ...this.preference, installed: true, installedVoices });
         }
         // If voice was switched off during installation, keep files cached but release the worker.
         if (!this.preference.enabled) {
-          const current = this.kokoro;
-          this.kokoro = null;
+          const current = this.local;
+          this.local = null;
           this.ready = false;
           this.preparedVoices.clear();
           current?.dispose();
         }
       } catch (e) {
         this.failure = errorText(e);
-        this.kokoro?.dispose();
-        this.kokoro = null; // a retry builds a fresh engine instead of reusing a failed one
+        this.local?.dispose();
+        this.local = null; // a retry builds a fresh engine instead of reusing a failed one
         throw e;
       } finally {
         this.installing = null;
@@ -316,7 +343,7 @@ export class VoiceController {
 
   /** Persist completion of the first-run audible playback check. */
   markTested(): void {
-    if (!this.ready || !this.preparedVoices.has(DEFAULT_FEMALE_KOKORO_VOICE)) {
+    if (!this.ready || !this.preparedVoices.has(this.profile.startupVoices[0])) {
       throw new Error("Install and prepare the default voice before completing the voice test.");
     }
     this.save({ ...this.preference, tested: true });
@@ -356,10 +383,10 @@ export class VoiceController {
   /**
    * Explicit user action for any catalogue voice beyond the two startup defaults.
    * Calls for the same voice share one download/warm-up; different voices are serialized
-   * because HeadTTS keeps the active voice in one worker-wide setup state.
+   * because the speech worker makes one voice check at a time.
    */
   downloadVoice(voiceId: string): Promise<void> {
-    if (!KOKORO_VOICES.some((voice) => voice.id === voiceId)) {
+    if (!this.profile.voices.some((voice) => voice.id === voiceId)) {
       return Promise.reject(new Error("Choose a voice from the Scene Studio voice list."));
     }
     if (this.preparedVoices.has(voiceId)) return Promise.resolve();
@@ -368,7 +395,7 @@ export class VoiceController {
 
     const queued = this.voicePreparationQueue.catch(() => undefined).then(async () => {
       await this.install();
-      const engine = this.kokoro;
+      const engine = this.local;
       if (!engine || !this.ready) throw new Error(this.failure ?? "The local voice engine is not ready.");
       try {
         await engine.prepareExactVoice(voiceId);
@@ -386,7 +413,7 @@ export class VoiceController {
       } catch (cause) {
         // A missing optional pack does not damage the already-working default voices.
         // Invalidate only when the worker itself failed (timeout, abort, inference crash, etc.).
-        if (this.kokoro === engine && !isMissingVoiceAssetError(cause)) this.invalidateWorker(cause);
+        if (this.local === engine && !isMissingVoiceAssetError(cause)) this.invalidateWorker(cause);
         const installedVoices = this.preference.installedVoices ?? [];
         if (isMissingVoiceAssetError(cause) && installedVoices.includes(voiceId)) {
           this.save({
@@ -434,21 +461,21 @@ export class VoiceController {
     if (signal?.aborted) throw voiceAbortError();
     await waitForAbortable(this.install(), signal);
     if (signal?.aborted) throw voiceAbortError();
-    if (!this.kokoro || !this.ready) throw new Error(this.failure ?? "The local voice engine did not become ready.");
+    if (!this.local || !this.ready) throw new Error(this.failure ?? "The local voice engine did not become ready.");
 
-    const kokoro = this.kokoro;
+    const local = this.local;
     const voiceIds = [...new Set(lines.map((line) => {
       const requested = settings[line.speaker]?.voice ?? "default";
       const selected = requested === "default" && this.preference.voice !== "auto"
         ? this.preference.voice
         : requested;
-      const requestedId = resolveKokoroVoice(selected, line.speaker);
+      const requestedId = this.profile.resolve(selected, line.speaker);
       if (this.preparedVoices.has(requestedId)) return requestedId;
 
       // Scene prompts that ask for another catalogue voice do not silently download
       // it during a render. Use the matching default gender until the user downloads it.
-      const fallback = DEFAULT_FEMALE_KOKORO_VOICE;
-      kokoro.usePreparedFallback(requestedId, fallback);
+      const fallback = this.profile.fallbackFor(requestedId);
+      local.usePreparedFallback(requestedId, fallback);
       if (!this.voiceNotes.has(requestedId)) {
         this.voiceNotes.set(
           requestedId,
@@ -458,7 +485,7 @@ export class VoiceController {
       return fallback;
     }))];
 
-    // Voice setup is sequential in HeadTTS. Cap the whole scene, rather than allowing
+    // Voice setup is sequential in the speech worker. Cap the whole scene, rather than allowing
     // several speakers to each consume a separate 20-second worker timeout.
     const setupAbort = new AbortController();
     const forwardAbort = () => setupAbort.abort();
@@ -471,9 +498,9 @@ export class VoiceController {
       setupAbort.abort();
     }, setupBudget);
     try {
-      await kokoro.prepareVoices(voiceIds, onProgress, setupAbort.signal);
+      await local.prepareVoices(voiceIds, onProgress, setupAbort.signal);
     } catch (cause) {
-      if (this.kokoro === kokoro) {
+      if (this.local === local) {
         if (setupBudgetExpired) {
           const timeout = new Error(`Preparing the scene's speaker voices exceeded the ${Math.ceil(setupBudget / 1000)}-second setup budget.`);
           this.invalidateWorker(timeout);
@@ -491,9 +518,9 @@ export class VoiceController {
 
   /** The engine to give the video maker, or undefined when the voice is off or cannot run here. */
   engine(): VoiceEngine | undefined {
-    const kokoro = this.kokoro;
-    if (!this.options.support.ok || !this.preference.enabled || !kokoro || !this.ready) return undefined;
-    const engine = withDefaultVoice(kokoro, this.preference.voice);
+    const local = this.local;
+    if (!this.options.support.ok || !this.preference.enabled || !local || !this.ready) return undefined;
+    const engine = withDefaultVoice(local, this.preference.voice);
     return {
       id: engine.id,
       note: engine.note,
@@ -501,7 +528,7 @@ export class VoiceController {
         try {
           return await engine.speak(request);
         } catch (cause) {
-          if (this.kokoro === kokoro) this.invalidateWorker(cause);
+          if (this.local === local) this.invalidateWorker(cause);
           throw cause;
         }
       },
@@ -512,8 +539,8 @@ export class VoiceController {
   /** Release ONNX/WASM worker memory while keeping verified model and voice files cached. */
   releaseRuntime(): void {
     if (this.installing) return;
-    const current = this.kokoro;
-    this.kokoro = null;
+    const current = this.local;
+    this.local = null;
     this.ready = false;
     this.fraction = 0;
     this.failure = null;
@@ -526,8 +553,8 @@ export class VoiceController {
   dispose(): void {
     this.disposed = true;
     this.listeners.clear();
-    this.kokoro?.dispose();
-    this.kokoro = null;
+    this.local?.dispose();
+    this.local = null;
     this.ready = false;
     this.preparedVoices.clear();
     this.voiceDownloads.clear();

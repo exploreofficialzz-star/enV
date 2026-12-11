@@ -166,7 +166,6 @@
     "check:scene-studio-assets": "node --experimental-strip-types scripts/check-scene-studio-assets.mjs",
     "ingest:scene-studio-asset": "node --experimental-strip-types scripts/ingest-scene-studio-asset.mjs",
     "check:scene-studio-browser": "node scripts/browser-check.mjs",
-    "fetch:voice-models": "node --experimental-strip-types scripts/fetch-voice-models.mjs",
     "make:director-data": "node --experimental-strip-types scripts/make-director-data.mjs",
     "eval:director-predictions": "node --experimental-strip-types scripts/eval-director-predictions.mjs",
     "check:training": "node --experimental-strip-types scripts/check-training-manifest.mjs",

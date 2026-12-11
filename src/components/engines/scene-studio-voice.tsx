@@ -4,21 +4,21 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import { DEFAULT_VOICE_PREFERENCE, LEGACY_VOICE_PREFERENCE_KEY, VOICE_PREFERENCE_KEY, VoiceController, detectVoiceEnvironment, parseVoicePreference, serializeVoicePreference, voiceSupport } from "@/lib/scene-studio/voice-controller";
+import { DEFAULT_VOICE_PREFERENCE, VOICE_PREFERENCE_KEY, VoiceController, clearLegacyVoiceData, detectVoiceEnvironment, parseVoicePreference, serializeVoicePreference, voiceSupport } from "@/lib/scene-studio/voice-controller";
 import type { VoicePreference, VoiceState } from "@/lib/scene-studio/voice-controller";
-import { defaultVoiceBackendFactory } from "@/lib/scene-studio/voice-headtts-backend";
-import { DEFAULT_KOKORO_VOICE, KOKORO_VOICES } from "@/lib/scene-studio/voice-kokoro";
+import { phononVoiceBackendFactory } from "@/lib/scene-studio/voice-phonon-backend";
+import { DEFAULT_PHONON_VOICE, PHONON_VOICES } from "@/lib/scene-studio/voice-phonon";
+
+const VOICE_GROUPS = [
+  { label: "American", voices: PHONON_VOICES.filter((voice) => voice.accent === "american") },
+  { label: "British", voices: PHONON_VOICES.filter((voice) => voice.accent === "british") },
+  { label: "Characters", voices: PHONON_VOICES.filter((voice) => voice.accent === "character") },
+];
 
 function readSavedPreference(): VoicePreference {
   try {
     const current = window.localStorage.getItem(VOICE_PREFERENCE_KEY);
-    if (current !== null) return parseVoicePreference(current);
-    const legacy = window.localStorage.getItem(LEGACY_VOICE_PREFERENCE_KEY);
-    if (legacy === null) return DEFAULT_VOICE_PREFERENCE;
-    const previous = parseVoicePreference(legacy);
-    const migrated = { ...previous, enabled: true };
-    window.localStorage.setItem(VOICE_PREFERENCE_KEY, serializeVoicePreference(migrated));
-    return migrated;
+    return current === null ? DEFAULT_VOICE_PREFERENCE : parseVoicePreference(current);
   } catch {
     return DEFAULT_VOICE_PREFERENCE;
   }
@@ -39,8 +39,12 @@ function savePreference(preference: VoicePreference): void {
 export function useVoiceController(): VoiceController | null {
   const [controller, setController] = useState<VoiceController | null>(null);
   useEffect(() => {
+    // The earlier Kokoro voice's settings and cached files are no longer used; free them once, in the background.
+    let storage: Storage | null = null;
+    try { storage = window.localStorage; } catch { storage = null; }
+    void clearLegacyVoiceData(storage, typeof caches === "undefined" ? null : caches);
     const made = new VoiceController({
-      backendFactory: defaultVoiceBackendFactory,
+      backendFactory: phononVoiceBackendFactory,
       support: voiceSupport(detectVoiceEnvironment()),
       preference: readSavedPreference(),
       onPreferenceChange: savePreference,
@@ -53,7 +57,7 @@ export function useVoiceController(): VoiceController | null {
 }
 
 /** Synthesize and audibly play a short sample through the device output. */
-export async function testVoicePlayback(controller: VoiceController, voice = DEFAULT_KOKORO_VOICE): Promise<void> {
+export async function testVoicePlayback(controller: VoiceController, voice = DEFAULT_PHONON_VOICE): Promise<void> {
   let audioContext: AudioContext | null = null;
   let source: AudioBufferSourceNode | null = null;
   try {
@@ -145,7 +149,7 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
     if (!controller) { setTestMessage("Voice controls are still preparing."); return; }
     setTesting(true); setTestMessage(null);
     try {
-      await testVoicePlayback(controller, selectedVoice === "auto" ? DEFAULT_KOKORO_VOICE : selectedVoice);
+      await testVoicePlayback(controller, selectedVoice === "auto" ? DEFAULT_PHONON_VOICE : selectedVoice);
       setTestMessage("Played");
     } catch (error) { setTestMessage(error instanceof Error ? error.message : String(error)); }
     finally { setTesting(false); }
@@ -179,8 +183,12 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
         }}
       >
         <option value="auto">Automatic</option>
-        {KOKORO_VOICES.map((voice) => (
-          <option key={voice.id} value={voice.id}>{voice.label}</option>
+        {VOICE_GROUPS.map((group) => (
+          <optgroup key={group.label} label={group.label}>
+            {group.voices.map((voice) => (
+              <option key={voice.id} value={voice.id}>{voice.label}</option>
+            ))}
+          </optgroup>
         ))}
       </Select>
 
@@ -237,7 +245,7 @@ export function VoiceControls({ controller }: { controller: VoiceController | nu
       </div>
 
       {selectedVoice === "auto" && activeState?.status === "ready" && (
-        <p className="text-xs text-muted">Automatic uses the installed default voice. Other voices stay offline until you choose Download.</p>
+        <p className="text-xs text-muted">Automatic uses the two installed voices, Zoey and Easton. Other voices stay offline until you choose Download.</p>
       )}
       {selectedVoice !== "auto" && !selectedVoiceReady && activeState?.status === "ready" && !testMessage && (
         <p className="text-xs text-muted">Download this voice before using it. Test becomes available after its download finishes.</p>

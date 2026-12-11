@@ -30,18 +30,23 @@ const report = {
 let browser;
 let page;
 let exitCode = 0;
+// Phonon voice files in gradium/phonon-voices (see src/lib/scene-studio/voice-phonon.ts).
+const ZOEY_FILE = "NbpkqMVS3CJeq2j8.safetensors";
+const EASTON_FILE = "LMDIYE0Oa377Qh6Z.safetensors";
+const MICAH_FILE = "40QrMVgAxFiUnP9f.safetensors";
+const MAEVE_FILE = "6PWnV0Nq4wu7RVBT.safetensors";
 
-// First-run setup is explicit and installs one female default; other voices are manual.
+// First-run setup is explicit and installs the two Phonon defaults (Zoey, Easton); other voices are manual.
 // Video rendering must never initiate optional catalogue downloads.
 const engineSource = await readFile(new URL("../src/components/engines/scene-studio-engine.tsx", import.meta.url), "utf8");
 const voiceUiSource = await readFile(new URL("../src/components/engines/scene-studio-voice.tsx", import.meta.url), "utf8");
-const backendSource = await readFile(new URL("../src/lib/scene-studio/voice-headtts-backend.ts", import.meta.url), "utf8");
+const backendSource = await readFile(new URL("../src/lib/scene-studio/voice-phonon-backend.ts", import.meta.url), "utf8");
 const buildPanelStart = engineSource.indexOf("function SceneBuildPanel");
 const buildPanelEnd = engineSource.indexOf("// ---- the screen", buildPanelStart);
 assert.ok(buildPanelStart >= 0 && buildPanelEnd > buildPanelStart, "the SceneBuildPanel source block must be locatable");
 const buildPanelSource = engineSource.slice(buildPanelStart, buildPanelEnd);
-assert.match(backendSource, /voices:\s*\[\s*DEFAULT_FEMALE_KOKORO_VOICE,?\s*\]/,
-  "first-run install must preload only the default voice pack");
+assert.match(backendSource, /voices:\s*\[\s*\.\.\.DEFAULT_SCENE_PHONON_VOICES\s*\]/,
+  "first-run install must preload only the two default voices");
 assert.doesNotMatch(buildPanelSource, /preloadVoiceCatalogue|prepareForScene|downloadVoice/,
   "video rendering must not download or warm voice packs");
 assert.match(engineSource, /await voiceController\.ensureVoicePrepared\(selectedVoice\)/,
@@ -74,14 +79,14 @@ function isVoiceRequest(url) {
     const parsed = new URL(url);
     const pathname = parsed.pathname.toLowerCase();
     const filename = pathname.split("/").pop() || "";
-    // Track downloadable model/voice payloads, not the local TypeScript module
-    // that implements Kokoro or the Transformers/HeadTTS JavaScript runtime.
-    return /\\.(?:onnx|bin|wasm|data)$/i.test(filename) &&
+    // Track the Phonon runtime's WebAssembly and the downloadable model and voice
+    // payloads, not the local TypeScript modules that drive them.
+    return /\.(?:gguf|safetensors|wasm)$/i.test(filename) &&
       (
-        pathname.includes("/models/voice/headtts/") ||
+        pathname.includes("/models/voice/phonon-tts-") ||
         pathname.includes("/voices/") ||
-        filename.endsWith(".onnx") ||
-        filename.endsWith(".bin")
+        filename.endsWith(".gguf") ||
+        filename.endsWith(".safetensors")
       );
   } catch {
     return false;
@@ -112,9 +117,10 @@ try {
     if (!isVoiceRequest(request.url())) return;
     const url = request.url();
     report.voiceRequests.push({ url, resourceType: request.resourceType() });
-    if (url.includes("model_quantized.onnx")) defaultVoiceAssets.add("model");
-    if (url.includes("af_bella.bin")) defaultVoiceAssets.add("female");
-    if (["model", "female"].every((asset) => defaultVoiceAssets.has(asset))) {
+    if (url.includes("model.q8.gguf")) defaultVoiceAssets.add("model");
+    if (url.includes(ZOEY_FILE)) defaultVoiceAssets.add("female");
+    if (url.includes(EASTON_FILE)) defaultVoiceAssets.add("male");
+    if (["model", "female", "male"].every((asset) => defaultVoiceAssets.has(asset))) {
       resolveDefaultVoiceAssets(true);
     }
   });
@@ -201,13 +207,13 @@ try {
     defaultVoiceAssetsStarted,
     new Promise((resolve) => setTimeout(() => resolve(false), 600000)),
   ]);
-  assert.equal(dependenciesStarted, true, "Install downloads the q8 model and one default voice");
+  assert.equal(dependenciesStarted, true, "Install downloads the q8 model and the two default voices");
   const testDialog = composer.getByRole("dialog", { name: "Test voice" });
   await testDialog.waitFor({ state: "visible", timeout: 600000 });
   await testDialog.getByRole("button", { name: "Test voice", exact: true }).click();
   await testDialog.getByText("Played", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
   await testDialog.getByRole("button", { name: "Continue", exact: true }).click();
-  record("First-run audible voice test", "Bella generated and played a non-silent sample before continuing");
+  record("First-run audible voice test", "Zoey generated and played a non-silent sample before continuing");
   const input = page.locator("#scene-studio-input");
   await input.waitFor({ state: "visible", timeout: 120000 });
   await page.waitForFunction(() => {
@@ -315,15 +321,15 @@ try {
   await voiceSelect.waitFor({ state: "visible" });
   assert.equal(await voiceDialog.getByText(/^Browse all \d+ voices$/).count(), 0,
     "the duplicate expanded voice list must be removed");
-  assert.equal(await voiceSelect.locator("option").count(), 29,
-    "all 28 voices must remain available through the single compact selector");
+  assert.equal(await voiceSelect.locator("option").count(), 38,
+    "all 37 voices must remain available through the single compact selector");
   const voiceDialogBox = await voiceDialog.boundingBox();
   const voiceSelectBox = await voiceSelect.boundingBox();
   assert.ok(voiceDialogBox && voiceSelectBox, "the voice dialog and selector must have measurable geometry");
   assert.ok(voiceSelectBox.height <= 40, "the voice selector must remain compact");
   assert.ok(voiceSelectBox.x >= voiceDialogBox.x && voiceSelectBox.x + voiceSelectBox.width <= voiceDialogBox.x + voiceDialogBox.width,
     "the compact voice selector must stay inside the Scene Studio card");
-  record("Compact single voice selector", "one 36px selector contains Automatic and all 28 voices; duplicate list removed");
+  record("Compact single voice selector", "one 36px selector contains Automatic and all 37 voices; duplicate list removed");
   const voiceStatus = voiceDialog.getByRole("status");
   await page.waitForFunction(() => {
     const dialog = document.querySelector('[role="dialog"][aria-label="Voice"]');
@@ -335,13 +341,13 @@ try {
     const startupVoicePackFiles = [...new Set(report.voiceRequests.flatMap((request) => {
       try {
         const filename = new URL(request.url).pathname.split("/").pop() || "";
-        return /^.+\.bin$/i.test(filename) ? [filename] : [];
+        return /^.+\.safetensors$/i.test(filename) ? [filename] : [];
       } catch {
         return [];
       }
     }))].sort();
-    assert.deepEqual(startupVoicePackFiles, ["af_bella.bin"],
-      "only the default voice pack may be downloaded automatically");
+    assert.deepEqual(startupVoicePackFiles, [EASTON_FILE, ZOEY_FILE].sort(),
+      "only the two default voices may be downloaded automatically");
     record("Single automatic voice pack", startupVoicePackFiles.join(", ") + "; remaining voices remain manual");
   }
   if (statusText !== "Ready") {
@@ -365,26 +371,26 @@ try {
   await voiceDialog.getByText("Played", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
   record("Default voice synthesis and playback", "the automatically prepared voice generated non-silent samples and completed browser audio playback");
 
-  await voiceSelect.selectOption("am_adam");
+  await voiceSelect.selectOption("micah");
   const maleDownload = voiceDialog.getByRole("button", { name: "Download", exact: true });
   await maleDownload.waitFor({ state: "visible", timeout: 15000 });
   await maleDownload.click();
   await voiceDialog.getByText("Voice downloaded and synthesis verified. You can test it now.", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
   assert.ok(report.voiceRequests.some((request) => {
-    try { return new URL(request.url).pathname.endsWith("/am_adam.bin"); } catch { return false; }
-  }), "Adam is downloaded only after explicit Download");
+    try { return new URL(request.url).pathname.endsWith("/" + MICAH_FILE); } catch { return false; }
+  }), "Micah is downloaded only after explicit Download");
   await voiceDialog.getByRole("button", { name: "Test", exact: true }).click();
   await voiceDialog.getByText("Played", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
-  record("Optional male voice manual download and playback", "Adam stays optional and passes playback after Download");
+  record("Optional male voice manual download and playback", "Micah stays optional and passes playback after Download");
 
-  await voiceSelect.selectOption("bf_emma");
+  await voiceSelect.selectOption("maeve");
   const optionalDownload = voiceDialog.getByRole("button", { name: "Download", exact: true });
   await optionalDownload.waitFor({ state: "visible", timeout: 15000 });
   await optionalDownload.click();
   await voiceDialog.getByText("Voice downloaded and synthesis verified. You can test it now.", { exact: true })
     .waitFor({ state: "visible", timeout: 180000 });
   assert.ok(report.voiceRequests.some((request) => {
-    try { return new URL(request.url).pathname.endsWith("/bf_emma.bin"); } catch { return false; }
+    try { return new URL(request.url).pathname.endsWith("/" + MAEVE_FILE); } catch { return false; }
   }), "the optional voice pack must download only after the explicit Download action");
   await voiceDialog.getByRole("button", { name: "Test", exact: true }).click();
   await voiceDialog.getByText("Played", { exact: true }).waitFor({ state: "visible", timeout: 180000 });
