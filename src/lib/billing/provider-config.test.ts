@@ -13,6 +13,14 @@ test("Paystack is offered only to customers in the configured merchant country",
   assert.equal(isPaystackLocalCustomer(" ng ", { PAYSTACK_MERCHANT_COUNTRY: " ng " }), true);
 });
 
+test("Paystack local payment channels are mapped for all four live merchant markets", () => {
+  assert.deepEqual(getPaystackLocalChannels("NG"), ["bank", "ussd", "bank_transfer"]);
+  assert.deepEqual(getPaystackLocalChannels("GH"), ["mobile_money", "bank_transfer"]);
+  assert.deepEqual(getPaystackLocalChannels("KE"), ["mobile_money"]);
+  assert.deepEqual(getPaystackLocalChannels("ZA"), ["qr", "eft", "capitec_pay"]);
+  assert.deepEqual(getPaystackLocalChannels("US"), []);
+});
+
 test("Paystack settlement credentials remain usable with new-checkout switches disabled", () => {
   assert.equal(requirePaystackVerificationSecret({
     PAYSTACK_SECRET_KEY: "  sk_test_example  ",
