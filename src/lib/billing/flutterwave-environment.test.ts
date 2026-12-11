@@ -76,7 +76,7 @@ test("Flutterwave sandbox harness coverage lists match the documented card and l
   assert.ok(FLUTTERWAVE_CARD_CURRENCIES.includes("GHS"));
   assert.ok(FLUTTERWAVE_CARD_CURRENCIES.includes("KES"));
   assert.ok(FLUTTERWAVE_CARD_CURRENCIES.includes("ZAR"));
-  assert.equal((FLUTTERWAVE_CARD_CURRENCIES as readonly string[]).includes("MWK"), false);
+  assert.ok(FLUTTERWAVE_CARD_CURRENCIES.includes("MWK"));
   assert.equal(FLUTTERWAVE_MOBILE_MONEY_COUNTRY_CODES.length, 15);
   assert.ok(FLUTTERWAVE_MOBILE_MONEY_COUNTRY_CODES.includes("MW"));
   assert.ok(FLUTTERWAVE_MOBILE_MONEY_COUNTRY_CODES.includes("CI"));
