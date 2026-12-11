@@ -360,10 +360,10 @@ export async function getAnalyticsToolSummary(request: Request, toolId: string) 
 const PUBLIC_TRENDING_TOOL_LIMIT = 500;
 
 /**
- * Rank public Trending strictly by real, consented tool starts in the last
- * 30 days. A tool is included only after three distinct opted-in installations
- * have started it, preventing a low-volume usage signal from identifying a
- * single visitor. There is no synthetic or daily-shuffle fallback.
+ * Rank public Trending by exact counts of real, consented tool starts in the
+ * last 30 days. Every accepted start counts, including a tool used by a single
+ * opted-in installation. The public response contains tool IDs only and never
+ * exposes account or installation identities. There is no synthetic fallback.
  */
 export async function getPublicTrendingTools() {
   const empty = () => ({
@@ -381,13 +381,12 @@ export async function getPublicTrendingTools() {
          select tool_id,
            count(*) filter (where event_name='tool_started') as starts,
            count(*) filter (where event_name='tool_completed') as completed,
-           count(*) filter (where event_name='tool_viewed') as views,
-           count(distinct anonymous_subject_digest) filter (where event_name='tool_started') as starting_installations
+           count(*) filter (where event_name='tool_viewed') as views
          from product_analytics_events
          where received_at >= now() - interval '30 days' and tool_id is not null
          group by tool_id
        ) ranked
-       where starts > 0 and starting_installations >= 3
+       where starts > 0
        order by starts desc, completed desc, views desc, tool_id asc
        limit ${PUBLIC_TRENDING_TOOL_LIMIT * 3}`,
     );

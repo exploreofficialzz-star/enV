@@ -53,11 +53,10 @@ function Home() {
   useEffect(() => {
     let active = true;
     let requestInFlight = false;
-    let hasLiveTrendingData = initialTrendingFeed.mode === "analytics" && initialTrendingTools.length > 0;
     let controller: AbortController | null = null;
 
     const refreshLiveTrending = async () => {
-      if (!active || hasLiveTrendingData || requestInFlight || !navigator.onLine) return;
+      if (!active || requestInFlight || !navigator.onLine) return;
       requestInFlight = true;
       controller = new AbortController();
       try {
@@ -69,12 +68,10 @@ function Home() {
         if (!response.ok) return;
         const payload = await response.json() as {
           ok?: boolean;
-          data?: { toolIds?: unknown };
+          data?: { mode?: string; toolIds?: unknown };
         };
-        if (payload.ok !== true) return;
-        const ids = Array.isArray(payload.data?.toolIds)
-          ? payload.data.toolIds.filter((id): id is string => typeof id === "string")
-          : [];
+        if (!active || payload.ok !== true || payload.data?.mode !== "analytics" || !Array.isArray(payload.data.toolIds)) return;
+        const ids = payload.data.toolIds.filter((id): id is string => typeof id === "string");
         const ranked = ids
           .map((id) => getToolById(id))
           .filter((tool): tool is ToolMeta =>
@@ -82,12 +79,9 @@ function Home() {
           )
           .filter((tool, index, items) => items.findIndex((item) => item.id === tool.id) === index)
           .slice(0, 12);
-        if (ranked.length > 0) {
-          hasLiveTrendingData = true;
-          setTrendingTools(ranked);
-        }
+        setTrendingTools(ranked);
       } catch {
-        // Keep the random discovery set visible and retry while live data is absent.
+        // Keep the last verified analytics ranking and retry on the next refresh.
       } finally {
         requestInFlight = false;
       }
@@ -107,7 +101,7 @@ function Home() {
       window.removeEventListener("online", refreshWhenVisible);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
-  }, [initialTrendingFeed.mode, initialTrendingTools]);
+  }, [initialTrendingTools]);
   const recent = usePrefs((state) => state.recent);
   const usageCounts = usePrefs((state) => state.usageCounts);
   const mostUsedTools = useMemo(

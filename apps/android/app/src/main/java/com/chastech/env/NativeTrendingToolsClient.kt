@@ -7,8 +7,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Fetches only consented real-usage rankings. Each native Home screen supplies
- * its own temporary random catalogue selection until this endpoint has IDs.
+ * Fetches the shared, consented tool-start ranking. An empty analytics feed
+ * means no eligible starts are recorded; callers must not invent replacements.
  */
 data class NativeTrendingFeed(val toolIds: List<String>, val mode: String)
 

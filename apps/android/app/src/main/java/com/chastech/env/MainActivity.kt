@@ -505,32 +505,6 @@ private fun EnVApp(
     }
 }
 
-private fun randomCrossCategoryTrendingTools(
-    tools: List<com.chastech.env.data.ToolRecord>,
-    limit: Int = 12,
-): List<com.chastech.env.data.ToolRecord> {
-    val groups = tools
-        .filter { (it.status == "active" || it.status == "beta") && !it.isUnderProduction() }
-        .distinctBy { it.id }
-        .groupBy { it.category }
-        .values
-        .map { it.shuffled().toMutableList() }
-        .shuffled()
-    val selection = mutableListOf<com.chastech.env.data.ToolRecord>()
-    while (selection.size < limit) {
-        var addedInRound = false
-        for (group in groups) {
-            if (selection.size >= limit) break
-            if (group.isNotEmpty()) {
-                selection += group.removeAt(0)
-                addedInRound = true
-            }
-        }
-        if (!addedInRound) break
-    }
-    return selection
-}
-
 @Composable
 private fun HomeScreen(catalog: Catalog, favorites: Set<String>, mostUsedIds: List<String>, homeQuery: String, onQuery: (String) -> Unit, onSearch: (String) -> Unit, onTools: () -> Unit, onInformation: (String) -> Unit, darkMode: Boolean, onTool: (String) -> Unit, onToggleFavorite: (String) -> Unit, onAssistant: () -> Unit) {
     val screenWidth = LocalConfiguration.current.screenWidthDp
@@ -542,15 +516,13 @@ private fun HomeScreen(catalog: Catalog, favorites: Set<String>, mostUsedIds: Li
     }
     val availableTrendingById = remember(availableTrendingTools) { availableTrendingTools.associateBy { it.id } }
     var trendingIds by remember(catalog.catalogVersion) {
-        mutableStateOf(randomCrossCategoryTrendingTools(availableTrendingTools).map { it.id })
+        mutableStateOf(emptyList<String>())
     }
     LaunchedEffect(catalog.catalogVersion) {
         while (true) {
             val feed = NativeTrendingToolsClient.fetchFeed()
-            val liveIds = feed.toolIds.filter { it in availableTrendingById }
-            if (liveIds.isNotEmpty()) {
-                trendingIds = liveIds
-                break
+            if (feed.mode == "analytics") {
+                trendingIds = feed.toolIds.filter { it in availableTrendingById }
             }
             kotlinx.coroutines.delay(5 * 60 * 1000L)
         }
