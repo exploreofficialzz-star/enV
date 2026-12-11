@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   getCountryPaymentProfile,
+  getSupportedCountryPaymentProfiles,
   getCustomerCountry,
   getCurrencyMinorUnitExponent,
   normalizeCountryCode,
@@ -77,6 +78,22 @@ test("country profiles expose the documented Flutterwave local currencies and me
     });
     assert.equal(getCurrencyMinorUnitExponent(currency), 2, currency + " must use two decimal minor units");
   }
+});
+
+test("sandbox coverage list includes all selectable enV country profiles exactly once", () => {
+  const profiles = getSupportedCountryPaymentProfiles();
+  const countryCodes = profiles.map((profile) => profile.countryCode);
+  assert.ok(countryCodes.includes("NG"));
+  assert.ok(countryCodes.includes("GH"));
+  assert.ok(countryCodes.includes("KE"));
+  assert.ok(countryCodes.includes("ZA"));
+  assert.ok(countryCodes.includes("US"));
+  assert.ok(countryCodes.includes("DE"));
+  assert.equal(new Set(countryCodes).size, countryCodes.length);
+  assert.deepEqual(
+    profiles,
+    [...profiles].sort((a, b) => a.countryCode.localeCompare(b.countryCode)),
+  );
 });
 
 test("Flutterwave Standard accepts only exact whole major-unit amounts within int32", () => {
