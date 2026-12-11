@@ -91,7 +91,7 @@ test("dashboard includes shared public views independent of optional product con
   assert.match(summary, /from tool_community_views/);
   assert.match(summary, /from tool_community_daily_view_snapshots/);
   assert.match(summary, /publicViews:dailyViewRows\.reduce/);
-  assert.match(summary, /views:num\(row\.views\)/);
+  assert.match(summary, /item\.views=num\(row\.views\)/);
   assert.match(summary, /averageDurationMs/);
   assert.doesNotMatch(summary, /historyDays:365/);
   assert.doesNotMatch(summary, /limit 25/);
