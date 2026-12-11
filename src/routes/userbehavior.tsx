@@ -182,13 +182,14 @@ type Summary = {
   historyDays: number;
   overview: {
     totalEvents: number;
+    publicViews: number;
     optedInInstallations: number;
     signedInUsers: number;
     sessions: number;
     toolsUsed: number;
     failures: number;
   };
-  daily: Array<{ day: string; events: number; failures: number }>;
+  daily: Array<{ day: string; events: number; failures: number; views: number }>;
   tools: ToolActivity[];
   platforms: Breakdown[];
   devices: Breakdown[];
@@ -262,22 +263,32 @@ function BreakdownList({ title, rows }: { title: string; rows: Breakdown[] }) {
   );
 }
 
-function DailyChart({ rows, title }: { rows: Array<{ day: string; events: number; failures?: number }>; title: string }) {
+function DailyChart({ rows, title }: { rows: Array<{ day: string; events: number; failures?: number; views?: number }>; title: string }) {
   const visible = rows.slice(-90);
-  const max = Math.max(1, ...visible.map(row => row.events));
+  const max = Math.max(1, ...visible.flatMap(row => [row.events, row.views ?? 0]));
   return (
     <section className="rounded-xl border border-border bg-surface p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-fg">{title}</h2>
         <span className="text-[10px] text-muted">{visible.length} days</span>
       </div>
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted">
+        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm bg-accent" />Public views</span>
+        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm bg-accent/40" />Opt-in events</span>
+      </div>
       {visible.length ? (
         <div className="mt-5 flex h-40 items-end gap-1 overflow-hidden sm:gap-1.5">
-          {visible.map(row => (
-            <div key={row.day} className="group flex min-w-0 flex-1 flex-col items-center justify-end" title={row.day + ": " + row.events + " events" + (row.failures === undefined ? "" : ", " + row.failures + " failures")}>
-              <div className="w-full rounded-t-sm bg-accent/80 transition-opacity group-hover:opacity-70" style={{ height: Math.max(2, row.events / max * 100) + "%" }} />
-            </div>
-          ))}
+          {visible.map(row => {
+            const views = row.views ?? 0;
+            return (
+              <div key={row.day} className="group flex min-w-0 flex-1 flex-col items-center justify-end" title={row.day + ": " + views + " public views, " + row.events + " opt-in events" + (row.failures === undefined ? "" : ", " + row.failures + " failures")}>
+                <div className="flex h-full w-full items-end justify-center gap-px">
+                  <span className="w-1/2 rounded-t-sm bg-accent transition-opacity group-hover:opacity-70" style={{ height: views ? Math.max(2, views / max * 100) + "%" : "0%" }} />
+                  <span className="w-1/2 rounded-t-sm bg-accent/40 transition-opacity group-hover:opacity-70" style={{ height: row.events ? Math.max(2, row.events / max * 100) + "%" : "0%" }} />
+                </div>
+              </div>
+            );
+          })}
         </div>
       ) : <p className="py-14 text-center text-xs text-muted">No activity</p>}
       {visible.length ? <div className="mt-2 flex justify-between text-[10px] text-muted"><span>{visible[0].day}</span><span>{visible[visible.length - 1].day}</span></div> : null}
@@ -290,12 +301,12 @@ function ToolTrendChart({ rows }: { rows: ToolDetail["daily"] }) {
   const max = Math.max(1, ...visible.flatMap(row => [row.views, row.starts, row.completed, row.failures]));
   return (
     <section className="rounded-xl border border-border bg-surface p-4 sm:p-5">
-      <h2 className="text-sm font-semibold text-fg">Views and execution trend</h2>
+      <h2 className="text-sm font-semibold text-fg">Public views and opt-in execution trend</h2>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted">
-        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm bg-accent" />Views</span>
-        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm bg-accent/50" />Starts</span>
-        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm bg-emerald-500" />Completed</span>
-        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm bg-rose-500" />Failed</span>
+        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm bg-accent" />Public views</span>
+        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm bg-accent/50" />Opt-in starts</span>
+        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm bg-emerald-500" />Opt-in completed</span>
+        <span className="inline-flex items-center gap-1.5"><i className="size-2 rounded-sm bg-rose-500" />Opt-in failures</span>
       </div>
       {visible.length ? (
         <>
@@ -322,14 +333,14 @@ function csvCell(value: string | number) {
 }
 function downloadAnalyticsReport(summary: Summary) {
   const rows: Array<Array<string | number>> = [
-    ["enV product analytics report"], ["Generated at", summary.generatedAt],
+    ["enV User Behavior analytics report"], ["Generated at", summary.generatedAt],
     ["Overview window (days)", summary.windowDays], ["Aggregate history (days)", summary.historyDays], [],
-    ["Overview metric", "Value"], ["Events received", summary.overview.totalEvents],
+    ["Overview metric", "Value"], ["Public views (last 30 days)", summary.overview.publicViews], ["Opt-in events received", summary.overview.totalEvents],
     ["Opted-in installations", summary.overview.optedInInstallations], ["Verified signed-in users", summary.overview.signedInUsers],
-    ["Sessions", summary.overview.sessions], ["Tools opened", summary.overview.toolsUsed], ["Failures", summary.overview.failures], [],
-    ["Tool", "Views", "Starts", "Completed", "Failures", "Cancelled", "Abandoned", "Average duration ms"],
+    ["Sessions", summary.overview.sessions], ["Tools with activity", summary.overview.toolsUsed], ["Failures", summary.overview.failures], [],
+    ["Tool", "Public views", "Opt-in starts", "Opt-in completed", "Opt-in failures", "Opt-in cancelled", "Opt-in abandoned", "Average duration ms"],
     ...summary.tools.map(row => [row.toolId, row.views, row.starts, row.completed, row.failures, row.cancelled, row.abandoned, row.averageDurationMs]),
-    [], ["Daily activity", "Events", "Failures"], ...summary.daily.map(row => [row.day, row.events, row.failures]),
+    [], ["Daily activity", "Public views", "Opt-in events", "Opt-in failures"], ...summary.daily.map(row => [row.day, row.views, row.events, row.failures]),
     [], ["Platform", "Events"], ...summary.platforms.map(row => [row.name, row.events]),
     [], ["Device", "Events"], ...summary.devices.map(row => [row.name, row.events]),
     [], ["Browser", "Events"], ...summary.browsers.map(row => [row.name, row.events]),
@@ -363,7 +374,7 @@ function ToolDirectory({ tools, onSelect }: { tools: ToolActivity[]; onSelect: (
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-fg">{tool?.name ?? row.toolId}</span>
                   <span className="mt-1 block truncate text-[11px] text-muted">{tool ? categoryLabel(tool.category) : row.toolId}</span>
-                  <span className="mt-2 block text-[11px] tabular-nums text-muted">{row.views.toLocaleString()} views · {row.starts.toLocaleString()} starts · {row.completed.toLocaleString()} completed</span>
+                  <span className="mt-2 block text-[11px] tabular-nums text-muted">{row.views.toLocaleString()} public views · {row.starts.toLocaleString()} opt-in starts · {row.completed.toLocaleString()} opt-in completed</span>
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-accent" aria-hidden="true" />
               </button>
@@ -393,10 +404,10 @@ function ToolDetailView({ detail, onBack, loading }: { detail: ToolDetail | null
         {tool ? <a href={"https://envtools.store" + toolPath(tool)} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border px-3 text-xs font-medium text-fg hover:bg-surface-2">Open tool <ExternalLink className="size-3.5" /></a> : null}
       </div>
       <div className="mt-5 grid gap-3 grid-cols-2 sm:grid-cols-3 xl:grid-cols-4">
-        <Metric label="Views" value={totals.views} icon={<Activity className="size-4" />} />
-        <Metric label="Starts" value={totals.starts} icon={<BarChart3 className="size-4" />} />
-        <Metric label="Completed" value={totals.completed} icon={<Check className="size-4" />} />
-        <Metric label="Failures" value={totals.failures} icon={<AlertTriangle className="size-4" />} />
+        <Metric label="Public views" value={totals.views} icon={<Activity className="size-4" />} />
+        <Metric label="Opt-in starts" value={totals.starts} icon={<BarChart3 className="size-4" />} />
+        <Metric label="Opt-in completed" value={totals.completed} icon={<Check className="size-4" />} />
+        <Metric label="Opt-in failures" value={totals.failures} icon={<AlertTriangle className="size-4" />} />
         <Metric label="Cancelled" value={totals.cancelled} icon={<Activity className="size-4" />} />
         <Metric label="Abandoned" value={totals.abandoned} icon={<Users className="size-4" />} />
         <Metric label="Avg. duration (sec)" value={Math.round(totals.averageDurationMs / 1000)} icon={<BarChart3 className="size-4" />} />
@@ -539,7 +550,7 @@ function UserBehaviorDashboard() {
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <h1 className="text-xl font-semibold tracking-tight text-fg">{selectedTool ? "Tool analytics" : view === "tools" ? "Developer tools" : "Analytics"}</h1>
-              <p className="mt-1 text-xs text-muted">{summary.overview.toolsUsed.toLocaleString()} tools · {summary.overview.totalEvents.toLocaleString()} events · {summary.historyDays} days</p>
+              <p className="mt-1 text-xs text-muted">{summary.overview.toolsUsed.toLocaleString()} tools with activity · {summary.overview.publicViews.toLocaleString()} public views (30d) · {summary.overview.totalEvents.toLocaleString()} opt-in events · {summary.historyDays} days of recorded history</p>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => downloadAnalyticsReport(summary)}><Download className="mr-1.5 size-4" />CSV</Button>
@@ -553,23 +564,24 @@ function UserBehaviorDashboard() {
             <ToolDirectory tools={summary.tools} onSelect={toolId => void loadToolDetail(toolId)} />
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-                <Metric label="Events" value={summary.overview.totalEvents} icon={<Activity className="size-4" />} />
-                <Metric label="Opened tools" value={summary.overview.toolsUsed} icon={<Grid2X2 className="size-4" />} />
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-7">
+                <Metric label="Public views (30d)" value={summary.overview.publicViews} icon={<Activity className="size-4" />} />
+                <Metric label="Opt-in events" value={summary.overview.totalEvents} icon={<Activity className="size-4" />} />
+                <Metric label="Tools with activity" value={summary.overview.toolsUsed} icon={<Grid2X2 className="size-4" />} />
                 <Metric label="Installations" value={summary.overview.optedInInstallations} icon={<Smartphone className="size-4" />} />
                 <Metric label="Sessions" value={summary.overview.sessions} icon={<BarChart3 className="size-4" />} />
-                <Metric label="Failures" value={summary.overview.failures} icon={<AlertTriangle className="size-4" />} />
+                <Metric label="Opt-in failures" value={summary.overview.failures} icon={<AlertTriangle className="size-4" />} />
                 <Metric label="Signed-in users" value={summary.overview.signedInUsers} icon={<Users className="size-4" />} />
               </div>
               <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                <DailyChart rows={summary.daily} title="Daily activity" />
+                <DailyChart rows={summary.daily} title="Daily public views and opt-in events" />
                 <section className="rounded-xl border border-border bg-surface p-4 sm:p-5">
-                  <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-semibold text-fg">Most opened tools</h2><button type="button" onClick={() => setView("tools")} className="text-xs font-medium text-accent hover:underline">All tools</button></div>
+                  <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-semibold text-fg">Most viewed tools</h2><button type="button" onClick={() => setView("tools")} className="text-xs font-medium text-accent hover:underline">All tools</button></div>
                   <div className="mt-4 space-y-3">
                     {summary.tools.slice(0, 8).map(row => {
                       const tool = getToolById(row.toolId);
                       return <button key={row.toolId} type="button" onClick={() => void loadToolDetail(row.toolId)} className="block w-full text-left">
-                        <div className="mb-1 flex items-center justify-between gap-3 text-xs"><span className="min-w-0 truncate text-muted">{tool?.name ?? row.toolId}</span><span className="shrink-0 tabular-nums text-fg">{row.views.toLocaleString()} views</span></div>
+                        <div className="mb-1 flex items-center justify-between gap-3 text-xs"><span className="min-w-0 truncate text-muted">{tool?.name ?? row.toolId}</span><span className="shrink-0 tabular-nums text-fg">{row.views.toLocaleString()} public views</span></div>
                         <div className="h-1.5 overflow-hidden rounded-full bg-surface-2"><div className="h-full rounded-full bg-accent" style={{ width: (Math.max(1, row.views) / Math.max(1, ...summary.tools.map(item => item.views)) * 100) + "%" }} /></div>
                       </button>;
                     })}
