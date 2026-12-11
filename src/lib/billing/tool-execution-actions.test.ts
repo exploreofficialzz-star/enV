@@ -9,7 +9,8 @@ test("recognizes common tool execution actions across tool families", () => {
     "Check contrast", "Test connection", "Encode", "Decrypt", "Hash file",
     "Resize image", "Compress archive", "Extract audio", "Transcribe",
     "Translate text", "Build scene", "Render output", "Submit job",
-    "Simulate motion", "Optimize image", "Detect objects", "Generate GLB",
+    "Simulate motion", "Optimize image", "Detect objects", "Take photo",
+    "Remove background", "Create icon", "Cutout", "Chroma key",
   ]) {
     assert.equal(isToolExecutionActionLabel(label), true, label);
   }

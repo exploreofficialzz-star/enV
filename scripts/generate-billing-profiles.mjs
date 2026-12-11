@@ -239,5 +239,6 @@ const report = `# enV tool-by-tool monetization profile audit — 2026-10-18\n\n
   `4. Calculate margins after provider fees, app-store fees, refunds and promotional credits.\n` +
   `5. Remove pricing for any tool that cannot show a credible estimate before execution; ship it as free or premium capability until measured.\n` +
   `6. Turn on billing only after entitlement enforcement, ledger settlement and production tests are complete.\n`;
+await mkdir(join(root, "docs"), { recursive: true });
 await writeFile(join(root, "docs/billing-tool-audit-2026-10-18.md"), report);
 console.log(`[billing-profile] generated ${profiles.length} Web tool profiles; native coverage Android=${nativeToolCoverage.Android}, iOS=${nativeToolCoverage.iOS}. Local=${byExecution["local-device"] ?? 0}; remote=${byExecution["cloud-or-remote"] ?? 0}; rules=${JSON.stringify(byRule)}`);
