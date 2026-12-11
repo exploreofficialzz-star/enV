@@ -673,7 +673,7 @@ struct HomeView: View {
                         trendingToolIDs = feed.toolIDs.filter { eligibleIDs.contains($0) }
                     }
                     do {
-                        try await Task.sleep(nanoseconds: 300_000_000_000)
+                        try await Task.sleep(nanoseconds: 60_000_000_000)
                     } catch {
                         break
                     }
