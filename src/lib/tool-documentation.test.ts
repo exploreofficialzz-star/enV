@@ -123,6 +123,9 @@ function runtimeRendererCandidates(tool: ToolMeta): string[] {
   if (tool.category === "files" && tool.engine.type === "custom") {
     return ["FileWorkspaceEngine"];
   }
+  if (tool.engine.type === "custom" && tool.engine.id === "transcription") {
+    return ["TranscriptionEngine"];
+  }
   if (tool.requiresBackend && tool.engine.type === "custom") {
     return ["BackendToolEngine"];
   }

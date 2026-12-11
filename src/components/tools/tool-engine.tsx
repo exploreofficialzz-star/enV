@@ -100,6 +100,13 @@ function ToolEngineView({ tool, initialMode, initialAction, initialOp }: ToolEng
   // The E-commerce family is implemented by its shared local workflow engine.
   if (tool.category === "ecommerce") return <EcommerceEngine toolId={tool.id} />;
   if (tool.status === "planned") return <ComingSoonPanel tool={tool} />;
+  // Transcription has a file-oriented contract even though it is served by a
+  // backend processor. Keep it ahead of the generic custom-backend fallback,
+  // which is intended for JSON/text tools and cannot accept media files.
+  if (tool.engine.type === "custom" && tool.engine.id === "transcription") {
+    const format = tool.id.endsWith("-subtitles") ? "srt" : "txt";
+    return <TranscriptionEngine mode={tool.category === "audio" ? "audio" : "video"} format={format} />;
+  }
   if (tool.requiresBackend && tool.engine.type === "custom") return <BackendToolEngine toolId={tool.id} category={tool.category} />;
   // Accessibility Studios must override legacy per-tool engine metadata (for example,
   // contrast-checker was historically a generic color tool).
@@ -164,10 +171,6 @@ function ToolEngineView({ tool, initialMode, initialAction, initialOp }: ToolEng
       return <UrlMediaInfoEngine provider={tool.engine.provider} />;
     case "custom":
       if (["image-comparison", "image-screenshot", "image-print-layout"].includes(tool.engine.id)) return <ImageToolsEngine op={tool.engine.id} />;
-      if (tool.engine.id === "transcription") {
-        const format = tool.id.endsWith("-subtitles") ? "srt" : "txt";
-        return <TranscriptionEngine mode={tool.category === "audio" ? "audio" : "video"} format={format} />;
-      }
       if (tool.category === "productivity") return <ProductivityEngine op={tool.engine.id} />;
       if (tool.category === "personal") return <PersonalEngine toolId={tool.id} />;
       if (tool.category === "communication") return <CommunicationEngine toolId={tool.id} />;
