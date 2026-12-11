@@ -13,19 +13,27 @@ const android = source("apps/android/app/src/main/java/com/chastech/env/MainActi
 const androidClient = source("apps/android/app/src/main/java/com/chastech/env/NativeTrendingToolsClient.kt");
 const ios = source("apps/ios/enV/ContentViews.swift");
 
-test("public Trending counts every real consented tool start, including one installation", () => {
+test("public Trending merges historical snapshots and current raw usage with recency-weighted execution scoring", () => {
   assert.ok(analyticsServer.includes("export async function getPublicTrendingTools()"));
   assert.match(analyticsServer, /ANALYTICS_ENABLED !== "true"/);
-  assert.ok(analyticsServer.includes("count(*) filter (where event_name='tool_started') as starts"));
-  assert.match(analyticsServer, /where starts > 0/);
-  assert.match(analyticsServer, /order by starts desc, completed desc, views desc, tool_id asc/);
-  assert.ok(analyticsServer.includes("PUBLIC_TRENDING_TOOL_LIMIT * 3"));
-  assert.ok(analyticsServer.includes("activeToolIds.has(id)"));
   const publicResult = analyticsServer.slice(analyticsServer.indexOf("export async function getPublicTrendingTools"), analyticsServer.indexOf("export async function runAnalyticsRetention"));
-  assert.match(publicResult, /toolIds/);
-  assert.match(publicResult, /where starts > 0/);
+  assert.match(publicResult, /product_analytics_daily_snapshots/);
+  assert.match(publicResult, /snapshot_day >= current_date - 364/);
+  assert.match(publicResult, /received_at >= now\(\) - interval '90 days'/);
+  assert.match(publicResult, /not exists \([\s\S]*?s\.snapshot_day = e\.received_at::date[\s\S]*?s\.platform = e\.platform[\s\S]*?s\.tool_id = e\.tool_id[\s\S]*?s\.event_name = e\.event_name/);
+  for (const event of ["tool_viewed", "tool_started", "tool_completed", "tool_failed", "tool_cancelled", "tool_abandoned"]) {
+    assert.ok(publicResult.includes(event), `Trending must count ${event}`);
+  }
+  assert.match(publicResult, /starts \* 10 \+ completed \* 5 \+ failures \* 5 \+ cancelled \* 3 \+ abandoned \* 3 \+ views/);
+  assert.match(publicResult, /0\.35 \+ 0\.65 \* exp\(/);
+  assert.match(publicResult, /order by activity_score desc, starts desc, completed desc, views desc, last_activity desc, tool_id asc/);
+  assert.doesNotMatch(publicResult, /where starts > 0/);
+  assert.ok(publicResult.includes("PUBLIC_TRENDING_TOOL_LIMIT * 3"));
+  assert.ok(publicResult.includes("activeToolIds.has(id)"));
+  assert.match(publicResult, /windowDays: 365/);
+  assert.match(publicResult, /recentWindowDays: 90/);
+  assert.match(publicResult, /return empty\(\);/);
   assert.doesNotMatch(publicResult, /starting_installations|count\(distinct anonymous_subject_digest\)|>=\s*3/);
-  assert.ok(publicResult.includes("return empty();"));
   assert.doesNotMatch(publicResult, /getDailyDiscoveryToolIds|publicTrendingDiscoveryResponse|mode: "discovery"/);
   assert.doesNotMatch(publicResult, /select user_id|return .*anonymous_subject_digest|return .*session_digest/);
 });
@@ -34,7 +42,7 @@ test("the public endpoint is read-only, same-origin for browsers and safely cach
   assert.match(trendingRoute, /request\.method !== "GET"/);
   assert.match(trendingRoute, /isSameOriginRequest\(request\)/);
   assert.match(trendingRoute, /getPublicTrendingTools\(\)/);
-  assert.match(trendingRoute, /s-maxage=300, stale-while-revalidate=900/);
+  assert.match(trendingRoute, /s-maxage=30, stale-while-revalidate=60/);
 });
 
 test("Web Home shows Trending without helper copy or advertising placements", () => {
