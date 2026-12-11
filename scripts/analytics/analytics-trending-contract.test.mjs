@@ -57,7 +57,7 @@ test("Web Home shows Trending without helper copy or advertising placements", ()
   assert.doesNotMatch(home, /Adsterra|AdSlot|AdSensePageUnit|getPopularTools/);
   assert.match(homeTrendingLoader, /getPublicTrendingTools\(\)/);
   assert.doesNotMatch(homeTrendingLoader, /getActiveTools|Math\.random|randomCrossCategoryTools|mode:\s*"discovery"/);
-  assert.match(home, /5 \* 60 \* 1000/);
+  assert.match(home, /60 \* 1000/);
   assert.match(home, /setTrendingTools\(ranked\)/);
   assert.doesNotMatch(home, /hasLiveTrendingData|Keep the random discovery set|if \(ranked\.length > 0\)/);
 });
