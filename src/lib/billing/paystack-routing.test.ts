@@ -18,6 +18,37 @@ test("Paystack local checkout is available only in the configured merchant regis
   assert.equal(resolvePaystackCountryConfiguration("GH", approvedNigeria), null);
 });
 
+test("local merchant routing supports all four Paystack live markets with their own currency", () => {
+  const markets = [
+    { country: "NG", currency: "NGN" },
+    { country: "GH", currency: "GHS" },
+    { country: "KE", currency: "KES" },
+    { country: "ZA", currency: "ZAR" },
+  ] as const;
+  for (const market of markets) {
+    const currencyApproval = market.currency === "NGN"
+      ? {}
+      : { ["PAYSTACK_PROVIDER_APPROVED_" + market.currency]: "true" };
+    const result = resolvePaystackCountryConfiguration(market.country, {
+      PAYSTACK_MERCHANT_COUNTRY: market.country,
+      PAYSTACK_SECRET_KEY: "sk_test_" + market.country.toLowerCase(),
+      PAYSTACK_PROVIDER_APPROVED: "true",
+      ...currencyApproval,
+    });
+    assert.equal(result?.enabled, true, market.country + " local merchant checkout should be configurable");
+    assert.equal(result?.currency, market.currency);
+    assert.equal(result?.international, false);
+  }
+});
+
+test("one Paystack merchant account cannot masquerade as a different local merchant market", () => {
+  for (const customerCountry of ["NG", "GH", "KE", "ZA"]) {
+    const result = resolvePaystackCountryConfiguration(customerCountry, approvedNigeria);
+    assert.equal(result?.international, customerCountry === "NG");
+    if (customerCountry !== "NG") assert.equal(result, null);
+  }
+});
+
 test("Paystack local merchant account requires global and currency-specific approval", () => {
   const ghana = {
     PAYSTACK_MERCHANT_COUNTRY: "GH",
