@@ -86,7 +86,9 @@ const profileIndex = JSON.parse(profileIndexText);
 const runtimeExtensionProfileIndex = JSON.parse(runtimeExtensionProfileText);
 const nativeInventory = JSON.parse(nativeInventoryText);
 const offlineEligibleToolIds = new Set(JSON.parse(await read("src/data/offline-eligible-tools.json")).profiles.map((profile) => profile.toolId));
-const manuallyApprovedToolAccessIds = new Set(JSON.parse(await read("src/data/billing-tool-access-approvals.json")).profiles.map((profile) => profile.toolId));
+const approvedToolAccessRegistry = JSON.parse(await read("src/data/billing-tool-access-approvals.json"));
+const manuallyApprovedToolAccessIds = new Set(approvedToolAccessRegistry.profiles.map((profile) => profile.toolId));
+const sharedTokenAccessRegistry = JSON.parse(await read("apps/shared/token-access-tools.json"));
 const { DATETIME_TOOL_EXTENSIONS } = await import("../src/lib/datetime/catalog-tools.ts");
 const { DEVELOPER_STUDIOS } = await import("../src/lib/developer-studios-catalog.ts");
 const baseProfileIds = new Set(profiles.profiles.map((profile) => profile.toolId));
@@ -202,6 +204,46 @@ assert.equal(runtimeExtensionProfileIds.size, runtimeExtensionProfileIndex.profi
 const expectedExtensionIds = [...new Set([...(nativeInventory.runtimeExtensionIds ?? []), ...DATETIME_TOOL_EXTENSIONS.map((tool) => tool.id), ...DEVELOPER_STUDIOS.map((studio) => studio.id)])].filter((id) => !new Set(runtimeCatalog.map((tool) => tool.id)).has(id)).sort();
 assert.deepEqual([...runtimeExtensionProfileIds].sort(), expectedExtensionIds, "supplemental billing profiles must exactly cover native runtime extensions missing from the catalogue");
 assert.ok(runtimeExtensionProfileIndex.profiles.every((profile) => profile.billingKey && profile.pricingMode && profile.manualAuditRequired === true && profile.adsEligible === false && profile.priceStatus === "provisional"), "runtime extensions require explicit, provisional, ad-free billing profiles");
+const allBillingProfiles = [...profiles.profiles, ...runtimeExtensionProfileIndex.profiles];
+const billingProfileById = new Map(allBillingProfiles.map((profile) => [profile.toolId, profile]));
+assert.equal(billingProfileById.size, allBillingProfiles.length, "base and runtime billing profiles must have unique tool IDs");
+assert.equal(approvedToolAccessRegistry.toolCount, approvedToolAccessRegistry.profiles.length, "approved token tariff count must match its rows");
+assert.equal(manuallyApprovedToolAccessIds.size, approvedToolAccessRegistry.profiles.length, "approved token tariff IDs must be unique");
+assert.equal(sharedTokenAccessRegistry.toolCount, sharedTokenAccessRegistry.toolIds.length, "shared native token manifest count must match its IDs");
+assert.equal(sharedTokenAccessRegistry.pricingVersion, approvedToolAccessRegistry.pricingVersion, "shared native token manifest and server tariffs must use the same pricing version");
+assert.deepEqual([...sharedTokenAccessRegistry.toolIds].sort(), [...manuallyApprovedToolAccessIds].sort(), "Web/server and Android/iOS must use the exact same approved token-access IDs");
+
+for (const tariff of approvedToolAccessRegistry.profiles) {
+  const profile = billingProfileById.get(tariff.toolId);
+  assert.ok(profile, "Approved token tariff has no billing profile: " + tariff.toolId);
+  assert.ok(profile.billingKey.startsWith("local."), "Only device/local operation profiles may receive a provisional token tariff: " + tariff.toolId);
+  assert.equal(profile.billingKey, tariff.billingKey, "Approved token tariff must match the authoritative billing key: " + tariff.toolId);
+  assert.ok(Number.isSafeInteger(tariff.subunitsPerSession) && tariff.subunitsPerSession > 0, "Approved token tariff must have a positive integer price: " + tariff.toolId);
+  assert.equal(tariff.adFreeAccessEnabled, true, "Every approved local tariff must retain its token-funded access path: " + tariff.toolId);
+}
+const activeLocalBillingProfiles = allBillingProfiles.filter((profile) =>
+  profile.toolStatus === "active" && typeof profile.billingKey === "string" && profile.billingKey.startsWith("local."),
+);
+const activeProviderBillingProfiles = allBillingProfiles.filter((profile) =>
+  profile.toolStatus === "active" && typeof profile.billingKey === "string" && profile.billingKey.startsWith("cloud."),
+);
+const unclassifiedActiveBillingProfiles = allBillingProfiles.filter((profile) =>
+  profile.toolStatus === "active" &&
+  !(typeof profile.billingKey === "string" && (profile.billingKey.startsWith("local.") || profile.billingKey.startsWith("cloud."))),
+);
+assert.deepEqual(
+  activeLocalBillingProfiles.filter((profile) => !manuallyApprovedToolAccessIds.has(profile.toolId)).map((profile) => profile.toolId),
+  [],
+  "Every active local tool must have an approved token price before it can be unlocked.",
+);
+for (const profile of activeProviderBillingProfiles) {
+  assert.equal(profile.pricingMode, "measured-provider-cost", "Remote provider work must remain cost-measured, not guessed: " + profile.toolId);
+  assert.equal(profile.adsEligible, false, "Unpriced remote provider work must remain closed to ads: " + profile.toolId);
+  assert.equal(profile.provisionalSubunitsPerUnit, null, "Unpriced remote provider work must not inherit local token rates: " + profile.toolId);
+  assert.equal(manuallyApprovedToolAccessIds.has(profile.toolId), false, "Remote provider work cannot enter the local token price whitelist before cost measurement: " + profile.toolId);
+}
+assert.deepEqual(unclassifiedActiveBillingProfiles.map((profile) => profile.toolId), [], "Every active tool must be classified as a priced local operation or a fail-closed measured-provider operation");
+
 const sceneStudioBillingProfile = runtimeExtensionProfileIndex.profiles.find((profile) => profile.toolId === "scene-studio");
 assert.ok(sceneStudioBillingProfile, "Scene Studio must have a runtime-extension billing profile");
 assert.equal(sceneStudioBillingProfile.toolStatus, "active");
