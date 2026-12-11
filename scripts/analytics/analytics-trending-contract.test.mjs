@@ -98,7 +98,7 @@ test("iOS consumes the shared real-usage order without adding Trending helper co
   assert.match(homeSource, /feed\.mode == "analytics"/);
   assert.doesNotMatch(homeSource, /fallbackTrendingToolIDs|randomCrossCategoryTrendingTools|\.shuffled\(\)/);
   assert.doesNotMatch(ios, /randomCrossCategoryTrendingTools/);
-  assert.match(homeSource, /let liveIDs = feed\.toolIDs\.filter/);
+  assert.match(homeSource, /trendingToolIDs = feed\.toolIDs\.filter/);
   assert.match(homeSource, /Task\.sleep\(nanoseconds: 300_000_000_000\)/);
   assert.match(homeSource, /\.prefix\(horizontalSizeClass == \.regular \? 12 : 6\)/, "iOS compact phones show six Trending cards while regular-width iPad layouts retain twelve");
   assert.match(ios, /private var visibleLimit: Int \{ Int\.max \}/);
