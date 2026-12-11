@@ -26,7 +26,7 @@ const OUTPUTS = [
   ["public/llms.txt", "llms"],
 ];
 const REPORTS = [
-  ["docs/seo-tool-inventory.md", "inventory"],
+  ["audit/seo-tool-inventory.md", "inventory"],
 ];
 
 function escapeXml(value) {

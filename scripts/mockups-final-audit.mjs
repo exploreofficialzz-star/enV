@@ -53,7 +53,7 @@ const rows = tools.map((tool) => {
   };
 });
 const csv = [Object.keys(rows[0]).join(","), ...rows.map((r) => Object.values(r).map((v) => `"${String(v).replaceAll('"','""')}"`).join(","))].join("\n");
-writeFileSync(new URL("../docs/mockups-final-audit.csv", import.meta.url), csv);
+writeFileSync(new URL("../audit/mockups-final-audit.csv", import.meta.url), csv);
 const md = `# enV Mockups — Final Audit\n\nDate: 2026-09-29\n\n## Summary\n\n- Total Mockups tools: ${rows.length}\n- Catalog-routed tools: ${rows.filter(r => r.Renderer !== "Missing").length}\n- Blocked by routing: ${rows.filter(r => r.Status === "BLOCKED").length}\n- Final quality-gate complete: 0 (the prompt requires all gates to pass before completion)\n- Platform IDs represented: ${new Set(rows.map(r => r.Platform)).size}\n- Device templates: registry-driven\n- Themes: light, dark, system\n- Static exports: SVG, PNG, JPG, WebP\n- Animated export pipeline: GIF/WebM/MP4 paths exist but require environment/browser/media-processor integration verification\n\n## Quality-gate interpretation\n\nThe catalog is mapped to the shared engine, but a mapped entry is not marked COMPLETE unless renderer, device/template, theme, user-data propagation, media, interactions, export, responsive behavior, error handling, tests, licensing, and end-to-end flow are verified. Therefore the current tool statuses remain INCOMPLETE until the remaining Phase 1, 9, 11 and 12 checks pass.\n\nThe full per-tool audit is in mockups-final-audit.csv.\n`;
-writeFileSync(new URL("../docs/mockups-final-audit.md", import.meta.url), md);
+writeFileSync(new URL("../audit/mockups-final-audit.md", import.meta.url), md);
 console.log(`Audited ${rows.length} Mockups tools; ${rows.filter(r => r.Renderer !== "Missing").length} routed; ${rows.filter(r => r.Status === "BLOCKED").length} blocked.`);

@@ -10,7 +10,7 @@ on:
       - "scripts/check-live-seo.mjs"
       - "scripts/check-seo-artifacts.mjs"
       - "scripts/seo-artifacts.test.mjs"
-      - "docs/seo-search-console-setup.md"
+      - "audit/seo-search-console-setup.md"
   push:
     branches: [main]
     paths:
@@ -20,7 +20,7 @@ on:
       - "scripts/check-live-seo.mjs"
       - "scripts/check-seo-artifacts.mjs"
       - "scripts/seo-artifacts.test.mjs"
-      - "docs/seo-search-console-setup.md"
+      - "audit/seo-search-console-setup.md"
   workflow_dispatch:
 
 permissions:

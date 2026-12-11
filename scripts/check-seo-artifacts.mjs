@@ -247,7 +247,7 @@ assert.ok(
   zipBrowserAuditSource.includes('getByText("Private and on-device", { exact: true }).count(), 0'),
   "The ZIP browser audit remains the source of truth for the Web privacy-disclosure presentation contract."
 );
-const seoSetupRunbookSource = readFileSync(new URL("../docs/seo-search-console-setup.md", import.meta.url), "utf8");
+const seoSetupRunbookSource = readFileSync(new URL("../audit/seo-search-console-setup.md", import.meta.url), "utf8");
 for (const source of [JSON.stringify(vercelConfig), liveSeoCheckerSource, seoSetupRunbookSource]) {
   assert.ok(!source.includes("envtools.site"), "Retired .site domains must not remain in SEO deployment policy.");
   assert.ok(!source.includes("en-v.vercel.app"), "Retired Vercel alias must not remain in SEO deployment policy.");
@@ -511,7 +511,7 @@ for (const tool of result.tools) {
   assert.ok(result.llms.includes(toolSeoDescription(tool, result.tools)), "llms.txt must retain the individual task description for " + tool.id);
   assert.ok(result.llms.includes("https://envtools.store" + guide), "Missing llms.txt guide link for " + tool.id);
 }
-assert.ok(renderedAuditWorkflowSource.includes("docs/seo-tool-inventory.md"), "Rendered SEO workflow must upload the generated per-tool review inventory as an artifact.");
+assert.ok(renderedAuditWorkflowSource.includes("audit/seo-tool-inventory.md"), "Rendered SEO workflow must upload the generated per-tool review inventory as an artifact.");
 for (const article of result.articles) {
   const title = articleSeoTitle(article.title);
   assert.ok(title.length <= 65, "Article SEO title exceeds 65 characters for " + article.slug);

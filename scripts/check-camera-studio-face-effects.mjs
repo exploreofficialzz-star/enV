@@ -6,7 +6,7 @@ const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf
 const android = read("apps/android/app/src/main/java/com/chastech/env/NativeCameraStudio.kt");
 const androidBuild = read("apps/android/app/build.gradle.kts");
 const ios = read("apps/ios/enV/NativeCameraStudio.swift");
-const acceptance = read("docs/camera-studio-device-acceptance.md");
+const acceptance = read("audit/camera-studio-device-acceptance.md");
 
 assert.match(androidBuild, /androidx\.camera:camera-effects:1\.5\.3/);
 assert.match(androidBuild, /com\.google\.mlkit:face-detection:16\.1\.7/);

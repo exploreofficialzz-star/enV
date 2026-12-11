@@ -1,5 +1,5 @@
 // Audits the Images category: every catalog tool must open on a studio, every platform tool must resolve to a verified
-// placement, and every hand-off target must exist. `--write` regenerates docs/image-implementation-audit.md.
+// placement, and every hand-off target must exist. `--write` regenerates audit/image-implementation-audit.md.
 // Run: node --experimental-strip-types scripts/image-185-audit.mjs [--write]
 import fs from "node:fs";
 import { parseGeneratedCatalog } from "./catalog-reader.mjs";
@@ -78,6 +78,6 @@ if (process.argv.includes("--write")) {
     ...rows.map((r) => `| ${r.name} (\`${r.id}\`) | \`${r.op}\` | ${r.kind} | ${r.note} |`),
     "",
   ].join("\n");
-  fs.writeFileSync(new URL("../docs/image-implementation-audit.md", import.meta.url), md);
-  console.log("Wrote docs/image-implementation-audit.md");
+  fs.writeFileSync(new URL("../audit/image-implementation-audit.md", import.meta.url), md);
+  console.log("Wrote audit/image-implementation-audit.md");
 }
