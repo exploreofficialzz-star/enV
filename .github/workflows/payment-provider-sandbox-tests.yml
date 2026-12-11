@@ -1,0 +1,94 @@
+name: Payment provider sandbox country tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      flutterwave_countries:
+        description: "Comma-separated enV country codes; leave blank to test every country profile."
+        required: false
+        default: ""
+        type: string
+      paystack_markets:
+        description: "Comma-separated merchant markets (NG,GH,KE,ZA); leave blank to test every configured market."
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: payment-provider-sandbox-tests
+  cancel-in-progress: false
+
+jobs:
+  sandbox:
+    name: Provider sandbox API checks (no deployments)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out selected branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Test Flutterwave V4 sandbox across enV country profiles
+        if: ${{ env.FLW_TEST_CLIENT_ID != '' && env.FLW_TEST_SECRET_KEY != '' && env.FLW_TEST_ENCRYPTION_KEY != '' }}
+        env:
+          FLW_TEST_CLIENT_ID: ${{ secrets.FLW_TEST_CLIENT_ID }}
+          FLW_TEST_SECRET_KEY: ${{ secrets.FLW_TEST_SECRET_KEY }}
+          FLW_TEST_ENCRYPTION_KEY: ${{ secrets.FLW_TEST_ENCRYPTION_KEY }}
+          FLW_TEST_SECRET_HASH: ${{ secrets.FLW_TEST_SECRET_HASH }}
+          FLW_TEST_REDIRECT_URL: ${{ vars.FLW_TEST_REDIRECT_URL }}
+          FLW_TEST_COUNTRIES: ${{ inputs.flutterwave_countries }}
+        shell: bash
+        run: |
+          mkdir -p artifacts/payment-sandbox
+          npm run test:flutterwave:sandbox 2>&1 | tee artifacts/payment-sandbox/flutterwave.txt
+
+      - name: Test Paystack test-mode merchant accounts
+        if: ${{ env.PAYSTACK_TEST_SECRET_KEY_NG != '' || env.PAYSTACK_TEST_SECRET_KEY_GH != '' || env.PAYSTACK_TEST_SECRET_KEY_KE != '' || env.PAYSTACK_TEST_SECRET_KEY_ZA != '' }}
+        env:
+          PAYSTACK_TEST_SECRET_KEY_NG: ${{ secrets.PAYSTACK_TEST_SECRET_KEY_NG }}
+          PAYSTACK_TEST_SECRET_KEY_GH: ${{ secrets.PAYSTACK_TEST_SECRET_KEY_GH }}
+          PAYSTACK_TEST_SECRET_KEY_KE: ${{ secrets.PAYSTACK_TEST_SECRET_KEY_KE }}
+          PAYSTACK_TEST_SECRET_KEY_ZA: ${{ secrets.PAYSTACK_TEST_SECRET_KEY_ZA }}
+          PAYSTACK_TEST_MARKETS: ${{ inputs.paystack_markets }}
+        shell: bash
+        run: |
+          mkdir -p artifacts/payment-sandbox
+          npm run test:paystack:sandbox 2>&1 | tee artifacts/payment-sandbox/paystack.txt
+
+      - name: Record missing sandbox setup
+        if: always()
+        env:
+          FLW_TEST_CLIENT_ID: ${{ secrets.FLW_TEST_CLIENT_ID }}
+          FLW_TEST_SECRET_KEY: ${{ secrets.FLW_TEST_SECRET_KEY }}
+          FLW_TEST_ENCRYPTION_KEY: ${{ secrets.FLW_TEST_ENCRYPTION_KEY }}
+          PAYSTACK_TEST_SECRET_KEY_NG: ${{ secrets.PAYSTACK_TEST_SECRET_KEY_NG }}
+          PAYSTACK_TEST_SECRET_KEY_GH: ${{ secrets.PAYSTACK_TEST_SECRET_KEY_GH }}
+          PAYSTACK_TEST_SECRET_KEY_KE: ${{ secrets.PAYSTACK_TEST_SECRET_KEY_KE }}
+          PAYSTACK_TEST_SECRET_KEY_ZA: ${{ secrets.PAYSTACK_TEST_SECRET_KEY_ZA }}
+        run: |
+          if [ -z "$FLW_TEST_CLIENT_ID" ] || [ -z "$FLW_TEST_SECRET_KEY" ] || [ -z "$FLW_TEST_ENCRYPTION_KEY" ]; then
+            echo "Flutterwave sandbox checks were skipped: configure FLW_TEST_CLIENT_ID, FLW_TEST_SECRET_KEY and FLW_TEST_ENCRYPTION_KEY repository secrets."
+          fi
+          if [ -z "$PAYSTACK_TEST_SECRET_KEY_NG$PAYSTACK_TEST_SECRET_KEY_GH$PAYSTACK_TEST_SECRET_KEY_KE$PAYSTACK_TEST_SECRET_KEY_ZA" ]; then
+            echo "Paystack sandbox checks were skipped: configure one or more country-specific PAYSTACK_TEST_SECRET_KEY_* repository secrets."
+          fi
+
+      - name: Upload provider sandbox results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: payment-provider-sandbox-results
+          path: artifacts/payment-sandbox
+          if-no-files-found: ignore
+          retention-days: 14
