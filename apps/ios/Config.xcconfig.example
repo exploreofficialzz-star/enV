@@ -4,5 +4,6 @@ OCR_PROCESSOR_URL =
 DOCUMENT_PROCESSOR_URL =
 WEBSITE_SCREENSHOT_API_URL =
 
-// Keep disabled by default. Set YES only after the production analytics release gates pass.
+// Local and Debug builds stay disabled. The production Release configuration
+// enables the optional consent panel; events still require explicit user opt-in.
 ENV_ANALYTICS_ENABLED = NO
