@@ -16,6 +16,10 @@ const fxPricing = await read("src/lib/billing/fx.server.ts");
 const fxPricingTests = await read("src/lib/billing/fx.server.test.ts");
 const countryRouting = await read("src/lib/billing/country-routing.ts");
 const flutterwaveService = await read("src/lib/billing/flutterwave-v4.server.ts");
+const flutterwaveEnvironment = await read("src/lib/billing/flutterwave-environment.ts");
+const flutterwaveCoverage = await read("src/lib/billing/flutterwave-coverage.ts");
+const flutterwaveSandboxScript = await read("scripts/test-flutterwave-sandbox.mjs");
+const paystackSandboxScript = await read("scripts/test-paystack-sandbox.mjs");
 const flutterwaveWebhook = await read("server/routes/api/billing/flutterwave/webhook.post.ts");
 const flutterwaveVerify = await read("server/routes/api/billing/flutterwave/verify.get.ts");
 const paystackWebhookRoute = await read("server/routes/api/billing/paystack/webhook.post.ts");
@@ -469,13 +473,15 @@ assert.match(paystackProviderConfig, /env.PAYSTACK_PROVIDER_APPROVED === "true" 
 assert.match(paystackProviderConfig, /PAYSTACK_INTERNATIONAL_ENABLED/);
 assert.match(paystackProviderConfig, /isPaystackLocalCustomer/);
 assert.match(fundingService, /const isNigeria = country === "NG"/,
-  "Nigeria must be an explicit routing boundary");
-assert.match(fundingService, /isPaystackLocalCustomer\(country, process\.env\)/,
-  "Nigeria can receive Paystack only when its merchant-country configuration is local");
+  "Nigeria remains an explicit Flutterwave routing boundary");
+assert.match(fundingService, /country \? getPaystackFundingOption\(country\)/,
+  "Paystack must resolve against its configured merchant country and approved international-card rules");
+assert.doesNotMatch(fundingService, /isNigeria[^;]*getPaystackFundingOption/,
+  "Paystack local-market selection must not be hard-coded to Nigeria");
 assert.match(fundingService, /isNigeria \? Promise\.resolve\(null\) : getFlutterwaveFundingOption\(country\)/,
-  "Nigeria must never receive Flutterwave and foreign customers must not receive Paystack");
+  "Nigeria remains on the existing Paystack route and Flutterwave is not silently added as a Nigeria fallback");
 assert.match(fundingService, /getFlutterwaveFundingOption\(country\)/,
-  "Flutterwave must be resolved as a separate provider");
+  "Flutterwave must remain independently resolved as the foreign-market provider");
 assert.match(flutterwaveService, /profile\.countryCode === "NG"/,
   "the Flutterwave service itself must reject Nigeria");
 assert.doesNotMatch(paystackService, /getFlutterwaveFundingOption|FLUTTERWAVE/,
@@ -485,12 +491,29 @@ for (const country of ["NG", "GH", "KE", "ZA", "MW", "UG", "RW", "TZ", "BJ", "BF
   assert.ok(countryRouting.includes(country + ":"), "country routing must include " + country);
 }
 assert.ok(countryRouting.includes('"BG"'), "Bulgaria must resolve through the Euro-area membership set");
-assert.match(flutterwaveService, /FLW_CLIENT_ID/);
-assert.match(flutterwaveService, /FLW_CLIENT_SECRET/);
-assert.match(flutterwaveService, /process\.env\.FLW_SECRET_KEY\?\.trim\(\)/, "the supplied Flutterwave secret key must feed the V4 OAuth client_secret fallback");
-assert.match(envExample, /FLW_SECRET_KEY=/, "the four-value Flutterwave credential template must include the supplied secret key");
-assert.doesNotMatch(envExample, /FLW_CLIENT_SECRET=/, "a fifth Flutterwave credential variable must not be required by the documented setup");
-assert.match(flutterwaveService, /FLW_SECRET_HASH/);
+assert.match(flutterwaveEnvironment, /FLW_CLIENT_ID/);
+assert.match(flutterwaveEnvironment, /FLW_CLIENT_SECRET/);
+assert.match(flutterwaveEnvironment, /FLW_SECRET_KEY/, "the existing Flutterwave secret key remains the V4 OAuth client_secret fallback");
+assert.match(envExample, /FLW_SECRET_KEY=/, "the existing four-value Flutterwave production credential template remains intact");
+assert.doesNotMatch(envExample, /FLW_CLIENT_SECRET=/, "a fifth production Flutterwave credential variable must not be required");
+assert.match(flutterwaveEnvironment, /FLW_SECRET_HASH/);
+assert.match(flutterwaveEnvironment, /FLW_TEST_CLIENT_ID/);
+assert.match(flutterwaveEnvironment, /FLW_TEST_SECRET_KEY/);
+assert.match(flutterwaveEnvironment, /FLW_TEST_ENCRYPTION_KEY/);
+assert.match(flutterwaveEnvironment, /FLW_TEST_SECRET_HASH/);
+assert.match(flutterwaveEnvironment, /never falls back to the live client ID/);
+assert.match(flutterwaveService, /apiBaseUrl\(\) !== SANDBOX_API/,
+  "sandbox direct charges must not be able to enter the enV wallet-credit path");
+assert.match(flutterwaveCoverage, /FLUTTERWAVE_CARD_CURRENCIES/);
+assert.match(flutterwaveSandboxScript, /developersandbox-api\.flutterwave\.com/);
+assert.match(flutterwaveSandboxScript, /FLW_TEST_CLIENT_ID/);
+assert.match(flutterwaveSandboxScript, /orchestration\/direct-charges/);
+assert.doesNotMatch(flutterwaveSandboxScript, /f4bexperience\.flutterwave\.com/,
+  "the sandbox test harness must not target the production API host");
+assert.match(paystackSandboxScript, /PAYSTACK_TEST_SECRET_KEY_/);
+assert.match(paystackSandboxScript, /sk_test_/);
+assert.doesNotMatch(paystackSandboxScript, /sk_live_/,
+  "the Paystack test harness must refuse production credentials");
 assert.match(flutterwaveService, /FLUTTERWAVE_ENABLED_CURRENCIES/);
 assert.match(flutterwaveService, /orchestration\/direct-charges/);
 assert.match(flutterwaveService, /mobile-networks\?country=/);
