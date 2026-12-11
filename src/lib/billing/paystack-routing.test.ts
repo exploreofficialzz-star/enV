@@ -42,10 +42,9 @@ test("local merchant routing supports all four Paystack live markets with their 
 });
 
 test("one Paystack merchant account cannot masquerade as a different local merchant market", () => {
-  for (const customerCountry of ["NG", "GH", "KE", "ZA"]) {
-    const result = resolvePaystackCountryConfiguration(customerCountry, approvedNigeria);
-    assert.equal(result?.international, customerCountry === "NG");
-    if (customerCountry !== "NG") assert.equal(result, null);
+  assert.equal(resolvePaystackCountryConfiguration("NG", approvedNigeria)?.international, false);
+  for (const customerCountry of ["GH", "KE", "ZA", "US"]) {
+    assert.equal(resolvePaystackCountryConfiguration(customerCountry, approvedNigeria), null);
   }
 });
 
