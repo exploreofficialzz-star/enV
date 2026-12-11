@@ -89,7 +89,7 @@ test("Android consumes the shared real-usage order without adding Trending helpe
   assert.match(android, /!it\.isUnderProduction\(\)/);
   assert.match(homeSource, /trending\.take\(if \(screenWidth >= 640\) 12 else 6\)\.chunked\(homeColumns\)/, "Android phone Trending shows six cards while tablet and desktop retain twelve");
   assert.match(homeSource, /feed\.toolIds\.filter/);
-  assert.match(homeSource, /kotlinx\.coroutines\.delay\(5 \* 60 \* 1000L\)/);
+  assert.match(homeSource, /kotlinx\.coroutines\.delay\(60 \* 1000L\)/);
   assert.match(homeSource, /SectionTitle\("Trending tools"/);
   assert.doesNotMatch(homeSource, /A daily rotating selection|Ranked by actual tool starts|trendingMode/);
   assert.doesNotMatch(homeSource, /sortedByDescending \{ it\.popularity \}/);
@@ -109,7 +109,7 @@ test("iOS consumes the shared real-usage order without adding Trending helper co
   assert.doesNotMatch(homeSource, /fallbackTrendingToolIDs|randomCrossCategoryTrendingTools|\.shuffled\(\)/);
   assert.doesNotMatch(ios, /randomCrossCategoryTrendingTools/);
   assert.match(homeSource, /trendingToolIDs = feed\.toolIDs\.filter/);
-  assert.match(homeSource, /Task\.sleep\(nanoseconds: 300_000_000_000\)/);
+  assert.match(homeSource, /Task\.sleep\(nanoseconds: 60_000_000_000\)/);
   assert.match(homeSource, /\.prefix\(horizontalSizeClass == \.regular \? 12 : 6\)/, "iOS compact phones show six Trending cards while regular-width iPad layouts retain twelve");
   assert.match(ios, /private var visibleLimit: Int \{ Int\.max \}/);
   assert.match(homeSource, /Trending tools/);
