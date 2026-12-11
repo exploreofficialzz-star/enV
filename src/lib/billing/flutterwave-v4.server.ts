@@ -10,6 +10,11 @@ import {
 import { quoteTokenPacks, type CurrencyPackQuote } from "./fx.server";
 import { normalizeOptionalPhoneNumber } from "./payment-methods";
 import { classifyFlutterwaveApiFailure } from "./flutterwave-errors";
+import { resolveFlutterwaveCredentials, resolveFlutterwaveEnvironment } from "./flutterwave-environment";
+import {
+  FLUTTERWAVE_CARD_CURRENCIES,
+  FLUTTERWAVE_MOBILE_MONEY_COUNTRY_CODES,
+} from "./flutterwave-coverage";
 
 const TOKEN_PACKS = [100, 250, 500, 1_000] as const;
 const TOKEN_ENDPOINT = "https://idp.flutterwave.com/realms/flutterwave/protocol/openid-connect/token";
@@ -45,10 +50,7 @@ let accessTokenExpiresAt = 0;
 let pendingTokenRequest: Promise<string> | null = null;
 
 function apiBaseUrl(): string {
-  return process.env.FLW_ENVIRONMENT?.trim().toLowerCase() === "sandbox" ||
-    (process.env.FLW_ENVIRONMENT === undefined && process.env.NODE_ENV !== "production" && process.env.VERCEL !== "1")
-    ? SANDBOX_API
-    : LIVE_API;
+  return resolveFlutterwaveEnvironment(process.env) === "sandbox" ? SANDBOX_API : LIVE_API;
 }
 
 function publicOrigin(): string | null {
@@ -68,7 +70,10 @@ function enabledCurrencies(): Set<string> {
 }
 
 function launchChecksPassed(): boolean {
-  return process.env.BILLING_LAUNCH_ENABLED === "true" &&
+  // A sandbox API request must never flow through the wallet purchase/credit path.
+  // Sandbox charge and country-coverage checks are run by the standalone test harness.
+  return apiBaseUrl() !== SANDBOX_API &&
+    process.env.BILLING_LAUNCH_ENABLED === "true" &&
     process.env.BILLING_ENFORCEMENT_ENABLED === "true" &&
     process.env.BILLING_REFUND_DISPUTE_HANDLING_APPROVED === "true" &&
     process.env.FLUTTERWAVE_REFUND_DISPUTE_HANDLING_APPROVED === "true" &&
@@ -76,19 +81,10 @@ function launchChecksPassed(): boolean {
 }
 
 function flutterwaveCredentials() {
-  return {
-    clientId: process.env.FLW_CLIENT_ID?.trim() ?? "",
-    // The four-value enV setup stores the V4 OAuth client secret as FLW_SECRET_KEY.
-    // Keep FLW_CLIENT_SECRET as a backwards-compatible override for older deployments.
-    clientSecret: process.env.FLW_CLIENT_SECRET?.trim() || process.env.FLW_SECRET_KEY?.trim() || "",
-    secretHash: process.env.FLW_SECRET_HASH?.trim() ?? "",
-    encryptionKey: process.env.FLW_ENCRYPTION_KEY?.trim() ?? "",
-  };
+  return resolveFlutterwaveCredentials(process.env);
 }
 
-const MOBILE_MONEY_COUNTRIES = new Set([
-  "CG", "CM", "CI", "EG", "ET", "GA", "GH", "KE", "MW", "RW", "SN", "TZ", "TD", "UG", "ZM",
-]);
+const MOBILE_MONEY_COUNTRIES = new Set<string>(FLUTTERWAVE_MOBILE_MONEY_COUNTRY_CODES);
 type FlutterwaveMobileNetwork = { network: string; name: string };
 const mobileNetworkCache = new Map<string, { expiresAt: number; networks: FlutterwaveMobileNetwork[] }>();
 const MOBILE_NETWORK_CACHE_MS = 15 * 60 * 1_000;
@@ -123,7 +119,8 @@ function virtualAccountCurrencies(): Set<string> {
 }
 
 function methodsForCountry(countryCode: string, currency: string): FlutterwaveFundingMethod[] {
-  const methods: FlutterwaveFundingMethod[] = ["card"];
+  const methods: FlutterwaveFundingMethod[] =
+    (FLUTTERWAVE_CARD_CURRENCIES as readonly string[]).includes(currency) ? ["card"] : [];
   if (MOBILE_MONEY_COUNTRIES.has(countryCode)) methods.push("mobile_money");
   if (virtualAccountCurrencies().has(currency)) methods.push("bank_transfer");
   return methods;
@@ -341,6 +338,7 @@ export async function getFlutterwaveFundingOption(countryCode: string | null | u
       paymentMethods = paymentMethods.filter((method) => method !== "mobile_money");
     }
   }
+  const methodsReady = ready && paymentMethods.length > 0;
   let quotes: CurrencyPackQuote[];
   try {
     quotes = await quoteTokenPacks(currency, TOKEN_PACKS);
@@ -360,7 +358,7 @@ export async function getFlutterwaveFundingOption(countryCode: string | null | u
   }
   const packs = quotes.map((quote) => ({
     ...quote,
-    enabled: ready && toMajorAmount(quote.amountMinor, currency) !== null,
+    enabled: methodsReady && toMajorAmount(quote.amountMinor, currency) !== null,
     message: toMajorAmount(quote.amountMinor, currency) === null
       ? "This pack is outside Flutterwave's supported transaction amount range."
       : undefined,
@@ -382,7 +380,7 @@ export async function getFlutterwaveFundingOption(countryCode: string | null | u
   return {
     id: "flutterwave" as const,
     label: "Flutterwave · " + currency,
-    enabled: ready,
+    enabled: methodsReady,
     currency,
     pricePerTokenMinor: null,
     fxRate: quotes[0]?.fxRate ?? null,
@@ -394,11 +392,13 @@ export async function getFlutterwaveFundingOption(countryCode: string | null | u
     paymentMethods,
     mobileNetworks,
     localPayments: paymentMethods.some((method) => method !== "card"),
-    message: ready && !anyPackAvailable
+    message: methodsReady && !anyPackAvailable
       ? "Enter a custom amount that can be charged in " + currency + "."
-      : ready
+      : methodsReady
         ? "Choose a Flutterwave v4 payment method. enV verifies the charge before crediting your wallet."
-        : reason,
+        : paymentMethods.length === 0
+          ? "No verified Flutterwave payment method is currently available for this country and currency."
+          : reason,
   };
 }
 

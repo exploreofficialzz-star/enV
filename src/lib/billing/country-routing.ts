@@ -87,6 +87,17 @@ export function getCountryPaymentProfile(countryCode: string | null | undefined)
   return null;
 }
 
+/** Enumerate every country profile currently selectable by enV's payment routing. */
+export function getSupportedCountryPaymentProfiles(): CountryPaymentProfile[] {
+  const euroProfiles = [...EURO_ACCOUNT_COUNTRIES].map((countryCode) => ({
+    countryCode,
+    currency: "EUR",
+    paymentOptions: ["card", "account"] as const,
+  }));
+  return [...Object.values(COUNTRY_PROFILES), ...euroProfiles]
+    .sort((a, b) => a.countryCode.localeCompare(b.countryCode));
+}
+
 export function getCurrencyMinorUnitExponent(currency: string): number | null {
   const zeroDecimal = new Set(["UGX", "RWF", "XAF", "XOF"]);
   const twoDecimal = new Set([

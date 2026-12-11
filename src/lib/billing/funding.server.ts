@@ -1,5 +1,4 @@
 import { normalizeCountryCode, getCountryPaymentProfile } from "./country-routing";
-import { isPaystackLocalCustomer } from "./provider-config";
 import { getPaystackFundingOption } from "./paystack.server";
 import { getFlutterwaveFundingOption } from "./flutterwave.server";
 
@@ -22,15 +21,14 @@ function publicOrigin(): string | null {
 }
 
 export async function getFundingOptions(countryCode: string | null = null) {
-  // Nigeria is handled by the local Paystack route. Do not surface Flutterwave
-  // alongside it or silently turn Flutterwave into an alternate Nigeria route.
-  // Customers outside the Paystack merchant country are resolved independently
-  // against Flutterwave's V4 country/currency and live payment-method coverage.
+  // Paystack resolves the configured merchant country (NG, GH, KE or ZA)
+  // and optional, separately approved international-card eligibility itself.
+  // Flutterwave remains the non-Nigeria alternative and keeps its own currency
+  // and account-approval checks; neither provider borrows the other's credentials.
   const country = normalizeCountryCode(countryCode);
   const isNigeria = country === "NG";
-  const paystackIsLocal = isNigeria && isPaystackLocalCustomer(country, process.env);
   const [paystack, flutterwave] = await Promise.all([
-    paystackIsLocal ? getPaystackFundingOption(country) : Promise.resolve(null),
+    country ? getPaystackFundingOption(country) : Promise.resolve(null),
     isNigeria ? Promise.resolve(null) : getFlutterwaveFundingOption(country),
   ]);
 
