@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useToolExecutionTelemetry } from "@/components/tools/tool-execution-context";
 import { Archive, ArrowDown, ArrowUp, Box, Braces, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Crosshair, Download, FilePlus2, FileUp, Save, Upload } from "lucide-react";
 import { StudioBack, StudioDrawer, StudioGroup, StudioHoldButton, StudioNote, StudioRail, scrollToStudioGroup, type StudioGroupId } from "./studio-shell";
 import "./world-lab-studio.css";
@@ -154,6 +155,7 @@ function downloadJson(name: string, data: unknown) {
 }
 
 export default function WorldLab() {
+  const telemetry = useToolExecutionTelemetry();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<SceneHandles | null>(null);
   const opticalLinesRef=useRef<B.LinesMesh[]>([]);
@@ -1045,7 +1047,9 @@ export default function WorldLab() {
       setMessage(source
         ? "Simulation uses the selected invented solid's assumed density as a lumped mass. It does not prove real material behavior."
         : "Computed locally with a bounded scientific model. The 3D object is an illustration of solver output.");
+      telemetry?.finish("success");
     } catch (cause) {
+      telemetry?.finish("failure", "WORLD_LAB_MODEL_RUN_FAILED");
       setError(cause instanceof Error ? cause.message : "This experiment could not be calculated.");
     }
   }
@@ -1065,18 +1069,19 @@ export default function WorldLab() {
     runModel(modelKind === "damped-oscillator" ? mechanical : modelKind === "heat-rod" ? heat : circuit);
   }
   function startWithSelectedSolid() {
-    if (!project || !selectedEntity) return;
+    if (!project || !selectedEntity) { telemetry?.finish("failure", "WORLD_LAB_SELECTION_REQUIRED"); return; }
     try {
       const derived = deriveOscillatorFromSolid(project, selectedEntity.id, mechanical);
       setModelKind("damped-oscillator");
       setMechanical(derived.input);
       runModel(derived.input, derived.source);
     } catch (cause) {
+      telemetry?.finish("failure", "WORLD_LAB_SOLID_DERIVATION_FAILED");
       setError(cause instanceof Error ? cause.message : "This shape cannot be used as a mass yet.");
     }
   }
   function startDropWithSelectedSolid() {
-    if (!project || !selectedEntity) return;
+    if (!project || !selectedEntity) { telemetry?.finish("failure", "WORLD_LAB_SELECTION_REQUIRED"); return; }
     setError("");
     try {
       const derived = deriveDropInput(project, selectedEntity.id, {
@@ -1091,14 +1096,16 @@ export default function WorldLab() {
       setDropPlaying(true);
       setMessage("Calculated a free-fall and flat-ground contact experiment using assumed density. " +
         "The 3D motion is a solver visualization, not proof of material strength.");
+      telemetry?.finish("success");
     } catch (cause) {
+      telemetry?.finish("failure", "WORLD_LAB_DROP_EXPERIMENT_FAILED");
       setDropPlaying(false);
       setError(cause instanceof Error ? cause.message : "This solid cannot yet be tested.");
     }
   }
 
   function startActuatorWithSelectedSolid(wired=false) {
-    if(!project || !selectedEntity)return;
+    if(!project || !selectedEntity) { telemetry?.finish("failure", "WORLD_LAB_SELECTION_REQUIRED"); return; }
     setError("");
     try {
       const thermal=actuatorHeatEnabled?{thermal:{
@@ -1125,14 +1132,16 @@ export default function WorldLab() {
       setActuatorPlaying(true);
       setMessage("Calculated electrical energy, coil current, back-EMF, gravity and actuator motion together. " +
         "All material and motor values remain hypothetical user assumptions.");
+      telemetry?.finish("success");
     } catch(cause) {
+      telemetry?.finish("failure", "WORLD_LAB_ACTUATOR_EXPERIMENT_FAILED");
       setActuatorPlaying(false);
       setError(cause instanceof Error?cause.message:"The electromechanical model cannot run with these parameters.");
     }
   }
 
   function startDigitalMotor(outputId:string) {
-    if(!project||!selectedEntity||!project.digitalNetworks?.[0])return;
+    if(!project||!selectedEntity||!project.digitalNetworks?.[0]) { telemetry?.finish("failure", "WORLD_LAB_DIGITAL_NETWORK_REQUIRED"); return; }
     setError("");
     try {
       const thermal=actuatorHeatEnabled?{thermal:{
@@ -1151,7 +1160,9 @@ export default function WorldLab() {
       setActuatorTime(0);setActuatorPlaying(true);
       setMessage("A calculated Boolean output now controls assumed actuator voltage. "+
         "This is an ideal static relay, not a real digital controller.");
+      telemetry?.finish("success");
     }catch(cause){
+      telemetry?.finish("failure", "WORLD_LAB_DIGITAL_MOTOR_FAILED");
       setActuatorPlaying(false);
       setError(cause instanceof Error?cause.message:
         "The invented digital controller cannot power this solid.");
@@ -1729,7 +1740,7 @@ export default function WorldLab() {
     return ()=>{disposed=true;if(pending)clearTimeout(pending);};
   },[remoteJob?.id]);
   function simulateFluidMotion(){
-    if(!project||!selectedEntity)return;
+    if(!project||!selectedEntity) { telemetry?.finish("failure", "WORLD_LAB_SELECTION_REQUIRED"); return; }
     setError("");
     try {
       const result=runFluidMotion(project,selectedEntity.id,{
@@ -1743,7 +1754,9 @@ export default function WorldLab() {
       setDropPlaying(false);setActuatorPlaying(false);
       setFluidMotionRun(result);setFluidMotionTime(0);setFluidMotionPlaying(true);
       setMessage("Calculated real time-dependent buoyancy and vertical motion for the assumed material; this is a bounded static-water model.");
+      telemetry?.finish("success");
     }catch(cause){
+      telemetry?.finish("failure", "WORLD_LAB_FLUID_MOTION_FAILED");
       setFluidMotionPlaying(false);setFluidMotionRun(null);
       setError(cause instanceof Error?cause.message:"Fluid trajectory exceeds this solver's limits.");
     }
@@ -1754,20 +1767,24 @@ export default function WorldLab() {
       const run=runChemicalThermal(chemicalInput);
       setChemicalRun(run);setChemicalTime(0);setChemicalPlaying(true);
       setMessage("Calculated coupled chemical conversion and temperature from user-supplied assumptions; no real substance is identified.");
+      telemetry?.finish("success");
     }catch(cause){
+      telemetry?.finish("failure", "WORLD_LAB_CHEMICAL_THERMAL_FAILED");
       setChemicalPlaying(false);setChemicalRun(null);
       setError(cause instanceof Error?cause.message:"Unsupported chemical assumptions.");
     }
   }
   function runFluidTest(){
-    if(!project||!selectedEntity)return;
+    if(!project||!selectedEntity) { telemetry?.finish("failure", "WORLD_LAB_SELECTION_REQUIRED"); return; }
     setError("");
     try {
       setFluidRun(calculateHydrostatics(project,selectedEntity.id,{
         fluidDensityKgM3:fluidDensity,gravityMps2:9.80665,
         immersionDepthM:Math.min(fluidDepth,selectedEntity.dimensionsMeters[1]),
       }));
+      telemetry?.finish("success");
     }catch(cause){
+      telemetry?.finish("failure", "WORLD_LAB_HYDROSTATICS_FAILED");
       setFluidRun(null);
       setError(cause instanceof Error?cause.message:"Fluid experiment is outside its limits.");
     }
@@ -1786,10 +1803,10 @@ export default function WorldLab() {
     })}));
   }
   function calculateCircuit(){
-    if(!project?.networks?.[0])return;
+    if(!project?.networks?.[0]) { telemetry?.finish("failure", "WORLD_LAB_CIRCUIT_REQUIRED"); return; }
     setError("");
-    try{setDcRun(solveDcNetwork(project.networks[0],project));}
-    catch(cause){setDcRun(null);setError(cause instanceof Error?cause.message:"Cannot calculate this circuit.");}
+    try{setDcRun(solveDcNetwork(project.networks[0],project));telemetry?.finish("success");}
+    catch(cause){telemetry?.finish("failure", "WORLD_LAB_CIRCUIT_FAILED");setDcRun(null);setError(cause instanceof Error?cause.message:"Cannot calculate this circuit.");}
   }
   function inventDevice(){
     if(!project?.networks?.[0] || !project.networks[0].components.some(c=>c.kind==="dc-source") ||
