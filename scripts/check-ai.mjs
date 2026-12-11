@@ -237,7 +237,7 @@ const readNames = new Set([...configSource.matchAll(/read(?:Bool|Number|List)?\(
 readNames.add("VITE_AUTH_ENABLED");
 for (const name of SECRET_ENV_NAMES) if (!readNames.has(name) && !["HF_TOKEN"].includes(name)) fail(`SECRET_ENV_NAMES lists ${name} but config.ts never reads it`);
 const envExample = existsSync(join(root, ".env.example")) ? read(join(root, ".env.example")) : "";
-const docs = existsSync(join(root, "docs", "ai-infrastructure.md")) ? read(join(root, "docs", "ai-infrastructure.md")) : "";
+const docs = existsSync(join(root, "audit", "ai-infrastructure.md")) ? read(join(root, "audit", "ai-infrastructure.md")) : "";
 if (!envExample) fail(".env.example is missing");
 if (!docs) fail("audit/ai-infrastructure.md is missing");
 for (const name of readNames) {
