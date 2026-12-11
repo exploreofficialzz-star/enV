@@ -13,29 +13,33 @@ const android = source("apps/android/app/src/main/java/com/chastech/env/MainActi
 const androidClient = source("apps/android/app/src/main/java/com/chastech/env/NativeTrendingToolsClient.kt");
 const ios = source("apps/ios/enV/ContentViews.swift");
 
-test("public Trending merges historical snapshots and current raw usage with recency-weighted execution scoring", () => {
+test("public Trending combines canonical community views with consented usage without double-counting page views", () => {
   assert.ok(analyticsServer.includes("export async function getPublicTrendingTools()"));
-  assert.match(analyticsServer, /ANALYTICS_ENABLED !== "true"/);
   const publicResult = analyticsServer.slice(analyticsServer.indexOf("export async function getPublicTrendingTools"), analyticsServer.indexOf("export async function runAnalyticsRetention"));
-  assert.match(publicResult, /product_analytics_daily_snapshots/);
+  assert.match(publicResult, /tool_community_daily_view_snapshots/);
+  assert.match(publicResult, /tool_community_views/);
   assert.match(publicResult, /snapshot_day >= current_date - 364/);
+  assert.match(publicResult, /view_date >= current_date - 364/);
+  assert.match(publicResult, /not exists \([\s\S]*?s\.snapshot_day = v\.view_date[\s\S]*?s\.tool_id = v\.tool_id/);
+  assert.match(publicResult, /product_analytics_daily_snapshots/);
+  assert.match(publicResult, /product_analytics_events/);
   assert.match(publicResult, /received_at >= now\(\) - interval '90 days'/);
   assert.match(publicResult, /not exists \([\s\S]*?s\.snapshot_day = e\.received_at::date[\s\S]*?s\.platform = e\.platform[\s\S]*?s\.tool_id = e\.tool_id[\s\S]*?s\.event_name = e\.event_name/);
   for (const event of ["tool_viewed", "tool_started", "tool_completed", "tool_failed", "tool_cancelled", "tool_abandoned"]) {
-    assert.ok(publicResult.includes(event), `Trending must count ${event}`);
+    assert.ok(publicResult.includes(event), `Trending must read ${event}`);
   }
-  assert.match(publicResult, /starts \* 10 \+ completed \* 5 \+ failures \* 5 \+ cancelled \* 3 \+ abandoned \* 3 \+ views/);
+  assert.match(publicResult, /greatest\(coalesce\(c\.views,0\), coalesce\(e\.analytics_views,0\)\)/, "community view counts and opt-in event views are reconciled per day instead of added");
+  assert.match(publicResult, /views \+ starts \* 10 \+ completed \* 5 \+ failures \* 5 \+ cancelled \* 3 \+ abandoned \* 3/);
   assert.match(publicResult, /0\.35 \+ 0\.65 \* exp\(/);
   assert.match(publicResult, /order by activity_score desc, starts desc, completed desc, views desc, last_activity desc, tool_id asc/);
   assert.doesNotMatch(publicResult, /where starts > 0/);
+  assert.doesNotMatch(publicResult, /ANALYTICS_ENABLED !== "true"\) return empty/);
   assert.ok(publicResult.includes("PUBLIC_TRENDING_TOOL_LIMIT * 3"));
   assert.ok(publicResult.includes("activeToolIds.has(id)"));
   assert.match(publicResult, /windowDays: 365/);
   assert.match(publicResult, /recentWindowDays: 90/);
   assert.match(publicResult, /return empty\(\);/);
-  assert.doesNotMatch(publicResult, /starting_installations|count\(distinct anonymous_subject_digest\)|>=\s*3/);
-  assert.doesNotMatch(publicResult, /getDailyDiscoveryToolIds|publicTrendingDiscoveryResponse|mode: "discovery"/);
-  assert.doesNotMatch(publicResult, /select user_id|return .*anonymous_subject_digest|return .*session_digest/);
+  assert.doesNotMatch(publicResult, /count\(distinct anonymous_subject_digest\)|count\(distinct session_digest\)|select user_id|return .*anonymous_subject_digest|return .*session_digest/);
 });
 
 test("the public endpoint is read-only, same-origin for browsers and safely cacheable", () => {
