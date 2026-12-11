@@ -360,11 +360,13 @@ export async function getAnalyticsToolSummary(request: Request, toolId: string) 
 const PUBLIC_TRENDING_TOOL_LIMIT = 500;
 
 /**
- * Rank public Trending from one year of privacy-safe daily snapshots plus
- * recent raw events that have not yet been snapshotted. Real executions and
- * outcomes carry substantially more weight than a tool-page view, and newer
- * activity contributes more than older activity. Every accepted event counts;
- * a single opted-in installation is enough. The public response exposes IDs only.
+ * Rank public Trending from the public tool-view counter plus opted-in
+ * execution events. The community view counter is the canonical page-view
+ * source because it records ordinary visits independently of optional product
+ * analytics consent. Product-analytics view events are compared per day with
+ * community views using GREATEST, never added, so the same visit is not counted
+ * twice. Starts and outcomes add execution-weighted activity when consented.
+ * Only aggregate IDs/counts are used; no visitor or installation identity is read.
  */
 export async function getPublicTrendingTools() {
   const empty = () => ({
@@ -374,21 +376,55 @@ export async function getPublicTrendingTools() {
     mode: "analytics" as const,
     toolIds: [] as string[],
   });
-  if (process.env.ANALYTICS_ENABLED !== "true") return empty();
 
   try {
     const sql = await getSql();
     const rows = await sql.query<{ tool_id: string }>(
-      `with activity as (
-         select snapshot_day as activity_day, tool_id, event_name, sum(event_count)::bigint as event_count
+      `with community_view_activity as (
+         select snapshot_day as activity_day, tool_id, sum(view_count)::bigint as view_count
+         from tool_community_daily_view_snapshots
+         where snapshot_day >= current_date - 364
+           and snapshot_day <= current_date
+           and tool_id <> ''
+         group by snapshot_day, tool_id
+         union all
+         select v.view_date as activity_day, v.tool_id, count(*)::bigint as view_count
+         from tool_community_views v
+         where v.view_date >= current_date - 364
+           and v.view_date <= current_date
+           and v.tool_id <> ''
+           and not exists (
+             select 1 from tool_community_daily_view_snapshots s
+             where s.snapshot_day = v.view_date
+               and s.tool_id = v.tool_id
+           )
+         group by v.view_date, v.tool_id
+       ), community_daily as (
+         select activity_day, tool_id, sum(view_count)::bigint as views
+         from community_view_activity
+         group by activity_day, tool_id
+       ), event_activity as (
+         select snapshot_day as activity_day, tool_id,
+           coalesce(sum(event_count) filter (where event_name='tool_viewed'),0)::bigint as analytics_views,
+           coalesce(sum(event_count) filter (where event_name='tool_started'),0)::bigint as starts,
+           coalesce(sum(event_count) filter (where event_name='tool_completed'),0)::bigint as completed,
+           coalesce(sum(event_count) filter (where event_name='tool_failed'),0)::bigint as failures,
+           coalesce(sum(event_count) filter (where event_name='tool_cancelled'),0)::bigint as cancelled,
+           coalesce(sum(event_count) filter (where event_name='tool_abandoned'),0)::bigint as abandoned
          from product_analytics_daily_snapshots
          where snapshot_day >= current_date - 364
            and snapshot_day <= current_date
            and tool_id <> ''
            and event_name in ('tool_viewed','tool_started','tool_completed','tool_failed','tool_cancelled','tool_abandoned')
-         group by snapshot_day, tool_id, event_name
+         group by snapshot_day, tool_id
          union all
-         select e.received_at::date as activity_day, e.tool_id, e.event_name, count(*)::bigint as event_count
+         select e.received_at::date as activity_day, e.tool_id,
+           count(*) filter (where e.event_name='tool_viewed')::bigint as analytics_views,
+           count(*) filter (where e.event_name='tool_started')::bigint as starts,
+           count(*) filter (where e.event_name='tool_completed')::bigint as completed,
+           count(*) filter (where e.event_name='tool_failed')::bigint as failures,
+           count(*) filter (where e.event_name='tool_cancelled')::bigint as cancelled,
+           count(*) filter (where e.event_name='tool_abandoned')::bigint as abandoned
          from product_analytics_events e
          where e.received_at >= now() - interval '90 days'
            and e.tool_id is not null
@@ -400,24 +436,39 @@ export async function getPublicTrendingTools() {
                and s.tool_id = e.tool_id
                and s.event_name = e.event_name
            )
-         group by e.received_at::date, e.tool_id, e.event_name
-       ), daily_usage as (
+         group by e.received_at::date, e.tool_id
+       ), event_daily as (
          select activity_day, tool_id,
-           coalesce(sum(event_count) filter (where event_name='tool_started'),0)::bigint as starts,
-           coalesce(sum(event_count) filter (where event_name='tool_completed'),0)::bigint as completed,
-           coalesce(sum(event_count) filter (where event_name='tool_failed'),0)::bigint as failures,
-           coalesce(sum(event_count) filter (where event_name='tool_cancelled'),0)::bigint as cancelled,
-           coalesce(sum(event_count) filter (where event_name='tool_abandoned'),0)::bigint as abandoned,
-           coalesce(sum(event_count) filter (where event_name='tool_viewed'),0)::bigint as views
-         from activity
-         group by activity_day, tool_id
-       ), ranked as (
-         select tool_id,
-           sum((starts * 10 + completed * 5 + failures * 5 + cancelled * 3 + abandoned * 3 + views)::numeric
-             * (0.35 + 0.65 * exp(-greatest(0, current_date - activity_day)::numeric / 30.0))) as activity_score,
+           sum(analytics_views)::bigint as analytics_views,
            sum(starts)::bigint as starts,
            sum(completed)::bigint as completed,
+           sum(failures)::bigint as failures,
+           sum(cancelled)::bigint as cancelled,
+           sum(abandoned)::bigint as abandoned
+         from event_activity
+         group by activity_day, tool_id
+       ), activity_keys as (
+         select activity_day, tool_id from community_daily
+         union
+         select activity_day, tool_id from event_daily
+       ), daily_usage as (
+         select k.activity_day, k.tool_id,
+           greatest(coalesce(c.views,0), coalesce(e.analytics_views,0))::bigint as views,
+           coalesce(e.starts,0)::bigint as starts,
+           coalesce(e.completed,0)::bigint as completed,
+           coalesce(e.failures,0)::bigint as failures,
+           coalesce(e.cancelled,0)::bigint as cancelled,
+           coalesce(e.abandoned,0)::bigint as abandoned
+         from activity_keys k
+         left join community_daily c using (activity_day, tool_id)
+         left join event_daily e using (activity_day, tool_id)
+       ), ranked as (
+         select tool_id,
+           sum((views + starts * 10 + completed * 5 + failures * 5 + cancelled * 3 + abandoned * 3)::numeric
+             * (0.35 + 0.65 * exp(-greatest(0, current_date - activity_day)::numeric / 30.0))) as activity_score,
            sum(views)::bigint as views,
+           sum(starts)::bigint as starts,
+           sum(completed)::bigint as completed,
            max(activity_day) as last_activity
          from daily_usage
          group by tool_id
@@ -441,8 +492,7 @@ export async function getPublicTrendingTools() {
       toolIds,
     };
   } catch {
-    // An unavailable analytics query stays empty; no catalogue or random list
-    // is passed off as actual usage. A successful read restores the ranking.
+    // No catalogue or random fallback: a failed data read is not usage data.
     return empty();
   }
 }
