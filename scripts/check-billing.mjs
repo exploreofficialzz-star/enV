@@ -501,7 +501,7 @@ assert.match(flutterwaveEnvironment, /FLW_TEST_CLIENT_ID/);
 assert.match(flutterwaveEnvironment, /FLW_TEST_SECRET_KEY/);
 assert.match(flutterwaveEnvironment, /FLW_TEST_ENCRYPTION_KEY/);
 assert.match(flutterwaveEnvironment, /FLW_TEST_SECRET_HASH/);
-assert.match(flutterwaveEnvironment, /never falls back to the live client ID/);
+assert.match(flutterwaveEnvironment, /Sandbox credentials are deliberately isolated[\s\S]*falls back to the live client ID/);
 assert.match(flutterwaveService, /apiBaseUrl\(\) !== SANDBOX_API/,
   "sandbox direct charges must not be able to enter the enV wallet-credit path");
 assert.match(flutterwaveCoverage, /FLUTTERWAVE_CARD_CURRENCIES/);
