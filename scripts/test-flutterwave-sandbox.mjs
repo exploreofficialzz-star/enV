@@ -186,7 +186,11 @@ async function testMobileNetworks(country, token) {
     const response = await sandboxRequest("/mobile-networks?country=" + encodeURIComponent(country), token);
     const payload = await readJson(response);
     const data = payload?.data;
-    const records = Array.isArray(data) ? data : Array.isArray(data?.items) ? data.items : [];
+    const records = Array.isArray(data)
+      ? data
+      : Array.isArray(data?.items)
+        ? data.items
+        : typeof data?.network === "string" ? [data] : [];
     const networks = records.map((item) => item?.network).filter((value) => typeof value === "string");
     if (!response.ok) {
       return { country, status: "FAIL", httpStatus: response.status, reason: safeMessage(payload?.error?.message ?? payload?.message ?? "Network lookup failed") };
