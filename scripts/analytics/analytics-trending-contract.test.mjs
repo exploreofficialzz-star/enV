@@ -75,7 +75,9 @@ test("the private User Behavior dashboard combines shared public views with cons
   assert.match(summary, /tool_community_views/);
   assert.match(summary, /not exists\s*\([\s\S]*?s\.snapshot_day = v\.view_date[\s\S]*?s\.tool_id = v\.tool_id/);
   assert.match(summary, /count\(\*\) filter\(where event_name='tool_started'\)::bigint starts/);
-  assert.match(summary, /publicViews:dailyViewRows\.reduce/);
+  assert.match(summary, /from community_daily where activity_day>=current_date-364 group by activity_day order by activity_day/);
+  assert.match(summary, /select coalesce\(sum\(views\),0\)::bigint views from community_daily where activity_day>=current_date-29/);
+  assert.match(summary, /publicViews:num\(viewOverviewRows\[0\]\?\.views\)/);
   assert.match(summary, /toolsUsed:tools\.length/);
   assert.doesNotMatch(summary, /historyDays:365/);
   assert.doesNotMatch(summary, /limit 25/);
