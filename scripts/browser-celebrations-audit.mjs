@@ -129,6 +129,7 @@ try {
         await fillField(toolSurface, "Schedule / programme (one item per line)", "Welcome\nCelebration\nPhotos");
       }
       if (tool.id.endsWith("countdown")) await fillField(toolSurface, "Location / venue", "Main hall");
+      await toolSurface.getByRole("button", { name: "Generate", exact: true }).click();
       const frame = preview();
       await frame.locator("h1").filter({ hasText: title }).waitFor({ state: "visible", timeout: 15000 });
       assert.equal(await frame.locator("h1").innerText(), title, `${tool.id}: exported preview title mismatch`);
