@@ -91,8 +91,8 @@ test("dashboard includes shared public views independent of optional product con
   assert.match(summary, /from tool_community_views/);
   assert.match(summary, /from tool_community_daily_view_snapshots/);
   assert.match(summary, /from community_daily where activity_day>=current_date-364 group by activity_day order by activity_day/);
-  assert.match(summary, /select coalesce\\(sum\\(views\\),0\\)::bigint views from community_daily where activity_day>=current_date-29/);
-  assert.match(summary, /publicViews:num\\(viewOverviewRows\\[0\\]\\?\\.views\\)/);
+  assert.match(summary, /select coalesce\(sum\(views\),0\)::bigint views from community_daily where activity_day>=current_date-29/);
+  assert.match(summary, /publicViews:num\(viewOverviewRows\[0\]\?\.views\)/);
   assert.match(summary, /item\.views=num\(row\.views\)/);
   assert.match(summary, /averageDurationMs/);
   assert.doesNotMatch(summary, /historyDays:365/);
