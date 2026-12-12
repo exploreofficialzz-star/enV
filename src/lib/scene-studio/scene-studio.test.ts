@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { parseScene, validateScene } from "./validate.ts";
+import { cleanSceneJsonText, extractSceneDocument, isJsonDocumentText, isSceneJsonText, looksLikeJsonText, normalizeSceneJsonText, parseScene, validateScene } from "./validate.ts";
 import { activeShotAt, cameraShake, ease, frameCount, layerOnScreen, sampleTrack, seededRandom, slerp, timeAtFrame, valueNoise } from "./animation.ts";
 import { CAMERA_PROPERTIES, CAPTION_PLACEMENTS, CAPTION_STYLES, EASINGS, ENVIRONMENT_PRESETS, EXPORT_FORMATS, FONTS, LAYER_PLANES, LAYER_PROPERTIES, LAYER_TYPES, LIGHT_TYPES, LIMITS, OBJECT_PROPERTIES, QUALITIES, ROTATION_ORDERS, TONE_MAPPINGS } from "./constants.ts";
 
@@ -247,4 +247,75 @@ test("JSON Schema agrees with the TypeScript constants for rev 2 sections", () =
   assert.equal(p.layers.maxItems, LIMITS.maxLayers);
   assert.equal(p.shots.maxItems, LIMITS.maxShots);
   assert.equal(p.audio.maxItems, LIMITS.maxAudioTracks);
+});
+
+test("JSON reader supports BOM, JSONC comments, JSON5 keys, single quotes, signed radix numbers and fenced output", () => {
+  const source = "\uFEFFAssistant result:\n~~~json5\n{ version: '1.1', settings: { fps: 24, duration: 3, seed: -0x10, // signed hexadecimal value\n      unused: 0b10, }, dialogue: [{ speaker: 'narrator', text: 'Keep https://example.test/a//b and commas, intact.', start: +0, },], }\n~~~";
+  const result = parseScene(source);
+  assert.equal(result.ok, true, JSON.stringify(result.issues));
+  assert.equal(result.scene?.settings.seed, -16);
+  assert.equal(result.scene?.dialogue[0]?.text, "Keep https://example.test/a//b and commas, intact.");
+  assert.ok(cleanSceneJsonText("\uFEFF{ version: '1.0', }").startsWith("{"));
+});
+
+test("JSON reader unwraps scene, project and assistant-response envelopes", () => {
+  const scene = { version: "1.1", settings: { fps: 24, duration: 4 }, objects: [{ id: "hero", type: "character" }] };
+  const wrapped = {
+    result: {
+      project: {
+        sceneJson: JSON.stringify(scene),
+      },
+    },
+  };
+  const result = parseScene(JSON.stringify(wrapped));
+  assert.equal(result.ok, true, JSON.stringify(result.issues));
+  assert.equal(result.scene?.objects[0]?.id, "hero");
+  assert.equal(isSceneJsonText(JSON.stringify(wrapped)), true);
+  assert.equal(JSON.parse(normalizeSceneJsonText(JSON.stringify(wrapped)) ?? "null").objects[0].id, "hero");
+
+  const contentEnvelope = { choices: [{ message: { content: "Here is the scene: " + JSON.stringify(scene) } }] };
+  assert.equal(parseScene(JSON.stringify(contentEnvelope)).ok, true);
+});
+
+test("JSON reader accepts a root array of scene object records as an objects list", () => {
+  const result = parseScene('[{ id: "tree_1", type: "tree", asset: "library/nature_batch2_0001_birchtree_1" }, { id: "hero", type: "character" }]');
+  assert.equal(result.ok, true, JSON.stringify(result.issues));
+  assert.deepEqual(result.scene?.objects.map((object) => object.id), ["tree_1", "hero"]);
+});
+
+test("generic JSON stays valid JSON but is not silently mistaken for a Scene Studio scene", () => {
+  const generic = JSON.stringify({ name: "inventory", rows: [{ sku: "a1", amount: 2 }] });
+  assert.equal(isJsonDocumentText(generic), true);
+  assert.equal(isSceneJsonText(generic), false);
+  assert.equal(extractSceneDocument(JSON.parse(generic)), null);
+  const result = parseScene(generic);
+  assert.equal(result.ok, false);
+  assert.equal(result.issues[0]?.code, "not-scene");
+});
+
+test("malformed JSON-looking input remains on the JSON error path", () => {
+  assert.equal(looksLikeJsonText('{ version: "1.1", objects: [ }'), true);
+  assert.equal(isJsonDocumentText('{ version: "1.1", objects: [ }'), false);
+  const result = parseScene('{ version: "1.1", objects: [ }');
+  assert.equal(result.ok, false);
+  assert.equal(result.issues[0]?.code, "bad-json");
+});
+
+test("JSON reader converts keyed object maps and entity aliases into scene objects", () => {
+  const keyed = parseScene(JSON.stringify({
+    version: "1.1",
+    objects: {
+      hero: { type: "character", position: [0, 0, 0] },
+      oak_tree: { type: "tree", asset: "library/nature_batch2_0001_birchtree_1" },
+    },
+  }));
+  assert.equal(keyed.ok, true, JSON.stringify(keyed.issues));
+  assert.deepEqual(keyed.scene?.objects.map((object) => object.id), ["hero", "oak_tree"]);
+
+  const aliased = parseScene(JSON.stringify({
+    version: "1.1",
+    entities: [{ type: "character" }, { type: "tree" }],
+  }));
+  assert.equal(aliased.ok, true, JSON.stringify(aliased.issues));
+  assert.deepEqual(aliased.scene?.objects.map((object) => object.id), ["object_1", "object_2"]);
 });

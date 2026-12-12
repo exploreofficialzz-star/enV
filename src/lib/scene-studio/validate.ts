@@ -1085,29 +1085,31 @@ export function validateScene(input: unknown, options: ValidateOptions = {}): Va
 
 /**
  * Accept common text wrappers from saved assistant responses: Markdown fences, short prose,
- * JSONC comments and trailing commas. Quoted strings are preserved, including URLs and dialogue.
+ * JSONC comments, safe JSON5 syntax and trailing commas. Quoted strings are preserved, including URLs and dialogue.
  */
 export function cleanSceneJsonText(text: string): string {
   if (typeof text !== "string") return "";
-  let body = text.trim();
-  const fenced = /\x60{3}(?:jsonc?|json5|javascript|js)?[ \t]*\r?\n([\s\S]*?)\r?\n\x60{3}/i.exec(body);
-  if (fenced) body = fenced[1].trim();
+  let body = text.replace(/^\uFEFF/, "").trim();
+  // Accept common Markdown fences, including JSON5 / JSONC and tilde fences.
+  const fenced = /(\x60{3}|~{3})(?:json5?|jsonc?|javascript|js)?[ \t]*(?:\r?\n)?([\s\S]*?)\1/i.exec(body);
+  if (fenced) body = fenced[2].trim();
 
+  // Remove comments without touching quoted text (JSON uses double quotes; JSON5 also allows single quotes).
   let uncommented = "";
-  let inString = false;
+  let quote: '"' | "'" | null = null;
   let escaped = false;
   for (let i = 0; i < body.length; i++) {
     const char = body[i];
     const next = body[i + 1];
-    if (inString) {
+    if (quote) {
       uncommented += char;
       if (escaped) escaped = false;
       else if (char === "\\") escaped = true;
-      else if (char === '"') inString = false;
+      else if (char === quote) quote = null;
       continue;
     }
-    if (char === '"') {
-      inString = true;
+    if (char === '"' || char === "'") {
+      quote = char;
       uncommented += char;
       continue;
     }
@@ -1117,59 +1119,157 @@ export function cleanSceneJsonText(text: string): string {
       continue;
     }
     if (char === "/" && next === "*") {
-      i += 2;
-      while (i < body.length && !(body[i] === "*" && body[i + 1] === "/")) {
-        if (body[i] === "\n" || body[i] === "\r") uncommented += body[i];
-        i++;
+      const close = body.indexOf("*/", i + 2);
+      if (close < 0) {
+        uncommented += "/*";
+        break;
       }
-      i++;
+      for (let j = i + 2; j < close; j++) {
+        if (body[j] === "\n" || body[j] === "\r") uncommented += body[j];
+      }
+      i = close + 1;
       continue;
     }
     uncommented += char;
   }
 
-  // Remove only commas outside strings that precede a closing object or array bracket.
-  let cleaned = "";
-  inString = false;
+  // Remove trailing commas outside strings.
+  let withoutTrailingCommas = "";
+  quote = null;
   escaped = false;
   for (let i = 0; i < uncommented.length; i++) {
     const char = uncommented[i];
-    if (inString) {
-      cleaned += char;
+    if (quote) {
+      withoutTrailingCommas += char;
       if (escaped) escaped = false;
       else if (char === "\\") escaped = true;
-      else if (char === '"') inString = false;
+      else if (char === quote) quote = null;
       continue;
     }
-    if (char === '"') {
-      inString = true;
-      cleaned += char;
+    if (char === '"' || char === "'") {
+      quote = char;
+      withoutTrailingCommas += char;
       continue;
     }
     if (char === ",") {
       let next = i + 1;
       while (next < uncommented.length && /\s/.test(uncommented[next])) next++;
-      let previous = i - 1;
-      while (previous >= 0 && /\s/.test(uncommented[previous])) previous--;
-      const previousChar = previous >= 0 ? uncommented[previous] : "";
-      const closesContainer = uncommented[next] === "}" || uncommented[next] === "]";
-      const followsValue = previous >= 0 && !["[", "{", ",", ":"].includes(previousChar);
-      if (closesContainer && followsValue) continue;
+      if (uncommented[next] === "}" || uncommented[next] === "]") continue;
     }
-    cleaned += char;
+    withoutTrailingCommas += char;
   }
 
-  // Keep the first balanced JSON object/array and ignore a short explanation around it.
-  const objectStart = cleaned.indexOf("{");
-  const arrayStart = cleaned.indexOf("[");
+  // Convert safe, commonly-used JSON5 extensions into strict JSON.
+  // Non-finite values (NaN / Infinity) deliberately remain invalid because scene numbers must be finite.
+  const readQuoted = (source: string, from: number): { end: number; output: string } | null => {
+    const delimiter = source[from] as '"' | "'";
+    let value = "";
+    let i = from + 1;
+    while (i < source.length) {
+      const char = source[i];
+      if (char === delimiter) {
+        return { end: i + 1, output: JSON.stringify(value) };
+      }
+      if (char === "\n" || char === "\r") return null;
+      if (char !== "\\") {
+        value += char;
+        i++;
+        continue;
+      }
+      i++;
+      if (i >= source.length) return null;
+      const esc = source[i];
+      if (esc === "\n") { i++; continue; }
+      if (esc === "\r") { i++; if (source[i] === "\n") i++; continue; }
+      const simple: Record<string, string> = {
+        "'": "'", '"': '"', "\\": "\\", "/": "/", b: "\b", f: "\f", n: "\n", r: "\r", t: "\t", v: "\v", "0": "\0",
+      };
+      if (Object.prototype.hasOwnProperty.call(simple, esc)) {
+        if (esc === "0" && /[0-9]/.test(source[i + 1] ?? "")) return null;
+        value += simple[esc];
+        i++;
+        continue;
+      }
+      if (esc === "x" || esc === "u") {
+        if (esc === "u" && source[i + 1] === "{") {
+          const close = source.indexOf("}", i + 2);
+          if (close < 0) return null;
+          const code = source.slice(i + 2, close);
+          if (!/^[0-9a-fA-F]{1,6}$/.test(code)) return null;
+          const point = Number.parseInt(code, 16);
+          if (point > 0x10ffff) return null;
+          value += String.fromCodePoint(point);
+          i = close + 1;
+          continue;
+        }
+        const count = esc === "x" ? 2 : 4;
+        const digits = source.slice(i + 1, i + 1 + count);
+        if (digits.length !== count || !new RegExp("^[0-9a-fA-F]{" + count + "}$").test(digits)) return null;
+        value += String.fromCharCode(Number.parseInt(digits, 16));
+        i += count + 1;
+        continue;
+      }
+      // JSON5 permits escaping an otherwise ordinary character.
+      value += esc;
+      i++;
+    }
+    return null;
+  };
+
+  let strict = "";
+  for (let i = 0; i < withoutTrailingCommas.length;) {
+    const char = withoutTrailingCommas[i];
+    if (char === '"' || char === "'") {
+      const read = readQuoted(withoutTrailingCommas, i);
+      if (!read) {
+        strict += char;
+        i++;
+      } else {
+        strict += read.output;
+        i = read.end;
+      }
+      continue;
+    }
+    if (/[A-Za-z_$]/.test(char)) {
+      let end = i + 1;
+      while (end < withoutTrailingCommas.length && /[A-Za-z0-9_$]/.test(withoutTrailingCommas[end])) end++;
+      const identifier = withoutTrailingCommas.slice(i, end);
+      let next = end;
+      while (next < withoutTrailingCommas.length && /\s/.test(withoutTrailingCommas[next])) next++;
+      strict += withoutTrailingCommas[next] === ":" ? JSON.stringify(identifier) : identifier;
+      i = end;
+      continue;
+    }
+    if (char === "+" || char === "-" || char === "." || /[0-9]/.test(char)) {
+      const match = /^[+-]?(?:0[xX][0-9a-fA-F]+|0[bB][01]+|0[oO][0-7]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/.exec(withoutTrailingCommas.slice(i));
+      if (match) {
+        const token = match[0];
+        const unsigned = token.replace(/^[+-]/, "");
+        const sign = token.startsWith("-") ? -1 : 1;
+        const radixMatch = /^0([xXbBoO])/.exec(unsigned);
+        const numeric = radixMatch
+          ? sign * Number.parseInt(unsigned.slice(2), radixMatch[1].toLowerCase() === "x" ? 16 : radixMatch[1].toLowerCase() === "b" ? 2 : 8)
+          : Number(token);
+        strict += Number.isFinite(numeric) ? String(numeric) : token;
+        i += token.length;
+        continue;
+      }
+    }
+    strict += char;
+    i++;
+  }
+
+  // Keep the first balanced JSON object or array and ignore a short explanation around it.
+  const objectStart = strict.indexOf("{");
+  const arrayStart = strict.indexOf("[");
   const starts = [objectStart, arrayStart].filter((n) => n >= 0);
-  if (starts.length === 0) return cleaned.trim();
+  if (starts.length === 0) return strict.trim();
   const start = Math.min(...starts);
   const stack: string[] = [];
-  inString = false;
+  let inString = false;
   escaped = false;
-  for (let i = start; i < cleaned.length; i++) {
-    const char = cleaned[i];
+  for (let i = start; i < strict.length; i++) {
+    const char = strict[i];
     if (inString) {
       if (escaped) escaped = false;
       else if (char === "\\") escaped = true;
@@ -1183,11 +1283,160 @@ export function cleanSceneJsonText(text: string): string {
     if (char === "{" || char === "[") stack.push(char);
     else if (char === "}" || char === "]") {
       const opening = stack.pop();
-      if ((char === "}" && opening !== "{") || (char === "]" && opening !== "[")) return cleaned.trim();
-      if (stack.length === 0) return cleaned.slice(start, i + 1).trim();
+      if ((char === "}" && opening !== "{") || (char === "]" && opening !== "[")) return strict.trim();
+      if (stack.length === 0) return strict.slice(start, i + 1).trim();
     }
   }
-  return cleaned.trim();
+  return strict.trim();
+}
+
+type SceneDocument = Record<string, unknown>;
+
+const SCENE_DOCUMENT_FIELDS = [
+  "settings", "camera", "shots", "lights", "environment", "post", "objects", "layers",
+  "audio", "animations", "dialogue", "voices", "captions", "export", "look", "sim",
+  "entities", "sceneObjects", "scene_objects", "entityList", "entity_list",
+] as const;
+
+const EXPLICIT_SCENE_WRAPPERS = [
+  "scene", "sceneJson", "scene_json", "sceneData", "scene_data",
+  "sceneDocument", "scene_document", "sceneFile", "scene_file",
+] as const;
+
+const JSON_WRAPPERS = [
+  "project", "document", "data", "result", "output", "payload", "value",
+  "content", "response", "message", "text", "output_text", "choices", "messages", "artifacts",
+] as const;
+
+function hasSceneDocumentShape(value: Record<string, unknown>): boolean {
+  if (typeof value.version === "string" && /^\d+\.\d+$/.test(value.version)) return true;
+  return SCENE_DOCUMENT_FIELDS.some((key) => Object.prototype.hasOwnProperty.call(value, key));
+}
+
+function normalizeSceneList(value: unknown, prefix: string): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item, index) =>
+      isRec(item) && (typeof item.id !== "string" || item.id.trim() === "")
+        ? { ...item, id: prefix + "_" + (index + 1) }
+        : item,
+    );
+  }
+  if (isRec(value)) {
+    const entries = Object.entries(value);
+    if (entries.length === 0 || !entries.every(([, item]) => isRec(item))) return value;
+    return entries.map(([key, item]) => ({
+      ...item,
+      id: typeof item.id === "string" && item.id.trim() !== "" ? item.id : key,
+    }));
+  }
+  return value;
+}
+
+/** Convert common keyed-list exports and semantic aliases without discarding scene fields. */
+function normalizeSceneRecord(record: SceneDocument): SceneDocument {
+  const normalized: SceneDocument = { ...record };
+  const aliases: Array<{ target: string; keys: string[]; prefix: string }> = [
+    { target: "objects", keys: ["entities", "sceneObjects", "scene_objects", "entityList", "entity_list"], prefix: "object" },
+    { target: "layers", keys: ["sceneLayers", "scene_layers"], prefix: "layer" },
+    { target: "animations", keys: ["animationTracks", "animation_tracks"], prefix: "animation" },
+  ];
+  for (const alias of aliases) {
+    if (normalized[alias.target] === undefined) {
+      const key = alias.keys.find((candidate) => normalized[candidate] !== undefined);
+      if (key) normalized[alias.target] = normalized[key];
+    }
+    if (alias.target === "objects" || alias.target === "layers") {
+      if (normalized[alias.target] !== undefined) {
+        normalized[alias.target] = normalizeSceneList(normalized[alias.target], alias.prefix);
+      }
+    }
+  }
+  if (normalized.shots !== undefined) normalized.shots = normalizeSceneList(normalized.shots, "shot");
+  return normalized;
+}
+
+/**
+ * Locate a Scene Studio scene in common JSON export envelopes. An array of
+ * object records that each have an id and type is treated as an objects list.
+ * Unknown application JSON is never guessed into a scene.
+ */
+export function extractSceneDocument(input: unknown): SceneDocument | null {
+  const seen = new WeakSet<object>();
+  const visit = (value: unknown, depth: number): SceneDocument | null => {
+    if (depth > 10 || value === null || value === undefined) return null;
+    if (typeof value === "string") {
+      const body = cleanSceneJsonText(value);
+      if (!/^[{["]/.test(body)) return null;
+      try {
+        return visit(JSON.parse(body) as unknown, depth + 1);
+      } catch {
+        return null;
+      }
+    }
+    if (typeof value !== "object") return null;
+    if (seen.has(value)) return null;
+    seen.add(value);
+    if (Array.isArray(value)) {
+      if (value.length > 0 && value.every((item) => isRec(item) && typeof item.type === "string" && item.type.trim() !== "")) {
+        return normalizeSceneRecord({ objects: value }) as SceneDocument;
+      }
+      const matches = value.map((item) => visit(item, depth + 1)).filter((item): item is SceneDocument => item !== null);
+      return matches.length === 1 ? matches[0] : null;
+    }
+    const record = value as SceneDocument;
+    if (hasSceneDocumentShape(record)) return normalizeSceneRecord(record);
+
+    for (const key of EXPLICIT_SCENE_WRAPPERS) {
+      if (Object.prototype.hasOwnProperty.call(record, key)) {
+        const found = visit(record[key], depth + 1);
+        if (found) return found;
+      }
+    }
+    for (const key of JSON_WRAPPERS) {
+      if (Object.prototype.hasOwnProperty.call(record, key)) {
+        const found = visit(record[key], depth + 1);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  return visit(input, 0);
+}
+
+/** True when text begins with a JSON/JSONC/JSON5 value, even if its syntax is incomplete. */
+export function looksLikeJsonText(text: string): boolean {
+  const body = cleanSceneJsonText(text);
+  return body.startsWith("{") || body.startsWith("[");
+}
+
+/** True for any syntactically valid JSON/JSONC/JSON5 document, scene or not. */
+export function isJsonDocumentText(text: string): boolean {
+  try {
+    JSON.parse(cleanSceneJsonText(text));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** True only when the document contains a Scene Studio scene or supported scene wrapper. */
+export function isSceneJsonText(text: string): boolean {
+  try {
+    return extractSceneDocument(JSON.parse(cleanSceneJsonText(text)) as unknown) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** Return one canonical, pretty-printed scene document, or null for non-scene JSON. */
+export function normalizeSceneJsonText(text: string): string | null {
+  try {
+    const parsed = JSON.parse(cleanSceneJsonText(text)) as unknown;
+    const scene = extractSceneDocument(parsed);
+    return scene ? JSON.stringify(scene, null, 2) + "\n" : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -1221,7 +1470,11 @@ export function parseScene(text: string, options: ValidateOptions = {}): Validat
       const at = body.indexOf(snippet[1]);
       if (at >= 0) where = ` Near line ${body.slice(0, at).split("\n").length}.`;
     }
-    return fail("bad-json", `The text is not valid JSON.${where}`, "Scene Studio removes surrounding explanations, Markdown fences, JSON comments and trailing commas automatically. Fix remaining syntax errors and keep double quotes around keys and text.");
+    return fail("bad-json", `The text is not valid JSON.${where}`, "Scene Studio removes surrounding explanations and fences, and accepts JSON, JSONC plus safe JSON5 syntax (comments, trailing commas, single-quoted strings and unquoted keys). Fix any remaining syntax errors; NaN and Infinity are not valid scene numbers.");
   }
-  return validateScene(parsed, options);
+  const sceneDocument = extractSceneDocument(parsed);
+  if (!sceneDocument) {
+    return fail("not-scene", "This is valid JSON, but it does not contain a Scene Studio scene.", "Use a scene object with fields such as \"objects\", \"layers\", \"camera\" or wrap it in a \"scene\" property. General JSON can be attached as reference material.");
+  }
+  return validateScene(sceneDocument, options);
 }

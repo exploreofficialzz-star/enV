@@ -97,6 +97,8 @@ const FORMATS: Record<string, Format> = {
   csv: { kind: "text", what: "a CSV text file", matches: isText },
   tsv: { kind: "text", what: "a TSV text file", matches: isText },
   json: { kind: "text", what: "a JSON text file", matches: isText },
+  jsonc: { kind: "text", what: "a JSONC text file", matches: isText },
+  json5: { kind: "text", what: "a JSON5 text file", matches: isText },
   xml: { kind: "text", what: "an XML text file", matches: isText },
   yaml: { kind: "text", what: "a YAML text file", matches: isText },
   yml: { kind: "text", what: "a YAML text file", matches: isText },
@@ -327,12 +329,12 @@ export async function readBundle(bytes: Uint8Array, inflate: Inflate, limits: Bu
   for (let i = 1; i < byStart.length; i++) if (byStart[i].start < byStart[i - 1].end) return damaged("two files share the same bytes");
 
   // sort out which file is the scene before decompressing anything
-  const rootJson = files.filter((e) => extensionOf(e.name) === "json" && !e.name.includes("/") && e.name !== "project.json");
-  // A general ZIP import keeps arbitrary JSON files as references; only scene.json is a scene.
-  const sceneEntry = rootJson.find((e) => e.name === "scene.json") ?? (!options.allowNoScene && rootJson.length === 1 ? rootJson[0] : undefined);
+  const rootJson = files.filter((e) => ["json", "jsonc", "json5"].includes(extensionOf(e.name)) && !e.name.includes("/") && e.name.toLowerCase() !== "project.json");
+  // A general ZIP import keeps arbitrary JSON files as references; only scene.json, scene.jsonc or scene.json5 is a named scene.
+  const sceneEntry = rootJson.find((e) => e.name.toLowerCase() === "scene.json") ?? rootJson.find((e) => e.name.toLowerCase() === "scene.jsonc") ?? rootJson.find((e) => e.name.toLowerCase() === "scene.json5") ?? (!options.allowNoScene && rootJson.length === 1 ? rootJson[0] : undefined);
   if (!sceneEntry && !options.allowNoScene) {
-    if (rootJson.length === 0) return bad("no-scene", "", "This zip has no scene file. Scene Studio looks for scene.json.", 'Add the scene text to the zip as a file named "scene.json".');
-    return bad("several-scenes", "", `This zip has ${rootJson.length} .json files (${rootJson.map((e) => e.name).join(", ")}) and none is called scene.json.`, 'Rename the scene file to "scene.json" and remove the others.');
+    if (rootJson.length === 0) return bad("no-scene", "", "This zip has no scene file. Scene Studio looks for scene.json, scene.jsonc or scene.json5.", 'Add the scene text to the zip as scene.json, scene.jsonc or scene.json5.');
+    return bad("several-scenes", "", `This zip has ${rootJson.length} JSON/JSONC/JSON5 files (${rootJson.map((e) => e.name).join(", ")}) and none is called scene.json, scene.jsonc or scene.json5.`, 'Name the scene file scene.json, scene.jsonc or scene.json5 and remove the other scene candidates.');
   }
 
   const assets = new Map<string, Uint8Array>();
@@ -486,7 +488,7 @@ export type LooseFileResult = { ok: true; name: string; kind: AssetKind } | { ok
 
 /**
  * One file the person picked on its own (not inside a zip): the same name, size and "is it really that kind of file"
- * rules a zip entry gets. Scene text itself (.json) is not an asset and is handled by the caller.
+ * rules a zip entry gets. Scene text itself (.json, .jsonc or .json5) is not an asset and is handled by the caller.
  */
 export function checkLooseFile(name: string, bytes: Uint8Array, limits: BundleLimits = BUNDLE_LIMITS): LooseFileResult {
   const bad = (code: string, message: string, fix: string): LooseFileResult => ({ ok: false, issue: { severity: "error", code, path: name, message, fix } });

@@ -413,6 +413,25 @@ test("non-ASCII names survive a round trip", async () => {
   assert.deepEqual([...r.assets.keys()], ["ñandú/été.png"]);
 });
 
+
+test("JSON, JSONC and JSON5 files are accepted as readable reference text", () => {
+  const json5 = "{ version: '1.1', objects: [], }";
+  const jsonc = "{\n  // scene comment\n  \"version\": \"1.1\",\n}";
+  assert.deepEqual(checkLooseFile("scene.json5", enc.encode(json5)), { ok: true, name: "scene.json5", kind: "text" });
+  assert.deepEqual(checkLooseFile("scene.jsonc", enc.encode(jsonc)), { ok: true, name: "scene.jsonc", kind: "text" });
+});
+
+test("ZIP projects recognise JSONC and JSON5 scene filenames", async () => {
+  const json5 = "{ version: '1.1', objects: [], }";
+  const jsonc = "{ // note\n \"version\": \"1.1\" }";
+  const fromJson5 = await readBundle(await make({ "scene.json5": json5 }), nodeInflate);
+  const fromJsonc = await readBundle(await make({ "scene.jsonc": jsonc }), nodeInflate);
+  assert.equal(fromJson5.ok, true, JSON.stringify(fromJson5.issues));
+  assert.equal(fromJson5.scenePath, "scene.json5");
+  assert.equal(fromJsonc.ok, true, JSON.stringify(fromJsonc.issues));
+  assert.equal(fromJsonc.scenePath, "scene.jsonc");
+});
+
 test("checkLooseFile accepts a real picture and a real model and says what kind they are", () => {
   assert.deepEqual(checkLooseFile("logo.png", png()), { ok: true, name: "logo.png", kind: "image" });
   assert.deepEqual(checkLooseFile("hero.glb", glb()), { ok: true, name: "hero.glb", kind: "model" });

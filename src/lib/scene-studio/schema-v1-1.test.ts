@@ -381,3 +381,16 @@ test("the pencil example is a scene that validates cleanly and needs no stand-in
   assert.equal(r.scene.objects.find((o) => o.id === "ball")?.motion, "bounce");
   assert.ok(planObjects(r.scene, { uploads: new Set() }).every((p) => !p.standIn));
 });
+
+test("AI scene instructions distinguish asset ids from object ids and map asset fields by kind", () => {
+  const guide = buildAiInstructions({ assetQuery: "human tree horse chair" });
+  assert.match(guide, /"id" is your unique name for this instance/);
+  assert.match(guide, /"asset" is the exact library\/file reference/);
+  assert.match(guide, /"library\/people_human_01"/);
+  assert.match(guide, /static character components, not complete people/);
+  assert.match(guide, /material\.texture/);
+  assert.match(guide, /environment\.hdri/);
+  assert.match(guide, /audio\[\]\.asset/);
+  assert.match(guide, /Every "parent" must name an existing object "id"/);
+  assert.match(guide, /Every animation "target" must name an existing object, layer, shot or "camera"/);
+});

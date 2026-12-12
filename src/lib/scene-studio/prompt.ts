@@ -136,7 +136,7 @@ export interface InstructionOptions {
  */
 export function buildAiInstructions(options: InstructionOptions = {}): string {
   const models = options.manifest ? bundledAssets(options.manifest, "model") : [];
-  const catalogueModels = searchSceneStudioAssets(options.assetQuery?.trim() || "human tree animal", 20);
+  const catalogueModels = searchSceneStudioAssets(options.assetQuery?.trim() || "human tree animal", 36);
   const hdris = options.manifest ? bundledAssets(options.manifest, "hdri") : [];
   const audio = options.manifest ? bundledAssets(options.manifest, "audio") : [];
   const names = (xs: { id: string; clips?: string[] }[]) => (xs.length ? xs.map((a) => (a.clips?.length ? `${a.id} (clips: ${a.clips.join(", ")})` : a.id)).join("\n  ") : "none are bundled yet");
@@ -232,22 +232,27 @@ OBJECT TYPES (use exactly these names in "type"; extra settings go in "params")`
     out.push(bits.join("\n"));
   }
   if (drawnGenerators.length) out.push(`GENERATORS (for type "generator"; "generator" must be exactly one of these names, settings go in "params")\n${drawnGenerators.map((g) => [`- "${g.name}" (${g.dimensions.join(", ")}): ${g.description}`, ...g.params.map((p) => `    params.${fmtParam(p)}`)].join("\n")).join("\n")}\nA generator is drawn on a flat sheet standing in the world like a "plane": "size" is [width, height, 1] in metres (default [8, 4.5, 1]), "position" and "rotation" place it, and "color" tints it. Only these generators exist: never write code.`);
-  out.push(`ASSETS YOU MAY USE (never invent names)
+  out.push(`ASSET ADDRESSING AND SCENE REFERENCES (follow exactly)
 Bundled manifest models:
   ${names(models)}
-On-demand 3D model catalogue (${SCENE_STUDIO_ASSET_COUNT} models; exact ids relevant to this description):
+On-demand 3D model catalogue (${SCENE_STUDIO_ASSET_COUNT} indexed models; exact ids selected for this description):
   ${catalogueModels.map((asset) => asset.id + " — " + sceneStudioAssetLabel(asset) + " (" + asset.group + ")").join("\n  ") || "no catalogue match; omit the asset id and use a supported built-in shape instead"}
-- Use a matching catalogue id in the "asset" field for any 3D object type (people, animals, plants, furniture, props and scenery), not only objects of type "asset" or "tree". The Babylon renderer tries that GLB before the procedural builder.
-- Choose the closest catalogue model for every described object that has a matching entry. Keep the requested type and scene motion; the selected GLB supplies the visible geometry.
-- Models are fetched on demand for the scene objects that use them; do not try to download or instantiate the entire catalogue in one scene.
-- Do not assume a model has a rig or a named animation clip unless verified; root movement can still animate a static model.
+- Keep the two identifiers separate: "id" is your unique name for this instance inside this scene (for example "oak_tree_1"); "asset" is the exact library/file reference that supplies its geometry (for example "library/nature_batch2_0001_birchtree_1"). Never put a library id in the object's "id" field.
+- For every visible 3D person, animal, plant, vehicle, piece of furniture, prop or scenery object with a matching catalogue entry, set that exact catalogue id in the object's "asset" field. Use the proper built-in "type" for its behaviour (for example "tree", "character", "car", "box") and put only that builder's supported values in "params". Use type "asset" when there is no more suitable built-in type; type "asset" requires an "asset" field.
+- Catalogue ids must be copied exactly, including the "library/" prefix and lower-case spelling. Do not use a display label, shortened file name, guessed id, fabricated path or URL as an asset id.
+- The only verified full-body human GLBs are "library/people_human_01" and "library/people_human_02". "library/people_human_03" through "library/people_human_06" are static character components, not complete people; never use them as a whole person. Use the built-in figure generator when a drawn 1D / stylised 2D person is requested.
+- Models are loaded on demand only for objects that reference them. Reuse a model id for repeated instances, but give every instance a different object "id"; never put the entire catalogue into one scene.
+- Use an uploaded file only by its exact filename from the list below. Do not invent an upload name or fetch remote content.
+- Asset fields depend on the asset kind: GLB model -> object "asset"; image -> image layer "asset" or "billboard" object "asset"; texture -> "material.texture"; HDRI -> "environment.hdri"; sound -> "audio[].asset". Do not put audio or image filenames in a model object's "asset" field unless that is the actual uploaded model.
+- Every "parent" must name an existing object "id". Every animation "target" must name an existing object, layer, shot or "camera". Every dialogue "speaker" must match the intended character/object id or "narrator". Do not reference a made-up id.
+- Keep requested composition, scale, location, facing, actions and timing. Use "clip" only when its clip name is listed for that model; when a model has no verified clip, animate its root position/rotation instead of inventing a clip.
 Skies (environment "hdri"):
   ${names(hdris)}
 Sounds (for "audio"):
   ${names(audio)}
 Uploaded by the person:
   ${options.uploads?.length ? options.uploads.join("\n  ") : "none"}
-If no listed model matches, use a built-in type or an uploaded asset instead.
+If no listed model matches, use a supported built-in type or an exact uploaded asset instead.
 
 MAKING IT LOOK GOOD
 - Cinematic night scene: environment "night", fog density 0.03 to 0.06, post bloom 0.5 to 0.9, vignette 0.3 to 0.5, grain 0.15 to 0.3, contrast about 1.15, saturation about 0.85, camera shake amount 0.2 to 0.4.

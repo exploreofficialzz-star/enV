@@ -20,7 +20,7 @@ import { openProject, saveProject } from "@/lib/scene-studio/project";
 import { buildAiInstructions, buildFixRequest } from "@/lib/scene-studio/prompt";
 import { analyseScene, downloadName, EXAMPLE_SCENES, extraNotes, fileSizeLabel, issueSummary, timeLabel } from "@/lib/scene-studio/studio-session";
 import type { SceneAnalysis } from "@/lib/scene-studio/studio-session";
-import { cleanSceneJsonText } from "@/lib/scene-studio/validate";
+import { isJsonDocumentText, isSceneJsonText, looksLikeJsonText, normalizeSceneJsonText } from "@/lib/scene-studio/validate";
 import type { Quality } from "@/lib/scene-studio/types";
 import { viewerCheck, viewerSummary } from "@/lib/scene-studio/viewer-lint";
 import assetManifestJson from "../../../apps/shared/scene-studio/asset-manifest.json";
@@ -139,18 +139,8 @@ async function makeVideoPoster(name: string, bytes: Uint8Array): Promise<{ name:
 }
 
 
-function looksLikeSceneJson(body: string): boolean {
-  try {
-    const value = JSON.parse(cleanSceneJsonText(body)) as unknown;
-    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-    const candidate = value as Record<string, unknown>;
-    return !!candidate.settings && ["objects", "layers", "camera", "environment", "dialogue", "audio"].some((key) => key in candidate);
-  } catch {
-    return false;
-  }
-}
 
-const PICKABLE = ".glb,.png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,.hdr,.wav,.mp3,.ogg,.m4a,.aac,.flac,.opus,.txt,.md,.csv,.tsv,.json,.xml,.yaml,.yml,.css,.js,.ts,.sql,.log,.ini,.toml,.sh,.pdf,.docx,.mp4,.mov,.m4v,.webm,.zip";
+const PICKABLE = ".glb,.png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,.hdr,.wav,.mp3,.ogg,.m4a,.aac,.flac,.opus,.txt,.md,.csv,.tsv,.json,.jsonc,.json5,.xml,.yaml,.yml,.css,.js,.ts,.sql,.log,.ini,.toml,.sh,.pdf,.docx,.mp4,.mov,.m4v,.webm,.zip";
 
 // ---- video build ------------------------------------------------------------------------------
 
@@ -580,8 +570,7 @@ export function SceneStudioEngine() {
     const wait = text.length > 4000 ? 0 : 500;
     const timer = setTimeout(() => {
       // JSON is analysed as it is typed; natural-language prompts go to the local Director on Build.
-      const cleaned = cleanSceneJsonText(text);
-      setAnalysisText(cleaned.trimStart().startsWith("{") ? cleaned : "");
+      setAnalysisText(normalizeSceneJsonText(text) ?? "");
     }, wait);
     return () => clearTimeout(timer);
   }, [text]);
@@ -653,13 +642,19 @@ export function SceneStudioEngine() {
       flash("problem", "Add a scene.");
       return;
     }
-    const cleanedInput = cleanSceneJsonText(sceneText);
-    if (!cleanedInput.startsWith("{")) {
+    const normalizedScene = normalizeSceneJsonText(sceneText);
+    if (normalizedScene) {
+      sceneText = normalizedScene;
+    } else if (isJsonDocumentText(sceneText) || looksLikeJsonText(sceneText)) {
+      setAnalysisText(sceneText);
+      flash("problem", isJsonDocumentText(sceneText)
+        ? "This JSON is valid, but it does not contain a Scene Studio scene. Wrap the scene in a \"scene\" property or attach it as reference material."
+        : "The scene JSON could not be parsed. Review the JSON diagnostics for the exact syntax location.");
+      return;
+    } else {
       const result = directScene(sceneText, { library, uploads: uploadNames });
       if (!applyDirectorResult(result)) return;
       sceneText = result.text;
-    } else {
-      sceneText = cleanedInput;
     }
     const attached = attachUploadedMediaToScene(sceneText, [...files.keys()]);
     sceneText = attached.text;
@@ -767,7 +762,7 @@ export function SceneStudioEngine() {
           else if (result.truncated) problems.push('"' + name + '" was attached. Its extracted reference text was limited to ' + result.pagesProcessed + " of " + result.pageCount + " pages.");
         } else if (ext === "docx") {
           extracted = docxToText(bytes);
-        } else if (["txt", "md", "csv", "tsv", "json", "xml", "yaml", "yml", "css", "js", "ts", "sql", "log", "ini", "toml", "sh"].includes(ext)) {
+        } else if (["txt", "md", "csv", "tsv", "json", "jsonc", "json5", "xml", "yaml", "yml", "css", "js", "ts", "sql", "log", "ini", "toml", "sh"].includes(ext)) {
           extracted = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
         }
         if (extracted.trim()) sourceBlocks.push({ name, text: extracted.slice(0, 18000) });
@@ -778,9 +773,10 @@ export function SceneStudioEngine() {
 
     const importArchive = async (bytes: Uint8Array, filename: string): Promise<void> => {
       const opened = await openProject(bytes, inflateRaw);
-      if (opened.sceneText !== undefined && looksLikeSceneJson(opened.sceneText)) {
+      const normalizedArchiveScene = opened.sceneText ? normalizeSceneJsonText(opened.sceneText) : null;
+      if (normalizedArchiveScene) {
         for (const issue of opened.issues) problems.push(issue.message + " " + issue.fix);
-        if (opened.sceneText) openedScenes.splice(0, openedScenes.length, { text: opened.sceneText, name: (opened.name && opened.name !== "Untitled scene" ? opened.name : filename.replace(/\.zip$/i, "")) });
+        openedScenes.splice(0, openedScenes.length, { text: normalizedArchiveScene, name: (opened.name && opened.name !== "Untitled scene" ? opened.name : filename.replace(/\.zip$/i, "")) });
         for (const [name, data] of opened.assets) {
           if (keepAsset(name, data)) await extractReference(name, data);
           const ext = extensionOf(name);
@@ -821,11 +817,11 @@ export function SceneStudioEngine() {
           await importArchive(bytes, file.name);
           continue;
         }
-        if (lower.endsWith(".json")) {
+        if (/\.(?:json|jsonc|json5)$/i.test(lower)) {
           const body = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-          if (looksLikeSceneJson(body)) {
-            const normalized = JSON.stringify(JSON.parse(cleanSceneJsonText(body)), null, 2) + "\n";
-            openedScenes.splice(0, openedScenes.length, { text: normalized, name: file.name.replace(/\.json$/i, "") });
+          const normalized = normalizeSceneJsonText(body);
+          if (normalized) {
+            openedScenes.splice(0, openedScenes.length, { text: normalized, name: file.name.replace(/\.(?:json|jsonc|json5)$/i, "") });
             continue;
           }
         }
@@ -858,7 +854,7 @@ export function SceneStudioEngine() {
       const context = sourceBlocks.map((item) => "\n\n--- Attached reference: " + item.name + " ---\n" + item.text + "\n--- End reference ---").join("");
       setText((current) => {
         const trimmed = current.trim();
-        return trimmed.startsWith("{") ? trimmed : (trimmed || "Create a scene using the attached reference material.") + context;
+        return isSceneJsonText(trimmed) ? (normalizeSceneJsonText(trimmed) ?? trimmed) : (trimmed || "Create a scene using the attached reference material.") + context;
       });
       setAnalysisText("");
     } else if ([...next.keys()].some((name) => ["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif", "wav", "mp3", "ogg", "m4a", "aac", "flac", "opus"].includes(extensionOf(name)))) {
@@ -909,13 +905,22 @@ export function SceneStudioEngine() {
   const saveZip = async () => {
     try {
       let sceneText = text.trim();
-      if (sceneText !== "" && !sceneText.startsWith("{")) {
-        const generated = directScene(sceneText, { library, uploads: uploadNames });
-        if (!generated.ok) throw new Error(generated.notes.join(" "));
-        sceneText = generated.text;
-        setText(sceneText);
-        setAnalysisText(sceneText);
-        setMade({ summary: generated.summary, notes: generated.notes });
+      if (sceneText !== "") {
+        const normalizedScene = normalizeSceneJsonText(sceneText);
+        if (normalizedScene) {
+          sceneText = normalizedScene;
+        } else if (isJsonDocumentText(sceneText) || looksLikeJsonText(sceneText)) {
+          throw new Error(isJsonDocumentText(sceneText)
+            ? "This JSON is valid, but it does not contain a Scene Studio scene. Attach it as reference material or wrap the scene in a \"scene\" property."
+            : "The scene JSON is malformed. Correct its syntax before saving the project.");
+        } else {
+          const generated = directScene(sceneText, { library, uploads: uploadNames });
+          if (!generated.ok) throw new Error(generated.notes.join(" "));
+          sceneText = generated.text;
+          setText(sceneText);
+          setAnalysisText(sceneText);
+          setMade({ summary: generated.summary, notes: generated.notes });
+        }
       }
       if (sceneText === "") throw new Error("Paste or describe a scene before saving a project.");
       const attached = attachUploadedMediaToScene(sceneText, [...files.keys()]);
@@ -977,7 +982,7 @@ export function SceneStudioEngine() {
   const openBuild = view === "build";
   const buildCanStart = !!scene && shown.ok && simulation.status !== "baking";
   const inputPreview = text.trim();
-  const inputIsJson = cleanSceneJsonText(inputPreview).startsWith("{");
+  const inputIsJson = looksLikeJsonText(inputPreview);
 
   const reviewStatus = viewer
     ? viewerSummary(viewer).replace(/\.$/, "")
@@ -1033,7 +1038,7 @@ export function SceneStudioEngine() {
               spellCheck={false}
               rows={13}
               maxLength={1000000}
-              className={"min-h-[18rem] w-full resize-none rounded-none bg-transparent px-0 py-2 shadow-none focus-visible:ring-0 " + (text.trimStart().startsWith("{") ? "font-mono text-[13px] leading-6 sm:text-sm" : "text-base leading-7")}
+              className={"min-h-[18rem] w-full resize-none rounded-none bg-transparent px-0 py-2 shadow-none focus-visible:ring-0 " + (looksLikeJsonText(text) ? "font-mono text-[13px] leading-6 sm:text-sm" : "text-base leading-7")}
               placeholder="Describe or paste JSON…"
             />
             <div className="flex items-center gap-2 pt-1">
