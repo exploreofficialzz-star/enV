@@ -817,12 +817,19 @@ export function SceneStudioEngine() {
           await importArchive(bytes, file.name);
           continue;
         }
-        if (/\.(?:json|jsonc|json5)$/i.test(lower)) {
+        const jsonExtension = /\.(?:json|jsonc|json5)$/i.test(lower);
+        const plainTextSceneFile = /\.(?:txt|md)$/i.test(lower);
+        if (jsonExtension || plainTextSceneFile) {
           const body = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-          const normalized = normalizeSceneJsonText(body);
-          if (normalized) {
-            openedScenes.splice(0, openedScenes.length, { text: normalized, name: file.name.replace(/\.(?:json|jsonc|json5)$/i, "") });
-            continue;
+          const candidate = body.replace(/^\uFEFF/, "").trimStart();
+          const startsWithJson = /^[{\[]/.test(candidate);
+          const startsWithSceneFence = /(?:^|\n)\s*(?:`{3}|~{3})(?:json5?|jsonc?)\b/i.test(candidate);
+          if (jsonExtension || startsWithJson || startsWithSceneFence) {
+            const normalized = normalizeSceneJsonText(body);
+            if (normalized) {
+              openedScenes.splice(0, openedScenes.length, { text: normalized, name: file.name.replace(/\.(?:json|jsonc|json5|txt|md)$/i, "") });
+              continue;
+            }
           }
         }
 

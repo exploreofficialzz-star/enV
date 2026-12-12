@@ -1295,7 +1295,7 @@ type SceneDocument = Record<string, unknown>;
 const SCENE_DOCUMENT_FIELDS = [
   "settings", "camera", "shots", "lights", "environment", "post", "objects", "layers",
   "audio", "animations", "dialogue", "voices", "captions", "export", "look", "sim",
-  "entities", "sceneObjects", "scene_objects", "entityList", "entity_list",
+  "entities", "sceneObjects", "scene_objects", "entityList", "entity_list", "sceneLayers", "scene_layers", "animationTracks", "animation_tracks",
 ] as const;
 
 const EXPLICIT_SCENE_WRAPPERS = [
