@@ -254,7 +254,7 @@ export async function getAnalyticsSummary(request: Request) {
     from community_view_activity group by activity_day, tool_id
   ) `;
   const [
-    overview, dailyEventsRows, dailyViewRows, eventToolRows, viewToolRows,
+    overview, dailyEventsRows, dailyViewRows, viewOverviewRows, eventToolRows, viewToolRows,
     platforms, devices, browsers, networks, referrers, failures, dailyReports,
   ] = await Promise.all([
     sql.query(
@@ -274,7 +274,9 @@ export async function getAnalyticsSummary(request: Request) {
     ),
     sql.query(communityViewCte +
       "select to_char(activity_day,'YYYY-MM-DD') activity_day,sum(views)::bigint views\n" +
-      "from community_daily where activity_day>=current_date-29 group by activity_day order by activity_day"),
+      "from community_daily where activity_day>=current_date-364 group by activity_day order by activity_day"),
+    sql.query(communityViewCte +
+      "select coalesce(sum(views),0)::bigint views from community_daily where activity_day>=current_date-29"),
     sql.query(
       "select tool_id,sum(events)::bigint events,sum(starts)::bigint starts,\n" +
       "sum(completed)::bigint completed,sum(failures)::bigint failures,sum(cancelled)::bigint cancelled,\n" +
@@ -367,7 +369,7 @@ export async function getAnalyticsSummary(request: Request) {
   return {
     generatedAt:new Date().toISOString(),windowDays:30,historyDays,
     overview:{
-      totalEvents:num(o.total_events),publicViews:dailyViewRows.reduce((total,row)=>total+num(row.views),0),
+      totalEvents:num(o.total_events),publicViews:num(viewOverviewRows[0]?.views),
       optedInInstallations:num(o.installations),signedInUsers:num(o.signed_in_users),sessions:num(o.sessions),
       toolsUsed:tools.length,failures:num(o.failures),
     },
