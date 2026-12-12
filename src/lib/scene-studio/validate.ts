@@ -1324,10 +1324,13 @@ function normalizeSceneList(value: unknown): unknown {
   if (isRec(value)) {
     const entries = Object.entries(value);
     if (entries.length === 0 || !entries.every(([, item]) => isRec(item))) return value;
-    return entries.map(([key, item]) => ({
-      ...item,
-      id: typeof item.id === "string" && item.id.trim() !== "" ? item.id : key,
-    }));
+    return entries.map(([key, item]) => {
+      const record = item as Record<string, unknown>;
+      return {
+        ...record,
+        id: typeof record.id === "string" && record.id.trim() !== "" ? record.id : key,
+      };
+    });
   }
   return value;
 }
