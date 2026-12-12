@@ -1154,7 +1154,13 @@ export function cleanSceneJsonText(text: string): string {
     if (char === ",") {
       let next = i + 1;
       while (next < uncommented.length && /\s/.test(uncommented[next])) next++;
-      if (uncommented[next] === "}" || uncommented[next] === "]") continue;
+      if (uncommented[next] === "}" || uncommented[next] === "]") {
+        let previous = i - 1;
+        while (previous >= 0 && /\s/.test(uncommented[previous])) previous--;
+        const previousChar = uncommented[previous];
+        // Only strip a genuine trailing comma after a value. Keep malformed [,], {,} and [1,,] invalid.
+        if (previousChar !== "[" && previousChar !== "{" && previousChar !== "," && previousChar !== ":") continue;
+      }
     }
     withoutTrailingCommas += char;
   }
@@ -1313,14 +1319,8 @@ function hasSceneDocumentShape(value: Record<string, unknown>): boolean {
   return SCENE_DOCUMENT_FIELDS.some((key) => Object.prototype.hasOwnProperty.call(value, key));
 }
 
-function normalizeSceneList(value: unknown, prefix: string): unknown {
-  if (Array.isArray(value)) {
-    return value.map((item, index) =>
-      isRec(item) && (typeof item.id !== "string" || item.id.trim() === "")
-        ? { ...item, id: prefix + "_" + (index + 1) }
-        : item,
-    );
-  }
+function normalizeSceneList(value: unknown): unknown {
+  if (Array.isArray(value)) return value;
   if (isRec(value)) {
     const entries = Object.entries(value);
     if (entries.length === 0 || !entries.every(([, item]) => isRec(item))) return value;
@@ -1335,10 +1335,10 @@ function normalizeSceneList(value: unknown, prefix: string): unknown {
 /** Convert common keyed-list exports and semantic aliases without discarding scene fields. */
 function normalizeSceneRecord(record: SceneDocument): SceneDocument {
   const normalized: SceneDocument = { ...record };
-  const aliases: Array<{ target: string; keys: string[]; prefix: string }> = [
-    { target: "objects", keys: ["entities", "sceneObjects", "scene_objects", "entityList", "entity_list"], prefix: "object" },
-    { target: "layers", keys: ["sceneLayers", "scene_layers"], prefix: "layer" },
-    { target: "animations", keys: ["animationTracks", "animation_tracks"], prefix: "animation" },
+  const aliases: Array<{ target: string; keys: string[] }> = [
+    { target: "objects", keys: ["entities", "sceneObjects", "scene_objects", "entityList", "entity_list"] },
+    { target: "layers", keys: ["sceneLayers", "scene_layers"] },
+    { target: "animations", keys: ["animationTracks", "animation_tracks"] },
   ];
   for (const alias of aliases) {
     if (normalized[alias.target] === undefined) {
@@ -1347,11 +1347,11 @@ function normalizeSceneRecord(record: SceneDocument): SceneDocument {
     }
     if (alias.target === "objects" || alias.target === "layers") {
       if (normalized[alias.target] !== undefined) {
-        normalized[alias.target] = normalizeSceneList(normalized[alias.target], alias.prefix);
+        normalized[alias.target] = normalizeSceneList(normalized[alias.target]);
       }
     }
   }
-  if (normalized.shots !== undefined) normalized.shots = normalizeSceneList(normalized.shots, "shot");
+  if (normalized.shots !== undefined) normalized.shots = normalizeSceneList(normalized.shots);
   return normalized;
 }
 
@@ -1474,6 +1474,8 @@ export function parseScene(text: string, options: ValidateOptions = {}): Validat
   }
   const sceneDocument = extractSceneDocument(parsed);
   if (!sceneDocument) {
+    // The empty object is a supported partial scene input; the validator fills its defaults.
+    if (isRec(parsed) && Object.keys(parsed).length === 0) return validateScene(parsed, options);
     return fail("not-scene", "This is valid JSON, but it does not contain a Scene Studio scene.", "Use a scene object with fields such as \"objects\", \"layers\", \"camera\" or wrap it in a \"scene\" property. General JSON can be attached as reference material.");
   }
   return validateScene(sceneDocument, options);

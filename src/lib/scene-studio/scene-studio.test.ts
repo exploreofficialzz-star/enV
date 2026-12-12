@@ -316,8 +316,14 @@ test("JSON reader converts keyed object maps and entity aliases into scene objec
 
   const aliased = parseScene(JSON.stringify({
     version: "1.1",
-    entities: [{ type: "character" }, { type: "tree" }],
+    entities: [{ id: "hero", type: "character" }, { id: "tree", type: "tree" }],
   }));
   assert.equal(aliased.ok, true, JSON.stringify(aliased.issues));
-  assert.deepEqual(aliased.scene?.objects.map((object) => object.id), ["object_1", "object_2"]);
+  assert.deepEqual(aliased.scene?.objects.map((object) => object.id), ["hero", "tree"]);
+});
+
+test("invalid empty comma positions are not forgiven as valid trailing commas", () => {
+  const result = parseScene('{ "version": "1.0", "objects": [,] }');
+  assert.equal(result.ok, false);
+  assert.equal(result.issues[0]?.code, "bad-json");
 });
