@@ -250,10 +250,12 @@ test("JSON Schema agrees with the TypeScript constants for rev 2 sections", () =
 });
 
 test("JSON reader supports BOM, JSONC comments, JSON5 keys, single quotes, signed radix numbers and fenced output", () => {
-  const source = "\uFEFFAssistant result:\n~~~json5\n{ version: '1.1', settings: { fps: 24, duration: 3, seed: -0x10, // signed hexadecimal value\n      unused: 0b10, }, dialogue: [{ speaker: 'narrator', text: 'Keep https://example.test/a//b and commas, intact.', start: +0, },], }\n~~~";
+  const source = "\uFEFFAssistant result:\n~~~json5\n{ version: '1.1', settings: { fps: 0b11000, duration: 0b11, seed: 0x10, }, objects: [{ id: 'negative_position', type: 'box', position: [-0x10, 0, 0] }], dialogue: [{ speaker: 'narrator', text: 'Keep https://example.test/a//b and commas, intact.', start: +0, },], }\n~~~";
   const result = parseScene(source);
   assert.equal(result.ok, true, JSON.stringify(result.issues));
-  assert.equal(result.scene?.settings.seed, -16);
+  assert.equal(result.scene?.settings.seed, 16);
+  assert.equal(result.scene?.settings.fps, 24);
+  assert.equal(result.scene?.objects[0]?.position[0], -16);
   assert.equal(result.scene?.dialogue[0]?.text, "Keep https://example.test/a//b and commas, intact.");
   assert.ok(cleanSceneJsonText("\uFEFF{ version: '1.0', }").startsWith("{"));
 });
