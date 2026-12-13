@@ -23,7 +23,7 @@ export default defineConfig({
     },
     env: {
       ENV_API_ORIGIN: bindings.text(
-        process.env.ENV_API_ORIGIN?.trim() || "https://envtools.vercel.app",
+        process.env.ENV_API_ORIGIN?.trim() || "",
       ),
       MODEL_WEIGHTS: bindings.r2({ name: "env-model-weights" }),
       ...(hyperdriveId
