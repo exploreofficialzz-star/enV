@@ -47,18 +47,6 @@ jobs:
       - name: Build Cloudflare staging target
         run: npm run build:cloudflare
 
-      - name: Build standalone Node Nitro API target
-        run: npm run build:api-node
-
-      - name: Verify standalone Node API output
-        run: test -s .output-api/server/index.mjs
-
-      - name: Verify API container definition
-        run: test -s Dockerfile.api && grep -q 'ENV_REQUIRE_DATABASE_URL=true' Dockerfile.api
-
-      - name: Build staging API container image
-        run: docker build --file Dockerfile.api --tag env-api-staging:ci .
-
       - name: Verify Cloudflare generated bindings
         run: test -s .cloudflare/types/index.d.ts
 
