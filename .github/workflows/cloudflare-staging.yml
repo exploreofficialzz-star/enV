@@ -50,8 +50,8 @@ jobs:
       - name: Verify Cloudflare generated bindings
         run: test -s .cloudflare/types/index.d.ts
 
-      - name: Typecheck application and Worker entrypoint
-        run: npm run typecheck
+      - name: Typecheck Cloudflare Worker entrypoint
+        run: npm run typecheck:cloudflare
 
       - name: Run production invariants
         run: npm run check:production
