@@ -5,20 +5,26 @@ Status: **staging implementation only**. This branch does not change the live Ve
 ## Scope
 
 - Cloudflare Workers with Static Assets hosts a parallel copy of the enV website.
-- Requests under `/api/*`, `/og/*`, and TanStack's `/_serverFn/*` endpoint are forwarded to the existing Vercel deployment at `https://envtools.vercel.app`.
+- Requests under `/api/*`, `/og/*`, and TanStack's `/_serverFn/*` endpoint are forwarded only when `ENV_API_ORIGIN` is explicitly configured.
 - Render and Supabase remain the existing application services.
 - The four current Vercel Cron jobs remain enabled and are not duplicated in Cloudflare during staging.
 - Large model weights are kept outside the Worker deployment bundle in R2.
 
 ## Why this is staged
 
-The current app combines TanStack Start with Nitro's separate `server/routes/` tree. Cloudflare Vite plugin v2 replaces Nitro, so the 100 existing Nitro/H3 route files are not automatically converted into Worker routes. During this phase they remain on Vercel and are proxied from Cloudflare. Several existing API endpoints also use Node filesystem writes, Python subprocesses, and native canvas; they remain on the existing Node-compatible host.
+The current app combines TanStack Start with Nitro's separate `server/routes/` tree. Cloudflare Vite plugin v2 replaces Nitro, so the 100 existing Nitro/H3 route files are not automatically converted into Worker routes. During this phase they remain on the existing API host and are proxied from Cloudflare only after an API origin is explicitly configured. Several existing API endpoints also use Node filesystem writes, Python subprocesses, and native canvas; they remain on the existing Node-compatible host.
 
 This is deliberately a parallel migration: the Cloudflare Worker handles the website and forwards existing server/API endpoints until a separate verified phase completes the Vercel API-runtime migration.
 
+## Staging safety defaults
+
+The Cloudflare config deliberately sets `ENV_API_ORIGIN` to an empty value unless it is supplied to the Cloudflare build/deploy environment. With that default, `/api/*`, `/og/*`, and `/_serverFn/*` return a controlled 503 instead of silently sending staging actions to the live Vercel API.
+
+Before end-to-end API testing, configure `ENV_API_ORIGIN` to a **test-only API origin**. Do not point staging at the production Vercel alias unless you explicitly intend the staging UI to read/write production data and have disabled real payment operations. The production website continues to use Vercel and is unaffected by this setting.
+
 ## Cloudflare CLI v2 setup
 
-This branch uses the current Cloudflare Vite plugin v2 and `cf` CLI. The Worker compatibility date is December 13, 2026; Node.js compatibility is enabled by default for dates on or after August 4, 2026. V2 reads `cloudflare.config.ts`, generates runtime and binding types under `.cloudflare/types/`, writes Build Output to `.cloudflare/output/`, and deploys with `cf deploy`. It does not read `wrangler.jsonc` and cannot be deployed with `wrangler deploy`.
+This branch uses the Cloudflare Vite plugin v2 and `cf` CLI. V2 reads `cloudflare.config.ts`, generates runtime and binding types under `.cloudflare/types/`, writes Build Output to `.cloudflare/output/`, and deploys with `cf deploy`. It does not read `wrangler.jsonc` and is not deployed with `wrangler deploy`.
 
 The existing Vercel config remains at `vite.config.ts`; the Cloudflare staging build is isolated in `vite.config.cloudflare.ts`.
 
@@ -31,51 +37,52 @@ npm run build:cloudflare
 npm run preview:cloudflare
 ```
 
-After the Cloudflare account is connected and staging resources are created:
+After Cloudflare account access and the staging resources are prepared:
 
 ```sh
 cf auth login
-ENV_HYPERDRIVE_ID=<your-hyperdrive-id> npm run deploy:cloudflare
+ENV_API_ORIGIN=https://<staging-api-host> ENV_HYPERDRIVE_ID=<hyperdrive-id> npm run deploy:cloudflare
 ```
 
-The deploy script first builds the dedicated Cloudflare config, then deploys its prebuilt output. It is not called by GitHub Actions. GitHub Actions only builds and checks the branch; production deployment and DNS are not automated.
+The deploy script builds the dedicated Cloudflare config, then deploys its prebuilt output. It is not called by GitHub Actions. GitHub Actions only builds and checks the branch; production deployment and DNS are not automated.
 
 ## Existing Supabase database
 
-The homepage trending loader and community loader execute TanStack server functions during SSR and read the existing PostgreSQL database. Configure Cloudflare Hyperdrive to connect to the existing Supabase database.
+The homepage trending loader and community loader execute TanStack server functions during SSR and read the existing PostgreSQL database. Cloudflare Hyperdrive connects to the existing Supabase Postgres database and provides the connection pool for Workers. Cloudflare's Supabase guide recommends using the Supabase **Direct connection string** for Hyperdrive rather than a Supavisor pooler URL.
 
-1. In the Cloudflare dashboard, create a Hyperdrive configuration using the **Supabase Direct connection string**, not the Supavisor transaction-pooler URL.
-2. Copy its Hyperdrive ID into the local shell environment as `ENV_HYPERDRIVE_ID` when building/deploying. The config binds it as `HYPERDRIVE`.
-3. Supply the current active Better Auth and application secrets to the Cloudflare Worker using the Cloudflare secrets interface. Do not commit or print secret values.
-4. For local development, use a test database or set the documented local Hyperdrive connection override; do not point local tests at production data.
+Create a Hyperdrive configuration in the Cloudflare dashboard:
 
-The Worker sets `process.env.DATABASE_URL` from Hyperdrive before dynamically importing the TanStack server entry. That order is important because enV's existing database module reads `DATABASE_URL` at module initialization. If Hyperdrive is not configured, SSR database-backed routes are not considered production-ready.
+1. Open **Workers & Pages → Hyperdrive → Create configuration**.
+2. Use the Supabase **Direct connection** string from the Supabase dashboard's Connect dialog. Keep the database username/password inside Cloudflare; do not paste them into GitHub.
+3. Name the configuration `envtools-supabase` and create it.
+4. Copy its Hyperdrive ID into the local deploy environment as `ENV_HYPERDRIVE_ID`. The Cloudflare config binds it as `HYPERDRIVE`.
+5. Supply the current active Better Auth and application secrets to the Cloudflare Worker using Cloudflare's secret bindings. Do not commit or print secret values.
 
-The current payment-provider and Render processor endpoints/secrets remain on Vercel during the API-proxy phase.
+The Worker sets `process.env.DATABASE_URL` from Hyperdrive before dynamically importing the TanStack server entry. That order is important because enV's existing database module reads `DATABASE_URL` at module initialization. Keep the Hyperdrive binding absent until a database-backed staging test is ready. The current payment-provider and Render processor API secrets remain on the existing API host during the proxy phase.
 
 ## R2 model storage
 
-Create an R2 bucket named `env-model-weights` in the Cloudflare account before deploying. The Worker binds it as `MODEL_WEIGHTS` and exposes versioned objects at `/models/<object-key>`. This path supports GET, HEAD, byte-range responses (206), invalid-range responses (416), and immutable caching.
+Create an R2 bucket named `env-model-weights` in Cloudflare (Cloudflare CLI: `cf r2 buckets create --name env-model-weights`). The Worker config binds it as `MODEL_WEIGHTS` and exposes a versioned fallback endpoint at `/models/<object-key>`. This endpoint supports GET, HEAD, byte-range responses (206), invalid-range responses (416), ETag and immutable caching.
 
-Upload model files under immutable versioned keys, for example:
+Keep model files out of the Git repository and outside the Worker deployment bundle. For model weights larger than a few hundred megabytes, upload with an S3-compatible multipart tool such as rclone or AWS CLI using Cloudflare's R2 endpoint; the single-object Cloudflare CLI upload API has a 300 MB limit. Use immutable, versioned keys such as:
 
 `scene-studio/director/v1/model.safetensors`
 
-For large production downloads, a dedicated R2 custom domain such as `models.envtools.store` is preferred so the bytes can be delivered directly from R2 rather than passing through Worker code. Attach that domain only after the zone and bucket are configured. Keep model versions in the URL so a previously cached URL never changes to different weights.
+For production model delivery, attach an R2 custom domain such as `models.envtools.store` to the bucket and point model manifests/download URLs directly at that domain. Direct R2 delivery is preferred for large weights because the file bytes do not pass through Worker execution. The `/models/*` Worker endpoint is a staging fallback and small-file verification path. Keep versioned paths so cached URLs never change to different weight bytes.
 
-No model weights are uploaded by this migration commit.
+No model weights are uploaded by this migration commit, and no R2 bucket is created until the Cloudflare account is connected.
 
 ## Staging validation checklist
 
 1. Confirm homepage, search, categories and tool pages render on the Cloudflare `workers.dev` staging URL.
 2. Confirm homepage/community database-backed loaders use Hyperdrive and return real Supabase data.
-3. Confirm sign-in/session, wallet, payment callbacks, billing, analytics, feedback, community and World Lab API routes reach the current Vercel API origin.
-4. Confirm TanStack `/_serverFn/*` requests and `/og/*` social cards are forwarded correctly.
-5. Test R2 model GET, HEAD, valid byte-range (206), invalid byte-range (416), ETag and immutable cache headers.
+3. Confirm the API proxy remains fail-closed without `ENV_API_ORIGIN`, then test sign-in/session, wallet, payment callbacks, billing, analytics, feedback, community and World Lab against an isolated staging API origin.
+4. Confirm TanStack `/_serverFn/*` requests and `/og/*` social cards are forwarded correctly when a staging API origin is set.
+5. Test R2 model GET, HEAD, valid byte-range (206), invalid byte-range (416), ETag and immutable cache headers using a harmless test object.
 6. Measure Worker CPU time and memory on representative server-rendered pages.
 7. Verify all five configured host mappings (Android, iOS, feedback, updates and user behavior) on staging hostnames before mapping custom domains.
-8. Only after parity is proven should the custom domains be attached and a production cutover planned.
+8. Only after parity is proven should custom domains be attached and a production cutover planned.
 
 ## Deployment safety
 
-This branch does not connect custom production domains, change DNS, alter the current Vercel project, or disable the Vercel deployment. Render and Supabase are unchanged. No Cloudflare deployment is triggered by the GitHub workflow.
+This branch does not connect custom production domains, change DNS, alter the current Vercel project, or disable the Vercel deployment. Render and Supabase are unchanged. The GitHub workflow has no deployment step and does not expose production API credentials.
