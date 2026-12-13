@@ -13,8 +13,8 @@ import { appEnvPlugin } from "./scripts/app-env-plugin.mjs";
  * Parallel Cloudflare staging build.
  *
  * Keep vite.config.ts as the current Vercel/Nitro production configuration
- * until the Cloudflare staging build and route checks pass. Nitro-managed
- * endpoints are deliberately proxied by src/server.ts during this first phase.
+ * until the Cloudflare staging build and route checks pass. The legacy Nitro
+ * API paths fail closed in staging until their Cloudflare Worker handlers land.
  */
 const BUILD_COMMIT_SHA = (
   process.env.GITHUB_SHA
