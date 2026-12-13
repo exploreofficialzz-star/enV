@@ -56,6 +56,9 @@ jobs:
       - name: Verify API container definition
         run: test -s Dockerfile.api && grep -q 'ENV_REQUIRE_DATABASE_URL=true' Dockerfile.api
 
+      - name: Build staging API container image
+        run: docker build --file Dockerfile.api --tag env-api-staging:ci .
+
       - name: Verify Cloudflare generated bindings
         run: test -s .cloudflare/types/index.d.ts
 
