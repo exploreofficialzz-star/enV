@@ -14,7 +14,7 @@ const android = source("apps/android/app/src/main/java/com/chastech/env/MainActi
 const androidClient = source("apps/android/app/src/main/java/com/chastech/env/NativeTrendingToolsClient.kt");
 const ios = source("apps/ios/enV/ContentViews.swift");
 
-test("public Trending ranks canonical shared views plus deduplicated consented execution activity", () => {
+test("public Trending ranks exact 30-day shared views plus deduplicated consented tool starts", () => {
   assert.ok(analyticsServer.includes("export async function getPublicTrendingTools()"));
   const publicResult = analyticsServer.slice(
     analyticsServer.indexOf("export async function getPublicTrendingTools"),
@@ -22,22 +22,21 @@ test("public Trending ranks canonical shared views plus deduplicated consented e
   );
   for (const token of [
     "tool_community_daily_view_snapshots", "tool_community_views",
-    "snapshot_day >= current_date - 364", "view_date >= current_date - 364",
+    "snapshot_day >= current_date - 29", "view_date >= current_date - 29",
     "s.snapshot_day = v.view_date", "s.tool_id = v.tool_id",
     "product_analytics_daily_snapshots", "product_analytics_events",
-    "received_at >= now() - interval '90 days'",
+    "received_at >= now() - interval '30 days'",
     "s.snapshot_day = e.received_at::date", "s.platform = e.platform",
     "s.tool_id = e.tool_id", "s.event_name = e.event_name",
-    "tool_started", "tool_completed", "tool_failed", "tool_cancelled", "tool_abandoned",
-    "coalesce(c.views,0)::bigint as views",
-    "views + starts * 10 + completed * 5 + failures * 5 + cancelled * 3 + abandoned * 3",
-    "0.35 + 0.65 * exp(",
-    "order by activity_score desc, starts desc, completed desc, views desc, last_activity desc, tool_id asc",
-    "windowDays: 365", "recentWindowDays: 90", 'return empty("unavailable")',
+    "tool_started", "tool_completed",
+    "sum(views + starts)::bigint as total_usage",
+    "order by total_usage desc, starts desc, completed desc, views desc, last_activity desc, tool_id asc",
+    "windowDays: 30", 'return empty("unavailable")',
     "PUBLIC_TRENDING_TOOL_LIMIT * 3", "activeToolIds.has(id)",
   ]) assert.ok(publicResult.includes(token), "Trending query must include " + token);
-  assert.ok(!publicResult.includes("where starts > 0"), "real views must rank even when no starts are recorded");
-  assert.ok(!publicResult.includes('ANALYTICS_ENABLED !== "true"'), "public views must not depend on opt-in product analytics");
+  assert.ok(!publicResult.includes("where starts > 0"), "a single real view or start must be eligible");
+  assert.ok(!publicResult.includes("ANALYTICS_ENABLED"), "public views must not depend on opt-in product analytics");
+  assert.ok(!publicResult.includes("activity_score") && !publicResult.includes("exp("), "ranking must use exact counts without weighted scores");
   assert.ok(!publicResult.includes("anonymous_subject_digest") && !publicResult.includes("session_digest") && !publicResult.includes("select user_id"), "public feed must not expose identities or sessions");
 });
 test("the native Render gateway forwards the canonical application host", () => {
