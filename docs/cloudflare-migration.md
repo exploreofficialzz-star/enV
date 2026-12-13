@@ -18,7 +18,7 @@ This is deliberately a parallel migration: the Cloudflare Worker handles the web
 
 ## Cloudflare CLI v2 setup
 
-This branch uses the current Cloudflare Vite plugin v2 and `cf` CLI. V2 reads `cloudflare.config.ts`, generates runtime and binding types under `.cloudflare/types/`, writes Build Output to `.cloudflare/output/`, and deploys with `cf deploy`. It does not read `wrangler.jsonc` and cannot be deployed with `wrangler deploy`.
+This branch uses the current Cloudflare Vite plugin v2 and `cf` CLI. The Worker compatibility date is December 13, 2026; Node.js compatibility is enabled by default for dates on or after August 4, 2026. V2 reads `cloudflare.config.ts`, generates runtime and binding types under `.cloudflare/types/`, writes Build Output to `.cloudflare/output/`, and deploys with `cf deploy`. It does not read `wrangler.jsonc` and cannot be deployed with `wrangler deploy`.
 
 The existing Vercel config remains at `vite.config.ts`; the Cloudflare staging build is isolated in `vite.config.cloudflare.ts`.
 
