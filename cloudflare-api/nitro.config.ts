@@ -21,7 +21,7 @@ export default defineConfig({
   output: {
     dir: resolve(repositoryRoot, ".cloudflare-api-output"),
   },
-  publicDir: false,
+  noPublicDir: true,
   ignore: [
     "routes/api/backend/barcodes.post.ts",
     "routes/api/backend/documents.post.ts",
