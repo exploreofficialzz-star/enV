@@ -9,7 +9,7 @@ Status: **staging implementation only**. This branch does not change the live Ve
 - Requests under `/api/*` and `/og/*` are forwarded to `https://envtools.vercel.app` through the `ENV_API_ORIGIN` Worker variable.
 - Render and Supabase remain unchanged.
 - Existing Vercel Cron jobs remain enabled during staging. They are intentionally not duplicated as Cloudflare Cron Triggers.
-- Model files are stored separately in the Cloudflare R2 bucket bound as `MODEL_WEIGHTS`; they are not included in the Worker deployment bundle.
+- Model files are stored separately in the Cloudflare R2 bucket bound as `MODEL_WEIGHTS`; they are not included in the Worker deployment bundle. The existing Supabase PostgreSQL database is connected to Worker-side SSR via an optional Hyperdrive binding.
 
 ## Why this is staged
 
@@ -27,6 +27,24 @@ npm run preview:cloudflare -- --port 8788 --strictPort
 ```
 
 The Cloudflare staging preview uses the `ENV_API_ORIGIN` value in `wrangler.jsonc`. It points to the current Vercel production alias, not the custom domain, so staging requests do not loop after a later DNS cutover.
+
+## Existing Supabase database
+
+For server-rendered loaders that access Supabase directly (including the homepage trending and community loaders), create a Hyperdrive configuration using the **Supabase Direct connection string**, not the Supavisor transaction-pooler URL:
+
+```sh
+npx wrangler hyperdrive create envtools-supabase --connection-string="postgres://USER:PASSWORD@db.PROJECT_REF.supabase.co:5432/postgres"
+```
+
+Use the returned ID in `wrangler.jsonc`:
+
+```jsonc
+"hyperdrive": [
+  { "binding": "HYPERDRIVE", "id": "YOUR_HYPERDRIVE_ID" }
+]
+```
+
+Never commit the connection string. The Worker sets `process.env.DATABASE_URL` from the Hyperdrive binding before importing TanStack's server entry, because the current database module reads `DATABASE_URL` at module initialization. Set the same active Supabase/auth secrets on the Cloudflare Worker through `wrangler secret put` before testing signed-in SSR. Payment-provider and Render processor secrets remain on Vercel during the API-proxy phase.
 
 ## R2 model storage
 
