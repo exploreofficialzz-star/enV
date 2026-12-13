@@ -1,4 +1,4 @@
-import { bindings, defineConfig, triggers } from "cf/config";
+import { bindings, defineConfig } from "cf/config";
 import * as entrypoint from "./src/server.ts" with { type: "cf-worker" };
 
 /**
@@ -21,17 +21,7 @@ export default defineConfig({
     assets: {
       runWorkerFirst: ["/api/*", "/og/*", "/_serverFn/*", "/models/*"],
     },
-    triggers: [
-      triggers.scheduled({ schedule: "0 3 * * *" }),
-      triggers.scheduled({ schedule: "15 3 * * *" }),
-      triggers.scheduled({ schedule: "30 3 * * *" }),
-      triggers.scheduled({ schedule: "45 3 * * *" }),
-    ],
     env: {
-      ENV_API_ORIGIN: bindings.text(
-        process.env.ENV_API_ORIGIN?.trim() || "",
-      ),
-      CRON_SECRET: bindings.secret(),
       MODEL_WEIGHTS: bindings.r2({ name: "env-model-weights" }),
       ...(hyperdriveId
         ? { HYPERDRIVE: bindings.hyperdrive({ id: hyperdriveId }) }
