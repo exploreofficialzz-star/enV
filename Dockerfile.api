@@ -30,11 +30,6 @@ RUN apt-get update \
   && apt-get clean \
   && rm -rf /var/lib/apt/lists/*
 
-ENV PATH="/opt/env-api-venv/bin:${PATH}" \
-    NODE_ENV=production \
-    PORT=10000 \
-    ENV_REQUIRE_DATABASE_URL=true
-
 WORKDIR /app
 COPY . .
 RUN npm ci --no-audit --no-fund \
@@ -44,6 +39,14 @@ RUN npm ci --no-audit --no-fund \
   && tesseract --version >/dev/null \
   && pdftoppm -v >/dev/null 2>&1 \
   && libreoffice --version
+
+# Set production and strict database mode only after npm ci/build; Vite/Nitro
+# need their dev dependencies during the build, but the runtime must never use
+# ephemeral PGlite when the PostgreSQL secret is missing.
+ENV PATH="/opt/env-api-venv/bin:${PATH}" \
+    NODE_ENV=production \
+    PORT=10000 \
+    ENV_REQUIRE_DATABASE_URL=true
 
 EXPOSE 10000
 
