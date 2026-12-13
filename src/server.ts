@@ -6,6 +6,7 @@ interface HyperdriveBinding {
 
 interface CloudflareEnv {
   ENV_API_ORIGIN: string;
+  CRON_SECRET: string;
   MODEL_WEIGHTS: R2Bucket;
   HYPERDRIVE?: HyperdriveBinding;
 }
@@ -187,7 +188,48 @@ async function serveModelObject(request: Request, env: CloudflareEnv): Promise<R
   return new Response(object.body, { status: range ? 206 : 200, headers });
 }
 
+const SCHEDULED_API_ROUTES: Record<string, string> = {
+  "0 3 * * *": "/api/analytics/retention",
+  "15 3 * * *": "/api/feedback/retention",
+  "30 3 * * *": "/api/community/retention",
+  "45 3 * * *": "/api/billing/reconcile",
+};
+
 export default {
+  async scheduled(controller: ScheduledController, env: CloudflareEnv, ctx: ExecutionContext): Promise<void> {
+    const pathname = SCHEDULED_API_ROUTES[controller.cron];
+    if (!pathname) return;
+
+    const origin = env.ENV_API_ORIGIN?.trim();
+    const secret = env.CRON_SECRET?.trim() ?? "";
+    if (!origin || secret.length < 32) {
+      // A staging Worker without its isolated API host and secret must never
+      // accidentally execute a production maintenance job.
+      console.warn("[env-cron] skipped: staging API origin or cron secret is not configured.");
+      return;
+    }
+
+    const task = (async () => {
+      const target = new URL(pathname, origin);
+      const response = await fetch(target.toString(), {
+        method: "GET",
+        headers: {
+          Authorization: "Bearer " + secret,
+          Accept: "application/json",
+        },
+        redirect: "manual",
+      });
+      if (!response.ok) {
+        throw new Error("[env-cron] " + controller.cron + " returned HTTP " + response.status + ".");
+      }
+      const result = await response.json() as { ok?: unknown };
+      if (result?.ok !== true) {
+        throw new Error("[env-cron] " + controller.cron + " did not report success.");
+      }
+    })();
+    ctx.waitUntil(task);
+  },
+
   async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext): Promise<Response> {
     const rewritten = rewriteHostRoute(request);
     if (rewritten instanceof Response) return withSecurityHeaders(rewritten);
