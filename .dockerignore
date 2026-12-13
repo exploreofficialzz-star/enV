@@ -1,6 +1,5 @@
 node_modules
 .output
-.output-api
 .cloudflare
 .wrangler
 dist
