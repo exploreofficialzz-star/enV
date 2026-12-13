@@ -10,6 +10,14 @@ const rawDatabaseUrl =
 const databaseUrl =
   rawDatabaseUrl && rawDatabaseUrl.trim() ? rawDatabaseUrl : undefined;
 
+// Hosted API runtimes can opt out of the local PGlite fallback entirely.
+// This protects every route, not only the readiness endpoint, from ephemeral writes.
+const databaseRequired =
+  typeof process !== "undefined" && process.env.ENV_REQUIRE_DATABASE_URL === "true";
+if (databaseRequired && !databaseUrl) {
+  throw new Error("DATABASE_URL is required when ENV_REQUIRE_DATABASE_URL=true.");
+}
+
 /**
  * Active backend: real **Neon** when `DATABASE_URL` is set (deployed / configured
  * sandbox), otherwise a local embedded **PGLite** (Postgres compiled to WASM) so
