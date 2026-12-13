@@ -1,11 +1,35 @@
-import handler from "@tanstack/react-start/server-entry";
+import process from "node:process";
+
+interface HyperdriveBinding {
+  connectionString: string;
+}
 
 interface CloudflareEnv {
   ENV_API_ORIGIN: string;
   MODEL_WEIGHTS: R2Bucket;
+  HYPERDRIVE?: HyperdriveBinding;
 }
 
-const API_PREFIXES = ["/api/", "/og/"];
+type StartHandler = typeof import("@tanstack/react-start/server-entry")["default"];
+let startHandlerPromise: Promise<StartHandler> | undefined;
+
+/**
+ * The database module reads DATABASE_URL during module initialization.
+ * Set it from the Hyperdrive binding before importing TanStack's server entry
+ * so the existing pg-based Supabase connection is initialized only after the
+ * Worker has supplied its pooled connection string.
+ */
+function getStartHandler(env: CloudflareEnv): Promise<StartHandler> {
+  if (!startHandlerPromise) {
+    if (env.HYPERDRIVE?.connectionString) {
+      process.env.DATABASE_URL = env.HYPERDRIVE.connectionString;
+    }
+    startHandlerPromise = import("@tanstack/react-start/server-entry").then((module) => module.default);
+  }
+  return startHandlerPromise;
+}
+
+const API_PREFIXES = ["/api/", "/og/", "/_serverFn/"];
 const SECURITY_HEADERS: ReadonlyArray<[string, string]> = [
   ["X-Content-Type-Options", "nosniff"],
   ["X-Frame-Options", "SAMEORIGIN"],
@@ -187,6 +211,7 @@ export default {
       return withSecurityHeaders(await proxyLegacyApi(rewritten, env));
     }
 
+    const handler = await getStartHandler(env);
     return withSecurityHeaders(await handler.fetch(rewritten, env, ctx));
   },
 };
