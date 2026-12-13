@@ -27,7 +27,7 @@ npm run start:api-node
 
 The build writes to `.output-api/` using Nitro's `node-server` preset and does not change the existing Vercel build output. This is intentional: billing/provider webhooks, auth/session routes, analytics, community and World Lab APIs retain their existing H3 handler implementations instead of being rewritten into a second API framework.
 
-The Render staging API service should use the branch `cloudflare-staging-migration`, build command `npm ci && npm run build:api-node`, start command `npm run start:api-node`, and health check `/api/hosting/health`. It must use an isolated test database and test-only payment credentials. It must not be pointed at production Supabase or live payment credentials during staging. Auto-deploy remains off to preserve the manual-deployment policy.
+The Render staging API service should use the branch `cloudflare-staging-migration`, build command `npm ci && npm run build:api-node`, start command `npm run start:api-node`, and health check `/api/hosting/health`. Set `ENV_REQUIRE_DATABASE_URL=true` so every API route fails closed instead of using the in-memory PGlite fallback. It must use an isolated test database and test-only payment credentials. It must not be pointed at production Supabase or live payment credentials during staging. Auto-deploy remains off to preserve the manual-deployment policy.
 
 The API runtime fails health checks unless `DATABASE_URL` is present and the PostgreSQL query succeeds. For a direct Supabase Postgres URL, configure the required `SUPABASE_CA_CERT` alongside it. The existing Render media processor is a separate service and is not repurposed for the Nitro API.
 
