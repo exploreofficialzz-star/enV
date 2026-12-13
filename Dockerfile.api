@@ -35,7 +35,7 @@ COPY . .
 RUN npm ci --no-audit --no-fund \
   && npm run build:api-node \
   && test -s .output-api/server/index.mjs \
-  && python3 -c "import PIL, reportlab, fitz, pypdf, docx, pptx, openpyxl" \
+  && /opt/env-api-venv/bin/python -c "import PIL, reportlab, fitz, pypdf, docx, pptx, openpyxl" \
   && tesseract --version >/dev/null \
   && pdftoppm -v >/dev/null 2>&1 \
   && libreoffice --version
