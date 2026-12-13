@@ -39,5 +39,6 @@ public/models/voice/*
 # Cloudflare CLI and Vite plugin generated state
 .wrangler/
 .cloudflare/
+.cloudflare-api-output/
 .dev.vars*
 worker-configuration.d.ts

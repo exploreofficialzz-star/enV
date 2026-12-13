@@ -7,13 +7,13 @@ Status: **staging implementation only**. This branch does not change the live Ve
 - Cloudflare Workers with Static Assets hosts a parallel copy of the enV website.
 - TanStack's `/_serverFn/*` server functions execute inside the Cloudflare Worker and connect to the existing Supabase project through Hyperdrive.
 - The existing Render media processor remains in place for its current FFmpeg, URL-media and transcription workloads. It is not being replaced or expanded into a general API host.
-- The existing Nitro/H3 `/api/*` and `/og/*` routes are the remaining Vercel runtime migration work. They will be ported to Cloudflare Workers; staging returns a controlled 503 for routes not yet migrated rather than forwarding them to a new backend.
+- The existing Nitro/H3 `/api/*` routes are being compiled as a separate Cloudflare Worker from the original `server/routes/` tree. The first build includes 87 of the 100 route files; 13 files with Python/subprocess, local filesystem, Node DNS, native canvas, oversized PDF-upload, or unbounded/queued World Lab compute requirements are excluded until Worker-safe implementations and limits exist. The API Worker is build-only at this stage and is not yet bound to the website Worker. The website Worker therefore continues returning a controlled 503 for `/api/*` and `/og/*` until request routing, secrets, database binding, and route parity are validated.
 - The four current Vercel Cron jobs remain unchanged in production until their handlers are ported to Cloudflare and validated.
 - Large model weights are kept outside the Worker deployment bundle in R2.
 
 ## Why this is staged
 
-The app combines TanStack Start with Nitro's separate `server/routes/` tree. The Cloudflare Vite build currently handles the website and TanStack server functions; it does not automatically include the 100 Nitro/H3 route handlers. Those handlers must be ported into Cloudflare-compatible Worker handlers and verified route-by-route before Vercel can be retired. Endpoints that currently invoke local Python, `child_process`, writable filesystem paths or native binaries need Worker-compatible implementations (for example browser/WASM processing) or must use the existing Render processor only where it already provides the matching media-processing capability. This migration does not create a second general-purpose API server.
+The app combines TanStack Start with Nitro's separate `server/routes/` tree. The website Vite build does not automatically include those 100 Nitro/H3 handlers. A dedicated `cloudflare-api/nitro.config.ts` now builds the existing route tree with Nitro's `cloudflare_module` preset into `.cloudflare-api-output/`; it reuses the repository's route wrappers and business logic rather than introducing a separate Node server. The first-pass exclusions are `backend/barcodes`, `backend/documents`, `backend/images`, `backend/network`, `backend/ocr`, `backend/pdf`, `backend/screenshots`, `world-lab/calculate`, all `world-lab/jobs` endpoints, and `og/*`. Python/child-process routes cannot execute in Workers, the DNS route uses Node's DNS resolver, the Open Graph renderer imports native `@napi-rs/canvas`, the current PDF route accepts uploads up to 100 MiB (unsafe against the Worker memory ceiling), and World Lab compute/queued jobs need CPU budgets and a Cloudflare-native job consumer. Their paths remain unavailable on the Cloudflare staging host until equivalent Worker-safe implementations are tested. This migration does not create a second general-purpose Node server.
 
 ## Staging safety defaults
 
@@ -30,6 +30,7 @@ Commands:
 ```sh
 npm ci
 npm run dev:cloudflare
+npm exec -- nitro build --dir cloudflare-api --preset cloudflare_module --compatibility-date 2026-12-13
 npm run build:cloudflare
 npm run preview:cloudflare
 ```
@@ -41,7 +42,7 @@ cf auth login
 ENV_HYPERDRIVE_ID=<existing-supabase-hyperdrive-id> npm run deploy:cloudflare
 ```
 
-The deploy script builds the dedicated Cloudflare config, then deploys its prebuilt output. It is not called by GitHub Actions. GitHub Actions only builds and checks the branch; production deployment and DNS are not automated.
+The deploy script builds the website Worker and deploys its prebuilt output. The separate Nitro API build currently runs in CI only; it is not connected to the website Worker or deployed. GitHub Actions only builds and checks the branch; production deployment and DNS are not automated.
 
 ## Existing Supabase database
 
@@ -74,8 +75,8 @@ No model weights are uploaded by this migration commit, and no R2 bucket is crea
 1. Confirm homepage, search, categories and tool pages render on the Cloudflare `workers.dev` staging URL.
 2. Confirm homepage/community database-backed loaders use Hyperdrive and return real Supabase data.
 3. Verify the existing Render processor integration continues to use its existing Render service for media workloads.
-4. Port the remaining Nitro/H3 endpoints into Worker-compatible handlers and verify authentication, billing, webhooks, analytics, community and World Lab routes against the existing Supabase project.
-5. Port the four maintenance jobs to Cloudflare scheduled handlers and verify they use the existing CRON_SECRET without duplicate production runs.
+4. Verify the 87-route Nitro Cloudflare build; add request-lifecycle binding/secrets initialization before wiring it to the website Worker. Test authentication, billing, payment webhooks, analytics, community and project routes against the existing Supabase project. The excluded 13 route files must remain fail-closed until individually replaced and tested.
+5. Move the four maintenance jobs to Cloudflare scheduled handlers and verify they use the existing CRON_SECRET without duplicate production runs. Do not enable Cloudflare schedules while the production Vercel schedules are still active.
 6. Test R2 model GET, HEAD, valid byte-range (206), invalid byte-range (416), ETag and immutable cache headers using a harmless test object.
 7. Measure Worker CPU time and memory on representative server-rendered pages.
 8. Verify all five configured host mappings (Android, iOS, feedback, updates and user behavior) on staging hostnames before mapping custom domains.
