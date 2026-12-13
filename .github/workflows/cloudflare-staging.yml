@@ -47,6 +47,12 @@ jobs:
       - name: Build Cloudflare staging target
         run: npm run build:cloudflare
 
+      - name: Build standalone Node Nitro API target
+        run: npm run build:api-node
+
+      - name: Verify standalone Node API output
+        run: test -s .output-api/server/index.mjs
+
       - name: Verify Cloudflare generated bindings
         run: test -s .cloudflare/types/index.d.ts
 
