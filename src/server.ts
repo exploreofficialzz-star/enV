@@ -5,8 +5,6 @@ interface HyperdriveBinding {
 }
 
 interface CloudflareEnv {
-  ENV_API_ORIGIN: string;
-  CRON_SECRET: string;
   MODEL_WEIGHTS: R2Bucket;
   HYPERDRIVE?: HyperdriveBinding;
 }
@@ -87,38 +85,15 @@ function legacyApiPath(pathname: string): boolean {
   return pathname === "/api" || LEGACY_API_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
 
-async function proxyLegacyApi(request: Request, env: CloudflareEnv): Promise<Response> {
-  const origin = env.ENV_API_ORIGIN?.trim();
-  if (!origin) {
-    return Response.json(
-      { ok: false, error: "LEGACY_API_ORIGIN_MISSING", message: "The existing API origin is not configured." },
-      { status: 503, headers: { "Cache-Control": "no-store" } },
-    );
-  }
-
-  const incoming = new URL(request.url);
-  const target = new URL(incoming.pathname + incoming.search, origin);
-  const headers = new Headers(request.headers);
-  headers.delete("host");
-  headers.delete("content-length");
-  headers.set("x-forwarded-host", incoming.host);
-  headers.set("x-forwarded-proto", incoming.protocol.slice(0, -1));
-
-  // The existing analytics admin limiter expects Vercel's trusted client-IP
-  // header. Rebuild it from Cloudflare's edge-provided value rather than
-  // forwarding a header that the browser could have supplied itself.
-  headers.delete("x-vercel-forwarded-for");
-  const cloudflareClientIp = request.headers.get("cf-connecting-ip")?.trim();
-  if (cloudflareClientIp) headers.set("x-vercel-forwarded-for", cloudflareClientIp);
-
-  const init: RequestInit = {
-    method: request.method,
-    headers,
-    redirect: "manual",
-  };
-  if (request.method !== "GET" && request.method !== "HEAD") init.body = request.body;
-
-  return fetch(new Request(target.toString(), init));
+function unportedLegacyApiResponse(): Response {
+  return Response.json(
+    {
+      ok: false,
+      error: "CLOUDFLARE_ROUTE_NOT_MIGRATED",
+      message: "This endpoint is not yet available on the Cloudflare staging runtime.",
+    },
+    { status: 503, headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 function parseByteRange(value: string, size: number): { offset: number; length: number; start: number; end: number } | null {
@@ -188,48 +163,7 @@ async function serveModelObject(request: Request, env: CloudflareEnv): Promise<R
   return new Response(object.body, { status: range ? 206 : 200, headers });
 }
 
-const SCHEDULED_API_ROUTES: Record<string, string> = {
-  "0 3 * * *": "/api/analytics/retention",
-  "15 3 * * *": "/api/feedback/retention",
-  "30 3 * * *": "/api/community/retention",
-  "45 3 * * *": "/api/billing/reconcile",
-};
-
 export default {
-  async scheduled(controller: ScheduledController, env: CloudflareEnv, ctx: ExecutionContext): Promise<void> {
-    const pathname = SCHEDULED_API_ROUTES[controller.cron];
-    if (!pathname) return;
-
-    const origin = env.ENV_API_ORIGIN?.trim();
-    const secret = env.CRON_SECRET?.trim() ?? "";
-    if (!origin || secret.length < 32) {
-      // A staging Worker without its isolated API host and secret must never
-      // accidentally execute a production maintenance job.
-      console.warn("[env-cron] skipped: staging API origin or cron secret is not configured.");
-      return;
-    }
-
-    const task = (async () => {
-      const target = new URL(pathname, origin);
-      const response = await fetch(target.toString(), {
-        method: "GET",
-        headers: {
-          Authorization: "Bearer " + secret,
-          Accept: "application/json",
-        },
-        redirect: "manual",
-      });
-      if (!response.ok) {
-        throw new Error("[env-cron] " + controller.cron + " returned HTTP " + response.status + ".");
-      }
-      const result = await response.json() as { ok?: unknown };
-      if (result?.ok !== true) {
-        throw new Error("[env-cron] " + controller.cron + " did not report success.");
-      }
-    })();
-    ctx.waitUntil(task);
-  },
-
   async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext): Promise<Response> {
     const rewritten = rewriteHostRoute(request);
     if (rewritten instanceof Response) return withSecurityHeaders(rewritten);
@@ -258,7 +192,7 @@ export default {
     }
 
     if (legacyApiPath(url.pathname)) {
-      return withSecurityHeaders(await proxyLegacyApi(rewritten, env));
+      return withSecurityHeaders(unportedLegacyApiResponse());
     }
 
     // A Cloudflare-hosted production deployment must use the configured
