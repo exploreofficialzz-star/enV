@@ -53,6 +53,9 @@ jobs:
       - name: Verify standalone Node API output
         run: test -s .output-api/server/index.mjs
 
+      - name: Verify API container definition
+        run: test -s Dockerfile.api && grep -q 'ENV_REQUIRE_DATABASE_URL=true' Dockerfile.api
+
       - name: Verify Cloudflare generated bindings
         run: test -s .cloudflare/types/index.d.ts
 
