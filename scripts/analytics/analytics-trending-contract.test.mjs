@@ -5,6 +5,7 @@ import test from "node:test";
 const source = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
 const analyticsServer = source("src/lib/analytics/analytics.server.ts");
+const renderGateway = source("processor/server.mjs");
 const trendingRoute = source("server/routes/api/analytics/trending.get.ts");
 const home = source("src/routes/index.tsx");
 const homeTrendingLoader = source("src/lib/analytics/trending.functions.ts");
@@ -39,6 +40,11 @@ test("public Trending ranks canonical shared views plus deduplicated consented e
   assert.ok(!publicResult.includes('ANALYTICS_ENABLED !== "true"'), "public views must not depend on opt-in product analytics");
   assert.ok(!publicResult.includes("anonymous_subject_digest") && !publicResult.includes("session_digest") && !publicResult.includes("select user_id"), "public feed must not expose identities or sessions");
 });
+test("the native Render gateway forwards the canonical application host", () => {
+  assert.ok(renderGateway.includes('headers.set("origin", APPLICATION_API_ORIGIN);'));
+  assert.ok(renderGateway.includes('headers.set("x-forwarded-host", new URL(APPLICATION_API_ORIGIN).host);'));
+});
+
 test("the public endpoint is read-only, same-origin for browsers and safely cacheable", () => {
   assert.match(trendingRoute, /request\.method !== "GET"/);
   assert.match(trendingRoute, /isSameOriginRequest\(request\)/);
