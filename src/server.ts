@@ -4,9 +4,14 @@ interface HyperdriveBinding {
   connectionString: string;
 }
 
+interface ApiWorkerBinding {
+  fetch(request: Request): Promise<Response>;
+}
+
 interface CloudflareEnv {
   MODEL_WEIGHTS: R2Bucket;
   HYPERDRIVE?: HyperdriveBinding;
+  API?: ApiWorkerBinding;
 }
 
 type StartHandler = typeof import("@tanstack/react-start/server-entry")["default"];
@@ -192,7 +197,21 @@ export default {
     }
 
     if (legacyApiPath(url.pathname)) {
-      return withSecurityHeaders(unportedLegacyApiResponse());
+      if (!env.API) {
+        return withSecurityHeaders(unportedLegacyApiResponse());
+      }
+      try {
+        return withSecurityHeaders(await env.API.fetch(rewritten));
+      } catch {
+        return withSecurityHeaders(Response.json(
+          {
+            ok: false,
+            error: "CLOUDFLARE_API_WORKER_UNAVAILABLE",
+            message: "The API service is temporarily unavailable on this staging deployment.",
+          },
+          { status: 503, headers: { "Cache-Control": "no-store" } },
+        ));
+      }
     }
 
     // A Cloudflare-hosted production deployment must use the configured

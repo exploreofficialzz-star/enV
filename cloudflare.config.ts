@@ -1,11 +1,12 @@
 import { bindings, defineConfig } from "cf/config";
 import * as entrypoint from "./src/server.ts" with { type: "cf-worker" };
+import { apiWorker } from "./cloudflare-api/cloudflare.config.ts";
 
 /**
  * Cloudflare Vite plugin v2 configuration for the parallel staging host.
  *
- * Legacy Nitro/H3 endpoints are not proxied to another backend. They return a
- * controlled 503 in staging until their Cloudflare Worker migration is complete.
+ * The existing Nitro/H3 route tree is an internal Worker connected through a
+ * Cloudflare service binding. Unsupported runtime paths fail closed in staging.
  */
 const hyperdriveId = process.env.ENV_HYPERDRIVE_ID?.trim();
 
@@ -22,6 +23,7 @@ export default defineConfig({
       runWorkerFirst: ["/api/*", "/og/*", "/_serverFn/*", "/models/*"],
     },
     env: {
+      API: bindings.worker({ worker: apiWorker }),
       MODEL_WEIGHTS: bindings.r2({ name: "env-model-weights" }),
       ...(hyperdriveId
         ? { HYPERDRIVE: bindings.hyperdrive({ id: hyperdriveId }) }

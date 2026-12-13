@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { defineConfig } from "vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { apiWorker } from "./cloudflare-api/cloudflare.config.ts";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -14,7 +15,8 @@ import { appEnvPlugin } from "./scripts/app-env-plugin.mjs";
  *
  * Keep vite.config.ts as the current Vercel/Nitro production configuration
  * until the Cloudflare staging build and route checks pass. The legacy Nitro
- * API paths fail closed in staging until their Cloudflare Worker handlers land.
+ * Existing Nitro/H3 API routes run in an internal auxiliary Worker through a
+ * service binding. Endpoints still excluded for Worker compatibility fail closed.
  */
 const BUILD_COMMIT_SHA = (
   process.env.GITHUB_SHA
@@ -34,7 +36,10 @@ export default defineConfig({
   },
   resolve: { tsconfigPaths: true },
   plugins: [
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    cloudflare({
+      viteEnvironment: { name: "ssr" },
+      auxiliaryWorkers: [{ config: apiWorker }],
+    }),
     appEnvPlugin(),
     siteMetaPlugin(),
     tailwindcss(),

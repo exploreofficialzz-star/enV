@@ -172,12 +172,13 @@
     "eval:director-predictions": "node --experimental-strip-types scripts/eval-director-predictions.mjs",
     "check:training": "node --experimental-strip-types scripts/check-training-manifest.mjs",
     "build:source-policy": "python3 training/tools/build_source_policy.py",
-    "build:cloudflare": "node scripts/with-app-env.mjs vite build --config vite.config.cloudflare.ts",
+    "build:cloudflare": "npm run build:cloudflare-api && node scripts/with-app-env.mjs vite build --config vite.config.cloudflare.ts",
     "preview:cloudflare": "node scripts/with-app-env.mjs vite preview --config vite.config.cloudflare.ts",
     "deploy:cloudflare": "npm run build:cloudflare && cf deploy --prebuilt",
     "cf-typegen": "cf workers types",
     "dev:cloudflare": "node scripts/with-app-env.mjs vite dev --config vite.config.cloudflare.ts --host 0.0.0.0 --port 8082",
-    "typecheck:cloudflare": "tsc --noEmit -p tsconfig.cloudflare.json"
+    "typecheck:cloudflare": "tsc --noEmit -p tsconfig.cloudflare.json",
+    "build:cloudflare-api": "npm exec -- nitro build --dir cloudflare-api --preset cloudflare_module --compatibility-date 2026-12-13"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",

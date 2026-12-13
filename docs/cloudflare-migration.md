@@ -7,13 +7,13 @@ Status: **staging implementation only**. This branch does not change the live Ve
 - Cloudflare Workers with Static Assets hosts a parallel copy of the enV website.
 - TanStack's `/_serverFn/*` server functions execute inside the Cloudflare Worker and connect to the existing Supabase project through Hyperdrive.
 - The existing Render media processor remains in place for its current FFmpeg, URL-media and transcription workloads. It is not being replaced or expanded into a general API host.
-- The existing Nitro/H3 `/api/*` routes are being compiled as a separate Cloudflare Worker from the original `server/routes/` tree. The first build includes 87 of the 100 route files; 13 files with Python/subprocess, local filesystem, Node DNS, native canvas, oversized PDF-upload, or unbounded/queued World Lab compute requirements are excluded until Worker-safe implementations and limits exist. The API Worker is build-only at this stage and is not yet bound to the website Worker. The website Worker therefore continues returning a controlled 503 for `/api/*` and `/og/*` until request routing, secrets, database binding, and route parity are validated.
+- The existing Nitro/H3 `/api/*` routes are compiled as a separate Cloudflare Worker from the original `server/routes/` tree and connected to the website Worker by an internal service binding. The first build includes 87 of the 100 route files; 13 files with Python/subprocess, local filesystem, Node DNS, native canvas, oversized PDF-upload, or unbounded/queued World Lab compute requirements are excluded until Worker-safe implementations and limits exist. The Nitro API Worker is connected to the website Worker through an internal Cloudflare service binding during staging builds. There is no public API origin. The API wrapper checks for the database binding before importing server modules, copies configured string secrets into the Worker runtime, and returns a controlled 503 for the 13 excluded route files. The Open Graph (`/og/*`) paths remain fail-closed until their native canvas renderer is replaced. This binding is built for staging only and is not deployed or connected to production traffic.
 - The four current Vercel Cron jobs remain unchanged in production until their handlers are ported to Cloudflare and validated.
 - Large model weights are kept outside the Worker deployment bundle in R2.
 
 ## Why this is staged
 
-The app combines TanStack Start with Nitro's separate `server/routes/` tree. The website Vite build does not automatically include those 100 Nitro/H3 handlers. A dedicated `cloudflare-api/nitro.config.ts` now builds the existing route tree with Nitro's `cloudflare_module` preset into `.cloudflare-api-output/`; it reuses the repository's route wrappers and business logic rather than introducing a separate Node server. The first-pass exclusions are `backend/barcodes`, `backend/documents`, `backend/images`, `backend/network`, `backend/ocr`, `backend/pdf`, `backend/screenshots`, `world-lab/calculate`, all `world-lab/jobs` endpoints, and `og/*`. Python/child-process routes cannot execute in Workers, the DNS route uses Node's DNS resolver, the Open Graph renderer imports native `@napi-rs/canvas`, the current PDF route accepts uploads up to 100 MiB (unsafe against the Worker memory ceiling), and World Lab compute/queued jobs need CPU budgets and a Cloudflare-native job consumer. Their paths remain unavailable on the Cloudflare staging host until equivalent Worker-safe implementations are tested. This migration does not create a second general-purpose Node server.
+The app combines TanStack Start with Nitro's separate `server/routes/` tree. The website Vite build does not automatically include those 100 Nitro/H3 handlers. A dedicated `cloudflare-api/nitro.config.ts` builds the existing route tree with Nitro's `cloudflare_module` preset into `.cloudflare-api-output/`; `cloudflare-api/worker.ts` initialises the existing environment and database binding before dynamically loading the Nitro output. The website Worker invokes this Worker through the typed `API` service binding. This reuses the repository's route wrappers and business logic rather than introducing a separate Node server or public API host. The first-pass exclusions are `backend/barcodes`, `backend/documents`, `backend/images`, `backend/network`, `backend/ocr`, `backend/pdf`, `backend/screenshots`, `world-lab/calculate`, all `world-lab/jobs` endpoints, and `og/*`. Python/child-process routes cannot execute in Workers, the DNS route uses Node's DNS resolver, the Open Graph renderer imports native `@napi-rs/canvas`, the current PDF route accepts uploads up to 100 MiB (unsafe against the Worker memory ceiling), and World Lab compute/queued jobs need CPU budgets and a Cloudflare-native job consumer. Their paths remain unavailable on the Cloudflare staging host until equivalent Worker-safe implementations are tested. This migration does not create a second general-purpose Node server.
 
 ## Staging safety defaults
 
@@ -30,7 +30,6 @@ Commands:
 ```sh
 npm ci
 npm run dev:cloudflare
-npm exec -- nitro build --dir cloudflare-api --preset cloudflare_module --compatibility-date 2026-12-13
 npm run build:cloudflare
 npm run preview:cloudflare
 ```
@@ -42,7 +41,7 @@ cf auth login
 ENV_HYPERDRIVE_ID=<existing-supabase-hyperdrive-id> npm run deploy:cloudflare
 ```
 
-The deploy script builds the website Worker and deploys its prebuilt output. The separate Nitro API build currently runs in CI only; it is not connected to the website Worker or deployed. GitHub Actions only builds and checks the branch; production deployment and DNS are not automated.
+The deploy script builds both the Nitro API Worker and the website Worker, then deploys the prebuilt Cloudflare configuration. The API Worker is invoked internally through a service binding; it does not need a public API hostname. GitHub Actions only builds and checks the branch; production deployment and DNS are not automated.
 
 ## Existing Supabase database
 
@@ -54,9 +53,9 @@ Create a Hyperdrive configuration in the Cloudflare dashboard:
 2. Use the Supabase **Direct connection** string from the Supabase dashboard's Connect dialog. Keep the database username/password inside Cloudflare; do not paste them into GitHub.
 3. Name the configuration `envtools-supabase` and create it.
 4. Copy its Hyperdrive ID into the local deploy environment as `ENV_HYPERDRIVE_ID`. The Cloudflare config binds it as `HYPERDRIVE`.
-5. Supply the current active Better Auth and application secrets to the Cloudflare Worker using Cloudflare's secret bindings. Do not commit or print secret values.
+5. Supply the current active Better Auth and application secrets to both Cloudflare Workers (website and API) using their respective Cloudflare secret bindings. Service bindings do not copy secrets between Workers. Do not commit or print secret values.
 
-The Worker sets `process.env.DATABASE_URL` from Hyperdrive before dynamically importing the TanStack server entry. That order is important because enV's existing database module reads `DATABASE_URL` at module initialization. Do not deploy until either the Hyperdrive binding or a valid database URL secret is configured. The Worker fails closed rather than falling back to the application's in-memory PGlite preview database. Payment-provider and auth API handlers remain in the current Vercel runtime until their Cloudflare Worker ports are complete. Existing Render processor credentials continue to be used only by the media-processing integration. The four production Vercel schedules remain active until equivalent Cloudflare scheduled handlers have been ported and tested; disable the Vercel schedules only during the final production cutover to avoid missed or duplicate maintenance jobs.
+The website Worker sets `process.env.DATABASE_URL` from Hyperdrive before dynamically importing the TanStack server entry. The API Worker does the same for Nitro, and copies configured string environment bindings into `process.env` before loading the existing server modules. That order is important because enV's existing database module reads `DATABASE_URL` at module initialization. Do not deploy until either the Hyperdrive binding or a valid database URL secret is configured. The Worker fails closed rather than falling back to the application's in-memory PGlite preview database. Payment-provider and auth API handlers remain in the current Vercel runtime until their Cloudflare Worker ports are complete. Existing Render processor credentials continue to be used only by the media-processing integration. The four production Vercel schedules remain active until equivalent Cloudflare scheduled handlers have been ported and tested; disable the Vercel schedules only during the final production cutover to avoid missed or duplicate maintenance jobs.
 
 ## R2 model storage
 

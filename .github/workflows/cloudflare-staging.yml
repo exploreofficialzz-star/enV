@@ -44,15 +44,11 @@ jobs:
       - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Build existing Nitro routes for Cloudflare Workers
-        run: npm exec -- nitro build --dir cloudflare-api --preset cloudflare_module --compatibility-date 2026-12-13
+      - name: Build Cloudflare website and API Workers
+        run: npm run build:cloudflare
 
       - name: Verify Cloudflare API Worker output
         run: test -s .cloudflare-api-output/server/index.mjs
-
-
-      - name: Build Cloudflare staging target
-        run: npm run build:cloudflare
 
       - name: Verify Cloudflare generated bindings
         run: test -s .cloudflare/types/index.d.ts
