@@ -213,6 +213,6 @@ export default {
 
     const handler = await getStartHandler(env);
     const startHandler = await getStartHandler(env);
-    return withSecurityHeaders(await startHandler.fetch(rewritten, env));
+    return withSecurityHeaders(await startHandler.fetch(rewritten));
   },
 };
