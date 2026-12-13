@@ -5,37 +5,19 @@ Status: **staging implementation only**. This branch does not change the live Ve
 ## Scope
 
 - Cloudflare Workers with Static Assets hosts a parallel copy of the enV website.
-- Legacy Nitro requests under `/api/*` and `/og/*` are forwarded only when `ENV_API_ORIGIN` is explicitly configured. TanStack's `/_serverFn/*` server functions execute inside the Cloudflare Worker.
-- Render and Supabase remain the existing application services.
-- The four current Vercel Cron jobs remain enabled in production. Matching Cloudflare scheduled handlers are configured on this separate staging Worker, but are inert until both the isolated staging API origin and its cron secret are installed.
+- TanStack's `/_serverFn/*` server functions execute inside the Cloudflare Worker and connect to the existing Supabase project through Hyperdrive.
+- The existing Render media processor remains in place for its current FFmpeg, URL-media and transcription workloads. It is not being replaced or expanded into a general API host.
+- The existing Nitro/H3 `/api/*` and `/og/*` routes are the remaining Vercel runtime migration work. They will be ported to Cloudflare Workers; staging returns a controlled 503 for routes not yet migrated rather than forwarding them to a new backend.
+- The four current Vercel Cron jobs remain unchanged in production until their handlers are ported to Cloudflare and validated.
 - Large model weights are kept outside the Worker deployment bundle in R2.
 
 ## Why this is staged
 
-The current app combines TanStack Start with Nitro's separate `server/routes/` tree. Cloudflare Vite plugin v2 replaces Nitro, so the 100 existing Nitro/H3 route files are not automatically converted into Worker routes. During this phase they remain on the existing API host and are proxied from Cloudflare only after an API origin is explicitly configured. Several existing API endpoints also use Node filesystem writes, Python subprocesses, and native canvas; they remain on the existing Node-compatible host.
-
-This is deliberately a parallel migration: the Cloudflare Worker handles the website and forwards existing server/API endpoints until a separate verified phase completes the Vercel API-runtime migration.
-
-## Parallel Node API runtime
-
-The staging branch now also builds the existing 100 Nitro/H3 route handlers as a standalone Node service:
-
-```sh
-npm run build:api-node
-npm run start:api-node
-```
-
-The build writes to `.output-api/` using Nitro's `node-server` preset and does not change the existing Vercel build output. This is intentional: billing/provider webhooks, auth/session routes, analytics, community and World Lab APIs retain their existing H3 handler implementations instead of being rewritten into a second API framework.
-
-The Render staging API service should use the branch `cloudflare-staging-migration`, Docker runtime, repository root as the Docker context, `./Dockerfile.api` as the Dockerfile, and `/api/hosting/health` as its readiness path. The image installs Python 3 with Pillow, ReportLab, PyMuPDF, pypdf, python-docx, python-pptx and openpyxl, plus LibreOffice, Poppler and Tesseract for the existing document/OCR handlers. The same image runs the compiled `.output-api/server/index.mjs` Nitro server. Set `ENV_REQUIRE_DATABASE_URL=true` so every API route fails closed instead of using the in-memory PGlite fallback. It must use an isolated test database and test-only payment credentials. It must not be pointed at production Supabase or live payment credentials during staging. Auto-deploy remains off to preserve the manual-deployment policy.
-
-The API runtime fails health checks unless `DATABASE_URL` is present and the PostgreSQL query succeeds. For a direct Supabase Postgres URL, configure the required `SUPABASE_CA_CERT` alongside it. The existing Render media processor is a separate service and is not repurposed for the Nitro API.
+The app combines TanStack Start with Nitro's separate `server/routes/` tree. The Cloudflare Vite build currently handles the website and TanStack server functions; it does not automatically include the 100 Nitro/H3 route handlers. Those handlers must be ported into Cloudflare-compatible Worker handlers and verified route-by-route before Vercel can be retired. Endpoints that currently invoke local Python, `child_process`, writable filesystem paths or native binaries need Worker-compatible implementations (for example browser/WASM processing) or must use the existing Render processor only where it already provides the matching media-processing capability. This migration does not create a second general-purpose API server.
 
 ## Staging safety defaults
 
-The Cloudflare config deliberately sets `ENV_API_ORIGIN` to an empty value unless it is supplied to the Cloudflare build/deploy environment. With that default, legacy `/api/*` and `/og/*` requests return a controlled 503 instead of silently sending staging actions to the live Vercel API. TanStack server functions stay on Cloudflare and use Hyperdrive for their database queries.
-
-Before end-to-end API testing, configure `ENV_API_ORIGIN` to a **test-only API origin**. Do not point staging at the production Vercel alias unless you explicitly intend the staging UI to read/write production data and have disabled real payment operations. The production website continues to use Vercel and is unaffected by this setting.
+The Cloudflare Worker currently returns a controlled 503 for legacy Nitro `/api/*` and `/og/*` routes that have not yet been ported. Do not point these paths at the Render media processor: it is a separate, purpose-built service and does not implement the full Nitro API. TanStack server functions use Hyperdrive to connect to the existing Supabase database. The production website continues to use Vercel until the Cloudflare route set has passed parity tests.
 
 ## Cloudflare CLI v2 setup
 
@@ -56,7 +38,7 @@ After Cloudflare account access and the staging resources are prepared:
 
 ```sh
 cf auth login
-ENV_API_ORIGIN=https://<staging-api-host> ENV_HYPERDRIVE_ID=<hyperdrive-id> npm run deploy:cloudflare
+ENV_HYPERDRIVE_ID=<existing-supabase-hyperdrive-id> npm run deploy:cloudflare
 ```
 
 The deploy script builds the dedicated Cloudflare config, then deploys its prebuilt output. It is not called by GitHub Actions. GitHub Actions only builds and checks the branch; production deployment and DNS are not automated.
@@ -73,7 +55,7 @@ Create a Hyperdrive configuration in the Cloudflare dashboard:
 4. Copy its Hyperdrive ID into the local deploy environment as `ENV_HYPERDRIVE_ID`. The Cloudflare config binds it as `HYPERDRIVE`.
 5. Supply the current active Better Auth and application secrets to the Cloudflare Worker using Cloudflare's secret bindings. Do not commit or print secret values.
 
-The Worker sets `process.env.DATABASE_URL` from Hyperdrive before dynamically importing the TanStack server entry. That order is important because enV's existing database module reads `DATABASE_URL` at module initialization. Do not deploy until either the Hyperdrive binding or a valid database URL secret is configured. The Worker fails closed rather than falling back to the application's in-memory PGlite preview database. The current payment-provider and Render processor API secrets remain on the existing API host during the proxy phase. The Cloudflare Worker also declares a required `CRON_SECRET`; its scheduled handler forwards that credential only to the isolated API origin for the same four maintenance jobs. The handler skips safely while either the API origin or secret is missing. The production Vercel schedules remain the only production schedules until a controlled cutover, when they must be disabled as the Cloudflare production schedules are activated to avoid duplicate retention/reconciliation work.
+The Worker sets `process.env.DATABASE_URL` from Hyperdrive before dynamically importing the TanStack server entry. That order is important because enV's existing database module reads `DATABASE_URL` at module initialization. Do not deploy until either the Hyperdrive binding or a valid database URL secret is configured. The Worker fails closed rather than falling back to the application's in-memory PGlite preview database. Payment-provider and auth API handlers remain in the current Vercel runtime until their Cloudflare Worker ports are complete. Existing Render processor credentials continue to be used only by the media-processing integration. The four production Vercel schedules remain active until equivalent Cloudflare scheduled handlers have been ported and tested; disable the Vercel schedules only during the final production cutover to avoid missed or duplicate maintenance jobs.
 
 ## R2 model storage
 
@@ -91,9 +73,9 @@ No model weights are uploaded by this migration commit, and no R2 bucket is crea
 
 1. Confirm homepage, search, categories and tool pages render on the Cloudflare `workers.dev` staging URL.
 2. Confirm homepage/community database-backed loaders use Hyperdrive and return real Supabase data.
-3. Confirm the legacy API proxy remains fail-closed without `ENV_API_ORIGIN`, then test legacy `/api/*` endpoints against an isolated staging API origin.
-4. Confirm TanStack `/_serverFn/*` requests execute on the Cloudflare Worker and reach Supabase through Hyperdrive; confirm `/og/*` social cards proxy only to the isolated staging API origin.
-5. Invoke each configured scheduled event locally with the matching cron expression and confirm it calls only the isolated staging API; verify that a missing origin or cron secret skips without sending a request.
+3. Verify the existing Render processor integration continues to use its existing Render service for media workloads.
+4. Port the remaining Nitro/H3 endpoints into Worker-compatible handlers and verify authentication, billing, webhooks, analytics, community and World Lab routes against the existing Supabase project.
+5. Port the four maintenance jobs to Cloudflare scheduled handlers and verify they use the existing CRON_SECRET without duplicate production runs.
 6. Test R2 model GET, HEAD, valid byte-range (206), invalid byte-range (416), ETag and immutable cache headers using a harmless test object.
 7. Measure Worker CPU time and memory on representative server-rendered pages.
 8. Verify all five configured host mappings (Android, iOS, feedback, updates and user behavior) on staging hostnames before mapping custom domains.
@@ -101,4 +83,4 @@ No model weights are uploaded by this migration commit, and no R2 bucket is crea
 
 ## Deployment safety
 
-This branch does not connect custom production domains, change DNS, alter the current Vercel project, or disable the Vercel deployment. Render and Supabase are unchanged. The GitHub workflow has no deployment step and does not expose production API credentials.
+This branch does not connect custom production domains, change DNS, alter the current Vercel project, or disable the Vercel deployment. Render and Supabase are unchanged. The GitHub workflow has no deployment step and does not expose production API credentials. No Supabase project/branch or Render service is created, replaced, or migrated by this work.
