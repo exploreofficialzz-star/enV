@@ -2,9 +2,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { getPublicTrendingTools } from "./analytics.server";
 
 /**
- * Home Trending is the shared 30-day consented-usage ranking.
- * An empty feed stays empty; catalogue order and random picks are never
- * presented as trending.
+ * Home Trending ranks canonical shared tool views over 365 days, reconciles
+ * consented execution activity without double-counting snapshots, and weights
+ * recent activity more heavily. No synthetic fallback is used.
  */
 export const loadHomeTrendingTools = createServerFn({ method: "GET" }).handler(async () => {
   return getPublicTrendingTools();
