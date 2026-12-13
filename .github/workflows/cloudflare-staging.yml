@@ -44,11 +44,11 @@ jobs:
       - name: Install exact locked dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Generate Cloudflare Worker types
-        run: npm run cf-typegen
-
       - name: Build Cloudflare staging target
         run: npm run build:cloudflare
+
+      - name: Verify Cloudflare generated bindings
+        run: test -s .cloudflare/types/index.d.ts
 
       - name: Typecheck application and Worker entrypoint
         run: npm run typecheck
