@@ -24,3 +24,8 @@ interface R2Object {
 interface R2ObjectBody extends R2Object {
   body: ReadableStream<Uint8Array>;
 }
+
+interface ExecutionContext {
+  waitUntil(promise: Promise<unknown>): void;
+  passThroughOnException(): void;
+}
