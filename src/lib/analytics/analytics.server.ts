@@ -406,7 +406,8 @@ export async function getPublicTrendingTools() {
            count(*) filter (where e.event_name='tool_started')::bigint as starts,
            count(*) filter (where e.event_name='tool_completed')::bigint as completed
          from product_analytics_events e
-         where e.received_at >= now() - interval '30 days'
+         where e.received_at >= current_date - 29
+           and e.received_at < current_date + interval '1 day'
            and e.tool_id is not null
            and e.event_name in ('tool_started','tool_completed')
            and not exists (

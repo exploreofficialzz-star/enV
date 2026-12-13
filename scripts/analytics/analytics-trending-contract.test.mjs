@@ -25,7 +25,7 @@ test("public Trending ranks exact 30-day shared views plus deduplicated consente
     "snapshot_day >= current_date - 29", "view_date >= current_date - 29",
     "s.snapshot_day = v.view_date", "s.tool_id = v.tool_id",
     "product_analytics_daily_snapshots", "product_analytics_events",
-    "received_at >= now() - interval '30 days'",
+    "received_at >= current_date - 29", "received_at < current_date + interval '1 day'",
     "s.snapshot_day = e.received_at::date", "s.platform = e.platform",
     "s.tool_id = e.tool_id", "s.event_name = e.event_name",
     "tool_started", "tool_completed",
