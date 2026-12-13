@@ -176,7 +176,8 @@
     "preview:cloudflare": "node scripts/with-app-env.mjs vite preview --config vite.config.cloudflare.ts",
     "deploy:cloudflare": "npm run build:cloudflare && cf deploy --prebuilt",
     "cf-typegen": "cf workers types",
-    "dev:cloudflare": "node scripts/with-app-env.mjs vite dev --config vite.config.cloudflare.ts --host 0.0.0.0 --port 8082"
+    "dev:cloudflare": "node scripts/with-app-env.mjs vite dev --config vite.config.cloudflare.ts --host 0.0.0.0 --port 8082",
+    "typecheck:cloudflare": "tsc --noEmit -p tsconfig.cloudflare.json"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
