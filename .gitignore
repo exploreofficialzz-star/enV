@@ -35,7 +35,8 @@ public/models/voice/*
 !/training/data/env-assets/converted/
 !/training/data/env-assets/converted/*.glb
 
-# Cloudflare Workers local state and generated types
+# Cloudflare CLI and Vite plugin generated state
 .wrangler/
+.cloudflare/
 .dev.vars*
 worker-configuration.d.ts
