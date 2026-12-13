@@ -103,6 +103,13 @@ async function proxyLegacyApi(request: Request, env: CloudflareEnv): Promise<Res
   headers.set("x-forwarded-host", incoming.host);
   headers.set("x-forwarded-proto", incoming.protocol.slice(0, -1));
 
+  // The existing analytics admin limiter expects Vercel's trusted client-IP
+  // header. Rebuild it from Cloudflare's edge-provided value rather than
+  // forwarding a header that the browser could have supplied itself.
+  headers.delete("x-vercel-forwarded-for");
+  const cloudflareClientIp = request.headers.get("cf-connecting-ip")?.trim();
+  if (cloudflareClientIp) headers.set("x-vercel-forwarded-for", cloudflareClientIp);
+
   const init: RequestInit = {
     method: request.method,
     headers,
