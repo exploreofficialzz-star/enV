@@ -5,7 +5,7 @@ Status: **staging implementation only**. This branch does not change the live Ve
 ## Scope
 
 - Cloudflare Workers with Static Assets hosts a parallel copy of the enV website.
-- Requests under `/api/*`, `/og/*`, and TanStack's `/_serverFn/*` endpoint are forwarded only when `ENV_API_ORIGIN` is explicitly configured.
+- Legacy Nitro requests under `/api/*` and `/og/*` are forwarded only when `ENV_API_ORIGIN` is explicitly configured. TanStack's `/_serverFn/*` server functions execute inside the Cloudflare Worker.
 - Render and Supabase remain the existing application services.
 - The four current Vercel Cron jobs remain enabled and are not duplicated in Cloudflare during staging.
 - Large model weights are kept outside the Worker deployment bundle in R2.
@@ -18,7 +18,7 @@ This is deliberately a parallel migration: the Cloudflare Worker handles the web
 
 ## Staging safety defaults
 
-The Cloudflare config deliberately sets `ENV_API_ORIGIN` to an empty value unless it is supplied to the Cloudflare build/deploy environment. With that default, `/api/*`, `/og/*`, and `/_serverFn/*` return a controlled 503 instead of silently sending staging actions to the live Vercel API.
+The Cloudflare config deliberately sets `ENV_API_ORIGIN` to an empty value unless it is supplied to the Cloudflare build/deploy environment. With that default, legacy `/api/*` and `/og/*` requests return a controlled 503 instead of silently sending staging actions to the live Vercel API. TanStack server functions stay on Cloudflare and use Hyperdrive for their database queries.
 
 Before end-to-end API testing, configure `ENV_API_ORIGIN` to a **test-only API origin**. Do not point staging at the production Vercel alias unless you explicitly intend the staging UI to read/write production data and have disabled real payment operations. The production website continues to use Vercel and is unaffected by this setting.
 
@@ -58,7 +58,7 @@ Create a Hyperdrive configuration in the Cloudflare dashboard:
 4. Copy its Hyperdrive ID into the local deploy environment as `ENV_HYPERDRIVE_ID`. The Cloudflare config binds it as `HYPERDRIVE`.
 5. Supply the current active Better Auth and application secrets to the Cloudflare Worker using Cloudflare's secret bindings. Do not commit or print secret values.
 
-The Worker sets `process.env.DATABASE_URL` from Hyperdrive before dynamically importing the TanStack server entry. That order is important because enV's existing database module reads `DATABASE_URL` at module initialization. Keep the Hyperdrive binding absent until a database-backed staging test is ready. The current payment-provider and Render processor API secrets remain on the existing API host during the proxy phase.
+The Worker sets `process.env.DATABASE_URL` from Hyperdrive before dynamically importing the TanStack server entry. That order is important because enV's existing database module reads `DATABASE_URL` at module initialization. Do not deploy until either the Hyperdrive binding or a valid database URL secret is configured. The Worker fails closed rather than falling back to the application's in-memory PGlite preview database. The current payment-provider and Render processor API secrets remain on the existing API host during the proxy phase.
 
 ## R2 model storage
 
@@ -76,8 +76,8 @@ No model weights are uploaded by this migration commit, and no R2 bucket is crea
 
 1. Confirm homepage, search, categories and tool pages render on the Cloudflare `workers.dev` staging URL.
 2. Confirm homepage/community database-backed loaders use Hyperdrive and return real Supabase data.
-3. Confirm the API proxy remains fail-closed without `ENV_API_ORIGIN`, then test sign-in/session, wallet, payment callbacks, billing, analytics, feedback, community and World Lab against an isolated staging API origin.
-4. Confirm TanStack `/_serverFn/*` requests and `/og/*` social cards are forwarded correctly when a staging API origin is set.
+3. Confirm the legacy API proxy remains fail-closed without `ENV_API_ORIGIN`, then test legacy `/api/*` endpoints against an isolated staging API origin.
+4. Confirm TanStack `/_serverFn/*` requests execute on the Cloudflare Worker and reach Supabase through Hyperdrive; confirm `/og/*` social cards proxy only to the isolated staging API origin.
 5. Test R2 model GET, HEAD, valid byte-range (206), invalid byte-range (416), ETag and immutable cache headers using a harmless test object.
 6. Measure Worker CPU time and memory on representative server-rendered pages.
 7. Verify all five configured host mappings (Android, iOS, feedback, updates and user behavior) on staging hostnames before mapping custom domains.
