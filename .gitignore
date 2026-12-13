@@ -34,3 +34,8 @@ public/models/voice/*
 # The audited runtime conversion is explicitly committed to GitHub at the owner's request.
 !/training/data/env-assets/converted/
 !/training/data/env-assets/converted/*.glb
+
+# Cloudflare Workers local state and generated types
+.wrangler/
+.dev.vars*
+worker-configuration.d.ts
