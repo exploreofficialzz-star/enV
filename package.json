@@ -175,7 +175,8 @@
     "build:cloudflare": "node scripts/with-app-env.mjs vite build --config vite.config.cloudflare.ts",
     "preview:cloudflare": "node scripts/with-app-env.mjs vite preview --config vite.config.cloudflare.ts",
     "deploy:cloudflare": "npm run build:cloudflare && wrangler deploy",
-    "cf-typegen": "wrangler types --include-runtime=false"
+    "cf-typegen": "wrangler types --include-runtime=false",
+    "dev:cloudflare": "node scripts/with-app-env.mjs vite dev --config vite.config.cloudflare.ts --host 0.0.0.0 --port 8082"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
