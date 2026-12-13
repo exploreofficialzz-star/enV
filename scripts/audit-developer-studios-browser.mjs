@@ -248,8 +248,31 @@ try {
           const outputRegion = page.getByLabel('Formatted output');
           await outputRegion.waitFor({ state: 'visible', timeout });
           const output = await outputRegion.innerText();
-          // Check the result panel, not body text: the input itself necessarily contains the sentinel.
-          routeReport.actionWorked = output.includes(sampleMarker) && /assertionPassed|matchCount|results/i.test(output);
+          // Validate the structured result rather than matching unparsed text in a <pre>.
+          // Only booleans/counts are recorded; generated privacy sentinels are never copied to the report.
+          let parsedOutput = null;
+          try { parsedOutput = JSON.parse(output); } catch { /* recorded below as a failed parse */ }
+          const firstResult = Array.isArray(parsedOutput?.results) ? parsedOutput.results[0] : null;
+          routeReport.regexResult = {
+            parseableJson: Boolean(parsedOutput),
+            mode: typeof parsedOutput?.mode === "string" ? parsedOutput.mode : null,
+            resultCount: Array.isArray(parsedOutput?.results) ? parsedOutput.results.length : 0,
+            firstResultLabel: typeof firstResult?.label === "string" ? firstResult.label : null,
+            sampleMatchesFixture: firstResult?.sample === sampleMarker,
+            matched: firstResult?.matched === true,
+            matchCount: Number.isInteger(firstResult?.matchCount) ? firstResult.matchCount : 0,
+            assertionPassed: firstResult?.assertionPassed === true,
+            executionSkipped: firstResult?.executionSkipped === true,
+          };
+          routeReport.actionWorked = routeReport.regexResult.parseableJson
+            && routeReport.regexResult.mode === "test"
+            && routeReport.regexResult.resultCount === 1
+            && routeReport.regexResult.firstResultLabel === "privacy sample"
+            && routeReport.regexResult.sampleMatchesFixture
+            && routeReport.regexResult.matched
+            && routeReport.regexResult.matchCount > 0
+            && routeReport.regexResult.assertionPassed
+            && !routeReport.regexResult.executionSkipped;
         } else if (route.kind === 'javascript') {
           await primaryInput.fill('const greet=async(name)=>{return await Promise.resolve("hi "+name);};');
           await page.getByRole("button", { name: /^(Format|Run)$/i }).last().click();

@@ -14,6 +14,7 @@ const iosToolViews = readFileSync(new URL("../../apps/ios/enV/ToolViews.swift", 
 const iosInfo = readFileSync(new URL("../../apps/ios/enV/Info.plist", import.meta.url), "utf8");
 const iosProject = readFileSync(new URL("../../apps/ios/enV.xcodeproj/project.pbxproj", import.meta.url), "utf8");
 const androidGradle = readFileSync(new URL("../../apps/android/app/build.gradle.kts", import.meta.url), "utf8");
+const androidReleaseWorkflow = readFileSync(new URL("../../.github/workflows/android-build.yml", import.meta.url), "utf8");
 const androidActivity = readFileSync(new URL("../../apps/android/app/src/main/java/com/chastech/env/MainActivity.kt", import.meta.url), "utf8");
 const envExample = readFileSync(new URL("../../.env.example", import.meta.url), "utf8");
 const dashboardRoute = readFileSync(new URL("../../src/routes/userbehavior.tsx", import.meta.url), "utf8");
@@ -50,6 +51,8 @@ test("dashboard daily analytics uses a safe date-bucket alias and preserves the 
   assert.match(summary, /to_char\(date_trunc\('day',received_at\),'YYYY-MM-DD'\) activity_day/);
   assert.match(summary, /to_char\(snapshot_day,'YYYY-MM-DD'\) activity_day/);
   assert.match(summary, /group by activity_day order by activity_day/);
+  assert.match(summary, /tool_community_daily_view_snapshots/);
+  assert.match(summary, /tool_community_views/);
   assert.match(summary, /daily:daily\.map\(r=>\(\{day:String\(r\.activity_day\)/);
   assert.doesNotMatch(summary, /select day,/);
 });
@@ -79,16 +82,21 @@ test("User Behavior login is minimal and the dashboard header matches enV naviga
   assert.doesNotMatch(dashboardRoute, /ShieldCheck/);
 });
 
-test("dashboard returns every opened tool and merges recent events with retained snapshots", () => {
+test("dashboard includes shared public views independent of optional product consent", () => {
   const start = server.indexOf("export async function getAnalyticsSummary");
   const end = server.indexOf("export async function getAnalyticsToolSummary", start);
   const summary = server.slice(start, end);
   assert.match(summary, /from product_analytics_daily_snapshots/);
   assert.match(summary, /from product_analytics_events/);
-  assert.match(summary, /group by tool_id order by views desc/);
-  assert.doesNotMatch(summary, /limit 25/);
+  assert.match(summary, /from tool_community_views/);
+  assert.match(summary, /from tool_community_daily_view_snapshots/);
+  assert.match(summary, /from community_daily where activity_day>=current_date-364 group by activity_day order by activity_day/);
+  assert.match(summary, /select coalesce\(sum\(views\),0\)::bigint views from community_daily where activity_day>=current_date-29/);
+  assert.match(summary, /publicViews:num\(viewOverviewRows\[0\]\?\.views\)/);
+  assert.match(summary, /item\.views=num\(row\.views\)/);
   assert.match(summary, /averageDurationMs/);
-  assert.match(summary, /historyDays:365/);
+  assert.doesNotMatch(summary, /historyDays:365/);
+  assert.doesNotMatch(summary, /limit 25/);
 });
 
 test("per-tool analytics endpoint enforces same-origin and server-side dashboard authorization", () => {
@@ -130,14 +138,17 @@ test("live smoke requires an enabled dashboard login and strict API denial", () 
   assert.doesNotMatch(liveSmoke, /\[401, 403, 503\]\.includes\(summary\.status\)/);
 });
 
-test("Web, Android and iOS collection switches default off", () => {
+test("development builds stay off and signed production native builds expose consent-gated analytics", () => {
   assert.match(envExample, /^ANALYTICS_ENABLED=false$/m);
   assert.match(envExample, /^VITE_ANALYTICS_ENABLED=false$/m);
   assert.match(envExample, /^VITE_ANALYTICS_DASHBOARD_ENABLED=false$/m);
   assert.match(androidGradle, /buildConfigField\("boolean",\s*"ANALYTICS_ENABLED",\s*providers\.gradleProperty\("envAnalyticsEnabled"\)\.orNull \?: "false"\)/);
+  assert.match(androidReleaseWorkflow, /-PenvRequireProductionSigning=true -PenvAnalyticsEnabled=true :app:assembleRelease :app:bundleRelease/);
   assert.match(iosInfo, /<key>ENV_ANALYTICS_ENABLED<\/key>\s*<string>\$\(ENV_ANALYTICS_ENABLED\)<\/string>/);
-  assert.match(iosProject, /ENV_ANALYTICS_ENABLED = NO/);
+  assert.match(iosProject, /ENV_ANALYTICS_ENABLED = NO;[^\n]*name = Debug;/);
+  assert.match(iosProject, /ENV_ANALYTICS_ENABLED = YES;[^\n]*name = Release;/);
   assert.match(iosClient, /\[("1",\s*"yes",\s*"true")\]/);
+  assert.match(iosClient, /guard isEnabled, choice == "granted"/);
 });
 
 test("iOS records tool views and unfinished executions", () => {

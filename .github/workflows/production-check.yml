@@ -135,6 +135,15 @@ jobs:
       - name: Verify Scene Studio male/female voice download, manual catalogue download and audible playback
         run: npm run audit:scene-studio:browser
 
+      - name: Upload Scene Studio browser diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scene-studio-browser-diagnostics
+          path: artifacts/scene-studio-browser-audit/
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Verify local DOCX and PDF extraction safety limits
         run: node --experimental-strip-types --import ./scripts/register-ts-alias.mjs --test src/lib/documents/local-document.test.ts
 
