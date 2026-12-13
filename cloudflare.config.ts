@@ -4,8 +4,8 @@ import * as entrypoint from "./src/server.ts" with { type: "cf-worker" };
 /**
  * Cloudflare Vite plugin v2 configuration for the parallel staging host.
  *
- * The current Vercel deployment remains the API origin until the Nitro/H3
- * routes have been migrated and independently verified.
+ * Legacy Nitro/H3 endpoints are not proxied to another backend. They return a
+ * controlled 503 in staging until their Cloudflare Worker migration is complete.
  */
 const hyperdriveId = process.env.ENV_HYPERDRIVE_ID?.trim();
 
