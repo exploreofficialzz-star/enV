@@ -187,21 +187,6 @@ export default {
 
     const url = new URL(rewritten.url);
 
-    // A Cloudflare-hosted production deployment must use the configured
-    // PostgreSQL service. Never let the app silently fall back to in-memory
-    // PGlite, which would look healthy but lose data between Worker isolates.
-    const databaseUrl = process.env.DATABASE_URL?.trim();
-    if (!env.HYPERDRIVE?.connectionString && !databaseUrl) {
-      return withSecurityHeaders(Response.json(
-        {
-          ok: false,
-          error: "CLOUDFLARE_DATABASE_NOT_CONFIGURED",
-          message: "Configure the Supabase Hyperdrive binding before serving the application.",
-        },
-        { status: 503, headers: { "Cache-Control": "no-store" } },
-      ));
-    }
-
     if (url.pathname === "/models") {
       return withSecurityHeaders(Response.redirect(new URL("/models/", url).toString(), 308));
     }
@@ -227,7 +212,21 @@ export default {
       return withSecurityHeaders(await proxyLegacyApi(rewritten, env));
     }
 
-    const handler = await getStartHandler(env);
+    // A Cloudflare-hosted production deployment must use the configured
+    // PostgreSQL service. Never let the app silently fall back to in-memory
+    // PGlite, which would look healthy but lose data between Worker isolates.
+    const databaseUrl = process.env.DATABASE_URL?.trim();
+    if (!env.HYPERDRIVE?.connectionString && !databaseUrl) {
+      return withSecurityHeaders(Response.json(
+        {
+          ok: false,
+          error: "CLOUDFLARE_DATABASE_NOT_CONFIGURED",
+          message: "Configure the Supabase Hyperdrive binding before serving the application.",
+        },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      ));
+    }
+
     const startHandler = await getStartHandler(env);
     return withSecurityHeaders(await startHandler.fetch(rewritten));
   },
