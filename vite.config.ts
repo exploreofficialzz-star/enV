@@ -41,6 +41,9 @@ function pgliteBootstrapPlugin(): Plugin {
   };
 }
 
+const NITRO_PRESET = process.env.ENV_NITRO_PRESET?.trim() || "vercel";
+const NITRO_OUTPUT_DIR = process.env.ENV_NITRO_OUTPUT_DIR?.trim() || ".output";
+
 const BUILD_COMMIT_SHA = (
   process.env.VERCEL_GIT_COMMIT_SHA
   ?? process.env.GITHUB_SHA
@@ -68,17 +71,23 @@ export default defineConfig(({ command, isPreview }) => ({
     tanstackStart(),
     ...(command === "build" || isPreview
       ? [nitro({
-          preset: "vercel",
+          preset: NITRO_PRESET,
+          output: { dir: NITRO_OUTPUT_DIR },
           serverDir: "./server",
-          vercel: {
-            functionRules: {
-              "/api/billing/reconcile": { maxDuration: 240 },
+          ...(NITRO_PRESET === "vercel" ? {
+            vercel: {
+              functionRules: {
+                "/api/billing/reconcile": { maxDuration: 240 },
+              },
             },
-          },
+          } : {}),
           modules: [{
           name: "env:pglite-runtime-assets",
           setup(nitro) {
-            // Register alongside the preset; a config-level compiled hook replaces it.
+            // The Vercel preset needs the platform config and PGlite runtime assets.
+            // The Node API target has its own native runtime and must not expect
+            // Vercel-only deployment metadata.
+            if (NITRO_PRESET !== "vercel") return;
             nitro.hooks.hook("compiled", async () => {
               await access(join(nitro.options.output.dir, "config.json"));
               await access(join(nitro.options.output.serverDir, ".vc-config.json"));
