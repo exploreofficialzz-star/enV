@@ -11,6 +11,9 @@ export const DEFAULT_SITE_DESCRIPTION = "enV is a comprehensive tools and softwa
 export const DEFAULT_SOCIAL_IMAGE = SITE_ORIGIN + "/og.jpg";
 
 export function absoluteSiteUrl(path: string): string {
+  // Structured-data image helpers already return absolute canonical URLs;
+  // preserve them instead of prefixing the site origin a second time.
+  if (/^https?:\/\//i.test(path)) return path;
   const normalized = path.startsWith("/") ? path : "/" + path;
   return SITE_ORIGIN + normalized;
 }
