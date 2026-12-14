@@ -277,8 +277,13 @@ assert.ok(result.urls.includes("/tools"));
 assert.ok(result.urls.includes("/about"));
 assert.ok(result.urls.includes("/pricing"));
 assert.ok(result.urls.includes("/blog"));
-const breakEvenGuide = result.guideTools.find((tool) => tool.id === "break-even-calculator");
-assert.ok(breakEvenGuide, "The Break-Even task guide must remain indexable.");
+const breakEvenGuide = result.guideCandidates.find((tool) => tool.id === "break-even-calculator");
+assert.ok(breakEvenGuide, "The Break-Even task documentation must remain available."); 
+assert.equal(
+  result.urls.includes("/blog/tool-break-even-calculator"),
+  isIndexableToolGuide(breakEvenGuide),
+  "The Break-Even guide must follow the authored task-content indexing gate.",
+);
 assert.ok(!result.tools.some((tool) => tool.id === "break-even-calculator"), "The legacy Break-Even redirect must not be published as a separate canonical tool page.");
 assert.ok(result.urls.includes("/blog/tool-break-even-calculator"), "The Break-Even usage guide must remain in the public route manifest.");
 assert.ok(!result.urls.includes("/tools/calculators/break-even-calculator"), "The client-side Break-Even compatibility redirect must not enter the sitemap.");
@@ -319,8 +324,9 @@ assert.ok(result.urls.includes("/tools/celebrations/birthday-page-generator"), "
 assert.ok(result.urls.includes("/blog/tool-birthday-page-generator"), "The Celebration Page Generator usage guide must be present in the sitemap URL inventory.");
 assert.ok(result.urls.includes("/tools/creators") && result.urls.includes("/tools/celebrations"), "Creator and Celebration category pages must remain discoverable.");
 assert.ok(result.tools.length > 0);
-assert.ok(result.guideTools.length >= result.tools.length);
-assert.ok(result.eligibleToolCount > result.guideTools.length, "Duplicate generated equations must be consolidated from SEO discovery while remaining in the app catalog.");
+assert.ok(result.guideCandidates.length >= result.tools.length, "Each public tool page must retain a documentation route candidate.");
+assert.ok(result.guideTools.length > 0 && result.guideTools.length < result.guideCandidates.length, "The editorial gate must index only the stronger subset while retaining lower-specificity guides for users.");
+assert.ok(result.eligibleToolCount > result.guideTools.length, "The search index must remain narrower than the full runtime catalogue.");
 assert.ok(result.categories.length > 0);
 assert.ok(result.articles.length > 0);
 assert.ok(!result.guideTools.some((tool) => tool.engine.type === "calculator" && /^exp-product-general-product-relation-\d+-[abc]$/.test(tool.engine.formula ?? "")), "Generic Input A/Input B equations must not be indexed.");

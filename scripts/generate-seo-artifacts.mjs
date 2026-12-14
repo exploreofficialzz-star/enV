@@ -278,18 +278,23 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
       "[Guide](" + guide + ") |",
     ].join(" | ");
   });
-  const guideInventoryRows = guideTools.map((tool) => [
-    "| " + tableCell(tool.id),
-    "[" + tableCell(tool.name) + " guide](" + SITE_ORIGIN + "/blog/tool-" + tool.id + ")",
-    tableCell(CATEGORIES.find((category) => category.id === tool.category)?.name ?? tool.category),
-    tableCell(toolStatusLabel(tool)),
-    tableCell(inventoryEngine(tool)),
-    tableCell(inventoryCatalogueFlags(tool)),
-    tableCell(toolTaskGuidanceSource(tool)),
-    tableCell(toolGuideSeoTitle(tool, guideTools)),
-    tableCell(toolGuideSeoDescription(tool, guideTools)),
-    "[Open tool](" + SITE_ORIGIN + canonicalToolPath(tool) + ") |",
-  ].join(" | "));
+  const guideInventoryRows = guideCandidates.map((tool) => {
+    const indexable = isIndexableToolGuide(tool);
+    const peers = indexable ? guideTools : [tool];
+    return [
+      "| " + tableCell(tool.id),
+      "[" + tableCell(tool.name) + " guide](" + SITE_ORIGIN + "/blog/tool-" + tool.id + ")",
+      tableCell(CATEGORIES.find((category) => category.id === tool.category)?.name ?? tool.category),
+      tableCell(toolStatusLabel(tool)),
+      tableCell(inventoryEngine(tool)),
+      tableCell(inventoryCatalogueFlags(tool)),
+      tableCell(toolTaskGuidanceSource(tool)),
+      tableCell(toolGuideSeoTitle(tool, peers)),
+      tableCell(toolGuideSeoDescription(tool, peers)),
+      "[Open tool](" + SITE_ORIGIN + canonicalToolPath(tool) + ")",
+      indexable ? "Indexable" : "Noindex — task-specific guide content needed",
+    ].join(" | ") + " |";
+  });
   // Inventory every source/runtime/search/category surface, not only canonical SEO pages.
   const nativeInventory = JSON.parse(readFileSync(new URL("../apps/shared/native-engine-inventory.json", import.meta.url), "utf8"));
   const currentBaseCatalogVersion = createHash("sha256")
@@ -471,7 +476,7 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
     "",
     "## Individual usage guide coverage",
     "",
-    "| Tool ID | Usage guide | Category | Catalogue status | Engine operation | Catalogue execution/account flags | Task guidance source | SEO title | Meta description | Related tool |",
+    "| Tool ID | Usage guide | Category | Catalogue status | Engine operation | Catalogue execution/account flags | Task guidance source | SEO title | Meta description | Related tool | Indexing disposition |",
     "|---|---|---|---|---|---|---|---|---|---|",
     ...guideInventoryRows,
     "",
