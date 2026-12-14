@@ -6,11 +6,22 @@ import { SEO_CANONICAL_ORIGIN, SEO_REDIRECT_HOSTS } from "./seo-domain-policy.mj
 import { getAllTools, getSearchableTools, getToolByPath, getToolsByCategory } from "../src/lib/registry.ts";
 import { developerModeForLegacySlug, developerStudioForLegacySlug } from "../src/lib/developer-studios-catalog.ts";
 import { businessStudioAnchorSlug } from "../src/lib/business-studios-catalog.ts";
-import { toolTaskGuidanceSource } from "../src/lib/tool-documentation.ts";
+import { isIndexableToolGuide, toolTaskGuidanceSource } from "../src/lib/tool-documentation.ts";
 import { isIndexableTool, toolSeoDescription, toolGuideSeoDescription, toolSeoTitle, toolGuideSeoTitle, toolSearchIntentTerms, categorySeoTitle, categoryRouteSeoTitle, articleSeoTitle, canonicalToolPath, canonicalToolName, categorySchema, technicalArticleSchema, toolSchema, organizationSchema, websiteSchema, boundedToolSeoTitle, createCanonicalSeoToolResolver, webmasterVerificationMeta, DEFAULT_SITE_DESCRIPTION } from "@/lib/seo-metadata";
 
 const nativeInventory = JSON.parse(readFileSync(new URL("../apps/shared/native-engine-inventory.json", import.meta.url), "utf8"));
 const result = buildSeoArtifacts();
+const expectedLlmsTools = result.categories.flatMap((category) =>
+  result.tools
+    .filter((tool) => tool.category === category.id)
+    .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))
+      || (b.popularity ?? 0) - (a.popularity ?? 0)
+      || a.name.localeCompare(b.name))
+    .slice(0, 12)
+).filter((tool, index, selected) => selected.findIndex((candidate) => candidate.id === tool.id) === index);
+const expectedLlmsToolIds = new Set(expectedLlmsTools.map((tool) => tool.id));
+assert.equal(result.llmsToolCount, expectedLlmsToolIds.size, "llms.txt must use bounded representative tool links.");
+assert.equal(result.guideTools.length + result.guideExcludedCount, result.guideCandidateCount, "Every guide candidate must be accounted for as indexed or excluded.");
 
 // The inventory generator and rendered route heads use this indexed resolver.
 // Verify canonical identity directly, then exercise the expansion-fingerprint alias path.
@@ -202,7 +213,15 @@ for (const legacyTool of publicLegacyDeveloperTools) {
 const publicLegacyDeveloperGuides = result.guideTools.filter((tool) =>
   tool.category === "developer" && !tool.tags.includes("developer-studio")
 );
-assert.equal(publicLegacyDeveloperGuides.length, 475, "All 475 legacy Developer guides must remain available.");
+const indexableLegacyDeveloperGuides = publicLegacyDeveloperTools.filter(isIndexableToolGuide);
+assert.equal(publicLegacyDeveloperGuides.length, indexableLegacyDeveloperGuides.length, "Only authored, task-specific legacy Developer guides may be indexed.");
+for (const legacyTool of publicLegacyDeveloperTools) {
+  assert.equal(
+    result.urls.includes("/blog/tool-" + legacyTool.id),
+    isIndexableToolGuide(legacyTool),
+    "Legacy Developer guide sitemap membership must match its editorial quality gate: " + legacyTool.id,
+  );
+}
 assert.ok(categoryRouteSource.includes('const legacyTools = category === "developer" ? tools.filter((tool) => !tool.tags.includes("developer-studio")) : tools;'), "Legacy Developer utilities must remain in the standard category tool list.");
 assert.ok(categoryRouteSource.includes("visibleLegacyTools.map((tool) => <ToolCard") && categoryRouteSource.includes("visibleCount < legacyTools.length") && categoryRouteSource.includes("See more tools"), "Developer utilities must use the existing paginated tool cards, not a separate Browse all directory.");
 assert.ok(blogIndexRouteSource.includes("const tools = getSearchableTools();") && blogIndexRouteSource.includes('params={{ slug: "tool-" + tool.id }}') && blogIndexRouteSource.includes("Load more guides"), "The Blogs & Guides index must retain searchable, paginated links to individual tool guides.");
@@ -506,10 +525,13 @@ for (const tool of result.tools) {
   const route = "/tools/" + tool.category + "/" + tool.slug;
   const guide = "/blog/tool-" + tool.id;
   assert.ok(result.urls.includes(route), "Missing sitemap entry for " + tool.id);
-  assert.ok(result.urls.includes(guide), "Missing guide sitemap entry for " + tool.id);
-  assert.ok(result.llms.includes("https://envtools.store" + route), "Missing llms.txt tool link for " + tool.id);
-  assert.ok(result.llms.includes(toolSeoDescription(tool, result.tools)), "llms.txt must retain the individual task description for " + tool.id);
-  assert.ok(result.llms.includes("https://envtools.store" + guide), "Missing llms.txt guide link for " + tool.id);
+  assert.equal(result.urls.includes(guide), isIndexableToolGuide(tool), "Guide sitemap membership must match the editorial quality gate for " + tool.id);
+  if (expectedLlmsToolIds.has(tool.id)) {
+    assert.ok(result.llms.includes("https://envtools.store" + route), "Missing representative llms.txt tool link for " + tool.id);
+    assert.ok(result.llms.includes(toolSeoDescription(tool, result.tools)), "llms.txt must retain the selected tool's factual description for " + tool.id);
+  } else {
+    assert.ok(!result.llms.includes("https://envtools.store" + route), "llms.txt should link representative tools rather than duplicate the entire sitemap for " + tool.id);
+  }
 }
 assert.ok(renderedAuditWorkflowSource.includes("audit/seo-tool-inventory.md"), "Rendered SEO workflow must upload the generated per-tool review inventory as an artifact.");
 for (const article of result.articles) {
@@ -526,6 +548,7 @@ assert.equal(
   "Public tool guide meta descriptions must be unique across canonical guide routes.",
 );
 for (const tool of result.guideTools) {
+  assert.ok(isIndexableToolGuide(tool), "Every indexed guide must have authored studio- or operation-specific guidance: " + tool.id);
   const taskGuidanceSource = toolTaskGuidanceSource(tool);
   const guideInventorySection = result.inventory.split("## Individual usage guide coverage")[1] ?? "";
   const guideInventoryRow = guideInventorySection.split("\n").find((row) => row.startsWith("| " + tool.id + " |"));
@@ -546,7 +569,8 @@ for (const tool of result.guideTools) {
   assert.ok(guideSchema.includes('"@type":"TechArticle"'), "Missing TechArticle schema for " + tool.id);
   assert.ok(guideSchema.includes('"name":"' + canonicalToolName(tool) + '"'), "Guide schema has the wrong canonical tool name for " + tool.id);
   assert.ok(guideSchema.includes('"url":"https://envtools.store' + canonicalToolPath(tool) + '"'), "Guide schema has the wrong canonical tool URL for " + tool.id);
-  assert.ok(guideSchema.includes('"mainEntityOfPage":"https://envtools.store' + guide + '"'), "Guide schema has the wrong canonical guide URL for " + tool.id);
+  assert.ok(guideSchema.includes('"mainEntityOfPage":{"@id":"https://envtools.store' + guide + '"}'), "Guide schema has the wrong canonical guide URL for " + tool.id);
+  assert.ok(guideSchema.includes('"author":{"@id":"https://envtools.store/#organization"}'), "Guide schema must identify the publishing organization as author.");
   assert.ok(result.urls.includes(guide), "Missing public guide sitemap entry for " + tool.id);
   assert.ok(result.llms.includes("https://envtools.store" + guide), "Missing public guide in llms.txt for " + tool.id);
   if (tool.category === "developer" && !tool.tags.includes("developer-studio")) {

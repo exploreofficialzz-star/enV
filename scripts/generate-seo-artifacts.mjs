@@ -543,6 +543,7 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
     inventory,
     urls: [...paths],
     tools,
+    guideCandidates,
     guideTools,
     categories,
     articles: BLOG_ARTICLES,
