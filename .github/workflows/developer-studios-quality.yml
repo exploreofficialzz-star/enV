@@ -135,6 +135,7 @@ jobs:
           name: developer-studios-quality-${{ github.sha }}
           path: |
             audit/developer-studio-browser-audit.json
+            audit/developer-studio-mode-browser-audit.json
             audit/developer-tool-benchmark.json
           if-no-files-found: warn
           retention-days: 30
