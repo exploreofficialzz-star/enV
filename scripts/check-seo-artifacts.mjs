@@ -682,8 +682,8 @@ assert.equal(committedLlmsIntro, generatedLlmsIntro, "The committed llms.txt int
 assert.ok(result.llms.includes("- Search names such as enV tools, enV platform, enV online tools, enV social, enV social tools, envtools, and envtools.store refer to enV and this canonical website."), "llms.txt must map the requested enV brand search names to its canonical site.");
 assert.match(result.llms, /Searches for enV social relate to enV's social media content tools and public community features/);
 assert.match(result.llms, /## Public tool categories/);
-assert.match(result.llms, /## Canonical public tool pages/);
-assert.match(result.llms, /## All public tool guides/);
+assert.match(result.llms, /## Featured canonical tool pages/);
+assert.match(result.llms, /## Selected practical tool guides/);
 assert.match(result.llms, /## Product articles/);
 for (const path of [
   "/contact", "/help", "/privacy", "/terms", "/disclaimer",
@@ -691,6 +691,7 @@ for (const path of [
 ]) assert.ok(result.llms.includes("https://envtools.store" + path), "Missing llms.txt informational route " + path);
 assert.match(result.llms, /\/sitemap\.xml/);
 assert.match(result.llms, /Do not assume a tool is available/);
+assert.ok(Buffer.byteLength(result.llms, "utf8") < 500_000, "llms.txt must use a concise set of representative tool links and defer the full catalogue to the sitemap.");
 
 process.stdout.write(
   "SEO artifact checks passed (" + result.urls.length + " public URLs, " +
