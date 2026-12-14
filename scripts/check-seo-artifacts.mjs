@@ -285,7 +285,7 @@ assert.equal(
   "The Break-Even guide must follow the authored task-content indexing gate.",
 );
 assert.ok(!result.tools.some((tool) => tool.id === "break-even-calculator"), "The legacy Break-Even redirect must not be published as a separate canonical tool page.");
-assert.ok(result.urls.includes("/blog/tool-break-even-calculator"), "The Break-Even usage guide must remain in the public route manifest.");
+assert.ok(result.guideCandidates.some((tool) => tool.id === "break-even-calculator"), "The Break-Even usage guide must remain available to users even when it is not search-indexable.");
 assert.ok(!result.urls.includes("/tools/calculators/break-even-calculator"), "The client-side Break-Even compatibility redirect must not enter the sitemap.");
 assert.equal(canonicalToolPath(breakEvenGuide), "/tools/business/finance-studio", "Break-Even guide schema and inventory must point to Finance Metrics Studio.");
 assert.equal(canonicalToolName(breakEvenGuide), "Finance Metrics Studio", "Break-Even guide must identify its canonical Studio destination.");
