@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { defineConfig } from "vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { apiWorker } from "./cloudflare-api/cloudflare.config.ts";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -37,7 +38,12 @@ export default defineConfig({
   plugins: [
     cloudflare({
       viteEnvironment: { name: "ssr" },
-      auxiliaryWorkers: [{ configPath: "./cloudflare-api/cloudflare.config.ts" }],
+      auxiliaryWorkers: [{
+        config: {
+          ...apiWorker,
+          entrypoint: "./cloudflare-api/worker.ts",
+        },
+      }],
     }),
     appEnvPlugin(),
     siteMetaPlugin(),

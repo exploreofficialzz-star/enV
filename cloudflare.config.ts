@@ -11,6 +11,7 @@ import { apiWorker } from "./cloudflare-api/cloudflare.config.ts";
 const hyperdriveId = process.env.ENV_HYPERDRIVE_ID?.trim();
 
 export default defineConfig({
+  accountId: "6c1f2eb77317404c722a6469ec7d8791",
   worker: {
     name: "envtools-staging",
     entrypoint,

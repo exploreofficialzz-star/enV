@@ -17,11 +17,11 @@ The app combines TanStack Start with Nitro's separate `server/routes/` tree. The
 
 ## Staging safety defaults
 
-The Cloudflare Worker currently returns a controlled 503 for legacy Nitro `/api/*` and `/og/*` routes that have not yet been ported. Do not point these paths at the Render media processor: it is a separate, purpose-built service and does not implement the full Nitro API. TanStack server functions use Hyperdrive to connect to the existing Supabase database. The production website continues to use Vercel until the Cloudflare route set has passed parity tests.
+The Cloudflare staging host routes supported Nitro `/api/*` handlers through its internal API Worker and returns a controlled 503 for the 13 excluded Nitro route files and the `/og/*` paths that have not yet been ported. Do not point these paths at the Render media processor: it is a separate, purpose-built service and does not implement the full Nitro API. TanStack server functions use Hyperdrive to connect to the existing Supabase database. The production website continues to use Vercel until the Cloudflare route set has passed parity tests.
 
 ## Cloudflare CLI v2 setup
 
-This branch uses the Cloudflare Vite plugin v2 and `cf` CLI. V2 reads `cloudflare.config.ts`, generates runtime and binding types under `.cloudflare/types/`, writes Build Output to `.cloudflare/output/`, and deploys with `cf deploy`. It does not read `wrangler.jsonc` and is not deployed with `wrangler deploy`.
+This branch targets the provided Cloudflare account ID in `cloudflare.config.ts` (the ID is an identifier, not an access credential). It uses the Cloudflare Vite plugin v2 and `cf` CLI. V2 reads `cloudflare.config.ts`, generates runtime and binding types under `.cloudflare/types/`, writes Build Output to `.cloudflare/output/`, and deploys with `cf deploy`. It does not read `wrangler.jsonc` and is not deployed with `wrangler deploy`.
 
 The existing Vercel config remains at `vite.config.ts`; the Cloudflare staging build is isolated in `vite.config.cloudflare.ts`.
 
@@ -74,7 +74,7 @@ No model weights are uploaded by this migration commit, and no R2 bucket is crea
 1. Confirm homepage, search, categories and tool pages render on the Cloudflare `workers.dev` staging URL.
 2. Confirm homepage/community database-backed loaders use Hyperdrive and return real Supabase data.
 3. Verify the existing Render processor integration continues to use its existing Render service for media workloads.
-4. Verify the 87-route Nitro Cloudflare build; add request-lifecycle binding/secrets initialization before wiring it to the website Worker. Test authentication, billing, payment webhooks, analytics, community and project routes against the existing Supabase project. The excluded 13 route files must remain fail-closed until individually replaced and tested.
+4. Verify the 87 supported Nitro routes through the website Worker's internal API service binding. Confirm request-lifecycle binding and secret initialization, then test authentication, billing, payment webhooks, analytics, community and project routes against the existing Supabase project. The 13 excluded route files must remain fail-closed until individually replaced and tested.
 5. Move the four maintenance jobs to Cloudflare scheduled handlers and verify they use the existing CRON_SECRET without duplicate production runs. Do not enable Cloudflare schedules while the production Vercel schedules are still active.
 6. Test R2 model GET, HEAD, valid byte-range (206), invalid byte-range (416), ETag and immutable cache headers using a harmless test object.
 7. Measure Worker CPU time and memory on representative server-rendered pages.
