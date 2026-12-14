@@ -9,7 +9,7 @@ interface ApiWorkerBinding {
 }
 
 interface CloudflareEnv {
-  MODEL_WEIGHTS: R2Bucket;
+  MODEL_WEIGHTS?: R2Bucket;
   HYPERDRIVE?: HyperdriveBinding;
   API?: ApiWorkerBinding;
 }
@@ -123,6 +123,14 @@ function parseByteRange(value: string, size: number): { offset: number; length: 
 }
 
 async function serveModelObject(request: Request, env: CloudflareEnv): Promise<Response> {
+  const bucket = env.MODEL_WEIGHTS;
+  if (!bucket) {
+    return Response.json(
+      { ok: false, error: "CLOUDFLARE_R2_NOT_CONFIGURED" },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   let key: string;
   try {
     key = decodeURIComponent(new URL(request.url).pathname.slice("/models/".length));
@@ -133,7 +141,7 @@ async function serveModelObject(request: Request, env: CloudflareEnv): Promise<R
     return new Response("Not found", { status: 404 });
   }
 
-  const metadata = await env.MODEL_WEIGHTS.head(key);
+  const metadata = await bucket.head(key);
   if (!metadata) return new Response("Not found", { status: 404 });
 
   const rangeHeader = request.headers.get("range");
@@ -158,7 +166,7 @@ async function serveModelObject(request: Request, env: CloudflareEnv): Promise<R
     return new Response(null, { status: range ? 206 : 200, headers });
   }
 
-  const object = await env.MODEL_WEIGHTS.get(
+  const object = await bucket.get(
     key,
     range ? { range: { offset: range.offset, length: range.length } } : undefined,
   );
@@ -169,7 +177,7 @@ async function serveModelObject(request: Request, env: CloudflareEnv): Promise<R
 }
 
 export default {
-  async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext): Promise<Response> {
+  async fetch(request: Request, env: CloudflareEnv = {}, ctx: ExecutionContext): Promise<Response> {
     const rewritten = rewriteHostRoute(request);
     if (rewritten instanceof Response) return withSecurityHeaders(rewritten);
 
