@@ -10,7 +10,7 @@
     "skipLibCheck": true
   },
   "include": [
-    "src/server.ts",
+    "cloudflare-worker.ts",
     "cloudflare.config.ts",
     ".cloudflare/types/**/*.d.ts",
     "cloudflare-api/worker.ts",

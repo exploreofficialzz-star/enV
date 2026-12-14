@@ -9,7 +9,7 @@ interface ApiWorkerBinding {
 }
 
 interface CloudflareEnv {
-  MODEL_WEIGHTS: R2Bucket;
+  MODEL_WEIGHTS?: R2Bucket;
   HYPERDRIVE?: HyperdriveBinding;
   API?: ApiWorkerBinding;
 }
@@ -123,6 +123,12 @@ function parseByteRange(value: string, size: number): { offset: number; length: 
 }
 
 async function serveModelObject(request: Request, env: CloudflareEnv): Promise<Response> {
+  if (!env.MODEL_WEIGHTS) {
+    return Response.json(
+      { ok: false, error: "CLOUDFLARE_MODEL_STORAGE_NOT_CONFIGURED" },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   let key: string;
   try {
     key = decodeURIComponent(new URL(request.url).pathname.slice("/models/".length));
@@ -169,7 +175,13 @@ async function serveModelObject(request: Request, env: CloudflareEnv): Promise<R
 }
 
 export default {
-  async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext): Promise<Response> {
+  async fetch(request: Request, env: CloudflareEnv | undefined, _ctx: ExecutionContext): Promise<Response> {
+    if (!env) {
+      return withSecurityHeaders(Response.json(
+        { ok: false, error: "CLOUDFLARE_WORKER_BINDINGS_UNAVAILABLE" },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      ));
+    }
     const rewritten = rewriteHostRoute(request);
     if (rewritten instanceof Response) return withSecurityHeaders(rewritten);
 
