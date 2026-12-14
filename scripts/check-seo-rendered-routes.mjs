@@ -115,10 +115,15 @@ for (const category of CATEGORIES) {
     routeMap.set(guidePath, {
       ...(routeMap.get(guidePath) ?? {}),
       path: guidePath,
-      kind: "indexable",
-      schema: "TechArticle",
+      kind: isIndexableToolGuide(sampleTool) ? "indexable" : "noindex",
+      ...(isIndexableToolGuide(sampleTool) ? { schema: "TechArticle" } : {}),
     });
   }
+}
+const fallbackGuide = canonicalSeoRecords.find((tool) => !isIndexableToolGuide(tool));
+if (fallbackGuide) {
+  const path = "/blog/tool-" + fallbackGuide.id;
+  routeMap.set(path, { path, kind: "noindex" });
 }
 for (const article of BLOG_ARTICLES) {
   const articlePath = "/blog/" + article.slug;

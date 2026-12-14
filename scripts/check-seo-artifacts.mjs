@@ -25,7 +25,7 @@ assert.equal(result.guideTools.length + result.guideExcludedCount, result.guideC
 
 // The inventory generator and rendered route heads use this indexed resolver.
 // Verify canonical identity directly, then exercise the expansion-fingerprint alias path.
-const resolveCanonicalSeoTool = createCanonicalSeoToolResolver(result.guideTools);
+const resolveCanonicalSeoTool = createCanonicalSeoToolResolver(result.guideCandidates);
 for (const tool of result.guideTools.slice(0, 40)) {
   assert.equal(
     resolveCanonicalSeoTool(tool)?.id,
