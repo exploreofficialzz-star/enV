@@ -7,7 +7,7 @@ import { getAllTools, getSearchableTools, getToolByPath, getToolsByCategory } fr
 import { developerModeForLegacySlug, developerStudioForLegacySlug } from "../src/lib/developer-studios-catalog.ts";
 import { businessStudioAnchorSlug } from "../src/lib/business-studios-catalog.ts";
 import { isIndexableToolGuide, toolTaskGuidanceSource } from "../src/lib/tool-documentation.ts";
-import { isIndexableTool, toolSeoDescription, toolGuideSeoDescription, toolSeoTitle, toolGuideSeoTitle, toolSearchIntentTerms, categorySeoTitle, categoryRouteSeoTitle, articleSeoTitle, canonicalToolPath, canonicalToolName, categorySchema, technicalArticleSchema, toolSchema, organizationSchema, websiteSchema, boundedToolSeoTitle, createCanonicalSeoToolResolver, webmasterVerificationMeta, DEFAULT_SITE_DESCRIPTION } from "@/lib/seo-metadata";
+import { isIndexableTool, toolSeoDescription, toolGuideSeoDescription, toolSeoTitle, toolGuideSeoTitle, toolSearchIntentTerms, categorySeoTitle, categoryRouteSeoTitle, articleSeoTitle, canonicalToolPath, canonicalToolName, categorySchema, articleSchema, technicalArticleSchema, toolSchema, organizationSchema, websiteSchema, boundedToolSeoTitle, createCanonicalSeoToolResolver, webmasterVerificationMeta, DEFAULT_SITE_DESCRIPTION } from "@/lib/seo-metadata";
 
 const nativeInventory = JSON.parse(readFileSync(new URL("../apps/shared/native-engine-inventory.json", import.meta.url), "utf8"));
 const result = buildSeoArtifacts();
@@ -546,6 +546,14 @@ for (const article of result.articles) {
   assert.ok(title.toLowerCase().startsWith(article.title.toLowerCase().slice(0, Math.min(12, article.title.length))), "Article SEO title must identify " + article.slug);
   assert.ok(result.urls.includes("/blog/" + article.slug), "Missing article sitemap entry for " + article.slug);
   assert.ok(result.llms.includes("https://envtools.store/blog/" + article.slug), "Missing article in llms.txt for " + article.slug);
+  const articlePath = "/blog/" + article.slug;
+  const articleImage = "https://envtools.store/og/cards/articles/" + article.slug + ".png";
+  const articleJsonLd = JSON.stringify(articleSchema(article.title, article.summary, articlePath, article.category, articleImage));
+  assert.ok(articleJsonLd.includes('"@type":"Article"'), "Published article needs Article structured data: " + article.slug);
+  assert.ok(articleJsonLd.includes('"author":{"@id":"https://envtools.store/#organization"}'), "Article author must reference the enV publishing organization: " + article.slug);
+  assert.ok(articleJsonLd.includes('"publisher":{"@id":"https://envtools.store/#organization"}'), "Article publisher must reference the enV publishing organization: " + article.slug);
+  assert.ok(articleJsonLd.includes('"mainEntityOfPage":{"@id":"https://envtools.store' + articlePath + '"}'), "Article schema must identify its canonical page: " + article.slug);
+  assert.ok(articleJsonLd.includes(articleImage), "Article schema must include its representative share image: " + article.slug);
 }
 const publicGuideDescriptions = result.guideTools.map((tool) => toolGuideSeoDescription(tool, result.guideTools));
 assert.equal(
