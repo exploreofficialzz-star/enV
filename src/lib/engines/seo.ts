@@ -85,7 +85,7 @@ export function runSeo(
       if (!result.valid) throw new Error(result.errors.join(" "));
       return {
         code: result.entries
-          .map(({ language, url }) => \`<link rel="alternate" hreflang="\${esc(language)}" href="\${esc(url)}" />\`)
+          .map(({ language, url }) => `<link rel="alternate" hreflang="${esc(language)}" href="${esc(url)}" />`)
           .join("\n"),
       };
     }
@@ -108,7 +108,7 @@ export function runSeo(
       const result = evaluateRobotsRules(opts.robots || "", opts.path || "/", opts.agent || "*");
       return {
         code: JSON.stringify(result, null, 2),
-        preview: \`<div><strong>\${result.allowed ? "Allowed" : "Blocked"}</strong><div class="mt-1 text-sm">\${esc(result.path)}</div><div class="mt-1 text-xs">\${esc(result.matchedRule || "No matching rule; allowed by default.")}</div></div>\`,
+        preview: `<div><strong>${result.allowed ? "Allowed" : "Blocked"}</strong><div class="mt-1 text-sm">${esc(result.path)}</div><div class="mt-1 text-xs">${esc(result.matchedRule || "No matching rule; allowed by default.")}</div></div>`,
       };
     }
     case "sitemap-validator": {
@@ -117,7 +117,7 @@ export function runSeo(
       const result = inspectSitemapXml(xml);
       return {
         code: JSON.stringify(result, null, 2),
-        preview: \`<div><strong>\${result.valid ? "Valid sitemap structure" : "Issues found"}</strong><div class="mt-1 text-sm">\${result.urlCount} locations checked · \${result.errors.length} issue(s)</div></div>\`,
+        preview: `<div><strong>${result.valid ? "Valid sitemap structure" : "Issues found"}</strong><div class="mt-1 text-sm">${result.urlCount} locations checked · ${result.errors.length} issue(s)</div></div>`,
       };
     }
     case "jsonld-validator": {
@@ -126,7 +126,7 @@ export function runSeo(
       const result = inspectJsonLd(raw);
       return {
         code: JSON.stringify(result, null, 2),
-        preview: \`<div><strong>\${result.structureValid ? "JSON-LD structure is valid" : "JSON-LD structure needs attention"}</strong><div class="mt-1 text-sm">\${result.nodeCount} entity node(s) · \${result.errors.length} issue(s)</div></div>\`,
+        preview: `<div><strong>${result.structureValid ? "JSON-LD structure is valid" : "JSON-LD structure needs attention"}</strong><div class="mt-1 text-sm">${result.nodeCount} entity node(s) · ${result.errors.length} issue(s)</div></div>`,
       };
     }
     case "headings": {
