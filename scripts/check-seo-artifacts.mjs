@@ -20,7 +20,17 @@ const expectedLlmsTools = result.categories.flatMap((category) =>
     .slice(0, 12)
 ).filter((tool, index, selected) => selected.findIndex((candidate) => candidate.id === tool.id) === index);
 const expectedLlmsToolIds = new Set(expectedLlmsTools.map((tool) => tool.id));
+const expectedLlmsGuides = result.categories.flatMap((category) =>
+  result.guideTools
+    .filter((tool) => tool.category === category.id)
+    .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))
+      || (b.popularity ?? 0) - (a.popularity ?? 0)
+      || a.name.localeCompare(b.name))
+    .slice(0, 4)
+).filter((tool, index, selected) => selected.findIndex((candidate) => candidate.id === tool.id) === index);
+const expectedLlmsGuideIds = new Set(expectedLlmsGuides.map((tool) => tool.id));
 assert.equal(result.llmsToolCount, expectedLlmsToolIds.size, "llms.txt must use bounded representative tool links.");
+assert.equal(result.llmsGuideCount, expectedLlmsGuideIds.size, "llms.txt must use no more than four representative guides per category.");
 assert.equal(result.guideTools.length + result.guideExcludedCount, result.guideCandidateCount, "Every guide candidate must be accounted for as indexed or excluded.");
 
 // The inventory generator and rendered route heads use this indexed resolver.
@@ -693,6 +703,14 @@ assert.match(result.llms, /## Public tool categories/);
 assert.match(result.llms, /## Featured canonical tool pages/);
 assert.match(result.llms, /## Selected practical tool guides/);
 assert.match(result.llms, /## Product articles/);
+for (const tool of result.guideTools) {
+  const guideUrl = "https://envtools.store/blog/tool-" + tool.id;
+  assert.equal(
+    result.llms.includes(guideUrl),
+    expectedLlmsGuideIds.has(tool.id),
+    "llms.txt must include only representative guides chosen from the indexable set: " + tool.id,
+  );
+}
 for (const path of [
   "/contact", "/help", "/privacy", "/terms", "/disclaimer",
   "/responsible-use", "/platform/android", "/platform/ios", "/token-guide"

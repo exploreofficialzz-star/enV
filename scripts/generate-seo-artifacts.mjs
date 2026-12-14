@@ -254,7 +254,15 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
   const publicToolLinks = llmsTools.map((tool) =>
     "- [" + tool.name + "](" + SITE_ORIGIN + toolPath(tool) + "): " + toolSeoDescription(tool, tools)
   );
-  const publicGuideLinks = guideTools.map((tool) =>
+  const llmsGuides = categories.flatMap((category) =>
+    guideTools
+      .filter((tool) => tool.category === category.id)
+      .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))
+        || (b.popularity ?? 0) - (a.popularity ?? 0)
+        || a.name.localeCompare(b.name))
+      .slice(0, 4)
+  ).filter((tool, index, selected) => selected.findIndex((candidate) => candidate.id === tool.id) === index);
+  const publicGuideLinks = llmsGuides.map((tool) =>
     "- [" + tool.name + " guide](" + SITE_ORIGIN + "/blog/tool-" + tool.id + "): " + toolGuideSeoDescription(tool, guideTools)
   );
   const publicArticleLinks = BLOG_ARTICLES.map((article) =>
@@ -538,6 +546,7 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
     guideCandidateCount: guideCandidates.length,
     guideExcludedCount: guideCandidates.length - guideTools.length,
     llmsToolCount: llmsTools.length,
+    llmsGuideCount: llmsGuides.length,
     runtimeInventory: runtimeInventoryRows,
     socialCards,
     sitemap,
