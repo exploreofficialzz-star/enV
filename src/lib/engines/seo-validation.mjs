@@ -19,11 +19,15 @@ function robotsPatternMatches(pattern, target) {
 
 export function evaluateRobotsRules(robotsText, requestedPath, userAgent = "*") {
   let target;
+  const rawPath = String(requestedPath ?? "").trim();
+  if (!rawPath.startsWith("/")) {
+    return { allowed: false, matchedRule: null, userAgent, path: rawPath, errors: ["The requested path must begin with /."] };
+  }
   try {
-    const parsed = new URL(requestedPath, "https://robots-validation.invalid");
+    const parsed = new URL(rawPath, "https://robots-validation.invalid");
     target = parsed.pathname + parsed.search;
   } catch {
-    return { allowed: false, matchedRule: null, userAgent, path: requestedPath, errors: ["The requested path is not a valid URL path."] };
+    return { allowed: false, matchedRule: null, userAgent, path: rawPath, errors: ["The requested path is not a valid URL path."] };
   }
   if (!target.startsWith("/")) {
     return { allowed: false, matchedRule: null, userAgent, path: target, errors: ["The requested path must begin with /."] };
@@ -90,8 +94,14 @@ function decodeXmlEntities(value) {
     if (key === "gt") return ">";
     if (key === "quot") return '"';
     if (key === "apos") return "'";
-    if (key.startsWith("#x")) return String.fromCodePoint(Number.parseInt(key.slice(2), 16));
-    if (key.startsWith("#")) return String.fromCodePoint(Number.parseInt(key.slice(1), 10));
+    if (key.startsWith("#x") || key.startsWith("#")) {
+      const codePoint = key.startsWith("#x")
+        ? Number.parseInt(key.slice(2), 16)
+        : Number.parseInt(key.slice(1), 10);
+      if (!Number.isInteger(codePoint) || codePoint < 0 || codePoint > 0x10ffff
+          || (codePoint >= 0xd800 && codePoint <= 0xdfff)) return "\uFFFD";
+      return String.fromCodePoint(codePoint);
+    }
     return entity;
   });
 }
@@ -159,7 +169,11 @@ function parseXmlDocument(xmlText) {
 function directChildren(node, name) { return (node?.children ?? []).filter((child) => child.localName === name); }
 function nodeText(node) { return String(node?.text ?? "").trim(); }
 function validLastmod(value) {
-  return !value || (/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?$/.test(value) && Number.isFinite(Date.parse(value)));
+  if (!value) return true;
+  const match = /^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?$/.exec(value);
+  if (!match || !Number.isFinite(Date.parse(value))) return false;
+  const parsedDate = new Date(match[1] + "T00:00:00Z");
+  return parsedDate.toISOString().slice(0, 10) === match[1];
 }
 
 export function inspectSitemapXml(xmlText) {
@@ -182,6 +196,7 @@ export function inspectSitemapXml(xmlText) {
     if (item.namespace !== SITEMAP_NS) errors.push("Sitemap entry " + (index + 1) + " has an incorrect namespace.");
     const locs = directChildren(item, "loc");
     if (locs.length !== 1 || !nodeText(locs[0])) errors.push("Sitemap entry " + (index + 1) + " must contain exactly one non-empty direct loc element.");
+    else if (locs[0].namespace !== SITEMAP_NS) errors.push("Sitemap entry " + (index + 1) + " loc element has an incorrect namespace.");
     else {
       const value = nodeText(locs[0]);
       const url = absoluteHttpUrl(value);
@@ -221,7 +236,12 @@ export function inspectJsonLd(source) {
       return;
     }
     const context = node["@context"] ?? inheritedContext;
-    if (!context) errors.push("A top-level JSON-LD entity has no inherited or local @context.");
+    const validContext = typeof context === "string"
+      ? context.trim().length > 0
+      : Array.isArray(context)
+        ? context.length > 0
+        : Boolean(context && typeof context === "object");
+    if (!validContext) errors.push("A top-level JSON-LD entity has no valid inherited or local @context.");
     const rawType = node["@type"];
     const nodeTypes = Array.isArray(rawType) ? rawType : typeof rawType === "string" ? [rawType] : [];
     const graph = node["@graph"];
