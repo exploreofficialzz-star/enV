@@ -34,7 +34,7 @@ export function evaluateRobotsRules(robotsText, requestedPath, userAgent = "*") 
   for (const raw of String(robotsText ?? "").split(/\r?\n/)) {
     const line = raw.replace(/#.*$/, "").trim();
     if (!line) {
-      if (current?.rules.length) current = null;
+      current = null;
       continue;
     }
     const colon = line.indexOf(":");
