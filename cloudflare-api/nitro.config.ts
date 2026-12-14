@@ -13,6 +13,8 @@ const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
  * they have Worker-safe implementations and runtime tests.
  */
 export default defineConfig({
+  // Nitro accepts rootDir at runtime from its CLI even though its public config type omits it.
+  // @ts-expect-error Keep the API project rooted at the repository so it can compile ../server routes.
   rootDir: repositoryRoot,
   workspaceDir: repositoryRoot,
   serverDir: "./server",
