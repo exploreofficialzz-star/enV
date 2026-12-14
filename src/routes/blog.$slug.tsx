@@ -17,6 +17,7 @@ import {
 } from "@/lib/registry";
 import {
   getToolDocumentation,
+  isIndexableToolGuide,
   toolCategoryLabel,
   toolDocumentationPath,
   toolDocumentationSummary,
@@ -29,7 +30,7 @@ import { toolSocialCard, articleSocialCard } from "@/lib/seo-social-cards";
 
 const seoGuideCandidateMap = new Map(getSearchableTools().map((tool) => [tool.id, tool]));
 for (const tool of getToolsByCategory("accessibility")) seoGuideCandidateMap.set(tool.id, tool);
-const CANONICAL_SEO_GUIDES = canonicalSeoTools([...seoGuideCandidateMap.values()]);
+const CANONICAL_SEO_GUIDES = canonicalSeoTools([...seoGuideCandidateMap.values()]).filter(isIndexableToolGuide);
 const resolveCanonicalSeoGuide = createCanonicalSeoToolResolver(CANONICAL_SEO_GUIDES);
 
 export const Route = createFileRoute("/blog/$slug")({
@@ -67,12 +68,12 @@ export const Route = createFileRoute("/blog/$slug")({
         path,
         type: "article",
         ...articleSocialCard(loaderData.article),
-        structuredData: articleSchema(loaderData.article.title, loaderData.article.summary, path, loaderData.article.category)
+        structuredData: articleSchema(loaderData.article.title, loaderData.article.summary, path, loaderData.article.category, articleSocialCard(loaderData.article).image)
       });
     }
     const path = "/blog/tool-" + loaderData.tool.id;
     const description = toolGuideSeoDescription(loaderData.tool, CANONICAL_SEO_GUIDES);
-    if (!isIndexableTool(loaderData.tool)) {
+    if (!isIndexableTool(loaderData.tool) || !isIndexableToolGuide(loaderData.tool)) {
       return seoPageHead({
         title: toolGuideSeoTitle(loaderData.tool),
         description,
@@ -113,7 +114,7 @@ export const Route = createFileRoute("/blog/$slug")({
       path,
       type: "article",
       ...toolSocialCard(loaderData.tool, CANONICAL_SEO_GUIDES, "guides"),
-      structuredData: technicalArticleSchema(loaderData.tool, description, path)
+      structuredData: technicalArticleSchema(loaderData.tool, description, path, toolSocialCard(loaderData.tool, CANONICAL_SEO_GUIDES, "guides").image)
     });
   },
   component: BlogResourcePage,
