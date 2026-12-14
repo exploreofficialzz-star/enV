@@ -596,7 +596,11 @@ for (const tool of result.guideTools) {
   assert.ok(guideSchema.includes('"mainEntityOfPage":{"@id":"https://envtools.store' + guide + '"}'), "Guide schema has the wrong canonical guide URL for " + tool.id);
   assert.ok(guideSchema.includes('"author":{"@id":"https://envtools.store/#organization"}'), "Guide schema must identify the publishing organization as author.");
   assert.ok(result.urls.includes(guide), "Missing public guide sitemap entry for " + tool.id);
-  assert.ok(result.llms.includes("https://envtools.store" + guide), "Missing public guide in llms.txt for " + tool.id);
+  assert.equal(
+    result.llms.includes("https://envtools.store" + guide),
+    expectedLlmsGuideIds.has(tool.id),
+    "llms.txt must include only representative public guides selected per category: " + tool.id,
+  );
   if (tool.category === "developer" && !tool.tags.includes("developer-studio")) {
     assert.ok(!result.urls.includes("/tools/developer/" + tool.slug), "Legacy Developer alias must not be listed as a canonical tool URL: " + tool.id);
     assert.notEqual(canonicalToolPath(tool), "/tools/developer/" + tool.slug, "Legacy Developer guide must not canonicalize to its retired alias route: " + tool.id);
