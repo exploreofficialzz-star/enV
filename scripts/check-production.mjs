@@ -85,6 +85,7 @@ if (env.VITE_AUTH_ENABLED === "false") {
 const vercelVite = text("vite.config.ts");
 const cloudflareVite = text("vite.config.cloudflare.ts");
 const vercelEntry = text("src/server.vercel.ts");
+const vercelEntryCode = vercelEntry.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 const cloudflareEntry = text("src/server.ts");
 const cloudflareConfig = text("cloudflare.config.ts");
 const apiBase = text("src/lib/api/base.ts");
@@ -111,8 +112,8 @@ if (!vercelEntry.includes('from "@tanstack/react-start/server-entry"') ||
     !vercelEntry.includes("handler.fetch(request, options)")) {
   errors.push("src/server.vercel.ts: missing the standard TanStack Node-compatible fetch entry");
 }
-if (vercelEntry.includes("HYPERDRIVE") || vercelEntry.includes("MODEL_WEIGHTS") ||
-    vercelEntry.includes("env.API") || vercelEntry.includes("ExecutionContext")) {
+if (vercelEntryCode.includes("HYPERDRIVE") || vercelEntryCode.includes("MODEL_WEIGHTS") ||
+    vercelEntryCode.includes("env.API") || vercelEntryCode.includes("ExecutionContext")) {
   errors.push("src/server.vercel.ts: Cloudflare-only Worker bindings must not be required by Vercel");
 }
 if (!cloudflareConfig.includes('from "./src/server.ts"') ||
