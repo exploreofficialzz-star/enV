@@ -56,13 +56,14 @@ if (!pkg.scripts?.lint) errors.push("package.json: missing lint script");
 if (!pkg.scripts?.typecheck) errors.push("package.json: missing typecheck script");
 if (!pkg.scripts?.verify) errors.push("package.json: missing verify script");
 if (!existsSync(new URL(".github/workflows/production-check.yml", root))) errors.push("CI workflow .github/workflows/production-check.yml is missing");
+if (!existsSync(new URL("scripts/check-vercel-deployment.mjs", root))) errors.push("Vercel deployment smoke script is missing");
 
 const vercel = JSON.parse(text("vercel.json"));
 if (vercel.buildCommand !== "npm run build") errors.push("vercel.json: buildCommand must remain npm run build");
 if (!vercel.installCommand?.startsWith("npm ci")) errors.push("vercel.json: installCommand must use npm ci");
 const deploymentEnabled = vercel.git?.deploymentEnabled;
-if (deploymentEnabled !== false) {
-  errors.push("vercel.json: Git deployments must remain disabled; Vercel builds are manual only");
+if (deploymentEnabled !== true) {
+  errors.push("vercel.json: Git deployments must be enabled so main-branch pushes trigger Vercel production builds");
 }
 
 const headers = vercel.headers ?? [];
