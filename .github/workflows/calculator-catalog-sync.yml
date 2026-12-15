@@ -64,6 +64,9 @@ jobs:
         run: npm run generate:offline-eligibility
 
 
+      - name: Regenerate Business Studios legacy route map from the canonical catalog
+        run: npm run audit:business-studios-map
+
       - name: Verify calculator categorization and catalog integrity
         run: |
           node scripts/check-calculators.mjs
@@ -88,6 +91,7 @@ jobs:
             src/data/billing-profile-index.json
             src/data/billing-profile-runtime-extensions.json
             src/data/offline-eligible-tools.json
+            docs/business-studios-slug-map.csv
             docs/billing-tool-audit-2026-10-18.md
             apps/shared
             apps/android/app/src/main/java/com/chastech/env/engine/NativeEngineData.kt
