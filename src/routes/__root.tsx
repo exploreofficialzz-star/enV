@@ -5,7 +5,8 @@ import { useEffect } from "react";
 import { cacheCurrentEnVNavigation, prepareEnVOfflineShell, registerEnVServiceWorker } from "@/lib/offline/tool-package-client";
 import appCss from "../styles.css?url";
 import { DEFAULT_SITE_DESCRIPTION, webmasterVerificationMeta, websiteSchema, isIndexableTool } from "@/lib/seo-metadata";
-import { getToolByPath, getToolsByCategory } from "@/lib/registry";
+import { getToolById, getToolByPath, getToolsByCategory } from "@/lib/registry";
+import { isIndexableToolGuide } from "@/lib/tool-documentation";
 import type { CategoryId } from "@/types/tool";
 import { businessStudioAnchorSlug } from "@/lib/business-studios-catalog";
 import { decodeDiscoveryState, isIndexableDiscoveryState } from "@/lib/discovery-filters";
@@ -41,6 +42,11 @@ function routeRobotsPolicy(matches?: Array<{
     if (Object.keys(rawSearch).length > 0 || !isIndexableDiscoveryState(discoveryState)) {
       return "noindex,follow";
     }
+  }
+  const guideRoute = path.match(/^\/blog\/tool-([^/]+)$/);
+  if (guideRoute) {
+    const tool = getToolById(guideRoute[1]);
+    if (!tool || !isIndexableToolGuide(tool)) return "noindex,follow";
   }
   const toolRoute = path.match(/^\/tools\/([^/]+)\/([^/]+)$/);
   const categoryRoute = path.match(/^\/tools\/([^/]+)$/);
