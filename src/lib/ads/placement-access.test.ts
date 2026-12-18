@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { ADSTERRA_PLACEMENT_FAILED_EVENT, ADSTERRA_PLACEMENT_LOADED_EVENT, hasVisibleAdsterraPlacement, waitForAdsterraPlacement } from "./placement-access.ts";
 
-test("Adsterra access opens only after a placement load event", async () => {
+test("Adsterra access opens only after a placement load event confirms a visible frame", async () => {
   const target = new EventTarget();
-  const pending = waitForAdsterraPlacement(target, 100);
+  const pending = waitForAdsterraPlacement(target, 100, () => true);
   target.dispatchEvent(new Event(ADSTERRA_PLACEMENT_LOADED_EVENT));
   assert.equal(await pending, true);
 });
