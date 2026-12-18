@@ -18,19 +18,21 @@ const viewMode = readFileSync(new URL("../../src/lib/view-mode.ts", import.meta.
 const settingsPage = readFileSync(new URL("../../src/routes/settings.tsx", import.meta.url), "utf8");
 const header = readFileSync(new URL("../../src/components/layout/header.tsx", import.meta.url), "utf8");
 
-test("Privacy page hosts non-modal combined preferences without a global ad popup", () => {
-  assert.match(rootDocument, /<CookieConsent \/>/, "The preference controller is mounted once, but only renders on Privacy.");
-  assert.match(cookieConsent, /const showPreferencesOnThisPage = pathname === "\/privacy"/, "Home and tool pages must not auto-show an advertising prompt.");
-  assert.doesNotMatch(cookieConsent, /pathname === "\/" \|\||qualifiedTool/, "The consent panel must not be activated by Home or tool routes.");
+test("first visits show a non-blocking combined cookie preferences prompt across routes", () => {
+  assert.match(rootDocument, /<CookieConsent \/>/, "The global root document must mount the consent prompt once.");
+  assert.match(cookieConsent, /const NOTICE_KEY = "env\\.cookie-preferences\\.seen\\.v3"/, "The revised consent prompt must be shown once to existing browsers as well as new browsers.");
+  assert.match(cookieConsent, /window\\.localStorage\\.getItem\\(NOTICE_KEY\\) !== "1"/, "The prompt must appear until the visitor saves or rejects an explicit choice.");
+  assert.doesNotMatch(cookieConsent, /showPreferencesOnThisPage|useRouterState|pathname === "\\/privacy"/, "First-visit visibility must not depend on manually opening Privacy.");
+  assert.match(cookieConsent, /pointer-events-none fixed inset-x-0 bottom-3/, "The prompt must float without blocking the rest of the page.");
+  assert.match(cookieConsent, /role="dialog"/);
+  assert.match(cookieConsent, /aria-modal="false"/, "The prompt must remain non-modal.");
   assert.match(cookieConsent, /Cookie preferences/);
   assert.match(cookieConsent, /Essential storage/);
-  assert.match(cookieConsent, /role="region"/);
-  assert.doesNotMatch(cookieConsent, /<dialog|showModal|backdrop:/);
   assert.match(cookieConsent, /Always active/);
   assert.match(cookieConsent, /Optional analytics/);
   assert.match(cookieConsent, /Optional advertising/);
   assert.match(cookieConsent, /Allow optional advertising/);
-  assert.doesNotMatch(cookieConsent, /Adsterra advertising|Allow Adsterra advertising|adsterra\.com/i, "Provider branding must stay out of the visible cookie preferences.");
+  assert.doesNotMatch(cookieConsent, /Adsterra advertising|Allow Adsterra advertising|adsterra\\.com/i, "Provider branding must stay out of the visible cookie preferences.");
   assert.match(cookieConsent, /Accept all/);
   assert.match(cookieConsent, /Reject optional/);
   assert.match(cookieConsent, /Save choices/);
@@ -38,7 +40,6 @@ test("Privacy page hosts non-modal combined preferences without a global ad popu
   assert.match(cookieConsent, /setAdsterraConsent/);
   assert.match(cookieConsent, /env:open-cookie-preferences/);
 });
-
 test("Privacy opens the same cookie dialog instead of showing a second Adsterra consent control", () => {
   const privacyPage = readFileSync(new URL("../../src/routes/privacy.tsx", import.meta.url), "utf8");
   const adsterraControlPath = new URL("../../src/components/layout/adsterra-privacy-controls.tsx", import.meta.url);
