@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { disclaimerText } from "@/lib/content";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { ToolAccessGate, type ToolAccessFailureReason } from "@/components/tools/tool-access-gate";
-import { ADSTERRA_ACCESS_LOAD_TIMEOUT_MS, waitForAdsterraPlacement } from "@/lib/ads/placement-access";
-import { ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT, getAdsterraTokenFallback, shouldUseAdsterraForAccess } from "@/lib/ads/access-mode";
+import { ADSTERRA_ACCESS_LOAD_TIMEOUT_MS, hasVisibleAdsterraPlacement, waitForAdsterraPlacement } from "@/lib/ads/placement-access";
+import { ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT, getAdsterraTokenFallback, setAdsterraTokenFallback, shouldUseAdsterraForAccess } from "@/lib/ads/access-mode";
 import { recordAnalyticsEvent, recordToolExecutionResult } from "@/lib/analytics/client";
 import { toolDocumentationPath } from "@/lib/tool-documentation";
 import { getRelatedTools, toolPath } from "@/lib/registry";
@@ -55,16 +55,17 @@ export function ToolShell({
   const [adsterraConsent, setAdsterraConsentState] = useState(getAdsterraConsent);
   const [adsterraPlacementLoaded, setAdsterraPlacementLoaded] = useState(false);
   const [adsterraLoadFailed, setAdsterraLoadFailed] = useState(false);
+  const [adPlacementRetryNonce, setAdPlacementRetryNonce] = useState(0);
   const [adsterraFallbackEnabled, setAdsterraFallbackEnabled] = useState(getAdsterraTokenFallback);
   const [forceAdsterraFallback, setForceAdsterraFallback] = useState(false);
   const { user: accessUser, isPending: accessAuthPending } = useCurrentUserState();
   const accessToolIds = String(import.meta.env.VITE_AD_ACCESS_TOOL_IDS ?? "");
   const tokenAccessAvailable = hasApprovedToolAccessPrice(tool.id);
-  const accessGateEnabled = import.meta.env.VITE_AD_ACCESS_GATE_ENABLED === "true";
-  const adAccessGateEnabled = accessGateEnabled && toolAdEligible;
-  // Ad-excluded active tools are token-only. They must not bypass the access gate
-  // merely because they are not eligible for the Web advertising provider.
-  const tokenOnlyGateEnabled = accessGateEnabled && tool.status === "active" && !toolAdEligible;
+  // Every active tool requires a verified access route. Ads-eligible tools use
+  // consented Adsterra access; all excluded tools are token-only. No public
+  // environment flag may disable this gate or create an anonymous free path.
+  const adAccessGateEnabled = tool.status === "active" && toolAdEligible;
+  const tokenOnlyGateEnabled = tool.status === "active" && !toolAdEligible;
   const toolAccessGateRequired = adAccessGateEnabled || tokenOnlyGateEnabled;
   const [toolAccessUnlocked, setToolAccessUnlocked] = useState(false);
   const [toolAccessMode, setToolAccessMode] = useState<"ads" | "tokens" | null>(null);
@@ -141,7 +142,10 @@ export function ToolShell({
     shouldUseAdsterraForAccess(Boolean(accessUser), adsterraFallbackEnabled, tokenAccessAvailable, forceAdsterraFallback);
   const toolAccessCurrentlyUnlocked = !toolAccessGateRequired ||
     (applicationOnline
-      ? toolAccessUnlocked && (toolAccessMode !== "ads" || adsterraAdsEnabled)
+      ? toolAccessUnlocked && (
+          toolAccessMode !== "ads" ||
+          (adsterraAdsEnabled && adsterraPlacementLoaded)
+        )
       : offlineAllowanceAccessAvailable);
 
   useEffect(() => {
@@ -209,7 +213,7 @@ export function ToolShell({
     void waitForAdsterraPlacement(
       window,
       ADSTERRA_ACCESS_LOAD_TIMEOUT_MS + 1_000,
-      () => document.querySelector('script[data-env-adsterra-loaded="true"]') !== null,
+      () => hasVisibleAdsterraPlacement(document),
     ).then((loaded) => {
       if (!active) return;
       if (!loaded) {
@@ -224,7 +228,7 @@ export function ToolShell({
       setAccessNotice(null);
     });
     return () => { active = false; };
-  }, [adAccessGateEnabled, adsterraAdsEnabled]);
+  }, [adAccessGateEnabled, adsterraAdsEnabled, adPlacementRetryNonce]);
 
   const clearAccessNotice = useCallback(() => {
     if (accessNoticeTimerRef.current !== null) window.clearTimeout(accessNoticeTimerRef.current);
@@ -305,10 +309,34 @@ export function ToolShell({
   };
 
   const enableAdsterraFallback = useCallback(() => {
-    if (!toolAdEligible || tokenOnlyGateEnabled) return;
+    if (!toolAdEligible || tokenOnlyGateEnabled || !adsterraQualified) return;
+    if (!setAdsterraTokenFallback(true)) {
+      showAccessNotice("The advertising fallback choice could not be saved in this browser. Check site storage and try again.");
+      return;
+    }
+    setAdsterraFallbackEnabled(true);
     setForceAdsterraFallback(true);
     setAdsterraLoadFailed(false);
-  }, [toolAdEligible, tokenOnlyGateEnabled]);
+    setAdsterraPlacementLoaded(false);
+    setToolAccessUnlocked(false);
+    setToolAccessMode(null);
+    setAdPlacementRetryNonce((value) => value + 1);
+  }, [toolAdEligible, tokenOnlyGateEnabled, adsterraQualified, showAccessNotice]);
+
+  const retryAdsterraPlacement = useCallback(() => {
+    if (!adsterraQualified || adsterraConsent !== "granted" || !applicationOnline) return;
+    setAdsterraLoadFailed(false);
+    setAdsterraPlacementLoaded(false);
+    setToolAccessUnlocked(false);
+    setToolAccessMode(null);
+    setAdPlacementRetryNonce((value) => value + 1);
+  }, [adsterraQualified, adsterraConsent, applicationOnline]);
+
+  const retryTokenAccess = useCallback(() => {
+    setToolAccessFailure(null);
+    setAccessAttemptNonce((value) => value + 1);
+    clearAccessNotice();
+  }, [clearAccessNotice]);
 
   const tokenAccessRequest = useCallback(async () => {
     if (!accessUser) return { ok: false as const, message: "Sign in before using enV tokens.", errorCode: "AUTH_REQUIRED" };
@@ -762,7 +790,7 @@ export function ToolShell({
             online={applicationOnline}
             tokenAccessAvailable={tokenAccessAvailable}
             autoUseTokens={Boolean(accessUser && tokenAccessAvailable && applicationOnline)}
-            allowAdFallback={adsterraFallbackEnabled || !accessUser || !tokenAccessAvailable}
+            allowAdFallback={!accessUser || adsterraFallbackEnabled}
             accessUnlocked={toolAccessCurrentlyUnlocked}
             accessAttemptNonce={accessAttemptNonce}
             onTokenFallbackToAds={enableAdsterraFallback}
