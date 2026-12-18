@@ -40,6 +40,7 @@ test("first visits show a non-blocking combined cookie preferences prompt across
   assert.match(cookieConsent, /setAdsterraConsent/);
   assert.match(cookieConsent, /env:open-cookie-preferences/);
 });
+
 test("Privacy opens the same cookie dialog instead of showing a second Adsterra consent control", () => {
   const privacyPage = readFileSync(new URL("../../src/routes/privacy.tsx", import.meta.url), "utf8");
   const adsterraControlPath = new URL("../../src/components/layout/adsterra-privacy-controls.tsx", import.meta.url);
