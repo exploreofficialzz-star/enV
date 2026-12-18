@@ -2,14 +2,26 @@ export const ADSTERRA_PLACEMENT_LOADED_EVENT = "env:adsterra-placement-loaded";
 export const ADSTERRA_PLACEMENT_FAILED_EVENT = "env:adsterra-placement-failed";
 export const ADSTERRA_ACCESS_LOAD_TIMEOUT_MS = 20_000;
 
-/** Require a real, visible iframe inside an enV-owned Adsterra placement. */
+function isExternalHttpFrame(frame: HTMLIFrameElement, baseUrl: string, ownOrigin: string): boolean {
+  const rawSource = frame.getAttribute("src");
+  if (!rawSource || rawSource === "about:blank") return false;
+  try {
+    const source = new URL(rawSource, baseUrl);
+    return (source.protocol === "https:" || source.protocol === "http:") &&
+      source.origin !== ownOrigin;
+  } catch {
+    return false;
+  }
+}
+
+/** Require a real, visible third-party HTTP(S) iframe inside an enV ad placement. */
 export function hasVisibleAdsterraPlacement(documentRef: Document = document): boolean {
   const view = documentRef.defaultView;
   if (!view) return false;
 
   return Array.from(documentRef.querySelectorAll<HTMLElement>("[data-adsterra-placement]")).some((placement) => {
     return Array.from(placement.querySelectorAll<HTMLIFrameElement>("iframe")).some((frame) => {
-      if (!frame.isConnected || !frame.getAttribute("src")) return false;
+      if (!frame.isConnected || !isExternalHttpFrame(frame, view.location.href, view.location.origin)) return false;
       let element: HTMLElement | null = frame;
       while (element && placement.contains(element)) {
         const style = view.getComputedStyle(element);
@@ -42,7 +54,7 @@ export function waitForVisibleAdsterraFrame(
     };
     function check() {
       const frame = slot.querySelector<HTMLIFrameElement>("iframe");
-      if (!frame || !frame.isConnected || !frame.getAttribute("src")) return;
+      if (!frame || !frame.isConnected || !view || !isExternalHttpFrame(frame, view.location.href, view.location.origin)) return;
       const view = slot.ownerDocument.defaultView;
       if (!view) return;
       let element: HTMLElement | null = frame;
