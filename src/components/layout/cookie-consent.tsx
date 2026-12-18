@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { chooseAnalyticsConsent, getAnalyticsConsent } from "@/lib/analytics/client";
 import {
   getAdsterraConsent,
@@ -19,6 +20,8 @@ function markNoticeSeen(): boolean {
 }
 
 export function CookieConsent() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const isToolSurface = pathname.startsWith("/tools/") || pathname === "/3d-game-studio";
   const analyticsEnabled = import.meta.env.VITE_ANALYTICS_ENABLED === "true";
   const advertisingEnabled = isAdsterraEnabled();
   const [visible, setVisible] = useState(false);
@@ -31,9 +34,13 @@ export function CookieConsent() {
     setAnalyticsAllowed(getAnalyticsConsent() === "granted");
     setAdvertisingAllowed(getAdsterraConsent() === "granted");
 
-    // Show the combined preferences prompt on a first visit, regardless of
-    // which public or tool route the visitor opens first. The panel is
-    // non-modal and never blocks use of the application.
+    // Show the first-visit prompt on ordinary application pages, including
+    // Home. Keep tool interfaces unobstructed so their controls remain usable.
+    if (isToolSurface) {
+      setVisible(false);
+      return;
+    }
+
     try {
       setVisible(window.localStorage.getItem(NOTICE_KEY) !== "1");
     } catch {
@@ -41,12 +48,13 @@ export function CookieConsent() {
     }
 
     const reopen = () => {
+      if (isToolSurface) return;
       setError("");
       setVisible(true);
     };
     window.addEventListener(OPEN_EVENT, reopen);
     return () => window.removeEventListener(OPEN_EVENT, reopen);
-  }, []);
+  }, [isToolSurface]);
 
   async function savePreferences(
     nextAnalyticsAllowed: boolean,
