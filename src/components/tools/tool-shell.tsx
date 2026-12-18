@@ -1045,7 +1045,7 @@ export function ToolShell({
 
       {tool.category !== "creators" ? (
         <>
-      <AiAssistPanel toolId={tool.id} />
+      {(!toolAccessGateRequired || toolAccessCurrentlyUnlocked) ? <AiAssistPanel toolId={tool.id} /> : null}
 
       <section className="mt-10" aria-labelledby="tool-guide-heading">
         <h2 id="tool-guide-heading" className="text-lg font-semibold">What this tool does</h2>
