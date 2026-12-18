@@ -50,6 +50,7 @@ const ScreenshotEngine = lazy(() => import("@/components/engines/screenshot-engi
 const MockupsCategoryEngine = lazy(() => import("@/components/engines/mockups-category-engine").then((m) => ({ default: m.MockupsCategoryEngine })));
 const SocialEngine = lazy(() => import("@/components/engines/social-engine").then((m) => ({ default: m.SocialEngine })));
 const CelebrationEngine = lazy(() => import("@/components/engines/celebration-engine").then((m) => ({ default: m.CelebrationEngine })));
+const LocalWhisperVideoToTextEngine = lazy(() => import("@/components/engines/local-whisper-video-to-text-engine").then((m) => ({ default: m.LocalWhisperVideoToTextEngine })));
 const TranscriptionEngine = lazy(() => import("@/components/engines/transcription-engine").then((m) => ({ default: m.TranscriptionEngine })));
 const ImageToolsEngine = lazy(() => import("@/components/engines/image-tools-engine").then((m) => ({ default: m.ImageToolsEngine })));
 const DocumentToolsEngine = lazy(() => import("@/components/engines/document-tools-engine").then((m) => ({ default: m.DocumentToolsEngine })));
@@ -101,6 +102,7 @@ function ToolEngineView({ tool, initialMode, initialAction, initialOp }: ToolEng
   // Transcription has a file-oriented contract even though it is served by a
   // backend processor. Keep it ahead of the generic custom-backend fallback,
   // which is intended for JSON/text tools and cannot accept media files.
+  if (tool.id === "video-to-text") return <LocalWhisperVideoToTextEngine />;
   if (tool.engine.type === "custom" && tool.engine.id === "transcription") {
     const format = tool.id.endsWith("-subtitles") ? "srt" : "txt";
     return <TranscriptionEngine mode={tool.category === "audio" ? "audio" : "video"} format={format} />;

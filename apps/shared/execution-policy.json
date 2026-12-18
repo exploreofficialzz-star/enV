@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "policyVersion": "2026-10-30.1",
+  "policyVersion": "2026-12-18.1",
   "principle": "local-first; remote only when explicitly required or selected",
   "platforms": [
     "web",
@@ -163,6 +163,24 @@
         "mode": "local",
         "implementation": "apps/ios/enV/NativeEcommerceEngine.swift; apps/ios/enV/NativeQrBarcodeAndEcommerceViews.swift",
         "scope": "native product/SKU/order/inventory/pricing/discount/shipping/return calculations and local workflow outputs; live store/carrier operations require an explicitly authorised integration"
+      },
+      "remoteFallback": false
+    },
+    "video-transcription": {
+      "web": {
+        "mode": "local",
+        "implementation": "src/components/engines/local-whisper-video-to-text-engine.tsx; src/components/engines/whisper.worker.ts",
+        "scope": "Multilingual Whisper Base ONNX inference in a dedicated browser worker; model and ONNX runtime are downloaded from pinned upstream revisions and cached on device."
+      },
+      "android": {
+        "mode": "local",
+        "implementation": "apps/android/app/src/main/java/com/chastech/env/NativeWhisperVideoToText.kt; apps/android/app/src/main/cpp/whisper-jni.cpp",
+        "scope": "Native whisper.cpp inference; model downloads directly to app-private storage with SHA-256 verification; video is decoded and transcribed in 30-second local PCM chunks."
+      },
+      "ios": {
+        "mode": "local",
+        "implementation": "apps/ios/enV/NativeWhisperVideoToText.swift; apps/ios/WhisperRuntime/Package.swift",
+        "scope": "Native whisper.cpp inference; model downloads directly to app-private storage with SHA-256 verification; AVAssetReader decodes local media into 16 kHz PCM chunks."
       },
       "remoteFallback": false
     }
