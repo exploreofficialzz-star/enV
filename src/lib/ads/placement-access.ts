@@ -53,10 +53,10 @@ export function waitForVisibleAdsterraFrame(
       resolve(visible);
     };
     function check() {
-      const frame = slot.querySelector<HTMLIFrameElement>("iframe");
-      if (!frame || !frame.isConnected || !view || !isExternalHttpFrame(frame, view.location.href, view.location.origin)) return;
       const view = slot.ownerDocument.defaultView;
       if (!view) return;
+      const frame = slot.querySelector<HTMLIFrameElement>("iframe");
+      if (!frame || !frame.isConnected || !isExternalHttpFrame(frame, view.location.href, view.location.origin)) return;
       let element: HTMLElement | null = frame;
       while (element && slot.contains(element)) {
         const style = view.getComputedStyle(element);
