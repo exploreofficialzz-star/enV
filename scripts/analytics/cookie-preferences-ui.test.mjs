@@ -19,7 +19,7 @@ const settingsPage = readFileSync(new URL("../../src/routes/settings.tsx", impor
 const header = readFileSync(new URL("../../src/components/layout/header.tsx", import.meta.url), "utf8");
 
 test("first visits show cookie preferences on any initial enV Web route without blocking navigation", () => {
-  assert.match(rootDocument, /<CookieConsent \\/>/, "The root document must mount the consent controller once for every route.");
+  assert.ok(rootDocument.includes("<CookieConsent />"), "The root document must mount the consent controller once for every route.");
   assert.ok(cookieConsent.includes('const NOTICE_KEY = "env.cookie-preferences.seen.v3"'), "The revised prompt must be shown to existing browsers as well as new browsers.");
   assert.ok(cookieConsent.includes('window.localStorage.getItem(NOTICE_KEY) !== "1"'), "The prompt must appear until the visitor saves or rejects an explicit choice.");
   assert.ok(cookieConsent.includes('setVisible(window.localStorage.getItem(NOTICE_KEY) !== "1")'), "First-visit visibility must not depend on landing on the Home route.");
