@@ -636,6 +636,101 @@ export function ToolShell({
   }
 
   const cat = CATEGORY_MAP[tool.category];
+  const accessPrompt = (() => {
+    const base = {
+      loading: false,
+      showSignup: false,
+      showLogin: false,
+      showWallet: false,
+      showAllowAds: false,
+      showPrivacy: false,
+      showRetryAds: false,
+      showRetryTokens: false,
+    };
+    if (!applicationOnline) {
+      return { ...base, title: "Connection required", message: "Reconnect to enV to verify this tool's access. Offline use is available only with a valid, selected enV token allowance." };
+    }
+    if (accessAuthPending) {
+      return { ...base, loading: true, title: "Checking your enV account", message: "enV is verifying whether this tool should use your Wallet or the guest advertising route." };
+    }
+    if (!accessUser) {
+      if (!toolAdEligible) {
+        return { ...base, showSignup: true, showLogin: true, title: "Sign in to use this tool", message: "This tool does not support advertising. It requires an approved enV token price and a signed-in account; it is never available as a free no-ad tool." };
+      }
+      if (!adsterraQualified) {
+        return { ...base, showSignup: true, showLogin: true, title: "Guest access is unavailable here", message: "Advertising is not enabled in this deployment. Create an enV account to use approved token access without guest ads." };
+      }
+      if (adsterraConsent !== "granted") {
+        return { ...base, showSignup: true, showLogin: true, showPrivacy: true, title: "Choose how to continue", message: "Guest access to this tool requires optional advertising. You can allow advertising in Privacy preferences, or create an account and use enV tokens without guest ads." };
+      }
+      if (adsterraLoadFailed || !adsterraPlacementLoaded) {
+        return {
+          ...base,
+          loading: !adsterraLoadFailed,
+          showSignup: true,
+          showLogin: true,
+          showRetryAds: adsterraLoadFailed,
+          title: adsterraLoadFailed ? "Advertising was blocked or unavailable" : "Preparing ad-supported access",
+          message: adsterraLoadFailed
+            ? "A visible advertisement could not be verified in this browser. Disable the ad blocker and retry, or create an account to use enV without guest ads."
+            : "A visible advertisement must load before guest access is unlocked. You can create an account to use approved enV token access without guest ads.",
+        };
+      }
+      return { ...base, loading: true, title: "Verifying ad-supported access", message: "enV is checking the visible advertisement before opening this tool." };
+    }
+
+    if (tokenOnlyGateEnabled) {
+      if (!tokenAccessAvailable) {
+        return { ...base, title: "An enV token price is required", message: "This tool does not support ads, and its token price has not been approved yet. It remains locked; there is no free or advertising bypass." };
+      }
+      if (toolAccessFailure === "insufficient_tokens") {
+        return { ...base, showWallet: true, title: "Not enough enV tokens", message: "This tool is token-only. Add enV tokens to your Wallet to continue; advertising cannot unlock this tool." };
+      }
+      if (toolAccessFailure === "verification_failed") {
+        return { ...base, showRetryTokens: true, title: "Could not verify token access", message: "No tokens were charged. Retry the secure Wallet check to continue." };
+      }
+      return { ...base, loading: true, title: "Checking your enV Wallet", message: "An approved token reservation is required before this tool can run." };
+    }
+
+    if (tokenAccessAvailable && toolAccessFailure === "verification_failed") {
+      return { ...base, showRetryTokens: true, showWallet: true, title: "Could not verify token access", message: "No tokens were charged. Retry the Wallet check, or open your Wallet to review your balance." };
+    }
+
+    if (tokenAccessAvailable && toolAccessFailure === "insufficient_tokens") {
+      if (!adsterraQualified) {
+        return { ...base, showWallet: true, title: "Not enough enV tokens", message: "Ads are not available in this deployment. Add enV tokens to continue." };
+      }
+      if (!adsterraFallbackEnabled) {
+        return { ...base, showWallet: true, showAllowAds: true, showPrivacy: adsterraConsent !== "granted", title: "Choose how to continue", message: "Your Wallet cannot cover this run. Buy more enV tokens, or explicitly allow advertising as a fallback for this eligible tool." };
+      }
+      if (adsterraConsent !== "granted") {
+        return { ...base, showWallet: true, showPrivacy: true, title: "Advertising consent is still off", message: "Your Wallet cannot cover this run. Buy more enV tokens, or allow optional advertising in Privacy preferences to use this tool with ads." };
+      }
+      if (adsterraLoadFailed) {
+        return { ...base, showWallet: true, showRetryAds: true, title: "Ads were blocked or unavailable", message: "Your Wallet cannot cover this run and enV could not verify a visible ad. Buy more tokens, disable the ad blocker, or retry ad loading." };
+      }
+      return { ...base, loading: true, showWallet: true, title: "Preparing ad-supported access", message: "Your token balance cannot cover this run. A visible ad must load before this tool can continue." };
+    }
+
+    if (tokenAccessAvailable) {
+      return { ...base, loading: true, title: "Checking your enV Wallet", message: "Approved token prices are checked first. The tool unlocks only after a successful reservation." };
+    }
+
+    if (!adsterraQualified) {
+      return { ...base, title: "No approved access route", message: "This tool has no approved token price and advertising is unavailable in this deployment. It cannot be used until an approved access route is available." };
+    }
+    if (!adsterraFallbackEnabled) {
+      return { ...base, showAllowAds: true, showPrivacy: adsterraConsent !== "granted", title: "Advertising access is required", message: "This tool does not have an approved token price yet. Enable advertising fallback in Settings and allow optional advertising to continue." };
+    }
+    if (adsterraConsent !== "granted") {
+      return { ...base, showPrivacy: true, title: "Advertising consent is required", message: "Your ad fallback is enabled, but advertising consent is not granted in this browser. Choose optional advertising in Privacy preferences to continue." };
+    }
+    if (adsterraLoadFailed) {
+      return { ...base, showRetryAds: true, title: "Ads were blocked or unavailable", message: "This tool has no approved token price yet, so Wallet tokens cannot unlock it. Disable the ad blocker and retry once a visible ad can load." };
+    }
+    return { ...base, loading: true, title: "Preparing ad-supported access", message: "A visible advertisement must load before this tool can be used." };
+  })();
+
   const toolContent = isMusicSandbox ? (
     <>
       {isFullscreen ? <div className="env-tool-fullscreen__toolbar">
