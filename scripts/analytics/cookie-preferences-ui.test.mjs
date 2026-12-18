@@ -18,13 +18,13 @@ const viewMode = readFileSync(new URL("../../src/lib/view-mode.ts", import.meta.
 const settingsPage = readFileSync(new URL("../../src/routes/settings.tsx", import.meta.url), "utf8");
 const header = readFileSync(new URL("../../src/components/layout/header.tsx", import.meta.url), "utf8");
 
-test("first visits show cookie preferences on Home without covering other page navigation", () => {
-  assert.match(rootDocument, /<CookieConsent \/>/, "The global root document must mount the consent prompt once.");
-  assert.match(cookieConsent, /const NOTICE_KEY = "env\.cookie-preferences\.seen\.v3"/, "The revised consent prompt must be shown once to existing browsers as well as new browsers.");
-  assert.match(cookieConsent, /window\.localStorage\.getItem\(NOTICE_KEY\) !== "1"/, "The prompt must appear until the visitor saves or rejects an explicit choice.");
-  assert.equal(cookieConsent.includes('const showFirstVisitPrompt = pathname === "/";'), true, "The first-visit panel must appear on the Home entry route.");
-  assert.equal(cookieConsent.includes('if (!showFirstVisitPrompt) {\n      setVisible(false);'), true, "The first-visit panel must not cover Blog, Privacy, or tool-page navigation.");
-  assert.equal(cookieConsent.includes('if (pathname !== "/privacy") return;'), true, "The Privacy page must remain the explicit way to reopen preferences.");
+test("first visits show cookie preferences on any initial enV Web route without blocking navigation", () => {
+  assert.match(rootDocument, /<CookieConsent \/>/, "The root document must mount the consent controller once for every route.");
+  assert.match(cookieConsent, /const NOTICE_KEY = "env\\.cookie-preferences\\.seen\\.v3"/, "The revised prompt must be shown to existing browsers as well as new browsers.");
+  assert.match(cookieConsent, /window\\.localStorage\\.getItem\\(NOTICE_KEY\\) !== "1"/, "The prompt must appear until the visitor saves or rejects an explicit choice.");
+  assert.match(cookieConsent, /setVisible\\(window\\.localStorage\\.getItem\\(NOTICE_KEY\\) !== "1"\\)/, "First-visit visibility must not depend on landing on the Home route.");
+  assert.doesNotMatch(cookieConsent, /showFirstVisitPrompt|pathname === "\\/"/, "Direct links to tools, Privacy, Blog, and other routes must also show first-visit preferences.");
+  assert.match(cookieConsent, /if \\(pathname !== "\\/privacy"\\) return;/, "The Privacy page must remain the explicit way to reopen preferences.");
   assert.match(cookieConsent, /pointer-events-none fixed inset-x-0 bottom-3/, "The prompt must float without blocking the rest of the page.");
   assert.match(cookieConsent, /role="dialog"/);
   assert.match(cookieConsent, /aria-modal="false"/, "The prompt must remain non-modal.");
@@ -34,7 +34,7 @@ test("first visits show cookie preferences on Home without covering other page n
   assert.match(cookieConsent, /Optional analytics/);
   assert.match(cookieConsent, /Optional advertising/);
   assert.match(cookieConsent, /Allow optional advertising/);
-  assert.doesNotMatch(cookieConsent, /Adsterra advertising|Allow Adsterra advertising|adsterra\.com/i, "Provider branding must stay out of the visible cookie preferences.");
+  assert.doesNotMatch(cookieConsent, /Adsterra advertising|Allow Adsterra advertising|adsterra\\.com/i, "Provider branding must stay out of the visible cookie preferences.");
   assert.match(cookieConsent, /Accept all/);
   assert.match(cookieConsent, /Reject optional/);
   assert.match(cookieConsent, /Save choices/);
