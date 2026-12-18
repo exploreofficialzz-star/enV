@@ -21,7 +21,6 @@ function markNoticeSeen(): boolean {
 
 export function CookieConsent() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const showFirstVisitPrompt = pathname === "/";
   const analyticsEnabled = import.meta.env.VITE_ANALYTICS_ENABLED === "true";
   const advertisingEnabled = isAdsterraEnabled();
   const [visible, setVisible] = useState(false);
@@ -34,16 +33,12 @@ export function CookieConsent() {
     setAnalyticsAllowed(getAnalyticsConsent() === "granted");
     setAdvertisingAllowed(getAdsterraConsent() === "granted");
 
-    // Show the first-visit prompt only on the Home entry route. This lets
-    // new visitors make a choice without covering links or controls elsewhere.
-    if (!showFirstVisitPrompt) {
-      setVisible(false);
-    } else {
-      try {
-        setVisible(window.localStorage.getItem(NOTICE_KEY) !== "1");
-      } catch {
-        setVisible(true);
-      }
+    // The controller is mounted in the root document, so apply the prompt
+    // on whichever enV route a first-time visitor opens directly.
+    try {
+      setVisible(window.localStorage.getItem(NOTICE_KEY) !== "1");
+    } catch {
+      setVisible(true);
     }
 
     // The same preferences can always be reopened from the Privacy page.
@@ -54,7 +49,7 @@ export function CookieConsent() {
     };
     window.addEventListener(OPEN_EVENT, reopen);
     return () => window.removeEventListener(OPEN_EVENT, reopen);
-  }, [pathname, showFirstVisitPrompt]);
+  }, [pathname]);
 
   async function savePreferences(
     nextAnalyticsAllowed: boolean,
