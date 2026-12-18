@@ -60,7 +60,7 @@ assert.doesNotMatch(shell, /<AdsterraSmartlink\b/, "A static Smartlink must not 
 assert.match(shell, /openAdsterraSmartlinkFromOutput/, "Eligible tool actions must use the shared Smartlink opener.");
 assert.match(shell, /openSmartlinkForOutputAction\(\)/, "Run and form-submit actions must trigger the shared Smartlink opener.");
 assert.match(shell, /\|\| tokenReservationRef\.current/, "A token-funded reservation must never open the Smartlink.");
-assert.match(shell, /toolAccessMode !== "ads" \|\| adsterraAdsEnabled/, "Disabling fallback must revoke an ads-only access unlock.");
+assert.match(shell, /toolAccessMode !== "ads" \|\| \(adsterraAdsEnabled && adsterraPlacementLoaded\)/, "An ad-backed unlock must require both active advertising consent and a verified visible placement.");
 assert.doesNotMatch(shell, /recordBrowserAdSupportedVisit|showAdFreeOffer|AdFreeAfterThreeVisitsDialog/, "Ad-supported tool access must not have a visit-based cutoff or upsell.");
 assert.doesNotMatch(gate, /AdFreeAfterThreeVisitsDialog|three eligible visits|3 ad-supported visits|current visit stays free/i, "Tool access must remain available on the ad-supported path without a visit quota prompt.");
 assert.match(shell, /waitForAdsterraPlacement\(/, "The tool gate must wait for the Adsterra placement result and replay cached successful loads.");
@@ -167,7 +167,7 @@ assert.doesNotMatch(shell, /<AdsterraSmartlink\b/, "A static Smartlink must not 
 assert.match(shell, /openAdsterraSmartlinkFromOutput/, "Eligible tool actions must use the shared Smartlink opener.");
 assert.match(shell, /openSmartlinkForOutputAction\(\)/, "Run and form-submit actions must trigger the shared Smartlink opener.");
 
-assert.match(shell, /toolAccessMode !== "ads" \|\| adsterraAdsEnabled/, "Disabling fallback must revoke an ads-only access unlock.");
+assert.match(shell, /toolAccessMode !== "ads" \|\| \(adsterraAdsEnabled && adsterraPlacementLoaded\)/, "An ad-backed unlock must require both active advertising consent and a verified visible placement.");
 assert.match(policy, /function isAdsterraQualifiedTool/, "The Adsterra eligibility policy must remain a separate Web policy.");
 assert.match(policy, /ADSTERRA_EXCLUDED_CATEGORIES/, "The shared ad policy must exclude only the requested Studio, Labs, AI and high-end tools.");
 assert.match(policy, /ADSTERRA_EXCLUDED_CONCEPTS/, "The shared ad policy must exclude Studio/AI/Lab/Sandbox experiences.");
@@ -234,7 +234,7 @@ for (const profile of approvedPrices) {
 assert.equal(offline.profiles.length, 267, "The separately instrumented signed offline allowance cohort remains at 267 tools.");
 
 assert.match(env, /VITE_ADSTERRA_ENABLED=false/, "The checked-in Adsterra flag must remain off by default.");
-assert.match(env, /VITE_AD_ACCESS_GATE_ENABLED=false/, "The selected-tool access gate must remain off by default.");
+assert.doesNotMatch(env, /VITE_AD_ACCESS_GATE_ENABLED/, "No Web build flag may disable active tool monetization.");
 assert.doesNotMatch(env, /VITE_ADSENSE_|VITE_ADS_ENABLED|VITE_GAM_REWARDED/, "The Web environment template must not require Google ad variables.");
 assert.doesNotMatch(adsTxt, /google\.com/, "Obsolete AdSense seller records must not remain in the Adsterra-only ads.txt.");
 assert.match(adsTxt, /exact authorized-seller record from the Adsterra publisher dashboard/, "The Adsterra seller line must be copied from the publisher account, never guessed.");
@@ -301,7 +301,7 @@ assert.match(iosAds, /isApplicationOnline\(\) async/);
 assert.match(rollout, /Adsterra is the only advertising provider used by enV Web/, "The rollout guide must establish Adsterra as the single Web provider.");
 assert.match(rollout, /AdMob.*remains? disabled/i, "The rollout guide must keep native AdMob disabled without disabling token access.");
 assert.match(rollout, /native token-access gate/i, "The rollout guide must describe native token gates separately from advertising.");
-assert.match(rollout, /not a documented per-user rewarded-video completion callback/, "The rollout guide must not misrepresent Adsterra aggregate reporting as rewarded completion.");
+assert.match(rollout, /not proof of a billable impression or a completed rewarded ad/i, "A visible iframe must not be described as billable impression or rewarded completion.");
 
 
 const approvedTokenToolIds = approvals.profiles
