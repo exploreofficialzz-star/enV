@@ -54,7 +54,7 @@ const rollout = read("audit/adsterra-web-rollout.md");
 assert.doesNotMatch(root, /google-adsense-account|ca-pub-\\d{16}/, "The Web document head must not publish AdSense verification metadata.");
 assert.doesNotMatch(shell, /AdSlot|showGoogleRewardedAd|rewardedUnitPath|rewardedAdsConfigured/, "Web tool access must not depend on AdSense or Google Ad Manager.");
 assert.match(shell, /AdsterraResponsiveBanner/, "Qualified Web tools must mount Adsterra responsive banners.");
-assert.match(shell, /AdsterraBanner key=\\{`\\$\\{tool\\.id\\}-300x250-\\$\\{adPlacementRetryNonce\\}`\\} format="300x250"/, "Qualified Web tools must mount the supplied medium-rectangle banner with a retryable, tool-scoped placement lifecycle.");
+assert.match(shell, /AdsterraBanner key=\{`\$\{tool\.id\}-300x250-\$\{adPlacementRetryNonce\}`\} format="300x250"/, "Qualified Web tools must mount the supplied medium-rectangle banner with a retryable, tool-scoped placement lifecycle.");
 assert.match(shell, /AdsterraNativeBanner/, "Qualified Web tools must mount the supplied native banner.");
 assert.doesNotMatch(shell, /<AdsterraSmartlink\b/, "A static Smartlink must not sit apart from a tool output action.");
 assert.match(shell, /openAdsterraSmartlinkFromOutput/, "Eligible tool actions must use the shared Smartlink opener.");
