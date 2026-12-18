@@ -21,7 +21,7 @@ function markNoticeSeen(): boolean {
 
 export function CookieConsent() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const isToolSurface = pathname.startsWith("/tools/") || pathname === "/3d-game-studio";
+  const showFirstVisitPrompt = pathname === "/";
   const analyticsEnabled = import.meta.env.VITE_ANALYTICS_ENABLED === "true";
   const advertisingEnabled = isAdsterraEnabled();
   const [visible, setVisible] = useState(false);
@@ -34,27 +34,27 @@ export function CookieConsent() {
     setAnalyticsAllowed(getAnalyticsConsent() === "granted");
     setAdvertisingAllowed(getAdsterraConsent() === "granted");
 
-    // Show the first-visit prompt on ordinary application pages, including
-    // Home. Keep tool interfaces unobstructed so their controls remain usable.
-    if (isToolSurface) {
+    // Show the first-visit prompt only on the Home entry route. This lets
+    // new visitors make a choice without covering links or controls elsewhere.
+    if (!showFirstVisitPrompt) {
       setVisible(false);
-      return;
+    } else {
+      try {
+        setVisible(window.localStorage.getItem(NOTICE_KEY) !== "1");
+      } catch {
+        setVisible(true);
+      }
     }
 
-    try {
-      setVisible(window.localStorage.getItem(NOTICE_KEY) !== "1");
-    } catch {
-      setVisible(true);
-    }
-
+    // The same preferences can always be reopened from the Privacy page.
     const reopen = () => {
-      if (isToolSurface) return;
+      if (pathname !== "/privacy") return;
       setError("");
       setVisible(true);
     };
     window.addEventListener(OPEN_EVENT, reopen);
     return () => window.removeEventListener(OPEN_EVENT, reopen);
-  }, [isToolSurface]);
+  }, [pathname, showFirstVisitPrompt]);
 
   async function savePreferences(
     nextAnalyticsAllowed: boolean,
