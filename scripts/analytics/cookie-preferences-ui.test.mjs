@@ -18,12 +18,14 @@ const viewMode = readFileSync(new URL("../../src/lib/view-mode.ts", import.meta.
 const settingsPage = readFileSync(new URL("../../src/routes/settings.tsx", import.meta.url), "utf8");
 const header = readFileSync(new URL("../../src/components/layout/header.tsx", import.meta.url), "utf8");
 
-test("first visits show a non-blocking combined cookie preferences prompt across routes", () => {
+test("first visits show non-blocking cookie preferences on app pages without covering tool controls", () => {
   assert.match(rootDocument, /<CookieConsent \/>/, "The global root document must mount the consent prompt once.");
   assert.match(cookieConsent, /const NOTICE_KEY = "env\.cookie-preferences\.seen\.v3"/, "The revised consent prompt must be shown once to existing browsers as well as new browsers.");
   assert.match(cookieConsent, /window\.localStorage\.getItem\(NOTICE_KEY\) !== "1"/, "The prompt must appear until the visitor saves or rejects an explicit choice.");
   assert.doesNotMatch(cookieConsent, /showPreferencesOnThisPage|useRouterState/, "First-visit visibility must not depend on a route-scoped display flag.");
   assert.equal(cookieConsent.includes('pathname === "/privacy"'), false, "First-visit visibility must not be limited to the Privacy route.");
+  assert.equal(cookieConsent.includes('const isToolSurface = pathname.startsWith("/tools/") || pathname === "/3d-game-studio";'), true, "Tool pages must be identified so the prompt cannot cover their controls.");
+  assert.equal(cookieConsent.includes('if (isToolSurface) {\n      setVisible(false);\n      return;\n    }'), true, "The first-visit prompt must stay hidden while a tool interface is active.");
   assert.match(cookieConsent, /pointer-events-none fixed inset-x-0 bottom-3/, "The prompt must float without blocking the rest of the page.");
   assert.match(cookieConsent, /role="dialog"/);
   assert.match(cookieConsent, /aria-modal="false"/, "The prompt must remain non-modal.");
