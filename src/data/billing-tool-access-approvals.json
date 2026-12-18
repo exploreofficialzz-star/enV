@@ -1,7 +1,7 @@
 {
   "pricingVersion": "env-tool-access-local-catalog-v2",
   "approvalBasis": "Owner-directed initial local tariff; category rates are provisional usage prices, not measured device energy or cloud-provider invoice costs.",
-  "toolCount": 9819,
+  "toolCount": 9820,
   "profiles": [
     {
       "toolId": "a-book",
@@ -86273,6 +86273,15 @@
       "billingKey": "local.calculator",
       "subunitsPerSession": 100,
       "unitLabel": "calculation",
+      "pricingVersion": "env-tool-access-local-catalog-v2",
+      "adFreeAccessEnabled": true,
+      "pricingBasis": "owner-directed-local-operation-class"
+    },
+    {
+      "toolId": "video-to-text",
+      "billingKey": "local.video_processing",
+      "subunitsPerSession": 1000,
+      "unitLabel": "operation",
       "pricingVersion": "env-tool-access-local-catalog-v2",
       "adFreeAccessEnabled": true,
       "pricingBasis": "owner-directed-local-operation-class"

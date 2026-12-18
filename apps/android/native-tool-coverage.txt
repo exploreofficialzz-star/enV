@@ -7012,6 +7012,7 @@ uuid-validator
 vat-calculator
 video-bitrate-calculator
 video-file-size-calculator
+video-to-text
 voice-noise-gate
 voice-noise-reducer
 voltage-calculator

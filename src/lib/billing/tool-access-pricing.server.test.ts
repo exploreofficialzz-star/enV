@@ -94,6 +94,16 @@ test("every owner-approved local tariff entry validates independently and remain
   // Native exercise IDs preserve uppercase formula symbols such as FV.
   assert.equal(getApprovedToolAccessPrice("math-exercise-annuity-future-value-FV")?.subunitsPerSession, 100);
   // A reclassified profile can retain its explicit approval when the amount meets the new floor.
+  // Whisper Video-to-Text is a device-local media workflow using the local video tariff.
+  const videoToTextProfile = getToolBillingProfile("video-to-text");
+  const videoToTextPrice = getApprovedToolAccessPrice("video-to-text");
+  assert.ok(videoToTextProfile && videoToTextPrice);
+  assert.equal(videoToTextProfile.billingKey, "local.video_processing");
+  assert.equal(videoToTextProfile.pricingMode, "per-unit-hypothesis");
+  assert.equal(videoToTextPrice.billingKey, "local.video_processing");
+  assert.equal(videoToTextPrice.subunitsPerSession, 1_000);
+  assert.equal(videoToTextPrice.unitLabel, "operation");
+
   const cameraProfile = getToolBillingProfile("camera-studio");
   const cameraPrice = getApprovedToolAccessPrice("camera-studio");
   assert.ok(cameraProfile && cameraPrice);
