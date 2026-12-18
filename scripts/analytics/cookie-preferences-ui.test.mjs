@@ -22,7 +22,8 @@ test("first visits show a non-blocking combined cookie preferences prompt across
   assert.match(rootDocument, /<CookieConsent \/>/, "The global root document must mount the consent prompt once.");
   assert.match(cookieConsent, /const NOTICE_KEY = "env\\.cookie-preferences\\.seen\\.v3"/, "The revised consent prompt must be shown once to existing browsers as well as new browsers.");
   assert.match(cookieConsent, /window\\.localStorage\\.getItem\\(NOTICE_KEY\\) !== "1"/, "The prompt must appear until the visitor saves or rejects an explicit choice.");
-  assert.doesNotMatch(cookieConsent, /showPreferencesOnThisPage|useRouterState|pathname === "\\/privacy"/, "First-visit visibility must not depend on manually opening Privacy.");
+  assert.doesNotMatch(cookieConsent, /showPreferencesOnThisPage|useRouterState/, "First-visit visibility must not depend on a route-scoped display flag.");
+  assert.equal(cookieConsent.includes('pathname === "/privacy"'), false, "First-visit visibility must not be limited to the Privacy route.");
   assert.match(cookieConsent, /pointer-events-none fixed inset-x-0 bottom-3/, "The prompt must float without blocking the rest of the page.");
   assert.match(cookieConsent, /role="dialog"/);
   assert.match(cookieConsent, /aria-modal="false"/, "The prompt must remain non-modal.");
