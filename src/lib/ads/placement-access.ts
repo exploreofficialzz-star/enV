@@ -86,7 +86,8 @@ export function waitForAdsterraPlacement(
       resolve(loaded);
     };
     const onLoaded = () => finish(isAlreadyLoaded());
-    const onFailed = () => finish(false);
+    // A single placement can be blocked while another placement on the page still loads.
+    const onFailed = () => { if (isAlreadyLoaded()) finish(true); };
     target.addEventListener(ADSTERRA_PLACEMENT_LOADED_EVENT, onLoaded, { once: true });
     target.addEventListener(ADSTERRA_PLACEMENT_FAILED_EVENT, onFailed, { once: true });
     if (isAlreadyLoaded()) { finish(true); return; }
