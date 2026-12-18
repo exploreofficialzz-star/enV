@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 const read = (path) => readFileSync(resolve(path), "utf8");
 const root = read("src/routes/__root.tsx");
 const shell = read("src/components/tools/tool-shell.tsx");
+const blockedAccessUi = shell.split("{toolAccessGateRequired && !toolAccessCurrentlyUnlocked ? (")[1]?.split("<ToolExecutionTelemetryContext.Provider")[0] ?? "";
 const executionActions = read("src/lib/billing/tool-execution-actions.ts");
 const worldLabRoute = read("src/routes/tools/$category/$slug.tsx");
 const worldLab = read("src/components/world-lab/world-lab.tsx");
@@ -107,6 +108,14 @@ assert.match(gate, /return null;/, "The access controller must have no visible U
 assert.doesNotMatch(gate, /<section|<button|<Link|<dialog/, "The access controller must not render a card, chooser, or popup.");
 assert.doesNotMatch(gate, /Create an enV account|Add enV tokens in Wallet|Continue with enV tokens|Allow ads and continue|Continue with Adsterra|Allow Adsterra/i, "The hidden access controller must not contain visible access messages or provider labels.");
 assert.match(shell, /Sign up to use enV without ads/, "Guests who reject ads or use an ad-blocked browser must be offered account creation.");
+assert.ok(blockedAccessUi.length > 0, "Locked tools must render a persistent access panel instead of mounting their execution UI.");
+assert.match(blockedAccessUi, /Sign up to use enV without ads/, "Guests must be offered account creation for ad-free access.");
+assert.match(shell, /if \(adsterraConsent !== "granted"\) \{\s*return \{ \.\.\.base, showSignup: true, showLogin: true, showPrivacy: true/, "Guests who reject optional advertising must be asked to sign up or change their Privacy choice.");
+assert.match(shell, /if \(adsterraLoadFailed \|\| !adsterraPlacementLoaded\)[\s\S]*showSignup: true/, "Guests must not unlock a tool when a browser blocks the ad placement.");
+assert.match(shell, /if \(tokenAccessAvailable && toolAccessFailure === "insufficient_tokens"\)[\s\S]*showWallet: true, showAllowAds: true/, "Signed-in users with insufficient tokens must be offered Wallet or explicit advertising fallback.");
+assert.match(shell, /if \(tokenOnlyGateEnabled\)[\s\S]*This tool does not support advertising[\s\S]*there is no free or advertising bypass/, "Ad-excluded active tools must never offer an advertising or free bypass.");
+assert.match(shell, /\(!toolAccessGateRequired \|\| toolAccessCurrentlyUnlocked\) \? <AiAssistPanel toolId=\{tool\.id\} \/> : null/, "The optional AI panel must be locked with the parent tool.");
+
 assert.match(shell, /Buy enV tokens/, "Signed-in users must be able to open Wallet when token access is required.");
 assert.match(shell, /Allow ads instead/, "Signed-in users may explicitly opt into ads after an insufficient token balance on eligible tools.");
 assert.match(shell, /Manage advertising preferences/, "Visitors can reopen Privacy preferences to grant advertising consent.");
