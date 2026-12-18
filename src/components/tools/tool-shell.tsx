@@ -154,6 +154,28 @@ export function ToolShell({
         )
       : offlineAllowanceAccessAvailable);
 
+  // Revoke an ad-backed unlock if an extension later hides/removes the frame.
+  // The same check also runs before each execution entry point below.
+  useEffect(() => {
+    if (toolAccessMode !== "ads" || !toolAccessUnlocked) return;
+    const verifyVisibleAd = () => {
+      if (document.visibilityState !== "visible") return;
+      if (adsterraPlacementLoaded && hasVisibleAdsterraPlacement(document)) return;
+      setAdsterraLoadFailed(true);
+      setAdsterraPlacementLoaded(false);
+      setToolAccessUnlocked(false);
+      setToolAccessMode(null);
+    };
+    const interval = window.setInterval(verifyVisibleAd, 2_500);
+    window.addEventListener("focus", verifyVisibleAd);
+    document.addEventListener("visibilitychange", verifyVisibleAd);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", verifyVisibleAd);
+      document.removeEventListener("visibilitychange", verifyVisibleAd);
+    };
+  }, [toolAccessMode, toolAccessUnlocked, adsterraPlacementLoaded]);
+
   useEffect(() => {
     const syncFallback = () => {
       const enabled = getAdsterraTokenFallback();
