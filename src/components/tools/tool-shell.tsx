@@ -107,7 +107,13 @@ export function ToolShell({
   const lastWalletAccessRefreshAtRef = useRef(0);
 
   const openSmartlinkForOutputAction = () => {
-    if (!adsterraAdsEnabled || !applicationOnline || toolAccessMode === "tokens" || tokenReservationRef.current) return;
+    if (
+      !adsterraAdsEnabled ||
+      !applicationOnline ||
+      toolAccessMode === "tokens" ||
+      tokenReservationRef.current ||
+      (toolAccessMode === "ads" && (!adsterraPlacementLoaded || !hasVisibleAdsterraPlacement(document)))
+    ) return;
     const now = Date.now();
     if (now - lastOutputSmartlinkOpenedAtRef.current < 750) return;
     lastOutputSmartlinkOpenedAtRef.current = now;
@@ -816,7 +822,7 @@ export function ToolShell({
         {tool.category !== "creators" ? <p className="col-start-2 col-span-2 row-start-2 text-sm leading-6 text-muted sm:hidden">{offlineAwareToolDescription(tool)}</p> : null}
       </header>
 
-      {!isFullscreen && adsterraAdsEnabled ? <AdsterraResponsiveBanner key={tool.id} /> : null}
+      {!isFullscreen && adsterraAdsEnabled ? <AdsterraResponsiveBanner key={tool.id + "-responsive-" + adPlacementRetryNonce} /> : null}
 
       {storageError ? <p className="mt-3 text-sm text-danger" role="status">{storageError}</p> : null}
 
@@ -842,7 +848,17 @@ export function ToolShell({
           const label = [action.getAttribute("aria-label"), action.getAttribute("title"), action.textContent].filter(Boolean).join(" ");
           const operationOverride = action.getAttribute("data-env-tool-operation");
           if (operationOverride === "true" || (operationOverride !== "false" && isToolExecutionActionLabel(label))) {
-            if (toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
+            if (
+              toolAccessGateRequired &&
+              (!toolAccessCurrentlyUnlocked ||
+                (toolAccessMode === "ads" && (!adsterraPlacementLoaded || !hasVisibleAdsterraPlacement(document))))
+            ) {
+              if (toolAccessMode === "ads") {
+                setAdsterraLoadFailed(true);
+                setAdsterraPlacementLoaded(false);
+                setToolAccessUnlocked(false);
+                setToolAccessMode(null);
+              }
               blockToolAction(event);
               return;
             }
@@ -851,7 +867,17 @@ export function ToolShell({
           }
         }}
         onSubmitCapture={(event) => {
-          if (toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
+          if (
+            toolAccessGateRequired &&
+            (!toolAccessCurrentlyUnlocked ||
+              (toolAccessMode === "ads" && (!adsterraPlacementLoaded || !hasVisibleAdsterraPlacement(document))))
+          ) {
+            if (toolAccessMode === "ads") {
+              setAdsterraLoadFailed(true);
+              setAdsterraPlacementLoaded(false);
+              setToolAccessUnlocked(false);
+              setToolAccessMode(null);
+            }
             blockToolAction(event);
             return;
           }
@@ -861,7 +887,17 @@ export function ToolShell({
         onChangeCapture={(event) => {
           const target = event.target;
           if (target instanceof HTMLInputElement && target.type === "file") {
-            if (toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
+            if (
+              toolAccessGateRequired &&
+              (!toolAccessCurrentlyUnlocked ||
+                (toolAccessMode === "ads" && (!adsterraPlacementLoaded || !hasVisibleAdsterraPlacement(document))))
+            ) {
+              if (toolAccessMode === "ads") {
+                setAdsterraLoadFailed(true);
+                setAdsterraPlacementLoaded(false);
+                setToolAccessUnlocked(false);
+                setToolAccessMode(null);
+              }
               blockToolAction(event);
               return;
             }
@@ -869,7 +905,17 @@ export function ToolShell({
           }
         }}
         onDropCapture={(event) => {
-          if (toolAccessGateRequired && !toolAccessCurrentlyUnlocked) {
+          if (
+            toolAccessGateRequired &&
+            (!toolAccessCurrentlyUnlocked ||
+              (toolAccessMode === "ads" && (!adsterraPlacementLoaded || !hasVisibleAdsterraPlacement(document))))
+          ) {
+            if (toolAccessMode === "ads") {
+              setAdsterraLoadFailed(true);
+              setAdsterraPlacementLoaded(false);
+              setToolAccessUnlocked(false);
+              setToolAccessMode(null);
+            }
             blockToolAction(event);
             return;
           }
@@ -895,9 +941,69 @@ export function ToolShell({
             onUnlocked={grantToolAccess}
           />
         ) : null}
-        <ToolExecutionTelemetryContext.Provider value={executionTelemetry}>
-          {toolContent}
-        </ToolExecutionTelemetryContext.Provider>
+        {toolAccessGateRequired && !toolAccessCurrentlyUnlocked ? (
+          <div className="flex min-h-[260px] w-full items-center justify-center p-3 sm:p-6">
+            <section
+              className="w-full max-w-xl rounded-2xl border border-border bg-surface p-5 text-fg shadow-xl sm:p-7"
+              role="region"
+              aria-label="Tool access required"
+              aria-live="polite"
+            >
+              <div className="flex items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-fg" aria-hidden="true">
+                  {accessPrompt.loading ? <span className="size-5 animate-spin rounded-full border-2 border-current border-r-transparent" /> : <span className="text-lg font-bold">enV</span>}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-base font-semibold tracking-tight">{accessPrompt.title}</h2>
+                  <p className="mt-1 text-sm leading-6 text-muted">{accessPrompt.message}</p>
+                </div>
+              </div>
+              {accessNotice ? <p className="mt-3 rounded-lg border border-danger/30 bg-surface-2 px-3 py-2 text-xs text-danger" role="alert">{accessNotice}</p> : null}
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                {accessPrompt.showSignup ? (
+                  <Link to="/signup" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-fg px-4 py-2 text-sm font-semibold text-bg hover:opacity-90">
+                    Sign up to use enV without ads
+                  </Link>
+                ) : null}
+                {accessPrompt.showLogin ? (
+                  <Link to="/login" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border px-4 py-2 text-sm font-semibold text-fg hover:bg-surface-2">
+                    Sign in
+                  </Link>
+                ) : null}
+                {accessPrompt.showWallet ? (
+                  <Link to="/wallet" className="inline-flex min-h-10 items-center justify-center rounded-lg bg-fg px-4 py-2 text-sm font-semibold text-bg hover:opacity-90">
+                    Buy enV tokens
+                  </Link>
+                ) : null}
+                {accessPrompt.showAllowAds ? (
+                  <button type="button" onClick={enableAdsterraFallback} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border px-4 py-2 text-sm font-semibold text-fg hover:bg-surface-2">
+                    Allow ads instead
+                  </button>
+                ) : null}
+                {accessPrompt.showPrivacy ? (
+                  <Link to="/privacy" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border px-4 py-2 text-sm font-semibold text-fg hover:bg-surface-2">
+                    Manage advertising preferences
+                  </Link>
+                ) : null}
+                {accessPrompt.showRetryAds ? (
+                  <button type="button" onClick={retryAdsterraPlacement} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border px-4 py-2 text-sm font-semibold text-fg hover:bg-surface-2">
+                    Retry ad loading
+                  </button>
+                ) : null}
+                {accessPrompt.showRetryTokens ? (
+                  <button type="button" onClick={retryTokenAccess} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-border px-4 py-2 text-sm font-semibold text-fg hover:bg-surface-2">
+                    Retry access check
+                  </button>
+                ) : null}
+              </div>
+              {accessPrompt.loading ? <p className="mt-4 text-xs text-muted">The tool remains locked until enV verifies an allowed access route.</p> : null}
+            </section>
+          </div>
+        ) : (
+          <ToolExecutionTelemetryContext.Provider value={executionTelemetry}>
+            {toolContent}
+          </ToolExecutionTelemetryContext.Provider>
+        )}
         {accessNotice ? (
           <div className="pointer-events-none fixed inset-x-4 top-20 z-[100] mx-auto max-w-lg" role="status" aria-live="polite">
             <p className="rounded-xl border border-border bg-surface px-4 py-3 text-sm leading-5 text-fg shadow-lg">
@@ -910,8 +1016,8 @@ export function ToolShell({
 
       {!isFullscreen && adsterraAdsEnabled ? (
         <>
-          <AdsterraBanner key={`${tool.id}-300x250`} format="300x250" />
-          <AdsterraNativeBanner key={tool.id} />
+          <AdsterraBanner key={`${tool.id}-300x250-${adPlacementRetryNonce}`} format="300x250" />
+          <AdsterraNativeBanner key={tool.id + "-native-" + adPlacementRetryNonce} />
         </>
       ) : null}
 
