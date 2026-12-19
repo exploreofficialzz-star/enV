@@ -1,5 +1,12 @@
+/** @typedef {{ directive: "allow" | "disallow", pattern: string }} RobotsRule */
+/** @typedef {{ agents: string[], rules: RobotsRule[] }} RobotsGroup */
+/** @typedef {{ name: string, localName: string, namespace: string, text: string, children: XmlNode[] }} XmlNode */
+/** @typedef {{ root: XmlNode | null, errors: string[] }} ParsedXml */
+
+/** @type {string} */
 const SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9";
 
+/** @param {string} value @returns {URL | null} */
 function absoluteHttpUrl(value) {
   try {
     const url = new URL(value);
@@ -8,6 +15,7 @@ function absoluteHttpUrl(value) {
   } catch { return null; }
 }
 
+/** @param {string} pattern @param {string} target @returns {boolean} */
 function robotsPatternMatches(pattern, target) {
   if (!pattern) return false;
   const anchoredAtEnd = pattern.endsWith("$");
@@ -17,6 +25,7 @@ function robotsPatternMatches(pattern, target) {
   catch { return false; }
 }
 
+/** @param {string} robotsText @param {string} requestedPath @param {string} [userAgent] */
 export function evaluateRobotsRules(robotsText, requestedPath, userAgent = "*") {
   let target;
   const rawPath = String(requestedPath ?? "").trim();
@@ -33,7 +42,9 @@ export function evaluateRobotsRules(robotsText, requestedPath, userAgent = "*") 
     return { allowed: false, matchedRule: null, userAgent, path: target, errors: ["The requested path must begin with /."] };
   }
 
+  /** @type {RobotsGroup[]} */
   const groups = [];
+  /** @type {RobotsGroup | null} */
   let current = null;
   for (const raw of String(robotsText ?? "").split(/\r?\n/)) {
     const line = raw.replace(/#.*$/, "").trim();
@@ -57,6 +68,7 @@ export function evaluateRobotsRules(robotsText, requestedPath, userAgent = "*") 
   }
 
   const requestedAgent = String(userAgent || "*").toLowerCase().trim();
+  /** @type {RobotsGroup[]} */
   let selectedGroups = [];
   let bestAgentMatch = 0;
   for (const group of groups) {
@@ -86,6 +98,7 @@ export function evaluateRobotsRules(robotsText, requestedPath, userAgent = "*") 
   };
 }
 
+/** @param {string} value @returns {string} */
 function decodeXmlEntities(value) {
   return String(value).replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (entity, token) => {
     const key = token.toLowerCase();
@@ -106,13 +119,17 @@ function decodeXmlEntities(value) {
   });
 }
 
+/** @param {string} xmlText @returns {ParsedXml} */
 function parseXmlDocument(xmlText) {
   const source = String(xmlText ?? "").replace(/^\uFEFF/, "");
   if (!source.trim()) return { root: null, errors: ["The XML document is empty."] };
   if (/<!DOCTYPE|<!ENTITY/i.test(source)) return { root: null, errors: ["DOCTYPE and custom entities are not accepted in sitemap XML."] };
 
+  /** @type {XmlNode} */
   const root = { name: "#document", localName: "#document", namespace: "", text: "", children: [] };
+  /** @type {XmlNode[]} */
   const stack = [root];
+  /** @type {string[]} */
   const errors = [];
   const tokenPattern = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[[\s\S]*?\]\]>|<\/?[A-Za-z_][\w:.-]*(?:\s+[^<>]*?)?\s*\/?>|[^<]+|</g;
   let cursor = 0;
@@ -150,7 +167,7 @@ function parseXmlDocument(xmlText) {
       }
       const selfClosing = /\/\s*>$/.test(value);
       const parent = stack[stack.length - 1];
-      const localName = name.includes(":") ? name.split(":").pop() : name;
+      const localName = name.includes(":") ? (name.split(":").pop() ?? name) : name;
       const nsMatch = value.match(/\bxmlns(?::([\w.-]+))?\s*=\s*("([^"]*)"|'([^']*)')/);
       const namespace = nsMatch ? decodeXmlEntities(nsMatch[3] ?? nsMatch[4] ?? "") : parent.namespace;
       const node = { name, localName, namespace, text: "", children: [] };
@@ -166,8 +183,11 @@ function parseXmlDocument(xmlText) {
   return { root: root.children[0] ?? null, errors };
 }
 
+/** @param {XmlNode | null | undefined} node @param {string} name @returns {XmlNode[]} */
 function directChildren(node, name) { return (node?.children ?? []).filter((child) => child.localName === name); }
+/** @param {XmlNode | null | undefined} node @returns {string} */
 function nodeText(node) { return String(node?.text ?? "").trim(); }
+/** @param {string} value @returns {boolean} */
 function validLastmod(value) {
   if (!value) return true;
   const match = /^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?)?$/.exec(value);
@@ -176,6 +196,7 @@ function validLastmod(value) {
   return parsedDate.toISOString().slice(0, 10) === match[1];
 }
 
+/** @param {string} xmlText */
 export function inspectSitemapXml(xmlText) {
   const parsed = parseXmlDocument(xmlText);
   const errors = [...parsed.errors];
@@ -190,7 +211,9 @@ export function inspectSitemapXml(xmlText) {
   const itemName = isUrlset ? "url" : "sitemap";
   const items = root.children.filter((child) => child.localName === itemName);
   if (type && root.children.some((child) => child.localName !== itemName)) errors.push("The sitemap root contains an unexpected child element.");
+  /** @type {string[]} */
   const locations = [];
+  /** @type {string[]} */
   const invalidUrls = [];
   for (const [index, item] of items.entries()) {
     if (item.namespace !== SITEMAP_NS) errors.push("Sitemap entry " + (index + 1) + " has an incorrect namespace.");
@@ -220,31 +243,39 @@ export function inspectSitemapXml(xmlText) {
   return { valid: errors.length === 0, type, urlCount: items.length, duplicateCount, invalidUrlCount: invalidUrls.length, invalidUrls: invalidUrls.slice(0, 20), errors };
 }
 
+/** @param {unknown} source */
 export function inspectJsonLd(source) {
+  /** @type {unknown} */
   let parsed;
   try { parsed = typeof source === "string" ? JSON.parse(source) : source; }
   catch (error) {
-    return { validJson: false, structureValid: false, types: [], nodeCount: 0, errors: ["Invalid JSON: " + String(error.message ?? error)] };
+    return { validJson: false, structureValid: false, types: [], nodeCount: 0, errors: ["Invalid JSON: " + (error instanceof Error ? error.message : String(error))] };
   }
+  /** @type {unknown[]} */
   const roots = Array.isArray(parsed) ? parsed : [parsed];
+  /** @type {string[]} */
   const errors = [];
+  /** @type {Set<string>} */
   const types = new Set();
   let nodeCount = 0;
+  /** @param {unknown} node @param {unknown} inheritedContext @returns {void} */
   const visitTopLevel = (node, inheritedContext) => {
     if (!node || typeof node !== "object" || Array.isArray(node)) {
       errors.push("Each top-level JSON-LD entity must be an object.");
       return;
     }
-    const context = node["@context"] ?? inheritedContext;
+    const entity = /** @type {Record<string, unknown>} */ (node);
+    const context = entity["@context"] ?? inheritedContext;
     const validContext = typeof context === "string"
       ? context.trim().length > 0
       : Array.isArray(context)
         ? context.length > 0
         : Boolean(context && typeof context === "object");
     if (!validContext) errors.push("A top-level JSON-LD entity has no valid inherited or local @context.");
-    const rawType = node["@type"];
+    const rawType = entity["@type"];
+    /** @type {unknown[]} */
     const nodeTypes = Array.isArray(rawType) ? rawType : typeof rawType === "string" ? [rawType] : [];
-    const graph = node["@graph"];
+    const graph = entity["@graph"];
     if (!nodeTypes.length && graph === undefined) errors.push("A top-level JSON-LD entity must declare a non-empty @type.");
     else if (nodeTypes.some((value) => typeof value !== "string" || !value.trim())) errors.push("A top-level JSON-LD entity has an invalid @type.");
     else for (const value of nodeTypes) types.add(value);
@@ -265,10 +296,14 @@ export function inspectJsonLd(source) {
   };
 }
 
+/** @param {string} rowsText */
 export function parseHreflangRows(rowsText) {
   const rows = String(rowsText ?? "").split(/\r?\n/).map((row) => row.trim()).filter(Boolean);
+  /** @type {string[]} */
   const errors = [];
+  /** @type {{ language: string, url: string }[]} */
   const entries = [];
+  /** @type {Set<string>} */
   const seenLanguages = new Set();
   for (const [index, row] of rows.entries()) {
     const separator = row.indexOf(",");
