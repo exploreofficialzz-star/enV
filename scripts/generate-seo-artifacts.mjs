@@ -519,7 +519,6 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
     "## Documentation and discovery",
     "- Each available tool has a detailed guide at /blog/tool-{tool-id}.",
     "- The XML sitemap lists canonical public tool pages, categories, guides, and articles: " + SITE_ORIGIN + "/sitemap.xml",
-    "- The Accessibility hub and eight canonical Studios are also listed in " + SITE_ORIGIN + "/sitemap-accessibility.xml",
     "- The robots policy is available at " + SITE_ORIGIN + "/robots.txt",
     "",
     "## Accuracy",
