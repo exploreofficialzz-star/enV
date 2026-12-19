@@ -58,7 +58,7 @@ export const ACCESSIBILITY_HUB_CLUSTERS = [
 
 export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDiscoveryCopy> = {
   "contrast-checker": {
-    seoTitle: "Color Contrast Studio: WCAG 2.2 + APCA | enV",
+    seoTitle: "Color Contrast Studio: WCAG 2.2 + APCA Checker | enV",
     seoDescription: "Compare WCAG 2.2 contrast with APCA, test UI color pairs and simulate color-vision differences; export reusable CSS and Tailwind color tokens.",
     answer: "Color Contrast Studio compares WCAG 2.2 contrast results with APCA, suggests one-click color adjustments, previews pairs across multiple interface surfaces, and exports CSS or Tailwind tokens. Use WCAG results when checking WCAG requirements; APCA is an additional perceptual signal, not a WCAG success criterion. Re-test actual text, icons, states, and backgrounds in their rendered context.",
     capabilities: [
@@ -82,7 +82,7 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
     ],
   },
   "alt-text-checker": {
-    seoTitle: "Alt Text Studio: Alt Attribute Checker | enV",
+    seoTitle: "Alt Text Studio: Alt Attribute Checker & Coach | enV",
     seoDescription: "Audit image alt attributes, draft purpose-led descriptions, preview screen-reader announcements, and triage image lists with JSON or CSV reports.",
     answer: "Alt Text Studio audits image alt attributes, groups issues by severity, helps draft purpose-led descriptions, previews screen-reader-style announcements, and supports bulk triage with JSON or CSV export. It can flag missing or suspicious alternatives, but it cannot decide an image's purpose without surrounding content; a person must decide whether each image is informative, functional, decorative, or complex.",
     capabilities: [
@@ -103,7 +103,7 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
     ],
   },
   "focus-state-checker": {
-    seoTitle: "Focus State Studio: :focus-visible CSS | enV",
+    seoTitle: "Focus State Studio: :focus-visible CSS Generator | enV",
     seoDescription: "Generate :focus-visible CSS and test keyboard focus against dark and forced-colors previews, with guidance for WCAG 2.2 focus requirements.",
     answer: "Focus State Studio generates :focus-visible CSS and lets you test keyboard focus states in a live playground, including dark surfaces and a forced-colors approximation. Check that every interactive element has a visible indicator and that overlays or sticky regions do not hide it. Generated CSS is a starting point: measure contrast, area, and visibility in the complete interface.",
     capabilities: [
@@ -154,7 +154,7 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
     ],
   },
   "aria-checker": {
-    seoTitle: "ARIA Studio: Name, Role & State Checker | enV",
+    seoTitle: "ARIA Studio: Accessible Name and Role Checker | enV",
     seoDescription: "Inspect accessible names and states, review common ARIA patterns, approximate the accessibility tree, and export source evidence for review.",
     answer: "ARIA Studio inspects accessible names and states, provides common dialog, tab, and disclosure pattern examples, approximates an accessibility tree, and exports source evidence. Prefer native HTML controls where they already provide the required semantics. The Studio's tree is an approximation for review, not a replacement for inspecting the browser's actual accessibility tree and assistive-technology behavior.",
     capabilities: [
@@ -179,7 +179,7 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
     ],
   },
   "motion-checker": {
-    seoTitle: "Motion & Reduced Motion Studio | enV",
+    seoTitle: "Motion & Reduced Motion Studio: CSS Motion Checker | enV",
     seoDescription: "Review motion CSS, prefers-reduced-motion alternatives, interaction animations, and flash risks with local examples and portable findings.",
     answer: "Motion & Reduced Motion Studio reviews motion CSS and reduced-motion alternatives, including prefers-reduced-motion handling, interaction-triggered animation, and potential flashing risks. Use the findings to identify non-essential movement that may need a pause or reduction. A snippet review cannot assess every moving element or the effect of a complete page, so test the finished experience and user preference settings.",
     capabilities: [
@@ -204,7 +204,7 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
     ],
   },
   "keyboard-navigation-checker": {
-    seoTitle: "Keyboard Navigation Studio: Keyboard Checker | enV",
+    seoTitle: "Keyboard Navigation Studio: Keyboard Access Checker | enV",
     seoDescription: "Review keyboard-operability risks, practise focus order, identify possible keyboard traps, and export copyable evidence for follow-up testing.",
     answer: "Keyboard Navigation Studio surfaces likely keyboard-operability issues in supplied markup, provides focus-order practice and trap checks, and preserves source evidence in JSON or CSV exports. Its checks cannot observe every focus transition in a live application. Test the entire workflow with a keyboard alone, including menus, dialogs, dynamic updates, Escape, Enter, Space, and return focus.",
     capabilities: [
