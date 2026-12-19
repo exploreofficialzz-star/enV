@@ -615,6 +615,11 @@ const expectedAccessibilitySitemapUrls = [
 ].sort();
 assert.deepEqual(urlsFromXml(result.accessibilitySitemap), expectedAccessibilitySitemapUrls,
   "The focused Accessibility sitemap must contain one hub and exactly eight canonical Studio pages.");
+const mainSitemapAccessibilityUrls = urlsFromXml(result.sitemap)
+  .filter((url) => new URL(url).pathname === "/tools/accessibility" || new URL(url).pathname.startsWith("/tools/accessibility/"))
+  .sort();
+assert.deepEqual(mainSitemapAccessibilityUrls, expectedAccessibilitySitemapUrls,
+  "The main sitemap must expose the same eight canonical Studios and no separate action-variant pages.");
 assert.equal(expectedAccessibilitySitemapUrls.length, 9);
 assert.ok(!result.accessibilitySitemap.includes("-generator"), "Accessibility action variants must not be listed as sitemap landing pages.");
 assert.ok(!result.accessibilitySitemap.includes("-helper"), "Accessibility helper variants must not be listed as sitemap landing pages.");
