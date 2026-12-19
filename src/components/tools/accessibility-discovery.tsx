@@ -6,6 +6,30 @@ import {
 } from "@/lib/accessibility-discovery";
 import { toolPath } from "@/lib/registry";
 
+const WCAG_CRITERION_ANCHORS: Record<string, string> = {
+  "1.1.1": "non-text-content",
+  "1.3.1": "info-and-relationships",
+  "1.4.3": "contrast-minimum",
+  "1.4.4": "resize-text",
+  "1.4.11": "non-text-contrast",
+  "1.4.12": "text-spacing",
+  "2.1.1": "keyboard",
+  "2.1.2": "no-keyboard-trap",
+  "2.2.2": "pause-stop-hide",
+  "2.3.1": "three-flashes-or-below-threshold",
+  "2.3.3": "animation-from-interactions",
+  "2.4.3": "focus-order",
+  "2.4.7": "focus-visible",
+  "2.4.11": "focus-not-obscured-minimum",
+  "2.4.13": "focus-appearance",
+  "3.1.5": "reading-level",
+  "3.3.1": "error-identification",
+  "3.3.2": "labels-or-instructions",
+  "3.3.3": "error-suggestion",
+  "4.1.2": "name-role-value",
+  "4.1.3": "status-messages",
+};
+
 const WORKFLOW_LINKS = [
   { label: "Check", description: "Compare colors", href: "/tools/accessibility/color-contrast-studio?mode=checker" },
   { label: "Generate", description: "Create focus CSS", href: "/tools/accessibility/focus-state-studio?mode=generator" },
@@ -118,7 +142,7 @@ export function AccessibilityStudioDiscovery({ tool }: { tool: ToolMeta }) {
           {copy.criteria.map((criterion) => (
             <li key={criterion.id}>
               <a
-                href={"https://www.w3.org/TR/WCAG22/#" + criterion.id.replaceAll(".", "-").toLowerCase()}
+                href={"https://www.w3.org/TR/WCAG22/#" + WCAG_CRITERION_ANCHORS[criterion.id]}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
