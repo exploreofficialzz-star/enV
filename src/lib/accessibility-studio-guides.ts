@@ -71,6 +71,10 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
         question: "When should I review SC 1.4.3 versus SC 1.4.11?",
         answer: "SC 1.4.3 applies to qualifying text and images of text. SC 1.4.11 applies to qualifying visual information needed to identify user-interface components and graphical objects. The context determines which criterion applies.",
       },
+      {
+        question: "Does this check cover the use of color requirement?",
+        answer: "No. A contrast ratio evaluates the luminance difference between supplied colors; it cannot determine whether color is the only visual means used to convey information. Review SC 1.4.1 separately by checking labels, icons, patterns, and other cues in the actual interface.",
+      },
     ],
   },
   "focus-state-checker": {
@@ -86,7 +90,7 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       "Frontend developers can replace outline:none patterns with a visible :focus-visible treatment and a fallback that does not remove the keyboard indicator.",
       "Design-system teams can specify ring colors, widths, and offsets as tokens and compare them against both light and dark component surfaces.",
       "Accessibility QA testers can use the playground to practise focus movement, then test dialogs, menus, sticky headers, and overflow containers in the actual product.",
-      "Teams preparing WCAG 2.2 reviews can use the related criteria as a checklist for visibility, obstruction, and appearance, while recording manual evidence from the complete interface.",
+      "Teams preparing WCAG 2.2 reviews can use the related criteria as a checklist for visibility, obstruction, and appearance, while recording manual evidence from the complete interface. Record the tested component, theme, browser, and any obstruction so a developer can reproduce the issue.",
     ],
     examples: [
       {
@@ -121,6 +125,10 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
         question: "What does WCAG 2.2 Focus Appearance require?",
         answer: "SC 2.4.13 sets requirements for the area and contrast change of a visible focus indicator, subject to its exceptions. The Studio can generate and preview a ring, but it does not calculate the full criterion for every production component.",
       },
+      {
+        question: "Should a focus indicator remain visible after a mouse click?",
+        answer: "The expected appearance depends on the interaction and browser focus heuristics. The key requirement is that keyboard users can identify the focused component. Test keyboard and pointer interactions separately and avoid hiding the only visible indicator when focus is moved by a keyboard.",
+      },
     ],
   },
   "motion-checker": {
@@ -136,7 +144,7 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       "Frontend developers can review CSS animation and transition snippets before adding them to an interface, especially when movement is decorative rather than essential.",
       "Motion designers can compare an animated sample with a reduced-motion alternative and preserve clear feedback when movement is removed.",
       "Accessibility QA teams can document likely motion risks in source snippets and keep JSON or CSV evidence with a remediation ticket.",
-      "Product teams can review onboarding, notifications, menus, and interaction feedback to decide which movement can be reduced without hiding information or function.",
+      "Product teams can review onboarding, notifications, menus, and interaction feedback to decide which movement can be reduced without hiding information or function. Keep a record of the user preference and the motion state reviewed so fixes can be retested consistently.",
     ],
     examples: [
       {
@@ -171,6 +179,10 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
         question: "Can the Studio prove that an interface has no harmful flashing?",
         answer: "No. A static snippet check is not a complete frame-by-frame review of every rendered element, video, canvas, or dynamically generated effect. Review the real content and test the relevant flashing criteria separately.",
       },
+      {
+        question: "Is prefers-reduced-motion the same as a pause control?",
+        answer: "No. A reduced-motion preference lets the page adapt movement to a user's system setting. A pause, stop, or hide mechanism addresses specific automatically moving or updating content covered by SC 2.2.2. Review both the trigger and duration of the actual content.",
+      },
     ],
   },
   "alt-text-checker": {
@@ -186,7 +198,7 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       "Content editors can audit an article's image markup before publishing and separate missing alternatives from intentionally decorative images.",
       "UX writers can draft concise descriptions that explain an image's purpose rather than repeating a filename or listing unnecessary visual detail.",
       "Accessibility specialists can review image lists in batches, use severity cues to prioritize fixes, and export findings for a remediation queue.",
-      "Developers can compare how empty, missing, and populated alt attributes are represented in the Studio's announcement-style preview before testing with actual screen readers.",
+      "Developers can compare how empty, missing, and populated alt attributes are represented in the Studio's announcement-style preview before testing with actual screen readers. Keep editorial decisions with the image context so the same asset is not given misleading wording when reused.",
     ],
     examples: [
       {
@@ -221,6 +233,10 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
         question: "Does the announcement preview match NVDA, JAWS, or VoiceOver?",
         answer: "No. The preview illustrates how supplied image tags may be represented. Actual output depends on the browser, screen reader, settings, and surrounding page. Test the complete page with the assistive technologies used by your audience.",
       },
+      {
+        question: "What should alternative text say for a functional image?",
+        answer: "Describe the action or destination rather than listing visual details. For example, the alternative for a linked logo may name the organisation and destination. Review the surrounding link text so the alternative does not repeat information already announced.",
+      },
     ],
   },
   "text-readability-checker": {
@@ -236,7 +252,7 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       "UX writers can identify long sentences and wordy phrases in interface copy, then edit the draft while preserving necessary product or legal meaning.",
       "Content designers can compare readability estimates across versions of an English-language help article without treating a numeric score as a quality grade.",
       "Frontend developers can inspect CSS font-size and line-height values and use the preview to spot obvious clipping or spacing problems before testing a full page.",
-      "Public-sector and education teams can combine plain-language review with feedback from intended readers, especially where content must remain accurate and understandable to a broad audience.",
+      "Public-sector and education teams can combine plain-language review with feedback from intended readers, especially where content must remain accurate and understandable to a broad audience. Retain the edited version and reader feedback together so readability estimates do not become the only approval signal.",
     ],
     examples: [
       {
@@ -271,6 +287,10 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
         question: "Does the plain-language helper rewrite a whole document?",
         answer: "No. It applies a limited set of phrase substitutions to the text you enter. Review every suggested change for meaning, tone, accuracy, and specialist terminology, then test the revised content with intended readers.",
       },
+      {
+        question: "Can a readability formula determine whether copy is accessible?",
+        answer: "No. A formula can highlight sentence and word patterns, but accessibility also depends on structure, meaning, language, context, and reader needs. Combine estimates with clear headings, descriptive links, understandable instructions, and feedback from intended readers.",
+      },
     ],
   },
   "aria-checker": {
@@ -286,7 +306,7 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       "Frontend developers can find empty accessible-name attributes and review relationships such as aria-labelledby, aria-expanded, and controls references in supplied markup.",
       "Design-system engineers can use the generated button, dialog, disclosure, tab, checkbox, and link snippets as starting points for native semantic components.",
       "Accessibility QA reviewers can compare static findings with the browser's actual accessibility tree and test the control's name, role, state, and dynamic updates.",
-      "Teams maintaining complex widgets can use the source evidence and exported reports to document what was inspected and what still needs manual interaction testing.",
+      "Teams maintaining complex widgets can use the source evidence and exported reports to document what was inspected and what still needs manual interaction testing. Record expected interaction behavior alongside the markup so a reviewer can check both semantics and operation.",
     ],
     examples: [
       {
@@ -321,6 +341,10 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
         question: "Does the generated tabs example implement the complete tab interaction?",
         answer: "No. It is a markup starting point. A complete tabs widget also needs the correct focus and arrow-key behavior, selected-state updates, panel relationships, and appropriate interaction semantics. Implement and test those behaviors in the rendered component.",
       },
+      {
+        question: "Why should native HTML be preferred over custom ARIA roles?",
+        answer: "Native elements already provide tested semantics, keyboard behavior, and browser integration. A custom role mainly exposes meaning; it does not automatically implement interaction. Prefer native controls unless a real requirement cannot be expressed with an appropriate HTML element.",
+      },
     ],
   },
   "keyboard-navigation-checker": {
@@ -336,7 +360,7 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       "Frontend developers can review custom controls before release and look for patterns that may make keyboard access or predictable focus order harder.",
       "QA testers can use the walkthrough as a repeatable manual script for menus, dialogs, tabs, forms, and other interactive flows.",
       "Accessibility specialists can pair JSON or CSV source evidence with observations from real keyboard testing to make a focused remediation ticket.",
-      "Design-system teams can compare custom widgets against native controls and define consistent focus, activation, dismissal, and return-focus behavior.",
+      "Design-system teams can compare custom widgets against native controls and define consistent focus, activation, dismissal, and return-focus behavior. Capture the point where focus enters and leaves each component so regressions are easy to reproduce.",
     ],
     examples: [
       {
@@ -352,7 +376,7 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
         note: "The sequence must be adapted to the widget pattern and verified in the live application.",
       },
     ],
-    limitations: "Static markup checks cannot operate your full application, observe every runtime focus transition, or prove that a custom widget responds correctly to keys. The walkthrough is guidance rather than an automated keyboard driver. Test the complete journey with a keyboard alone and verify focus order, visible focus, activation, dismissal, dynamic content, and return focus in real browser states.",
+    limitations: "Static markup checks cannot operate your full application, observe every runtime focus transition, or prove that a custom widget responds correctly to keys. The walkthrough is guidance rather than an automated keyboard driver. Test the complete journey with a keyboard alone and verify focus order, visible focus, activation, dismissal, dynamic content, and return focus in real browser states. Include nested widgets and dynamic content.",
     privacy: "The HTML snippet and source findings are processed locally in the browser for this Studio's static checks. JSON and CSV report downloads are created client-side after a checker run. This describes the supplied-markup workflow only and should not be read as a wider promise about accounts, analytics, or all enV services.",
     faqs: [
       {
@@ -371,6 +395,10 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
         question: "Do all keyboard controls use Enter and Space in the same way?",
         answer: "No. Expected keys depend on the control pattern. Native buttons, links, checkboxes, tabs, and menus have different behaviors. Use platform conventions and test the actual widget instead of applying one key sequence to every control.",
       },
+      {
+        question: "What is a keyboard trap?",
+        answer: "A keyboard trap occurs when a user who navigates by keyboard can move focus into a component but cannot move focus away using the expected keyboard method. Test dialogs and embedded widgets carefully, including their close actions and focus return behavior.",
+      },
     ],
   },
   "form-checker": {
@@ -386,7 +414,7 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       "Frontend developers can inspect form markup before release and check whether controls have clear labels and helpful error relationships.",
       "QA testers can practise failed and successful submissions and document whether errors are discoverable, associated with the right field, and announced.",
       "Product designers and content designers can review instruction wording and correction guidance so users know what is expected and how to recover.",
-      "Accessibility specialists can export source evidence and combine it with real browser and screen-reader checks for complex forms and multi-step journeys.",
+      "Accessibility specialists can export source evidence and combine it with real browser and screen-reader checks for complex forms and multi-step journeys. Include the expected recovery path and confirmation state in the acceptance criteria for the real form.",
     ],
     examples: [
       {
@@ -402,7 +430,7 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
         note: "The sample is a local interaction only; it does not send an email or submit data to a backend.",
       },
     ],
-    limitations: "A passing snippet does not show that production errors are clear, timely, persistent, or understandable, nor that focus moves to the right place after a failed submission. The local example covers one email field and a simple validation pattern; it does not model every form, server response, or multi-step workflow. Test real forms with a keyboard and assistive technology.",
+    limitations: "A passing snippet does not show that production errors are clear, timely, persistent, or understandable, nor that focus moves to the right place after a failed submission. The local example covers one email field and a simple validation pattern; it does not model every form, server response, or multi-step workflow. Test real forms with a keyboard and assistive technology. Test server-side errors as well.",
     privacy: "The supplied form markup is checked in the browser, and the simulator's sample email validation is local-only. The playground explicitly does not send the entered email or submit it to a backend. This statement covers the Studio workflow and not account or analytics handling elsewhere on enV.",
     faqs: [
       {
@@ -420,6 +448,10 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       {
         question: "Should focus always move to the first invalid field after submission?",
         answer: "Not in every design. Choose a predictable error strategy for the form, make the errors discoverable and associated with their fields, and ensure focus and announcements support recovery without surprising users.",
+      },
+      {
+        question: "How should a form identify and explain an input error?",
+        answer: "Identify the field with a clear text message, associate the message with the relevant control, and explain how to correct the problem where possible. Also make the error discoverable after submission and test focus and announcements in the complete form.",
       },
     ],
   },
