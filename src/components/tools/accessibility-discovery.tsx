@@ -76,7 +76,7 @@ export function AccessibilityCategoryDiscovery({ tools }: { tools: ToolMeta[] })
                       className="group block rounded-lg border border-border bg-surface-2 p-3 hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
                       <span className="font-semibold text-fg group-hover:text-accent">{tool.name}</span>
-                      <span className="mt-1 block text-sm leading-6 text-muted">{tool.description}</span>
+                      <span className="mt-1 block text-sm leading-6 text-muted">{accessibilityStudioDiscoveryForId(tool.id)?.seoDescription ?? tool.description}</span>
                       <span className="mt-2 inline-flex text-xs font-semibold text-accent">Open Studio <span aria-hidden="true" className="ml-1">→</span></span>
                     </a>
                   </li>
