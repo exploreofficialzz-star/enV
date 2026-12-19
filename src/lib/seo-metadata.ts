@@ -441,7 +441,9 @@ export function toolSchema(tool: ToolMeta) {
   return withBreadcrumbs({
     "@type": tool.category === "accessibility" ? "WebApplication" : "SoftwareApplication",
     name: tool.name,
-    description: tool.description,
+    description: tool.category === "accessibility"
+      ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? tool.description
+      : tool.description,
     applicationCategory: category?.name ?? tool.category,
     applicationSubCategory: category?.name ?? tool.category,
     keywords: toolSearchIntentTerms(tool).join(", "),
