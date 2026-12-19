@@ -22,6 +22,7 @@ const WCAG_CRITERION_ANCHORS: Record<string, string> = {
   "2.4.3": "focus-order",
   "2.4.7": "focus-visible",
   "2.4.11": "focus-not-obscured-minimum",
+  "2.4.12": "focus-not-obscured-enhanced",
   "2.4.13": "focus-appearance",
   "3.1.5": "reading-level",
   "3.3.1": "error-identification",
