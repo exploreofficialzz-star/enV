@@ -244,7 +244,7 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
     howTo: [
       "Paste the English text you want to review into the text field. The Studio calculates word, sentence, and syllable counts alongside Flesch Reading Ease and an approximate Flesch-Kincaid grade estimate.",
       "Choose Generate to see a plain-language draft. Review each suggested substitution carefully; the helper changes a limited set of phrases and does not verify meaning, tone, or technical accuracy.",
-      "Enter a CSS font size in px or rem and a line-height value to inspect their numeric relationship and review the generated guidance.",
+      "Choose Check, enter a CSS font size in px or rem and a unitless or px line-height value, then inspect the converted size and derived ratio. These values are not WCAG pass/fail thresholds.",
       "Choose Preview or Test to adjust the sample text size and line height with the sliders. Compare wrapping, clipping, and readability at different settings.",
       "Use the results as a starting point. Test 200% text resize, 400% zoom and text-spacing overrides in the real page, and ask intended readers to review important content.",
     ],
