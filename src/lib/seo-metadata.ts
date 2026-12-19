@@ -439,11 +439,9 @@ export function toolSchema(tool: ToolMeta) {
   const category = CATEGORY_MAP[tool.category as CategoryId];
   const path = canonicalToolPath(tool);
   return withBreadcrumbs({
-    "@type": tool.category === "accessibility" ? "WebApplication" : "SoftwareApplication",
+    "@type": "SoftwareApplication",
     name: tool.name,
-    description: tool.category === "accessibility"
-      ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? tool.description
-      : tool.description,
+    description: tool.description,
     applicationCategory: category?.name ?? tool.category,
     applicationSubCategory: category?.name ?? tool.category,
     keywords: toolSearchIntentTerms(tool).join(", "),
