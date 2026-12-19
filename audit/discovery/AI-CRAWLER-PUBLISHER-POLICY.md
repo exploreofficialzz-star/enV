@@ -18,7 +18,13 @@ The owner-approved exception is Google-Extended: enV allows it for Gemini model 
 | Google-Extended | Gemini foundation-model training and non-Search grounding | **Allow** public pages; block /api/. This is the explicit Google AI-training exception. |
 | Google Search generative AI control | Use/show content in AI Overviews, AI Mode and generative AI features in Discover | Account-level Search Console control; choose Include if the owner wants those Search AI features. Source code cannot set or verify it. |
 | Bingbot | Bing Search | Allow public pages; page-level ai-training:disallow. Search remains crawlable; grounding is not opted out. |
+| Yandex | Yandex Search indexing | Allow public pages; block /api/. |
+| Baiduspider | Baidu desktop/mobile Search | Allow public pages; block /api/. |
+| Baiduspider-image | Baidu image search | Allow public pages; block /api/. |
 | YouBot | You.com search indexing | Allow public pages; block /api/. |
+| Meta-ExternalAgent | Meta AI model training and direct product indexing | Disallow. This blocks Meta's named training/direct-indexing crawler. |
+| Meta-ExternalFetcher | User-initiated individual page fetches | User-triggered; Meta says it may bypass robots.txt. Private data must remain protected by application authorization. |
+| FacebookExternalHit | Facebook, Instagram and Messenger link-preview metadata | Allow public pages; block /api/. Meta notes it may bypass robots.txt for security/integrity checks. |
 | OAI-SearchBot | ChatGPT Search discovery | Allow public pages. |
 | ChatGPT-User | User-triggered page retrieval | Allow public pages; keep API routes protected by application authorization. |
 | GPTBot | OpenAI model-training crawler | Disallow. |
@@ -104,8 +110,10 @@ References: [Common Crawl CCBot](https://www.commoncrawl.org/ccbot), [Common Cra
 - ExaSearchBot is for automatic search indexing; ExaUser fetches on demand for a user or API application and may not follow robots.txt.
 - Brave Search does not publish a differentiated crawler user-agent. Brave says its search crawler does not use robots.txt as an indexing opt-out and relies on pages being crawlable to Googlebot; noindex remains the page-level removal control.
 - YouBot is You.com's search crawler and respects robots.txt.
+- Meta separates Meta-ExternalAgent (training and direct indexing), Meta-ExternalFetcher (user-initiated fetches that may bypass robots.txt), and FacebookExternalHit (social link previews). enV blocks the first and allows the link-preview crawler.
+- Baidu and Yandex have dedicated public search crawlers; enV explicitly allows their public search traffic while blocking API paths.
 
-Official references: [OpenAI crawlers](https://developers.openai.com/api/docs/bots), [Anthropic crawlers](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler), [Applebot](https://support.apple.com/en-gb/119829), [Amazon crawlers](https://developer.amazon.com/docs/amazonbot/amazonbot), [Mistral crawlers](https://docs.mistral.ai/robots/), [Perplexity crawlers](https://docs.perplexity.ai/docs/resources/perplexity-crawlers), [DuckAssistBot](https://duckduckgo.com/duckduckgo-help-pages/results/duckassistbot), [Exa Search crawler](https://crawler.exa.ai/), [ExaUser](https://exauser.crawler.exa.ai/), [YouBot](https://you.com/docs/youbot), [Brave Search crawler](https://search.brave.com/help/brave-search-crawler).
+Official references: [Meta Web Crawlers](https://developers.facebook.com/docs/sharing/webmasters/web-crawlers), [Baidu spider FAQ](https://help.baidu.com/question?class=0&id=3001&prod_id=99), [Yandex robots.txt](https://yandex.com/support/webmaster/en/controlling-robot/robots-txt), [OpenAI crawlers](https://developers.openai.com/api/docs/bots), [Anthropic crawlers](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler), [Applebot](https://support.apple.com/en-gb/119829), [Amazon crawlers](https://developer.amazon.com/docs/amazonbot/amazonbot), [Mistral crawlers](https://docs.mistral.ai/robots/), [Perplexity crawlers](https://docs.perplexity.ai/docs/resources/perplexity-crawlers), [DuckAssistBot](https://duckduckgo.com/duckduckgo-help-pages/results/duckassistbot), [Exa Search crawler](https://crawler.exa.ai/), [ExaUser](https://exauser.crawler.exa.ai/), [YouBot](https://you.com/docs/youbot), [Brave Search crawler](https://search.brave.com/help/brave-search-crawler).
 
 ## Content quality and discovery surfaces
 

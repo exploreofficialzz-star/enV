@@ -68,11 +68,11 @@ async function checkStaticAssets() {
   const robots = await robotsResponse.text();
   assert(robotsResponse.status === 200, "robots.txt returned HTTP " + robotsResponse.status);
   assert(!robots.trimStart().startsWith("<!doctype html"), "robots.txt returned an HTML fallback instead of crawler rules");
-  for (const agent of ["Googlebot", "Google-Extended", "Bingbot", "YouBot", "DuckDuckBot", "DuckAssistBot", "ExaSearchBot", "ExaSearchBot-Images", "CCBot", "OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Applebot", "Amzn-SearchBot", "Amzn-User", "MistralAI-Index", "MistralAI-User"]) {
+  for (const agent of ["Googlebot", "Google-Extended", "Bingbot", "YouBot", "Yandex", "Baiduspider", "Baiduspider-image", "facebookexternalhit", "DuckDuckBot", "DuckAssistBot", "ExaSearchBot", "ExaSearchBot-Images", "CCBot", "OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Applebot", "Amzn-SearchBot", "Amzn-User", "MistralAI-Index", "MistralAI-User"]) {
     const rule = new RegExp("User-agent:\\s*" + agent + "\\s*\\nAllow:\\s*/\\s*\\nDisallow:\\s*/api/", "i");
     assert(rule.test(robots), "robots.txt does not explicitly allow public pages and block API routes for " + agent);
   }
-  for (const agent of ["GPTBot", "ClaudeBot", "Applebot-Extended", "Amazonbot", "MistralAI-Training"]) {
+  for (const agent of ["GPTBot", "Meta-ExternalAgent", "ClaudeBot", "Applebot-Extended", "Amazonbot", "MistralAI-Training"]) {
     const rule = new RegExp("User-agent:\\s*" + agent + "\\s*\\nDisallow:\\s*/(?:\\s|$)", "i");
     assert(rule.test(robots), "robots.txt no longer applies the configured disallow policy to " + agent);
   }

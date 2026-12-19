@@ -636,6 +636,11 @@ assert.match(result.robots, /User-agent: Claude-SearchBot\nAllow: \/\nDisallow: 
 assert.match(result.robots, /User-agent: PerplexityBot\nAllow: \/\nDisallow: \/api\//);
 assert.ok(result.robots.includes("User-agent: DuckDuckBot\nAllow: /\nDisallow: /api/"), "DuckDuckBot must have an explicit public discovery rule.");
 assert.ok(result.robots.includes("User-agent: YouBot\nAllow: /\nDisallow: /api/"), "YouBot must be allowed to index public pages.");
+assert.ok(result.robots.includes("User-agent: Yandex\nAllow: /\nDisallow: /api/"), "Yandex search must be allowed on public pages.");
+assert.ok(result.robots.includes("User-agent: Baiduspider\nAllow: /\nDisallow: /api/"), "Baidu search must be allowed on public pages.");
+assert.ok(result.robots.includes("User-agent: Baiduspider-image\nAllow: /\nDisallow: /api/"), "Baidu image search must be allowed on public pages.");
+assert.ok(result.robots.includes("User-agent: facebookexternalhit\nAllow: /\nDisallow: /api/"), "Meta link previews must be allowed on public pages.");
+assert.ok(result.robots.includes("User-agent: Meta-ExternalAgent\nDisallow: /"), "Meta AI training and direct indexing must remain blocked.");
 assert.ok(result.robots.includes("User-agent: DuckAssistBot\nAllow: /\nDisallow: /api/"), "DuckAssistBot must be allowed for DuckDuckGo AI-assisted answer retrieval.");
 assert.ok(result.robots.includes("User-agent: ExaSearchBot\nAllow: /\nDisallow: /api/"), "ExaSearchBot must be allowed to index public pages for Exa search.");
 assert.ok(result.robots.includes("User-agent: ExaSearchBot-Images\nAllow: /\nDisallow: /api/"), "ExaSearchBot-Images must be allowed to discover public images.");
@@ -660,6 +665,7 @@ assert.match(
 assert.match(result.robots, /User-agent: Applebot\nAllow: \/\nDisallow: \/api\//);
 assert.match(result.robots, /User-agent: ClaudeBot\nDisallow: \//);
 assert.match(result.robots, /User-agent: GPTBot\nDisallow: \//);
+assert.ok(result.robots.includes("User-agent: Meta-ExternalAgent\nDisallow: /"), "Meta-ExternalAgent must remain disallowed.");
 assert.doesNotMatch(result.robots, /User-agent: __usage_ai-training/, "Unapproved shared AI-training preferences must not be emitted.");
 assert.match(result.robots, /Sitemap: https:\/\/envtools\.store\/sitemap\.xml/);
 
