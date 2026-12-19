@@ -132,6 +132,7 @@ test("Accessibility hub and Studio pages expose one canonical, server-rendered d
   assert.ok(toolRoute.includes("robots: " + '"noindex,follow"'));
   assert.ok(metadata.includes('return appendFaqPageSchema(toolSchema(tool), copy?.faqs ?? [])'));
   assert.ok(metadata.includes('appendFaqPageSchema(base, ACCESSIBILITY_HUB_CONTENT.faqs)'));
-  assert.match(content, /A clean snippet is not proof of conformance/);
+  assert.match(discovery, /A clean snippet is not proof of conformance/);
+  assert.ok(toolRoute.includes("accessibilityModeFromToolId(slug)"), "Legacy action routes must preserve the selected workflow when they resolve to the canonical Studio.");
   assert.ok(seoCheck.includes("expectedAccessibilitySitemapUrls"));
 });
