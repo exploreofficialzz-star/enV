@@ -65,7 +65,7 @@ export default defineConfig(({ command, isPreview }) => ({
     appEnvPlugin(),
     siteMetaPlugin(),
     tailwindcss(),
-    // The src/server.ts file is reserved for the Cloudflare Worker build.
+    // The cloudflare-worker.ts file is reserved for the Cloudflare Worker build.
     // Pin the Vercel/dev runtime to the Node-compatible TanStack server entry.
     tanstackStart({
       server: {
