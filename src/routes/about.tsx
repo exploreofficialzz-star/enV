@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SocialLinks } from "@/components/social/social-links";
 import { InfoPage } from "@/components/layout/info-page";
-import { seoPageHead, pageSchema } from "@/lib/seo-metadata";
+import { seoPageHead, pageSchema, OFFICIAL_BRAND_DESCRIPTION } from "@/lib/seo-metadata";
 
 export const Route = createFileRoute("/about")({
   head: () => seoPageHead({
