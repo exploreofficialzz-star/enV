@@ -147,6 +147,7 @@ async function verifyGeneratedDiscoveryFiles(artifacts) {
   const expectedFiles = [
     ["public/robots.txt", artifacts.robots],
     ["public/sitemap.xml", artifacts.sitemap],
+    ["public/sitemap-accessibility.xml", artifacts.accessibilitySitemap],
     ["public/llms.txt", artifacts.llms],
     ...artifacts.sitemapFiles.map((file) => [file.path, file.content]),
   ];
