@@ -92,7 +92,7 @@ Private account, wallet, settings, and interaction-only routes receive page-leve
 
 Track outcomes by page group, not only by site-wide average:
 
-- Brand queries: enV, envtools, and relevant company/product name variants.
+- Brand queries: enV, using the exact official product name without invented keyword aliases.
 - Non-brand tool queries: each tool's name, category, and the use cases actually represented by its catalogue keywords and guide.
 - Discovery health: submitted versus indexed URLs, crawl errors, canonical duplicates, and the ratio of public tool routes with valid guides.
 - Search performance: impressions, clicks, click-through rate, query groups, and average position by route group.
