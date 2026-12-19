@@ -7,6 +7,7 @@ import {
   ACCESSIBILITY_STUDIO_PEERS,
   accessibilityPeerStudioIds,
 } from "./accessibility-discovery.ts";
+import { ACCESSIBILITY_STUDIO_GUIDES, accessibilityStudioGuideForId } from "./accessibility-studio-guides.ts";
 
 const expectedStudioIds = [
   "contrast-checker",
@@ -64,4 +65,28 @@ test("each Studio links to at most three relevant peer Studios", () => {
     assert.ok(peers.every((peer) => validIds.has(peer)), id + " peer targets must be canonical Studios");
   }
   assert.equal(Object.keys(ACCESSIBILITY_STUDIO_PEERS).length, 8);
+});
+
+test("each Studio has a complete, verified research content brief", () => {
+  const wordCount = (value: string) => value.trim().split(/\\s+/).filter(Boolean).length;
+  for (const id of expectedStudioIds) {
+    const guide = accessibilityStudioGuideForId(id);
+    const discovery = ACCESSIBILITY_STUDIO_CONTENT[id];
+    assert.ok(guide, id + " must have its own content guide");
+    assert.ok(wordCount(guide.intro) >= 50 && wordCount(guide.intro) <= 100, id + " intro must be 50–100 words");
+    assert.ok(guide.howTo.length >= 4 && guide.howTo.length <= 6, id + " must have 4–6 accurate usage steps");
+    const howToWords = guide.howTo.reduce((sum, step) => sum + wordCount(step), 0);
+    assert.ok(howToWords >= 100 && howToWords <= 200, id + " usage steps must total 100–200 words");
+    assert.ok(guide.useCases.length >= 3, id + " must cover role-specific use cases");
+    const useCaseWords = guide.useCases.reduce((sum, item) => sum + wordCount(item), 0);
+    assert.ok(useCaseWords >= 80 && useCaseWords <= 150, id + " use cases must total 80–150 words");
+    assert.ok(guide.examples.length >= 2, id + " must provide concrete input/output examples");
+    assert.ok(wordCount(guide.limitations) >= 60 && wordCount(guide.limitations) <= 120, id + " limitations must be explicit and useful");
+    assert.ok(wordCount(guide.privacy) >= 40 && wordCount(guide.privacy) <= 80, id + " privacy scope must be specific");
+    const faqs = [...discovery.faqs, ...guide.faqs];
+    assert.ok(faqs.length >= 4 && faqs.length <= 8, id + " must render 4–8 FAQs");
+    const faqWords = faqs.reduce((sum, faq) => sum + wordCount(faq.question) + wordCount(faq.answer), 0);
+    assert.ok(faqWords >= 200 && faqWords <= 400, id + " FAQ content must total 200–400 words");
+  }
+  assert.equal(Object.keys(ACCESSIBILITY_STUDIO_GUIDES).length, 8);
 });
