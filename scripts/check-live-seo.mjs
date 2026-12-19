@@ -68,7 +68,7 @@ async function checkStaticAssets() {
   const robots = await robotsResponse.text();
   assert(robotsResponse.status === 200, "robots.txt returned HTTP " + robotsResponse.status);
   assert(!robots.trimStart().startsWith("<!doctype html"), "robots.txt returned an HTML fallback instead of crawler rules");
-  for (const agent of ["Googlebot", "Google-Extended", "Bingbot", "DuckDuckBot", "DuckAssistBot", "ExaSearchBot", "ExaSearchBot-Images", "CCBot", "OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Applebot", "Amzn-SearchBot", "Amzn-User", "MistralAI-Index", "MistralAI-User"]) {
+  for (const agent of ["Googlebot", "Google-Extended", "Bingbot", "YouBot", "DuckDuckBot", "DuckAssistBot", "ExaSearchBot", "ExaSearchBot-Images", "CCBot", "OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Applebot", "Amzn-SearchBot", "Amzn-User", "MistralAI-Index", "MistralAI-User"]) {
     const rule = new RegExp("User-agent:\\s*" + agent + "\\s*\\nAllow:\\s*/\\s*\\nDisallow:\\s*/api/", "i");
     assert(rule.test(robots), "robots.txt does not explicitly allow public pages and block API routes for " + agent);
   }
@@ -85,7 +85,7 @@ async function checkStaticAssets() {
   assert(!llms.trimStart().startsWith("<!doctype html"), "llms.txt returned an HTML fallback instead of discovery text");
   for (const section of [
     "# enV", "## Primary pages", "## Public tool categories",
-    "## Canonical public tool pages", "## All public tool guides",
+    "## Selected public tool pages", "## Tool documentation",
     "## Product articles", "## Official brand identity", "## Accuracy",
   ]) assert(llms.includes(section), "llms.txt is missing required section: " + section);
   for (const phrase of [

@@ -1,6 +1,7 @@
 # Search and citation crawlers are allowed to discover public enV pages.
-# Google-Extended is allowed to use public pages for Gemini grounding and model use; Googlebot independently serves Search. APIs remain excluded.
-# GPTBot, ClaudeBot, Applebot-Extended, Amazonbot and MistralAI-Training remain disallowed for training-related access.
+# Google-Extended is explicitly allowed for Gemini model training and non-Search grounding; Search AI inclusion is controlled separately in Search Console.
+# GPTBot, ClaudeBot, Applebot-Extended, Amazonbot and MistralAI-Training are disallowed; Bing training is blocked with a Bingbot page directive.
+# CCBot is intentionally allowed for Common Crawl datasets; downstream dataset reuse follows Common Crawl terms and dataset-user policies.
 # ExaSearchBot indexes public pages for Exa search; ExaSearchBot-Images discovers public images.
 # Private product routes use page-level noindex directives; APIs are not crawlable.
 User-agent: *
@@ -16,6 +17,10 @@ Allow: /
 Disallow: /api/
 
 User-agent: Bingbot
+Allow: /
+Disallow: /api/
+
+User-agent: YouBot
 Allow: /
 Disallow: /api/
 
