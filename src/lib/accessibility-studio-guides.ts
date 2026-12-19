@@ -414,7 +414,7 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       "Frontend developers can inspect form markup before release and check whether controls have clear labels and helpful error relationships.",
       "QA testers can practise failed and successful submissions and document whether errors are discoverable, associated with the right field, and announced.",
       "Product designers and content designers can review instruction wording and correction guidance so users know what is expected and how to recover.",
-      "Accessibility specialists can export source evidence and combine it with real browser and screen-reader checks for complex forms and multi-step journeys. Include the expected recovery path and confirmation state in the acceptance criteria for the real form.",
+      "Accessibility specialists can export source evidence and combine it with real browser and screen-reader checks for complex forms and multi-step journeys. Include the expected recovery path and confirmation state in the acceptance criteria for every submission state in the real form.",
     ],
     examples: [
       {
