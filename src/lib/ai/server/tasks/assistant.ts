@@ -36,7 +36,7 @@ const AssistantOutput = z.object({
 }).strict();
 
 const BRAND_FACTS = [
-  "enV is a focused toolkit for everyday work, available on Web, Android, and iOS.",
+  "enV is a marketplace of workspaces and online tools for any kind of work — technical, creative, business, everyday, and more. From development and design to audio, video, files, and data, it brings thousands of focused tools together in one simple, searchable place—available on web, Android, and iOS—with many tools processing your work directly on your device."
   "enV is developed and operated by chAs Technologies LLC, registered in Delaware, USA.",
   "Product contact: envtoolkit@gmail.com. Company contact: chastechnologiesllc@gmail.com.",
   "enV is for people aged 13 or older.",
