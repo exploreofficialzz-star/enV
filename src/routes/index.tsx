@@ -26,7 +26,7 @@ export const Route = createFileRoute("/")({
     ...homepageSocialCard(),
     structuredData: pageSchema(
       "enV",
-      OFFICIAL_BRAND_DESCRIPTION",
+      OFFICIAL_BRAND_DESCRIPTION,
       "/",
       "WebPage"
     )
