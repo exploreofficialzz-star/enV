@@ -225,6 +225,7 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
       "Exercise the sample focus playground and follow the keyboard walkthrough to practise Tab, Shift+Tab, Enter, Space, Escape, and pattern-specific arrow-key behavior.",
       "Export the available JSON or CSV static audit report to preserve source evidence and link findings to follow-up testing tasks.",
       "Test actual menus, dialogs, tabs, dynamic updates, traps, and focus return in the complete application with a keyboard alone.",
+      "Include Escape and focus-return checks for dialogs and menu patterns, while documenting the live interaction that a static snippet cannot execute.",
     ],
     criteria: [
       { id: "2.1.1", name: "Keyboard", level: "A" },
