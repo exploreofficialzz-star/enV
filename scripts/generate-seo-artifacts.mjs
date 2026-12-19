@@ -23,6 +23,7 @@ const SITEMAP_MAX_BYTES = 48 * 1024 * 1024;
 const OUTPUTS = [
   ["public/robots.txt", "robots"],
   ["public/sitemap.xml", "sitemap"],
+  ["public/sitemap-accessibility.xml", "accessibilitySitemap"],
   ["public/llms.txt", "llms"],
 ];
 const REPORTS = [
@@ -133,6 +134,15 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
 
   const sitemapArtifacts = buildSitemapArtifacts([...paths]);
   const sitemap = sitemapArtifacts.sitemap;
+  const accessibilityTools = tools.filter((tool) => tool.category === "accessibility");
+  if (accessibilityTools.length !== 8) {
+    throw new Error("Accessibility discovery sitemap requires exactly eight canonical Studios; found " + accessibilityTools.length + ".");
+  }
+  const accessibilitySitemapPaths = [
+    "/tools/accessibility",
+    ...accessibilityTools.map((tool) => toolPath(tool)),
+  ];
+  const accessibilitySitemap = buildUrlSet([...new Set(accessibilitySitemapPaths)].sort());
 
   const robots = [
     "# Search and citation crawlers are allowed to discover public enV pages.",
@@ -236,6 +246,7 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
     "Disallow: /api/",
     "",
     "Sitemap: " + SITE_ORIGIN + "/sitemap.xml",
+    "Sitemap: " + SITE_ORIGIN + "/sitemap-accessibility.xml",
     "",
   ].join("\n");
 
@@ -245,6 +256,14 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
   const publicToolLinks = tools.map((tool) =>
     "- [" + tool.name + "](" + SITE_ORIGIN + toolPath(tool) + "): " + toolSeoDescription(tool, tools)
   );
+  const accessibilityDiscoveryLinks = [
+    "- [Accessibility Testing & WCAG 2.2 Studios]( " + SITE_ORIGIN + "/tools/accessibility): " + "Eight focused Studios for contrast, images, focus, readable content, ARIA, motion, keyboard operation and forms.",
+    ...accessibilityTools.map((tool) =>
+      "- [" + tool.name + "](" + SITE_ORIGIN + toolPath(tool) + "): " + toolSeoDescription(tool, accessibilityTools)
+    ),
+    "- Accessibility core sitemap: " + SITE_ORIGIN + "/sitemap-accessibility.xml (one hub and eight canonical Studio pages).",
+    "- Checker, generator, helper, preview and simulator records are workflow modes within their parent Studio, not separate canonical landing pages.",
+  ];
   const publicGuideLinks = guideTools.map((tool) =>
     "- [" + tool.name + " guide](" + SITE_ORIGIN + "/blog/tool-" + tool.id + "): " + toolGuideSeoDescription(tool, guideTools)
   );
@@ -499,6 +518,9 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
     "## Canonical public tool pages",
     ...publicToolLinks,
     "",
+    "## Accessibility discovery",
+    ...accessibilityDiscoveryLinks,
+    "",
     "## All public tool guides",
     ...publicGuideLinks,
     "",
@@ -508,6 +530,7 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
     "## Documentation and discovery",
     "- Each available tool has a detailed guide at /blog/tool-{tool-id}.",
     "- The XML sitemap lists canonical public tool pages, categories, guides, and articles: " + SITE_ORIGIN + "/sitemap.xml",
+    "- The Accessibility hub and eight canonical Studios are also listed in " + SITE_ORIGIN + "/sitemap-accessibility.xml",
     "- The robots policy is available at " + SITE_ORIGIN + "/robots.txt",
     "",
     "## Accuracy",
@@ -522,6 +545,7 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
     runtimeInventory: runtimeInventoryRows,
     socialCards,
     sitemap,
+    accessibilitySitemap,
     sitemapFiles: sitemapArtifacts.files,
     sitemapUrlCount: sitemapArtifacts.totalUrls,
     robots,
