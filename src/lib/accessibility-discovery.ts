@@ -105,7 +105,7 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
   "focus-state-checker": {
     seoTitle: "Focus State Studio: :focus-visible CSS | enV",
     seoDescription: "Generate :focus-visible CSS and test keyboard focus against dark and forced-colors previews, with guidance for WCAG 2.2 focus requirements.",
-    answer: "Focus State Studio generates :focus-visible CSS and lets you test keyboard focus states in a live playground, including dark and forced-colors previews. Check that every interactive element has a visible indicator and that overlays or sticky regions do not hide it. Generated CSS is a starting point: measure contrast, area, and visibility in the complete interface.",
+    answer: "Focus State Studio generates :focus-visible CSS and lets you test keyboard focus states in a live playground, including dark surfaces and a forced-colors approximation. Check that every interactive element has a visible indicator and that overlays or sticky regions do not hide it. Generated CSS is a starting point: measure contrast, area, and visibility in the complete interface.",
     capabilities: [
       "Generate modern :focus-visible styles and copy CSS for keyboard focus indicators.",
       "Exercise focus states in a live keyboard playground and inspect light and dark surfaces.",
@@ -114,6 +114,7 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
     criteria: [
       { id: "2.4.7", name: "Focus Visible", level: "AA" },
       { id: "2.4.11", name: "Focus Not Obscured (Minimum)", level: "AA" },
+      { id: "2.4.12", name: "Focus Not Obscured (Enhanced)", level: "AAA" },
       { id: "2.4.13", name: "Focus Appearance", level: "AAA" },
     ],
     faqs: [
