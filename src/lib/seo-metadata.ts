@@ -317,10 +317,7 @@ function uniqueToolDescription(base: string, tool: ToolMeta, peers: readonly Too
 }
 
 function toolSeoDescriptionBase(tool: ToolMeta): string {
-  const accessibilityDescription = tool.category === "accessibility"
-    ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription
-    : undefined;
-  return cleanMetaDescription(accessibilityDescription ?? toolDocumentationSummary(tool), 160);
+  return cleanMetaDescription(toolDocumentationSummary(tool), 160);
 }
 
 function toolGuideSeoDescriptionBase(tool: ToolMeta): string {
