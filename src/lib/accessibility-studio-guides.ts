@@ -312,7 +312,7 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       {
         title: "Prefer a native button",
         input: '<div role="button" onclick="save()">Save</div>',
-        expectedOutput: "The Studio's generator provides a native <button type="button">Save changes</button> starting pattern.",
+        expectedOutput: `The ARIA Studio generator provides a native <button type="button">Save changes</button> starting pattern.`,
         note: "The native element supplies semantics, but your implementation must still connect the intended action and test it.",
       },
       {
