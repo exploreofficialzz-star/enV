@@ -7,6 +7,7 @@ import { getAllTools, getSearchableTools, getToolByPath, getToolsByCategory } fr
 import { developerModeForLegacySlug, developerStudioForLegacySlug } from "../src/lib/developer-studios-catalog.ts";
 import { businessStudioAnchorSlug } from "../src/lib/business-studios-catalog.ts";
 import { toolTaskGuidanceSource } from "../src/lib/tool-documentation.ts";
+import { ACCESSIBILITY_STUDIO_CONTENT } from "../src/lib/accessibility-discovery.ts";
 import { isIndexableTool, toolSeoDescription, toolGuideSeoDescription, toolSeoTitle, toolGuideSeoTitle, toolSearchIntentTerms, categorySeoTitle, categoryRouteSeoTitle, articleSeoTitle, canonicalToolPath, canonicalToolName, categorySchema, technicalArticleSchema, toolSchema, organizationSchema, websiteSchema, boundedToolSeoTitle, createCanonicalSeoToolResolver, webmasterVerificationMeta, DEFAULT_SITE_DESCRIPTION, OFFICIAL_BRAND_DESCRIPTION, OFFICIAL_BRAND_SLOGAN } from "@/lib/seo-metadata";
 
 const nativeInventory = JSON.parse(readFileSync(new URL("../apps/shared/native-engine-inventory.json", import.meta.url), "utf8"));
@@ -476,7 +477,10 @@ for (const tool of result.tools) {
   assert.ok(applicationSchema.includes('"@type":"SoftwareApplication"'), "Missing SoftwareApplication schema for " + tool.id);
   assert.ok(applicationSchema.includes('"name":"' + canonicalToolName(tool) + '"'), "SoftwareApplication schema has the wrong canonical name for " + tool.id);
   assert.ok(applicationSchema.includes('"url":"https://envtools.store' + canonicalToolPath(tool) + '"'), "SoftwareApplication schema has the wrong canonical URL for " + tool.id);
-  assert.ok(applicationSchema.includes('"description":"' + tool.description.replaceAll('"', '\\"') + '"'), "SoftwareApplication schema must describe the actual tool for " + tool.id);
+  const schemaDescription = tool.category === "accessibility"
+    ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? tool.description
+    : tool.description;
+  assert.ok(applicationSchema.includes('"description":"' + schemaDescription.replaceAll('"', '\\"') + '"'), "SoftwareApplication schema must use the canonical page description for " + tool.id);
   assert.ok(applicationSchema.includes(tool.name), "SoftwareApplication schema must preserve the tool's catalogued name or search identity for " + tool.id);
   assert.ok(result.inventory.includes("https://envtools.store/tools/" + tool.category + "/" + tool.slug), "Inventory misses tool " + tool.id);
   assert.ok(result.inventory.includes("https://envtools.store/blog/tool-" + tool.id), "Inventory misses guide " + tool.id);
