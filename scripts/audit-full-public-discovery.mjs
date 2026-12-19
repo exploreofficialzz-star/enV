@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildSeoArtifacts } from "./generate-seo-artifacts.mjs";
+import { ACCESSIBILITY_STUDIO_CONTENT } from "../src/lib/accessibility-discovery.ts";
 import {
   articleSeoTitle,
   canonicalToolPath,
@@ -84,7 +85,9 @@ function createRouteSpecs(artifacts) {
         name: tool.name,
         schema: "SoftwareApplication",
         expectedTitle: toolSeoTitle(tool, artifacts.tools),
-        expectedDescription: toolSeoDescription(tool, artifacts.tools),
+        expectedDescription: tool.category === "accessibility"
+          ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? toolSeoDescription(tool, artifacts.tools)
+          : toolSeoDescription(tool, artifacts.tools),
       });
       continue;
     }
