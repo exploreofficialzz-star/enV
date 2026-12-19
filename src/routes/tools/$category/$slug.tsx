@@ -174,7 +174,7 @@ function Tool() {
       return <Navigate
         to="/tools/$category/$slug"
         params={{ category: "accessibility", slug: studio.slug }}
-        search={{ mode: mode ?? accessibilityModeFromToolId(tool.id), action: undefined, op: undefined }}
+        search={{ mode: mode ?? accessibilityModeFromToolId(slug), action: undefined, op: undefined }}
         replace
       />;
     }
