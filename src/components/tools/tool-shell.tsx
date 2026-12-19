@@ -8,7 +8,8 @@ import { ADSTERRA_ACCESS_LOAD_TIMEOUT_MS, hasVisibleAdsterraPlacement, waitForAd
 import { ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT, getAdsterraTokenFallback, setAdsterraTokenFallback, shouldUseAdsterraForAccess } from "@/lib/ads/access-mode";
 import { recordAnalyticsEvent, recordToolExecutionResult } from "@/lib/analytics/client";
 import { toolDocumentationPath } from "@/lib/tool-documentation";
-import { getRelatedTools, toolPath } from "@/lib/registry";
+import { getRelatedTools, getToolById, toolPath } from "@/lib/registry";
+import { accessibilityPeerStudioIds } from "@/lib/accessibility-discovery";
 import { applyViewMode, usePrefs } from "@/lib/storage";
 import { CATEGORY_MAP } from "@/data/categories";
 import type { ToolMeta } from "@/types/tool";
@@ -46,7 +47,14 @@ export function ToolShell({
   /** Keep only the gated execution surface for immersive tools with their own full-screen UI. */
   minimal?: boolean;
 }) {
-  const related = useMemo(() => getRelatedTools(tool, Number.MAX_SAFE_INTEGER), [tool]);
+  const related = useMemo(() => {
+    if (tool.category === "accessibility") {
+      return accessibilityPeerStudioIds(tool.id)
+        .map((id) => getToolById(id))
+        .filter((item): item is ToolMeta => Boolean(item));
+    }
+    return getRelatedTools(tool, Number.MAX_SAFE_INTEGER);
+  }, [tool]);
   const [visibleRelatedCount, setVisibleRelatedCount] = useState(6);
   const [productionTool, setProductionTool] = useState<ToolMeta | null>(null);
   const note = disclaimerText(tool);
