@@ -31,5 +31,5 @@
     "resolveJsonModule": true
   },
   "include": ["src", "server", "cloudflare.config.ts", ".cloudflare/types"],
-  "exclude": ["node_modules", "src/server.ts", "cloudflare.config.ts", ".cloudflare/types", "cloudflare-api"]
+  "exclude": ["node_modules", "cloudflare.config.ts", ".cloudflare/types", "cloudflare-api"]
 }
