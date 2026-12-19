@@ -104,3 +104,18 @@ test("category pages and the full discovery crawl share one route-title rule", (
   assert.ok(categoryRoute.includes("title: categoryRouteSeoTitle(meta.id, meta.name)"));
   assert.ok(renderedAudit.includes("expectedTitle: categoryRouteSeoTitle(category.id, category.name)"));
 });
+
+
+test("Google Search generative AI inclusion is separate from Google-Extended", () => {
+  const generator = readFileSync(new URL("./generate-seo-artifacts.mjs", import.meta.url), "utf8");
+  const robots = readFileSync(new URL("../public/robots.txt", import.meta.url), "utf8");
+  const runbook = readFileSync(new URL("../audit/seo-search-console-setup.md", import.meta.url), "utf8");
+
+  const googlebotRule = /User-agent:\\s*Googlebot\\s*\\nAllow:\\s*\\/\\s*\\nDisallow:\\s*\\/api\\//i;
+  const extendedRule = /User-agent:\\s*Google-Extended\\s*\\nAllow:\\s*\\/\\s*\\nDisallow:\\s*\\/api\\//i;
+  assert.match(robots, googlebotRule, "Googlebot must remain allowed to crawl public Search pages.");
+  assert.match(robots, extendedRule, "Google-Extended may access public pages without exposing API routes.");
+  assert.match(generator, /Google-Extended covers Gemini grounding and model use outside Search; it does not control AI Overviews or AI Mode/i);
+  assert.match(runbook, /AI Overviews and AI Mode remain governed by the separate Search generative AI setting in Search Console/i);
+  assert.match(runbook, /Google-Extended.*not a Google Search crawler/i);
+});
