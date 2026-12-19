@@ -8,6 +8,8 @@ import {
   accessibilityPeerStudioIds,
 } from "./accessibility-discovery.ts";
 import { ACCESSIBILITY_STUDIO_GUIDES, accessibilityStudioGuideForId } from "./accessibility-studio-guides.ts";
+import { getToolsByCategory } from "./registry.ts";
+import { accessibilityHubSchema, accessibilityStudioSchema } from "./seo-metadata.ts";
 
 const expectedStudioIds = [
   "contrast-checker",
@@ -89,4 +91,31 @@ test("each Studio has a complete, verified research content brief", () => {
     assert.ok(faqWords >= 200 && faqWords <= 400, id + " FAQ content must total 200–400 words");
   }
   assert.equal(Object.keys(ACCESSIBILITY_STUDIO_GUIDES).length, 8);
+});
+
+test("Accessibility structured data matches visible Studio and hub content", () => {
+  const tools = getToolsByCategory("accessibility");
+  assert.equal(tools.length, 8);
+  for (const tool of tools) {
+    const graph = accessibilityStudioSchema(tool)["@graph"] as Array<Record<string, any>>;
+    const application = graph.find((node) => node["@type"] === "SoftwareApplication");
+    const page = graph.find((node) => node["@type"] === "WebPage");
+    const organization = graph.find((node) => node["@type"] === "Organization");
+    const faq = graph.find((node) => node["@type"] === "FAQPage");
+    const visibleFaqs = [...ACCESSIBILITY_STUDIO_CONTENT[tool.id].faqs, ...ACCESSIBILITY_STUDIO_GUIDES[tool.id].faqs];
+    assert.ok(application, tool.id + " must retain its SoftwareApplication schema");
+    assert.equal(application.applicationCategory, "DeveloperApplication");
+    assert.equal(application.operatingSystem, "Web browser");
+    assert.ok(Array.isArray(application.featureList) && application.featureList.length >= 3);
+    assert.ok(page && page.mainEntity?.["@id"] === application["@id"], tool.id + " WebPage must reference its SoftwareApplication");
+    assert.ok(organization?.["@id"], tool.id + " schema must include the canonical Organization");
+    assert.equal(faq?.mainEntity?.length, visibleFaqs.length, tool.id + " FAQ schema must match the visible FAQ set");
+    assert.equal(faq.mainEntity.map((item: any) => item.name).join("|"), visibleFaqs.map((item) => item.question).join("|"));
+  }
+  const hubGraph = accessibilityHubSchema(ACCESSIBILITY_HUB_CONTENT.description, tools)["@graph"] as Array<Record<string, any>>;
+  const hubFaq = hubGraph.find((node) => node["@type"] === "FAQPage");
+  const hubPage = hubGraph.find((node) => node["@type"] === "WebPage");
+  assert.equal(hubFaq?.mainEntity?.length, ACCESSIBILITY_HUB_CONTENT.faqs.length);
+  assert.equal(hubPage?.url, "https://envtools.store/tools/accessibility");
+  assert.ok(hubGraph.some((node) => node["@type"] === "BreadcrumbList"));
 });
