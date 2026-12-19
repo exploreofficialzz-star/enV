@@ -109,8 +109,9 @@ test("Accessibility structured data matches visible Studio and hub content", () 
     assert.ok(Array.isArray(application.featureList) && application.featureList.length >= 3);
     assert.ok(page && page.mainEntity?.["@id"] === application["@id"], tool.id + " WebPage must reference its SoftwareApplication");
     assert.ok(organization?.["@id"], tool.id + " schema must include the canonical Organization");
-    assert.equal(faq?.mainEntity?.length, visibleFaqs.length, tool.id + " FAQ schema must match the visible FAQ set");
-    assert.equal(faq.mainEntity.map((item: any) => item.name).join("|"), visibleFaqs.map((item) => item.question).join("|"));
+    assert.ok(faq && Array.isArray(faq.mainEntity), tool.id + " must publish FAQPage structured data");
+    assert.equal(faq.mainEntity.length, visibleFaqs.length, tool.id + " FAQ schema must match the visible FAQ set");
+    assert.deepEqual(faq.mainEntity.map((item: any) => item.name), visibleFaqs.map((item) => item.question));
   }
   const hubGraph = accessibilityHubSchema(ACCESSIBILITY_HUB_CONTENT.description, tools)["@graph"] as Array<Record<string, any>>;
   const hubFaq = hubGraph.find((node) => node["@type"] === "FAQPage");
