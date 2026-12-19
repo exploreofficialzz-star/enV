@@ -278,7 +278,11 @@ export function inspectJsonLd(source) {
     const graph = entity["@graph"];
     if (!nodeTypes.length && graph === undefined) errors.push("A top-level JSON-LD entity must declare a non-empty @type.");
     else if (nodeTypes.some((value) => typeof value !== "string" || !value.trim())) errors.push("A top-level JSON-LD entity has an invalid @type.");
-    else for (const value of nodeTypes) types.add(value);
+    else {
+      for (const value of nodeTypes) {
+        if (typeof value === "string") types.add(value);
+      }
+    }
     if (nodeTypes.length) nodeCount += 1;
     if (graph !== undefined) {
       if (!Array.isArray(graph)) errors.push("@graph must be an array when present.");
