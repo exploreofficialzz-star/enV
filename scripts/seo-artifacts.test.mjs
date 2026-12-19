@@ -138,5 +138,6 @@ test("Accessibility hub and Studio pages expose one canonical, server-rendered d
   assert.ok(toolRoute.includes('slug.startsWith("color-blindness-") ? "vision"'), "Color-vision aliases must open the color-vision workflow in Color Contrast Studio.");
   assert.ok(seoCheck.includes("expectedAccessibilitySitemapUrls"));
   const fullAudit = readFileSync(new URL("./audit-full-public-discovery.mjs", import.meta.url), "utf8");
+  assert.ok(fullAudit.includes('["public/sitemap-accessibility.xml", artifacts.accessibilitySitemap]'), "The rendered discovery crawl must verify the dedicated sitemap file.");
   assert.ok(fullAudit.includes("ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription"), "Rendered discovery audit must expect the canonical Studio description.");
 });
