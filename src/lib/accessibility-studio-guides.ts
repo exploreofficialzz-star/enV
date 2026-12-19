@@ -204,7 +204,7 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       {
         title: "Missing alternative text",
         input: '<img src="event.jpg">',
-        expectedOutput: "The bulk triage workflow identifies the missing alt attribute and recommends adding a contextual alternative or using alt=\\"\\" when the image is decorative.",
+        expectedOutput: `The bulk triage workflow identifies the missing alt attribute and recommends adding a contextual alternative or using alt="" when the image is decorative.`,
         note: "The checker cannot infer the image's purpose from the filename or tag alone.",
       },
       {
