@@ -17,6 +17,7 @@ import {
 } from "@/lib/registry";
 import {
   getToolDocumentation,
+  isIndexableToolGuide,
   toolCategoryLabel,
   toolDocumentationPath,
   toolDocumentationSummary,
@@ -29,7 +30,7 @@ import { toolSocialCard, articleSocialCard } from "@/lib/seo-social-cards";
 
 const seoGuideCandidateMap = new Map(getSearchableTools().map((tool) => [tool.id, tool]));
 for (const tool of getToolsByCategory("accessibility")) seoGuideCandidateMap.set(tool.id, tool);
-const CANONICAL_SEO_GUIDES = canonicalSeoTools([...seoGuideCandidateMap.values()]);
+const CANONICAL_SEO_GUIDES = canonicalSeoTools([...seoGuideCandidateMap.values()]).filter(isIndexableToolGuide);
 const resolveCanonicalSeoGuide = createCanonicalSeoToolResolver(CANONICAL_SEO_GUIDES);
 
 export const Route = createFileRoute("/blog/$slug")({
@@ -61,18 +62,19 @@ export const Route = createFileRoute("/blog/$slug")({
     if (!loaderData) return { meta: [{ name: "robots", content: "noindex,follow" }] };
     if (loaderData.kind === "article") {
       const path = "/blog/" + params.slug;
+      const socialCard = articleSocialCard(loaderData.article);
       return seoPageHead({
         title: articleSeoTitle(loaderData.article.title),
         description: loaderData.article.summary,
         path,
         type: "article",
-        ...articleSocialCard(loaderData.article),
-        structuredData: articleSchema(loaderData.article.title, loaderData.article.summary, path, loaderData.article.category)
+        ...socialCard,
+        structuredData: articleSchema(loaderData.article.title, loaderData.article.summary, path, loaderData.article.category, socialCard.image)
       });
     }
     const path = "/blog/tool-" + loaderData.tool.id;
     const description = toolGuideSeoDescription(loaderData.tool, CANONICAL_SEO_GUIDES);
-    if (!isIndexableTool(loaderData.tool)) {
+    if (!isIndexableTool(loaderData.tool) || !isIndexableToolGuide(loaderData.tool)) {
       return seoPageHead({
         title: toolGuideSeoTitle(loaderData.tool),
         description,
@@ -107,13 +109,14 @@ export const Route = createFileRoute("/blog/$slug")({
         links: [{ rel: "canonical", href: "https://envtools.store/blog/tool-" + canonicalGuideTool.id }],
       };
     }
+    const socialCard = toolSocialCard(loaderData.tool, CANONICAL_SEO_GUIDES, "guides");
     return seoPageHead({
       title: toolGuideSeoTitle(loaderData.tool, CANONICAL_SEO_GUIDES),
       description,
       path,
       type: "article",
-      ...toolSocialCard(loaderData.tool, CANONICAL_SEO_GUIDES, "guides"),
-      structuredData: technicalArticleSchema(loaderData.tool, description, path)
+      ...socialCard,
+      structuredData: technicalArticleSchema(loaderData.tool, description, path, socialCard.image)
     });
   },
   component: BlogResourcePage,
