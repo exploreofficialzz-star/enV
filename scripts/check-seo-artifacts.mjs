@@ -7,7 +7,7 @@ import { getAllTools, getSearchableTools, getToolByPath, getToolsByCategory } fr
 import { developerModeForLegacySlug, developerStudioForLegacySlug } from "../src/lib/developer-studios-catalog.ts";
 import { businessStudioAnchorSlug } from "../src/lib/business-studios-catalog.ts";
 import { isIndexableToolGuide, toolTaskGuidanceSource } from "../src/lib/tool-documentation.ts";
-import { isIndexableTool, toolSeoDescription, toolGuideSeoDescription, toolSeoTitle, toolGuideSeoTitle, toolSearchIntentTerms, categorySeoTitle, categoryRouteSeoTitle, articleSeoTitle, canonicalToolPath, canonicalToolName, categorySchema, articleSchema, technicalArticleSchema, toolSchema, organizationSchema, websiteSchema, boundedToolSeoTitle, createCanonicalSeoToolResolver, webmasterVerificationMeta, DEFAULT_SITE_DESCRIPTION } from "@/lib/seo-metadata";
+import { isIndexableTool, toolSeoDescription, toolGuideSeoDescription, toolSeoTitle, toolGuideSeoTitle, toolSearchIntentTerms, categorySeoTitle, categoryRouteSeoTitle, articleSeoTitle, canonicalToolPath, canonicalToolName, categorySchema, articleSchema, technicalArticleSchema, toolSchema, organizationSchema, websiteSchema, boundedToolSeoTitle, createCanonicalSeoToolResolver, webmasterVerificationMeta, DEFAULT_SITE_DESCRIPTION, OFFICIAL_BRAND_DESCRIPTION, OFFICIAL_BRAND_SLOGAN } from "@/lib/seo-metadata";
 
 const nativeInventory = JSON.parse(readFileSync(new URL("../apps/shared/native-engine-inventory.json", import.meta.url), "utf8"));
 const result = buildSeoArtifacts();
