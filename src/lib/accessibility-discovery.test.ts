@@ -41,6 +41,8 @@ test("each canonical Studio has distinct, concise search metadata and a self-con
     const words = copy.answer.trim().split(/\s+/).length;
     assert.ok(words >= 40 && words <= 70, id + " direct answer should remain concise and independently useful");
     assert.ok(copy.capabilities.length >= 3);
+    const featureWords = copy.capabilities.reduce((sum, feature) => sum + feature.trim().split(/\\s+/).filter(Boolean).length, 0);
+    assert.ok(featureWords >= 100 && featureWords <= 200, id + " verified feature details must total 100–200 words");
     assert.ok(copy.criteria.length > 0);
     assert.ok(copy.faqs.length >= 2);
   }
