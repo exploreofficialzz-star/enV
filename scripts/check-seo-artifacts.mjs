@@ -565,7 +565,7 @@ for (const tool of result.guideTools) {
   assert.ok(guideSchema.includes('"url":"https://envtools.store' + canonicalToolPath(tool) + '"'), "Guide schema has the wrong canonical tool URL for " + tool.id);
   assert.ok(guideSchema.includes('"mainEntityOfPage":{"@id":"https://envtools.store' + guide + '"}'), "Guide schema has the wrong canonical guide URL for " + tool.id);
   assert.ok(guideSchema.includes('"author":{"@id":"https://envtools.store/#organization"}'), "Guide author must reference the enV organization: " + tool.id);
-  assert.ok(guideSchema.includes('"https://envtools.store/og/guides/"' + encodeURIComponent(tool.id)), "Guide schema must include its social image: " + tool.id);
+  assert.ok(guideSchema.includes("https://envtools.store/og/guides/" + encodeURIComponent(tool.id) + "?v=7"), "Guide schema must include its generated social image: " + tool.id);
   assert.ok(result.urls.includes(guide), "Missing public guide sitemap entry for " + tool.id);
   assert.ok(result.llms.includes("https://envtools.store/sitemap.xml"), "llms.txt must point to the complete indexable guide sitemap.");
   if (tool.category === "developer" && !tool.tags.includes("developer-studio")) {
