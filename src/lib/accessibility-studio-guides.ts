@@ -63,6 +63,14 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
         question: "How does alpha transparency affect a contrast result?",
         answer: "The Studio accepts alpha-bearing color syntax and composites the foreground and background against the supplied canvas before evaluating the rendered pair. Enter the real underlying canvas color; an unknown or different canvas can change the result.",
       },
+      {
+        question: "Can this Studio check text over a photograph or gradient?",
+        answer: "Not by inspecting the image or gradient itself. It calculates supplied foreground, background, and canvas colors. You must inspect the final rendered region, account for every underlying surface, and test representative points and states in the actual design.",
+      },
+      {
+        question: "When should I review SC 1.4.3 versus SC 1.4.11?",
+        answer: "SC 1.4.3 applies to qualifying text and images of text. SC 1.4.11 applies to qualifying visual information needed to identify user-interface components and graphical objects. The context determines which criterion applies.",
+      },
     ],
   },
   "focus-state-checker": {
@@ -104,6 +112,14 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       {
         question: "Why is outline:none a keyboard accessibility risk?",
         answer: "Removing the browser's default outline without providing a clear replacement can leave keyboard users unable to see which control is active. Keep a visible indicator for keyboard focus and check it against the actual surfaces around the control.",
+      },
+      {
+        question: "Does the playground verify focus is not obscured by my sticky header?",
+        answer: "No. The playground only shows its own sample controls. It cannot inspect sticky headers, footers, dialogs, or clipped content in your product. Tab through the complete rendered page and verify the focused component remains visible.",
+      },
+      {
+        question: "What does WCAG 2.2 Focus Appearance require?",
+        answer: "SC 2.4.13 sets requirements for the area and contrast change of a visible focus indicator, subject to its exceptions. The Studio can generate and preview a ring, but it does not calculate the full criterion for every production component.",
       },
     ],
   },
@@ -147,6 +163,14 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
         question: "Can a CSS snippet check detect motion in video or canvas?",
         answer: "No. A static snippet review cannot inspect every frame of external video or canvas animation, or every animation created dynamically by JavaScript. Test those experiences separately, including flashing risks and the real reduced-motion preference.",
       },
+      {
+        question: "When does moving content need a pause, stop, or hide control?",
+        answer: "SC 2.2.2 addresses certain automatically started moving, blinking, scrolling, or auto-updating information when its duration and presentation meet the criterion's conditions. Review the criterion and its exceptions against the actual content.",
+      },
+      {
+        question: "Can the Studio prove that an interface has no harmful flashing?",
+        answer: "No. A static snippet check is not a complete frame-by-frame review of every rendered element, video, canvas, or dynamically generated effect. Review the real content and test the relevant flashing criteria separately.",
+      },
     ],
   },
   "alt-text-checker": {
@@ -188,6 +212,14 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       {
         question: "Can an alt-text checker decide whether an image is decorative?",
         answer: "No. A checker can inspect attributes and flag patterns, but it cannot determine an image's purpose from markup alone. Review nearby text, the image's role, and whether the information or function is already available elsewhere.",
+      },
+      {
+        question: "Should I use the image filename as its alternative text?",
+        answer: "Usually not. A filename rarely explains the image's purpose to someone who cannot see it. Write concise wording that conveys the information or function the image adds in that page context, and avoid repeating nearby text.",
+      },
+      {
+        question: "Does the announcement preview match NVDA, JAWS, or VoiceOver?",
+        answer: "No. The preview illustrates how supplied image tags may be represented. Actual output depends on the browser, screen reader, settings, and surrounding page. Test the complete page with the assistive technologies used by your audience.",
       },
     ],
   },
@@ -231,6 +263,14 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
         question: "Does WCAG require one fixed font size or line height?",
         answer: "No. WCAG includes requirements for text resizing and for applying text-spacing overrides without losing content or functionality, but it does not prescribe one universal font size or line-height value for every page.",
       },
+      {
+        question: "Can I use these readability scores for languages other than English?",
+        answer: "No. The current estimate uses English word and syllable patterns. Do not apply its scores to other languages or treat the result as a validated measurement for multilingual content.",
+      },
+      {
+        question: "Does the plain-language helper rewrite a whole document?",
+        answer: "No. It applies a limited set of phrase substitutions to the text you enter. Review every suggested change for meaning, tone, accuracy, and specialist terminology, then test the revised content with intended readers.",
+      },
     ],
   },
   "aria-checker": {
@@ -272,6 +312,14 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       {
         question: "Is the Studio's accessibility tree the same as the browser's tree?",
         answer: "No. It is a DOM-based approximation of likely controls, names, roles, and selected authored states. Verify the browser's computed accessibility tree and test the rendered component with the assistive technologies your users rely on.",
+      },
+      {
+        question: "Should I add role=button to a native button element?",
+        answer: "Usually not. A native button already exposes button semantics and keyboard behavior. Prefer native HTML rather than adding redundant ARIA, and use ARIA only when it supplies a needed name, state, or relationship that the native element does not express.",
+      },
+      {
+        question: "Does the generated tabs example implement the complete tab interaction?",
+        answer: "No. It is a markup starting point. A complete tabs widget also needs the correct focus and arrow-key behavior, selected-state updates, panel relationships, and appropriate interaction semantics. Implement and test those behaviors in the rendered component.",
       },
     ],
   },
@@ -315,6 +363,14 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
         question: "What should I test besides the Tab key?",
         answer: "Test the keys expected by each control pattern, which may include Enter, Space, Escape, and arrow keys. Confirm that focus stays visible, moves in a meaningful order, and is never trapped.",
       },
+      {
+        question: "Should I use positive tabindex values to set the focus order?",
+        answer: "Generally no. Positive tabindex values can create a sequence that differs from the natural document order and is difficult to maintain. Prefer semantic controls in a logical DOM order, using tabindex 0 or -1 only for appropriate cases.",
+      },
+      {
+        question: "Do all keyboard controls use Enter and Space in the same way?",
+        answer: "No. Expected keys depend on the control pattern. Native buttons, links, checkboxes, tabs, and menus have different behaviors. Use platform conventions and test the actual widget instead of applying one key sequence to every control.",
+      },
     ],
   },
   "form-checker": {
@@ -356,6 +412,14 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       {
         question: "Does the form walkthrough send the entered email anywhere?",
         answer: "No. The walkthrough is a local demonstration of a simple email validation state. Its success message explicitly says the sample did not send anything; it is not connected to an email service or backend submission.",
+      },
+      {
+        question: "Should an error be communicated with color alone?",
+        answer: "No. Provide text that identifies the error and explains how to correct it where possible. Color can reinforce the message, but it should not be the only way a user can distinguish an invalid field or required action.",
+      },
+      {
+        question: "Should focus always move to the first invalid field after submission?",
+        answer: "Not in every design. Choose a predictable error strategy for the form, make the errors discoverable and associated with their fields, and ensure focus and announcements support recovery without surprising users.",
       },
     ],
   },
