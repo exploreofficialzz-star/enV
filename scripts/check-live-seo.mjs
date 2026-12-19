@@ -4,8 +4,8 @@ import { SEO_CANONICAL_ORIGIN, SEO_REDIRECT_HOSTS } from "./seo-domain-policy.mj
 import { DEPLOYMENT_WAIT_TIMEOUT_MS, waitForHomepageDeployment as waitForMatchingHomepageDeployment } from "./live-seo-deployment-wait.mjs";
 
 const ORIGIN = SEO_CANONICAL_ORIGIN;
-const EXPECTED_HOMEPAGE_TITLE = "enV | Professional Workspaces, Tools & Software";
-const EXPECTED_HOMEPAGE_DESCRIPTION = "enV is a comprehensive tools and software platform for professional workspaces, development, design, business, commerce, creative production and everyday work.";
+const EXPECTED_HOMEPAGE_TITLE = "enV";
+const EXPECTED_HOMEPAGE_DESCRIPTION = "enV is a marketplace of workspaces and tools for any kind of work — development, design, audio, video, files, data, and more—available on web, Android, and iOS.";
 const EXPECTED_BUILD_SHA = process.env.GITHUB_SHA?.trim() ?? "";
 const USER_AGENT = "enV-production-seo-smoke/1.0";
 const failures = [];
@@ -86,13 +86,14 @@ async function checkStaticAssets() {
   for (const section of [
     "# enV", "## Primary pages", "## Public tool categories",
     "## Canonical public tool pages", "## All public tool guides",
-    "## Product articles", "## Brand identity and search names", "## Accuracy",
+    "## Product articles", "## Official brand identity", "## Accuracy",
   ]) assert(llms.includes(section), "llms.txt is missing required section: " + section);
   for (const phrase of [
-    "- Official product name: enV; canonical website: " + ORIGIN + ".",
-    "- Search names such as enV tools, enV platform, enV online tools, enV social, enV social tools, envtools, and envtools.store refer to enV and this canonical website.",
-    "- Searches for enV social relate to enV's social media content tools and public community features;",
-  ]) assert(llms.includes(phrase), "llms.txt is missing verified enV brand-discovery context: " + phrase);
+    "- Official product name: enV.",
+    "- Official slogan: All the tools and workspaces in one place.",
+    "- Canonical website: " + ORIGIN + ".",
+  ]) assert(llms.includes(phrase), "llms.txt is missing official enV brand identity: " + phrase);
+  assert(!llms.includes("Search names such as"), "llms.txt must not publish unrelated product-name aliases.");
   assert(llms.includes(ORIGIN + "/sitemap.xml"), "llms.txt does not reference the canonical sitemap");
   checked.push({ path: "/llms.txt", status: llmsResponse.status, bytes: Buffer.byteLength(llms) });
 
