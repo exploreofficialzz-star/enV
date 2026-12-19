@@ -37,7 +37,7 @@ test("each canonical Studio has distinct, concise search metadata and a self-con
     titles.add(copy.seoTitle);
     assert.ok(copy.seoDescription.length <= 160, id + " meta description should be bounded");
     const words = copy.answer.trim().split(/\s+/).length;
-    assert.ok(words >= 35 && words <= 75, id + " direct answer should remain concise and independently useful");
+    assert.ok(words >= 40 && words <= 70, id + " direct answer should remain concise and independently useful");
     assert.ok(copy.capabilities.length >= 3);
     assert.ok(copy.criteria.length > 0);
     assert.ok(copy.faqs.length >= 2);
@@ -68,7 +68,7 @@ test("each Studio links to at most three relevant peer Studios", () => {
 });
 
 test("each Studio has a complete, verified research content brief", () => {
-  const wordCount = (value: string) => value.trim().split(/\\s+/).filter(Boolean).length;
+  const wordCount = (value: string) => value.trim().split(/\s+/).filter(Boolean).length;
   for (const id of expectedStudioIds) {
     const guide = accessibilityStudioGuideForId(id);
     const discovery = ACCESSIBILITY_STUDIO_CONTENT[id];
@@ -79,7 +79,7 @@ test("each Studio has a complete, verified research content brief", () => {
     assert.ok(howToWords >= 100 && howToWords <= 200, id + " usage steps must total 100–200 words");
     assert.ok(guide.useCases.length >= 3, id + " must cover role-specific use cases");
     const useCaseWords = guide.useCases.reduce((sum, item) => sum + wordCount(item), 0);
-    assert.ok(useCaseWords >= 80 && useCaseWords <= 150, id + " use cases must total 80–150 words");
+    assert.ok(useCaseWords >= 100 && useCaseWords <= 150, id + " use cases must total 80–150 words");
     assert.ok(guide.examples.length >= 2, id + " must provide concrete input/output examples");
     assert.ok(wordCount(guide.limitations) >= 60 && wordCount(guide.limitations) <= 120, id + " limitations must be explicit and useful");
     assert.ok(wordCount(guide.privacy) >= 40 && wordCount(guide.privacy) <= 80, id + " privacy scope must be specific");
