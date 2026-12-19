@@ -4,6 +4,14 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - "public/robots.txt"
+      - "src/lib/tool-documentation.ts"
+      - "src/lib/seo-metadata.ts"
+      - "src/routes/__root.tsx"
+      - "src/routes/blog.$slug.tsx"
+      - "scripts/generate-seo-artifacts.mjs"
+      - "scripts/check-seo-rendered-routes.mjs"
+      - "audit/discovery/AI-CRAWLER-PUBLISHER-POLICY.md"
       - ".github/workflows/seo-canonical-domain.yml"
       - "vercel.json"
       - "scripts/seo-domain-policy.mjs"
@@ -14,6 +22,14 @@ on:
   push:
     branches: [main]
     paths:
+      - "public/robots.txt"
+      - "src/lib/tool-documentation.ts"
+      - "src/lib/seo-metadata.ts"
+      - "src/routes/__root.tsx"
+      - "src/routes/blog.$slug.tsx"
+      - "scripts/generate-seo-artifacts.mjs"
+      - "scripts/check-seo-rendered-routes.mjs"
+      - "audit/discovery/AI-CRAWLER-PUBLISHER-POLICY.md"
       - ".github/workflows/seo-canonical-domain.yml"
       - "vercel.json"
       - "scripts/seo-domain-policy.mjs"

@@ -454,10 +454,11 @@ export function toolDocumentationSummary(tool: ToolMeta): string {
   const name = tool.name.trim();
   const engine = tool.engine.type;
 
+  if (isCompleteSentence) return description;
+
   if (engine === "calculator") {
     return `Use ${name} to calculate results from the values you enter. Confirm the field labels, units, and assumptions, then check the output before relying on it.`;
   }
-  if (isCompleteSentence) return description;
 
   // Guide-specific overview text is rendered in the guide body. Keep the
   // search snippet independently worded so it is not repeated verbatim.
@@ -1290,6 +1291,16 @@ function toolSpecificGuidance(tool: ToolMeta): ToolSpecificGuidance {
 /** Describe which authored guidance layer supplies a tool guide's task-specific content. */
 export function toolTaskGuidanceSource(tool: ToolMeta): ToolTaskGuidanceSource {
   return toolSpecificGuidanceBase(tool).source ?? "catalogue-fallback";
+}
+
+/**
+ * Only guides with authored studio- or operation-specific instructions are
+ * promoted to search landing pages. Lower-specificity guidance remains
+ * available in the product but is not mass-published as separate index pages.
+ */
+export function isIndexableToolGuide(tool: ToolMeta): boolean {
+  const source = toolTaskGuidanceSource(tool);
+  return source === "studio-specific" || source === "operation-specific";
 }
 
 function engineLabel(tool: ToolMeta): string {

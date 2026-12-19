@@ -17,6 +17,13 @@ Use https://envtools.store as the only canonical website origin. The application
 
 A URL listed in the sitemap is only a discovery hint. Google decides independently whether a URL is eligible, indexed, or shown for a query.
 
+### AI-use preferences and content indexing
+
+The codebase now records provider-specific search, retrieval, and AI-training choices in [the enV AI crawler and publisher policy](./discovery/AI-CRAWLER-PUBLISHER-POLICY.md). These controls are deliberately separate: Google-Extended is allowed for Gemini model training and non-Search grounding, while Google Search generative AI inclusion remains the independent Search Console control above. Bingbot Search remains allowed, with a page-level ai-training:disallow preference published for Microsoft to begin honoring from February 1, 2027 as it recrawls pages.
+
+The private /userbehavior route still contains noarchive alongside noindex,nofollow,nosnippet. Keep those privacy/index controls in place; it is not a public search landing page. Microsoft announced a temporary AI-grounding transition for sites using NoArchive or NoCache as of December 15, 2026. Check Bing Webmaster Tools for an applicable transition prompt and record any required temporary preference before March 1, 2027. The new Bingbot training tag is separate and does not set an AI-grounding preference.
+
+
 ## 3. Bing Webmaster Tools
 
 1. Add https://envtools.store in Bing Webmaster Tools. Importing the verified Google Search Console property is an option where available.

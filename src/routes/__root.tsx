@@ -5,7 +5,8 @@ import { useEffect } from "react";
 import { cacheCurrentEnVNavigation, prepareEnVOfflineShell, registerEnVServiceWorker } from "@/lib/offline/tool-package-client";
 import appCss from "../styles.css?url";
 import { DEFAULT_SITE_DESCRIPTION, webmasterVerificationMeta, websiteSchema, isIndexableTool } from "@/lib/seo-metadata";
-import { getToolByPath, getToolsByCategory } from "@/lib/registry";
+import { isIndexableToolGuide } from "@/lib/tool-documentation";
+import { getSearchableTools, getToolById, getToolByPath, getToolsByCategory } from "@/lib/registry";
 import type { CategoryId } from "@/types/tool";
 import { businessStudioAnchorSlug } from "@/lib/business-studios-catalog";
 import { decodeDiscoveryState, isIndexableDiscoveryState } from "@/lib/discovery-filters";
@@ -30,6 +31,12 @@ function routeRobotsPolicy(matches?: Array<{
   const hasPageRoute = matches?.some((match) => Boolean(match.routeId) && match.routeId !== "__root__") ?? false;
   const notFoundRoute = matches?.some((match) => /not.?found/i.test(match.routeId ?? "")) ?? false;
   const privateRoute = NON_INDEXABLE_PATHS.some((prefix) => path === prefix || path.startsWith(prefix + "/"));
+  const guideRoute = path.match(/^\/blog\/tool-([^/]+)$/);
+  if (guideRoute) {
+    const guideTool = getToolById(guideRoute[1])
+      ?? getSearchableTools().find((tool) => tool.id === guideRoute[1]);
+    if (!guideTool || !isIndexableToolGuide(guideTool)) return "noindex,follow";
+  }
   if (path === "/tools") {
     const toolsIndexMatch = [...(matches ?? [])].reverse().find(
       (match) => (match.pathname.replace(/\/+$/, "") || "/") === "/tools",
@@ -134,6 +141,7 @@ export const Route = createRootRoute({
       { name: "application-name", content: APP_NAME },
       { name: "description", content: DEFAULT_SITE_DESCRIPTION },
       { name: "robots", content: routeRobotsPolicy(matches) },
+      { name: "Bingbot", content: "ai-training:disallow" },
       { name: "env-build-sha", content: __ENV_BUILD_SHA__ },
       { name: "theme-color", content: "#ffffff" },
       ...webmasterVerificationMeta(),

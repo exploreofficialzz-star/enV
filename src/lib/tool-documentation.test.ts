@@ -8,7 +8,7 @@ import { DEVELOPER_STUDIOS, developerModeForLegacySlug, developerStudioForLegacy
 import { BUSINESS_STUDIO_ENTRY_ANCHORS } from "@/lib/business-studios-catalog";
 import { runDeveloperStudio } from "@/lib/engines/developer-studios";
 import { canonicalSeoTools, isIndexableTool } from "@/lib/seo-metadata";
-import { getToolDocumentation, toolTaskGuidanceSource, toolDocumentationSummary } from "@/lib/tool-documentation";
+import { getToolDocumentation, isIndexableToolGuide, toolTaskGuidanceSource, toolDocumentationSummary } from "@/lib/tool-documentation";
 import { groupToolsBySubcategory } from "@/lib/category-tool-groups";
 import { parseMarketingToolId } from "@/components/engines/marketing-engine-utils";
 import { parseSocialToolId } from "@/components/engines/social-engine-utils";
@@ -1028,4 +1028,28 @@ test("Scene Studio is searchable, indexable and has its own practical guide", ()
   assert.equal(isIndexableTool(tool), true);
   assert.ok(canonicalSeoTools(getSearchableTools()).some((candidate) => candidate.id === "scene-studio"));
   assert.equal(toolTaskGuidanceSource(tool), "operation-specific");
+  assert.equal(isIndexableToolGuide(tool), true);
+});
+
+test("only guides with authored task-specific instructions are indexable", () => {
+  const candidates = canonicalSeoTools([
+    ...getSearchableTools(),
+    ...getToolsByCategory("accessibility"),
+  ]);
+  const eligible = candidates.filter(isIndexableToolGuide);
+  const excluded = candidates.filter((tool) => !isIndexableToolGuide(tool));
+  assert.ok(eligible.length > 0);
+  assert.ok(excluded.length > 0);
+  for (const tool of eligible) {
+    assert.ok(["studio-specific", "operation-specific"].includes(toolTaskGuidanceSource(tool)));
+  }
+});
+
+test("complete authored calculator descriptions are preserved for guide snippets", () => {
+  const tool = {
+    name: "Compound Interest Calculator",
+    description: "Calculate compound interest from principal, rate, compounding frequency and investment duration, then review the accumulated balance.",
+    engine: { type: "calculator" },
+  } as unknown as ToolMeta;
+  assert.equal(toolDocumentationSummary(tool), tool.description);
 });
