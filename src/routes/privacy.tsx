@@ -24,7 +24,7 @@ function Privacy() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="text-lg font-semibold text-fg">A local-first toolkit—with some connected features</h2>
+        <h2 className="text-lg font-semibold text-fg">A local-first approach to workspaces and online tools</h2>
         <p>Many tools run directly on your device. When a tool needs a server, an AI model, or a media processor, information needed for that operation is sent to the enV service or the processor configured for that feature. Tool screens should be treated as the guide to whether a task is local or connected.</p>
         <p>Do not submit passwords, payment-card details, confidential business material, or sensitive personal information to a connected tool unless you have reviewed the relevant provider and are comfortable with its handling.</p>
       </section>
