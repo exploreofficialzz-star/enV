@@ -13,6 +13,9 @@ export const DEFAULT_SITE_DESCRIPTION = "enV is a marketplace of workspaces and 
 export const DEFAULT_SOCIAL_IMAGE = SITE_ORIGIN + "/og.jpg";
 
 export function absoluteSiteUrl(path: string): string {
+  // Structured-data image helpers already return absolute canonical URLs;
+  // preserve them instead of prefixing the site origin a second time.
+  if (/^https?:\/\//i.test(path)) return path;
   const normalized = path.startsWith("/") ? path : "/" + path;
   return SITE_ORIGIN + normalized;
 }
@@ -475,14 +478,22 @@ export function categorySchema(name: string, description: string, path: string, 
   ]);
 }
 
-export function articleSchema(title: string, description: string, path: string, articleSection?: string) {
+export function articleSchema(
+  title: string,
+  description: string,
+  path: string,
+  articleSection?: string,
+  image?: string,
+) {
   return withBreadcrumbs({
     "@type": "Article",
     headline: title,
     description: cleanMetaDescription(description, 300),
-    mainEntityOfPage: absoluteSiteUrl(path),
+    image: image ? [absoluteSiteUrl(image)] : undefined,
+    author: { "@id": EN_V_ENTITY_IDS.organization },
+    mainEntityOfPage: { "@id": absoluteSiteUrl(path) },
     articleSection: articleSection ?? "enV Guides",
-    publisher: organizationSchema(),
+    publisher: { "@id": EN_V_ENTITY_IDS.organization },
     inLanguage: "en",
   }, [
     { name: "Home", path: "/" },
@@ -491,19 +502,21 @@ export function articleSchema(title: string, description: string, path: string, 
   ]);
 }
 
-export function technicalArticleSchema(tool: ToolMeta, description: string, path: string) {
+export function technicalArticleSchema(tool: ToolMeta, description: string, path: string, image?: string) {
   return withBreadcrumbs({
     "@type": "TechArticle",
     headline: tool.name + ": documentation and usage guide",
     description: cleanMetaDescription(description, 300),
+    image: image ? [absoluteSiteUrl(image)] : undefined,
+    author: { "@id": EN_V_ENTITY_IDS.organization },
     about: {
       "@type": "SoftwareApplication",
       name: canonicalToolName(tool),
       url: absoluteSiteUrl(canonicalToolPath(tool)),
       keywords: toolSearchIntentTerms(tool).join(", "),
     },
-    mainEntityOfPage: absoluteSiteUrl(path),
-    publisher: organizationSchema(),
+    mainEntityOfPage: { "@id": absoluteSiteUrl(path) },
+    publisher: { "@id": EN_V_ENTITY_IDS.organization },
     inLanguage: "en",
   }, [
     { name: "Home", path: "/" },

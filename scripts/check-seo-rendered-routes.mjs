@@ -5,7 +5,7 @@ import { CATEGORIES } from "../src/data/categories.ts";
 import { BLOG_ARTICLES } from "../src/data/blog-articles.ts";
 import { getSearchableTools, getToolsByCategory, toolPath } from "../src/lib/registry.ts";
 import { isIndexableTool, canonicalSeoTools, canonicalToolPath, toolSeoTitle, toolGuideSeoTitle } from "../src/lib/seo-metadata.ts";
-import { toolDocumentationPath } from "../src/lib/tool-documentation.ts";
+import { isIndexableToolGuide, toolDocumentationPath } from "../src/lib/tool-documentation.ts";
 import { isToolUnderProduction } from "../src/lib/production-notice.ts";
 
 const baseUrl = new URL(process.env.SEO_AUDIT_BASE_URL ?? "http://127.0.0.1:8080");
@@ -15,7 +15,7 @@ const routes = [
   { path: "/community", kind: "indexable", schema: "CollectionPage" },
   { path: "/tools/developer/json-studio", kind: "indexable", schema: "SoftwareApplication" },
   { path: "/blog/tool-json-studio", kind: "indexable", schema: "TechArticle" },
-  { path: "/blog/tool-json-formatter", kind: "indexable", schema: "TechArticle", aboutUrl: "https://envtools.store/tools/developer/json-studio", aboutName: "JSON Studio" },
+  { path: "/blog/tool-json-formatter", kind: "noindex" },
   { path: "/about", kind: "indexable", schema: "AboutPage" },
   { path: "/pricing", kind: "indexable", schema: "WebPage" },
   { path: "/help", kind: "indexable", schema: "CollectionPage" },
@@ -45,6 +45,7 @@ const routeMap = new Map(routes.map((route) => [route.path, route]));
 const seoCandidateMap = new Map(getSearchableTools().map((tool) => [tool.id, tool]));
 for (const tool of getToolsByCategory("accessibility")) seoCandidateMap.set(tool.id, tool);
 const canonicalSeoRecords = canonicalSeoTools([...seoCandidateMap.values()]);
+const canonicalGuideRecords = canonicalSeoRecords.filter(isIndexableToolGuide);
 const canonicalToolPages = canonicalSeoRecords.filter((tool) =>
   tool.category !== "developer" || tool.tags.includes("developer-studio")
 );
@@ -85,7 +86,7 @@ const toolCollisionRoutes = addTitleCollisionRoutes(
   "SoftwareApplication",
 );
 const guideCollisionRoutes = addTitleCollisionRoutes(
-  canonicalSeoRecords,
+  canonicalGuideRecords,
   toolGuideSeoTitle,
   (tool) => ({ path: "/blog/tool-" + tool.id }),
   "TechArticle",
@@ -114,10 +115,15 @@ for (const category of CATEGORIES) {
     routeMap.set(guidePath, {
       ...(routeMap.get(guidePath) ?? {}),
       path: guidePath,
-      kind: "indexable",
-      schema: "TechArticle",
+      kind: isIndexableToolGuide(sampleTool) ? "indexable" : "noindex",
+      ...(isIndexableToolGuide(sampleTool) ? { schema: "TechArticle" } : {}),
     });
   }
+}
+const fallbackGuide = canonicalSeoRecords.find((tool) => !isIndexableToolGuide(tool));
+if (fallbackGuide) {
+  const path = "/blog/tool-" + fallbackGuide.id;
+  routeMap.set(path, { path, kind: "noindex" });
 }
 for (const article of BLOG_ARTICLES) {
   const articlePath = "/blog/" + article.slug;

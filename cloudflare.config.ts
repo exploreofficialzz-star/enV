@@ -1,5 +1,5 @@
 import { bindings, defineConfig } from "cf/config";
-import * as entrypoint from "./src/server.ts" with { type: "cf-worker" };
+import * as entrypoint from "./cloudflare-worker.ts" with { type: "cf-worker" };
 import { apiWorker } from "./cloudflare-api/cloudflare.config.ts";
 
 /**

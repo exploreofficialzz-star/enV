@@ -104,3 +104,19 @@ test("category pages and the full discovery crawl share one route-title rule", (
   assert.ok(categoryRoute.includes("title: categoryRouteSeoTitle(meta.id, meta.name)"));
   assert.ok(renderedAudit.includes("expectedTitle: categoryRouteSeoTitle(category.id, category.name)"));
 });
+
+
+test("Google Search generative AI inclusion is separate from Google-Extended", () => {
+  const generator = readFileSync(new URL("./generate-seo-artifacts.mjs", import.meta.url), "utf8");
+  const robots = readFileSync(new URL("../public/robots.txt", import.meta.url), "utf8");
+  const runbook = readFileSync(new URL("../audit/seo-search-console-setup.md", import.meta.url), "utf8");
+
+  const googlebotRule = /User-agent:\s*Googlebot\s*\nAllow:\s*\/\s*\nDisallow:\s*\/api\//i;
+  const extendedRule = /User-agent:\s*Google-Extended\s*\nAllow:\s*\/\s*\nDisallow:\s*\/api\//i;
+  assert.match(robots, googlebotRule, "Googlebot must remain allowed to crawl public Search pages.");
+  assert.match(robots, extendedRule, "Google-Extended may access public pages without exposing API routes.");
+  assert.match(generator, /Google-Extended governs training and grounding of content crawled by Google for certain non-Search generative-AI products/i);
+  assert.match(runbook, /AI Overviews, AI Mode, and generative AI features in Discover use the separate Search generative AI control in Search Console/i);
+  assert.match(runbook, /Google.s control is available worldwide/i);
+  assert.match(runbook, /Google-Extended is a separate product-use token, not a crawler/i);
+});

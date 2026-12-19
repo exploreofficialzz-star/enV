@@ -11,7 +11,7 @@ import { isGenericWorkflowPlaceholder } from "../src/lib/generic-workflow-policy
 import { tools as sourceCatalogTools } from "../src/data/catalog.ts";
 import { createSocialCardArtifacts } from "./social-card-images.mjs";
 import { canonicalSeoTools, createCanonicalSeoToolResolver, canonicalToolPath, isIndexableTool, toolSeoTitle, toolSeoDescription, toolGuideSeoTitle, toolGuideSeoDescription, toolSearchIntentTerms, OFFICIAL_BRAND_DESCRIPTION, OFFICIAL_BRAND_SLOGAN } from "../src/lib/seo-metadata.ts";
-import { toolTaskGuidanceSource, toolDocumentationSummary, toolStatusLabel } from "../src/lib/tool-documentation.ts";
+import { isIndexableToolGuide, toolTaskGuidanceSource, toolDocumentationSummary, toolStatusLabel } from "../src/lib/tool-documentation.ts";
 import { buildIndexNowKeyArtifact } from "./indexnow-utils.mjs";
 
 const SITE_ORIGIN = "https://envtools.store";
@@ -110,11 +110,13 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
   const toolMap = new Map(getSearchableTools().map((tool) => [tool.id, tool]));
   for (const tool of getToolsByCategory("accessibility")) toolMap.set(tool.id, tool);
   const eligibleToolRecords = [...toolMap.values()].filter(isPublicTool);
-  const guideTools = canonicalSeoTools(eligibleToolRecords).sort((a, b) => a.name.localeCompare(b.name));
-  const resolveCanonicalSeoTool = createCanonicalSeoToolResolver(guideTools);
+  const guideCandidates = canonicalSeoTools(eligibleToolRecords).sort((a, b) => a.name.localeCompare(b.name));
+  const resolveCanonicalSeoTool = createCanonicalSeoToolResolver(guideCandidates);
+  // Tool pages remain discoverable when the live tool is public. A separate,
+  // stricter editorial gate controls which task guides become search landing pages.
+  const guideTools = guideCandidates.filter(isIndexableToolGuide);
   // Legacy Developer utility URLs canonicalize to one of the public Studio routes.
-  // Keep their standalone task guides discoverable, but do not list the alias paths as canonical tools.
-  const tools = guideTools.filter((tool) =>
+  const tools = guideCandidates.filter((tool) =>
     (tool.category !== "developer" || tool.tags.includes("developer-studio"))
     && !REDIRECT_ONLY_TOOL_IDS.has(tool.id)
   );
@@ -136,7 +138,7 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
 
   const robots = [
     "# Search and citation crawlers are allowed to discover public enV pages.",
-    "# Google-Extended is allowed to use public pages for Gemini grounding and model use; Googlebot independently serves Search. APIs remain excluded.",
+    "# Google-Extended governs training and grounding of content crawled by Google for certain non-Search generative-AI products (including Gemini); it does not control AI Overviews, AI Mode, or generative AI in Discover. Those use the separate Search generative AI control in Search Console. Googlebot serves Search; APIs remain excluded.",
     "# GPTBot, ClaudeBot, Applebot-Extended, Amazonbot and MistralAI-Training remain disallowed for training-related access.",
     "# ExaSearchBot indexes public pages for Exa search; ExaSearchBot-Images discovers public images.",
     "# Private product routes use page-level noindex directives; APIs are not crawlable.",
@@ -242,10 +244,26 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
   const categoryLinks = categories.map((category) =>
     "- [" + category.name + "](" + SITE_ORIGIN + "/tools/" + category.id + "): " + category.description
   );
-  const publicToolLinks = tools.map((tool) =>
+  const llmsTools = categories.flatMap((category) =>
+    tools
+      .filter((tool) => tool.category === category.id)
+      .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))
+        || (b.popularity ?? 0) - (a.popularity ?? 0)
+        || a.name.localeCompare(b.name))
+      .slice(0, 12)
+  ).filter((tool, index, selected) => selected.findIndex((candidate) => candidate.id === tool.id) === index);
+  const publicToolLinks = llmsTools.map((tool) =>
     "- [" + tool.name + "](" + SITE_ORIGIN + toolPath(tool) + "): " + toolSeoDescription(tool, tools)
   );
-  const publicGuideLinks = guideTools.map((tool) =>
+  const llmsGuides = categories.flatMap((category) =>
+    guideTools
+      .filter((tool) => tool.category === category.id)
+      .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))
+        || (b.popularity ?? 0) - (a.popularity ?? 0)
+        || a.name.localeCompare(b.name))
+      .slice(0, 4)
+  ).filter((tool, index, selected) => selected.findIndex((candidate) => candidate.id === tool.id) === index);
+  const publicGuideLinks = llmsGuides.map((tool) =>
     "- [" + tool.name + " guide](" + SITE_ORIGIN + "/blog/tool-" + tool.id + "): " + toolGuideSeoDescription(tool, guideTools)
   );
   const publicArticleLinks = BLOG_ARTICLES.map((article) =>
@@ -269,18 +287,23 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
       "[Guide](" + guide + ") |",
     ].join(" | ");
   });
-  const guideInventoryRows = guideTools.map((tool) => [
-    "| " + tableCell(tool.id),
-    "[" + tableCell(tool.name) + " guide](" + SITE_ORIGIN + "/blog/tool-" + tool.id + ")",
-    tableCell(CATEGORIES.find((category) => category.id === tool.category)?.name ?? tool.category),
-    tableCell(toolStatusLabel(tool)),
-    tableCell(inventoryEngine(tool)),
-    tableCell(inventoryCatalogueFlags(tool)),
-    tableCell(toolTaskGuidanceSource(tool)),
-    tableCell(toolGuideSeoTitle(tool, guideTools)),
-    tableCell(toolGuideSeoDescription(tool, guideTools)),
-    "[Open tool](" + SITE_ORIGIN + canonicalToolPath(tool) + ") |",
-  ].join(" | "));
+  const guideInventoryRows = guideCandidates.map((tool) => {
+    const indexable = isIndexableToolGuide(tool);
+    const peers = indexable ? guideTools : [tool];
+    return [
+      "| " + tableCell(tool.id),
+      "[" + tableCell(tool.name) + " guide](" + SITE_ORIGIN + "/blog/tool-" + tool.id + ")",
+      tableCell(CATEGORIES.find((category) => category.id === tool.category)?.name ?? tool.category),
+      tableCell(toolStatusLabel(tool)),
+      tableCell(inventoryEngine(tool)),
+      tableCell(inventoryCatalogueFlags(tool)),
+      tableCell(toolTaskGuidanceSource(tool)),
+      tableCell(toolGuideSeoTitle(tool, peers)),
+      tableCell(toolGuideSeoDescription(tool, peers)),
+      "[Open tool](" + SITE_ORIGIN + canonicalToolPath(tool) + ")",
+      indexable ? "Indexable" : "Noindex — task-specific guide content needed",
+    ].join(" | ") + " |";
+  });
   // Inventory every source/runtime/search/category surface, not only canonical SEO pages.
   const nativeInventory = JSON.parse(readFileSync(new URL("../apps/shared/native-engine-inventory.json", import.meta.url), "utf8"));
   const currentBaseCatalogVersion = createHash("sha256")
@@ -445,6 +468,8 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
     "- Eligible catalog records considered: " + eligibleToolRecords.length,
     "- Canonical public tool pages included: " + tools.length,
     "- Canonical public tool guides included: " + guideTools.length,
+    "- Guide candidates excluded from the search index because they still use engine-, category-, or catalogue-level fallback instructions: " + (guideCandidates.length - guideTools.length),
+    "- Tool documentation is still reachable from the product; exclusion from the sitemap is an index-quality control, not removal of the guide.",
     "- Identical generated equation variants remain usable in enV but are consolidated to one canonical search page and guide.",
     "- Generic Input A/Input B placeholder equations are not published as search landing pages.",
     "- Tool categories included: " + categories.length,
@@ -460,7 +485,7 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
     "",
     "## Individual usage guide coverage",
     "",
-    "| Tool ID | Usage guide | Category | Catalogue status | Engine operation | Catalogue execution/account flags | Task guidance source | SEO title | Meta description | Related tool |",
+    "| Tool ID | Usage guide | Category | Catalogue status | Engine operation | Catalogue execution/account flags | Task guidance source | SEO title | Meta description | Related tool | Indexing disposition |",
     "|---|---|---|---|---|---|---|---|---|---|",
     ...guideInventoryRows,
     "",
@@ -496,18 +521,18 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
     "## Public tool categories",
     ...categoryLinks,
     "",
-    "## Canonical public tool pages",
+    "## Featured canonical tool pages",
     ...publicToolLinks,
     "",
-    "## All public tool guides",
+    "## Selected practical tool guides",
     ...publicGuideLinks,
     "",
     "## Product articles",
     ...publicArticleLinks,
     "",
     "## Documentation and discovery",
-    "- Each available tool has a detailed guide at /blog/tool-{tool-id}.",
-    "- The XML sitemap lists canonical public tool pages, categories, guides, and articles: " + SITE_ORIGIN + "/sitemap.xml",
+    "- Detailed tool documentation remains available from tool pages; only guides with authored operation- or studio-specific instructions are included in the search index.",
+    "- The XML sitemap lists canonical public tool pages, categories, selected practical guides, and articles: " + SITE_ORIGIN + "/sitemap.xml",
     "- The robots policy is available at " + SITE_ORIGIN + "/robots.txt",
     "",
     "## Accuracy",
@@ -519,6 +544,10 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
 
   return {
     eligibleToolCount: eligibleToolRecords.length,
+    guideCandidateCount: guideCandidates.length,
+    guideExcludedCount: guideCandidates.length - guideTools.length,
+    llmsToolCount: llmsTools.length,
+    llmsGuideCount: llmsGuides.length,
     runtimeInventory: runtimeInventoryRows,
     socialCards,
     sitemap,
@@ -529,6 +558,7 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
     inventory,
     urls: [...paths],
     tools,
+    guideCandidates,
     guideTools,
     categories,
     articles: BLOG_ARTICLES,
