@@ -1,0 +1,56 @@
+name: Refresh SEO discovery artifacts (temporary)
+
+on:
+  push:
+    branches:
+      - fix/seo-discovery-quality-mainline-20261219
+
+permissions:
+  contents: write
+
+concurrency:
+  group: seo-artifact-refresh-once
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Refresh the current native catalogue source fingerprint
+        run: npm run export:native-catalog
+
+      - name: Generate SEO discovery artifacts
+        run: npm run generate:seo
+
+      - name: Commit generated source-derived SEO artifacts
+        shell: bash
+        env:
+          BRANCH_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/robots.txt public/sitemap.xml public/llms.txt public/sitemaps public/og/cards audit/seo-tool-inventory.md apps/shared/catalog.json apps/shared/native-engine-inventory.json
+          if git diff --cached --quiet; then
+            echo "Generated SEO artifacts are already current."
+            exit 0
+          fi
+          git commit -m "build(seo): regenerate canonical discovery artifacts"
+          git push origin "HEAD:${BRANCH_NAME}"
