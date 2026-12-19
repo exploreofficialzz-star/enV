@@ -115,7 +115,7 @@ test("Google Search generative AI inclusion is separate from Google-Extended", (
   const extendedRule = /User-agent:\s*Google-Extended\s*\nAllow:\s*\/\s*\nDisallow:\s*\/api\//i;
   assert.match(robots, googlebotRule, "Googlebot must remain allowed to crawl public Search pages.");
   assert.match(robots, extendedRule, "Google-Extended may access public pages without exposing API routes.");
-  assert.match(generator, /Google-Extended covers Gemini grounding and model use outside Search; it does not control AI Overviews or AI Mode/i);
+  assert.match(generator, /Google-Extended governs training and grounding of content crawled by Google for certain non-Search generative-AI products/i);
   assert.match(runbook, /AI Overviews and AI Mode remain governed by the separate Search generative AI setting in Search Console/i);
   assert.match(runbook, /Google-Extended.*not a Google Search crawler/i);
 });
