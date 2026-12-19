@@ -82,7 +82,7 @@ assert.ok(play.shortDescription.length <= 80, "Google Play short description lim
 assert.ok(play.fullDescription.length <= 4000, "Google Play full description limit is 4,000 characters.");
 assert.match(play.shortDescription, /Workspaces and online tools for every kind of work/i, "Google Play short description must use the official marketplace positioning.");
 assert.ok(play.fullDescription.startsWith("enV is a marketplace of workspaces and online tools for any kind of work"), "Google Play listing must begin with the official enV definition.");
-assert.ok(play.fullDescription.includes("Web, Android, and iOS") && play.fullDescription.includes("system browser"), "Google Play listing must connect the platforms while accurately disclosing Web-only browser handoff.");
+assert.ok(play.fullDescription.includes("web, Android, and iOS") && play.fullDescription.includes("system browser"), "Google Play listing must connect the platforms while accurately disclosing Web-only browser handoff.");
 assert.equal(appStore.appName, "enV");
 assert.equal(appStore.bundleIdentifier, iosBundleIdentifier);
 assert.ok(appStore.appName.length >= 2 && appStore.appName.length <= 30, "App Store name must be 2–30 characters.");
@@ -91,7 +91,7 @@ assert.ok(appStore.promotionalText.length <= 170, "App Store promotional text li
 assert.ok(appStore.description.length <= 4000, "App Store description limit is 4,000 characters.");
 assert.match(appStore.subtitle, /Tools & workspaces for work/, "App Store subtitle must match the official positioning.");
 assert.ok(appStore.description.startsWith("enV is a marketplace of workspaces and online tools for any kind of work"), "App Store description must begin with the official enV definition.");
-assert.ok(appStore.description.includes("Web, Android, and iOS") && appStore.description.includes("system browser"), "App Store listing must connect the platforms while accurately disclosing Web-only browser handoff.");
+assert.ok(appStore.description.includes("web, Android, and iOS") && appStore.description.includes("system browser"), "App Store listing must connect the platforms while accurately disclosing Web-only browser handoff.");
 assert.ok(byteLength(appStore.keywords) <= 100, "App Store keywords limit is 100 UTF-8 bytes.");
 for (const [platform, listing] of [["Google Play", play], ["App Store", appStore]]) {
   for (const field of ["supportUrl", "privacyPolicyUrl"]) {
