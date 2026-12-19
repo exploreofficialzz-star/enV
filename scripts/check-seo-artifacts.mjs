@@ -678,7 +678,7 @@ assert.ok(result.robots.includes("User-agent: Claude-User\nAllow: /\nDisallow: /
 assert.ok(result.robots.includes("User-agent: Perplexity-User\nAllow: /\nDisallow: /api/"), "Perplexity-User must have an explicit user-retrieval rule.");
 assert.ok(result.robots.includes("User-agent: Amzn-User\nAllow: /\nDisallow: /api/"), "Amzn-User must have an explicit user-retrieval rule.");
 assert.ok(result.robots.includes("User-agent: MistralAI-User\nAllow: /\nDisallow: /api/"), "MistralAI-User must have an explicit user-retrieval rule.");
-assert.match(result.robots, /Google-Extended is allowed to use public pages for Gemini grounding and model use/);
+assert.match(result.robots, /Google-Extended covers Gemini grounding and model use outside Search; it does not control AI Overviews or AI Mode/);
 assert.match(result.robots, /User-agent: Googlebot\nAllow: \/\nDisallow: \/api\//);
 assert.match(result.robots, /User-agent: Google-Extended\nAllow: \/\nDisallow: \/api\//);
 assert.match(
