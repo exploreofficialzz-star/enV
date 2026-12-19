@@ -91,7 +91,7 @@ test("Exa search and image crawlers are included in generated policy and live ch
     assert.ok(generator.includes('"User-agent: ' + agent + '"'), agent + " must be part of the generated robots policy");
     assert.ok(liveCheck.includes('"' + agent + '"'), agent + " must be covered by the live smoke matrix");
     assert.ok(artifactCheck.includes(agent), agent + " must be asserted by the artifact checks");
-    const rule = new RegExp("User-agent:\\s*" + agent + "\\s*\\nAllow:\\s*/\\s*\\nDisallow:\\s*/api/", "i");
+    const rule = new RegExp("User-agent:\s*" + agent + "\s*\nAllow:\s*/\s*\nDisallow:\s*/api/", "i");
     assert.ok(rule.test(policy), agent + " must be present in the committed robots file");
   }
 });
@@ -111,8 +111,8 @@ test("Google Search generative AI inclusion is separate from Google-Extended", (
   const robots = readFileSync(new URL("../public/robots.txt", import.meta.url), "utf8");
   const runbook = readFileSync(new URL("../audit/seo-search-console-setup.md", import.meta.url), "utf8");
 
-  const googlebotRule = /User-agent:\\s*Googlebot\\s*\\nAllow:\\s*\\/\\s*\\nDisallow:\\s*\\/api\\//i;
-  const extendedRule = /User-agent:\\s*Google-Extended\\s*\\nAllow:\\s*\\/\\s*\\nDisallow:\\s*\\/api\\//i;
+  const googlebotRule = /User-agent:\s*Googlebot\s*\nAllow:\s*\/\s*\nDisallow:\s*\/api\//i;
+  const extendedRule = /User-agent:\s*Google-Extended\s*\nAllow:\s*\/\s*\nDisallow:\s*\/api\//i;
   assert.match(robots, googlebotRule, "Googlebot must remain allowed to crawl public Search pages.");
   assert.match(robots, extendedRule, "Google-Extended may access public pages without exposing API routes.");
   assert.match(generator, /Google-Extended covers Gemini grounding and model use outside Search; it does not control AI Overviews or AI Mode/i);
