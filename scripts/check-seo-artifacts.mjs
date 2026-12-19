@@ -626,9 +626,9 @@ assert.ok(result.robots.includes("User-agent: Claude-User\nAllow: /\nDisallow: /
 assert.ok(result.robots.includes("User-agent: Perplexity-User\nAllow: /\nDisallow: /api/"), "Perplexity-User must have an explicit user-retrieval rule.");
 assert.ok(result.robots.includes("User-agent: Amzn-User\nAllow: /\nDisallow: /api/"), "Amzn-User must have an explicit user-retrieval rule.");
 assert.ok(result.robots.includes("User-agent: MistralAI-User\nAllow: /\nDisallow: /api/"), "MistralAI-User must have an explicit user-retrieval rule.");
-assert.match(result.robots, /Google-Extended remains disallowed/);
+assert.match(result.robots, /Google-Extended is allowed to use public pages for Gemini grounding and model use/);
 assert.match(result.robots, /User-agent: Googlebot\nAllow: \/\nDisallow: \/api\//);
-assert.match(result.robots, /User-agent: Google-Extended\nDisallow: \/\n/);
+assert.match(result.robots, /User-agent: Google-Extended\nAllow: \/\nDisallow: \/api\//);
 assert.match(
   result.robots,
   /User-agent: \*\nAllow: \/\nDisallow: \/api\/\n\nUser-agent: Googlebot\nAllow: \/\nDisallow: \/api\//,
@@ -641,13 +641,13 @@ assert.doesNotMatch(result.robots, /User-agent: __usage_ai-training/, "Unapprove
 assert.match(result.robots, /Sitemap: https:\/\/envtools\.store\/sitemap\.xml/);
 
 assert.match(result.llms, /^# enV/m);
-assert.match(result.llms, /## Brand identity and search names/);
-assert.ok(result.llms.includes("> enV is a comprehensive tools and software platform spanning professional workspaces, software development, design, business and commerce operations, creative and media production, productivity, communication, documents, data workflows and focused everyday utilities across Web, Android and iOS."), "llms.txt must describe the major platform capabilities before the everyday utilities.");
+assert.match(result.llms, /## Official brand identity/);
+assert.ok(result.llms.includes("> " + OFFICIAL_BRAND_DESCRIPTION), "llms.txt must use the official enV marketplace definition.");
 const committedLlmsIntro = readFileSync(new URL("../public/llms.txt", import.meta.url), "utf8").match(/^> .+$/m)?.[0];
 const generatedLlmsIntro = result.llms.match(/^> .+$/m)?.[0];
 assert.equal(committedLlmsIntro, generatedLlmsIntro, "The committed llms.txt introduction must match the current generator and platform positioning.");
-assert.ok(result.llms.includes("- Search names such as enV tools, enV platform, enV online tools, enV social, enV social tools, envtools, and envtools.store refer to enV and this canonical website."), "llms.txt must map the requested enV brand search names to its canonical site.");
-assert.match(result.llms, /Searches for enV social relate to enV's social media content tools and public community features/);
+assert.ok(result.llms.includes("- Official slogan: " + OFFICIAL_BRAND_SLOGAN), "llms.txt must publish the official enV slogan.");
+assert.ok(!result.llms.includes("Search names such as"), "llms.txt must not publish unrelated product-name aliases.");
 assert.match(result.llms, /## Public tool categories/);
 assert.match(result.llms, /## Canonical public tool pages/);
 assert.match(result.llms, /## All public tool guides/);
