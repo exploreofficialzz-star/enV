@@ -91,7 +91,7 @@ test("Exa search and image crawlers are included in generated policy and live ch
     assert.ok(generator.includes('"User-agent: ' + agent + '"'), agent + " must be part of the generated robots policy");
     assert.ok(liveCheck.includes('"' + agent + '"'), agent + " must be covered by the live smoke matrix");
     assert.ok(artifactCheck.includes(agent), agent + " must be asserted by the artifact checks");
-    const rule = new RegExp("User-agent:\s*" + agent + "\s*\nAllow:\s*/\s*\nDisallow:\s*/api/", "i");
+    const rule = new RegExp("User-agent:\\s*" + agent + "\\s*\\nAllow:\\s*/\\s*\\nDisallow:\\s*/api/", "i");
     assert.ok(rule.test(policy), agent + " must be present in the committed robots file");
   }
 });
