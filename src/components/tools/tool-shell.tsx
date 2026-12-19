@@ -52,7 +52,11 @@ export function ToolShell({
     if (tool.category === "accessibility") {
       return accessibilityPeerStudioIds(tool.id)
         .map((id) => getToolById(id))
-        .filter((item): item is ToolMeta => Boolean(item));
+        .filter((item): item is ToolMeta => Boolean(item))
+        .map((item) => ({
+          ...item,
+          description: ACCESSIBILITY_STUDIO_CONTENT[item.id]?.seoDescription ?? item.description,
+        }));
     }
     return getRelatedTools(tool, Number.MAX_SAFE_INTEGER);
   }, [tool]);
