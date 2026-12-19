@@ -4,6 +4,7 @@ import { ToolViewAnalytics } from "@/components/tools/tool-view-analytics";
 import { ToolShell } from "@/components/tools/tool-shell";
 import { ToolEngine } from "@/components/tools/tool-engine";
 import { AccessibilityStudioDiscovery } from "@/components/tools/accessibility-discovery";
+import { ACCESSIBILITY_STUDIO_CONTENT } from "@/lib/accessibility-discovery";
 import { accessibilityKindFromToolId, accessibilityStudioForKind, accessibilityModeFromToolId } from "@/lib/accessibility-studios";
 import { preloadToolEngine } from "@/lib/tool-engine-preload";
 import { prepareOfflineToolPackage } from "@/lib/offline/tool-package-client";
@@ -102,7 +103,7 @@ export const Route = createFileRoute("/tools/$category/$slug")({
       if (canonicalStudioTool && (canonicalStudioTool.id !== tool.id || category !== "accessibility" || slug !== studio?.slug)) {
         return seoPageHead({
           title: toolSeoTitle(canonicalStudioTool, CANONICAL_SEO_TOOL_PAGES),
-          description: toolSeoDescription(canonicalStudioTool, CANONICAL_SEO_TOOL_PAGES),
+          description: ACCESSIBILITY_STUDIO_CONTENT[canonicalStudioTool.id]?.seoDescription ?? toolSeoDescription(canonicalStudioTool, CANONICAL_SEO_TOOL_PAGES),
           path: canonicalToolPath(canonicalStudioTool),
           robots: "noindex,follow",
           ...toolSocialCard(canonicalStudioTool, CANONICAL_SEO_TOOL_PAGES, "tools"),
@@ -144,7 +145,9 @@ export const Route = createFileRoute("/tools/$category/$slug")({
     }
     return seoPageHead({
       title: toolSeoTitle(tool, CANONICAL_SEO_TOOL_PAGES),
-      description: toolSeoDescription(tool, CANONICAL_SEO_TOOL_PAGES),
+      description: tool.category === "accessibility"
+        ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? toolSeoDescription(tool, CANONICAL_SEO_TOOL_PAGES)
+        : toolSeoDescription(tool, CANONICAL_SEO_TOOL_PAGES),
       path: canonicalPath,
       ...toolSocialCard(tool, CANONICAL_SEO_TOOL_PAGES, "tools"),
       structuredData: tool.category === "accessibility" ? accessibilityStudioSchema(tool) : toolSchema(tool)
@@ -167,7 +170,7 @@ function Tool() {
   if (tool.category === "accessibility") {
     const studio = accessibilityStudioForKind(accessibilityKindFromToolId(tool.id));
     const canonicalStudioTool = studio ? getToolById(studio.id) : undefined;
-    if (canonicalStudioTool && (canonicalStudioTool.id !== tool.id || category !== "accessibility" || slug !== studio?.slug)) {
+    if (studio && canonicalStudioTool && (canonicalStudioTool.id !== tool.id || category !== "accessibility" || slug !== studio.slug)) {
       return <Navigate
         to="/tools/$category/$slug"
         params={{ category: "accessibility", slug: studio.slug }}
