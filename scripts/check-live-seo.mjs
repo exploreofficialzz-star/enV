@@ -85,7 +85,7 @@ async function checkStaticAssets() {
   assert(!llms.trimStart().startsWith("<!doctype html"), "llms.txt returned an HTML fallback instead of discovery text");
   for (const section of [
     "# enV", "## Primary pages", "## Public tool categories",
-    "## Canonical public tool pages", "## All public tool guides",
+    "## Featured canonical tool pages", "## Selected practical tool guides",
     "## Product articles", "## Official brand identity", "## Accuracy",
   ]) assert(llms.includes(section), "llms.txt is missing required section: " + section);
   for (const phrase of [
@@ -95,6 +95,7 @@ async function checkStaticAssets() {
   ]) assert(llms.includes(phrase), "llms.txt is missing official enV brand identity: " + phrase);
   assert(!llms.includes("Search names such as"), "llms.txt must not publish unrelated product-name aliases.");
   assert(llms.includes(ORIGIN + "/sitemap.xml"), "llms.txt does not reference the canonical sitemap");
+  assert(Buffer.byteLength(llms) < 500_000, "llms.txt is oversized; representative links and the sitemap should describe the full catalogue.");
   checked.push({ path: "/llms.txt", status: llmsResponse.status, bytes: Buffer.byteLength(llms) });
 
   const sitemapResponse = await get(ORIGIN + "/sitemap.xml", "sitemap.xml");
