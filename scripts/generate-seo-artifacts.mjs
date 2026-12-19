@@ -256,14 +256,6 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
   const publicToolLinks = tools.map((tool) =>
     "- [" + tool.name + "](" + SITE_ORIGIN + toolPath(tool) + "): " + toolSeoDescription(tool, tools)
   );
-  const accessibilityDiscoveryLinks = [
-    "- [Accessibility Testing & WCAG 2.2 Studios]( " + SITE_ORIGIN + "/tools/accessibility): " + "Eight focused Studios for contrast, images, focus, readable content, ARIA, motion, keyboard operation and forms.",
-    ...accessibilityTools.map((tool) =>
-      "- [" + tool.name + "](" + SITE_ORIGIN + toolPath(tool) + "): " + toolSeoDescription(tool, accessibilityTools)
-    ),
-    "- Accessibility core sitemap: " + SITE_ORIGIN + "/sitemap-accessibility.xml (one hub and eight canonical Studio pages).",
-    "- Checker, generator, helper, preview and simulator records are workflow modes within their parent Studio, not separate canonical landing pages.",
-  ];
   const publicGuideLinks = guideTools.map((tool) =>
     "- [" + tool.name + " guide](" + SITE_ORIGIN + "/blog/tool-" + tool.id + "): " + toolGuideSeoDescription(tool, guideTools)
   );
@@ -517,9 +509,6 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
     "",
     "## Canonical public tool pages",
     ...publicToolLinks,
-    "",
-    "## Accessibility discovery",
-    ...accessibilityDiscoveryLinks,
     "",
     "## All public tool guides",
     ...publicGuideLinks,
