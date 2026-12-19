@@ -171,7 +171,7 @@ assert.equal(brandNode?.logo, "https://envtools.store/env-brand-mark-transparent
 assert.equal(brandNode?.slogan, OFFICIAL_BRAND_SLOGAN, "The Brand entity must expose the official enV slogan.");
 assert.equal(brandNode?.description, OFFICIAL_BRAND_DESCRIPTION, "The Brand entity must use the official enV definition.");
 assert.equal(websiteNode?.description, OFFICIAL_BRAND_DESCRIPTION, "The WebSite entity must use the official enV definition.");
-assert.match(String(brandNode?.disambiguatingDescription ?? ""), /marketplace of workspaces and online tools at envtools\\.store/i, "The Brand entity must identify the enV marketplace accurately.");
+assert.match(String(brandNode?.disambiguatingDescription ?? ""), /marketplace of workspaces and online tools at envtools\.store/i, "The Brand entity must identify the enV marketplace accurately.");
 assert.ok(websiteNode?.["@id"] && websiteNode.publisher?.["@id"] === organizationNode?.["@id"], "WebSite must reference the stable publisher Organization entity.");
 assert.ok(websiteNode?.about?.["@id"] === brandNode?.["@id"] && brandNode?.name === "enV", "WebSite must reference the separate canonical enV Brand entity.");
 assert.equal(organizationNode?.brand?.["@id"], brandNode?.["@id"], "Parent Organization must link to the enV Brand entity rather than duplicate it.");
