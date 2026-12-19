@@ -360,7 +360,7 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       "Frontend developers can review custom controls before release and look for patterns that may make keyboard access or predictable focus order harder.",
       "QA testers can use the walkthrough as a repeatable manual script for menus, dialogs, tabs, forms, and other interactive flows.",
       "Accessibility specialists can pair JSON or CSV source evidence with observations from real keyboard testing to make a focused remediation ticket.",
-      "Design-system teams can compare custom widgets against native controls and define consistent focus, activation, dismissal, and return-focus behavior. Capture the point where focus enters and leaves each component so regressions are easy to reproduce.",
+      "Design-system teams can compare custom widgets against native controls and define consistent focus, activation, dismissal, and return-focus behavior. Capture the point where focus enters and leaves each component so regressions are easy to reproduce for all users and target browsers.",
     ],
     examples: [
       {
