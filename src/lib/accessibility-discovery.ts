@@ -67,7 +67,7 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
       "Apply suggested foreground or background adjustments, then review the updated pair across sample buttons, links, cards, and fields in the local multi-surface preview.",
       "Use the color-vision preview to explore protanopia, deuteranopia, tritanopia, and achromatopsia approximations, then check whether essential information is also conveyed without color.",
       "Export CSS custom properties, Tailwind tokens, or JSON token data generated from the values you entered for further review in the actual design system.",
-
+    ],
     criteria: [
       { id: "1.4.3", name: "Contrast (Minimum)", level: "AA" },
       { id: "1.4.11", name: "Non-text Contrast", level: "AA" },
@@ -93,7 +93,7 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
       "Preview announcement-style text for pasted image tags and compare how empty, missing, or populated alternatives are represented in the illustrative screen-reader view.",
       "Paste up to fifty image tags into the bulk triage workflow to review repeated markup patterns without pretending to inspect image pixels or context.",
       "Export available JSON or CSV findings after a check, then verify every description with the real image, adjacent copy, and intended interaction.",
-
+    ],
     criteria: [{ id: "1.1.1", name: "Non-text Content", level: "A" }],
     faqs: [
       {
@@ -116,7 +116,7 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
       "Compare ring visibility against light and dark surfaces, and switch on a forced-colors approximation to inspect a separate visual treatment for high-contrast contexts.",
       "Paste relevant markup or CSS into the static checker to review likely focus-related patterns and generate local JSON or CSV evidence where supported.",
       "Copy or download generated styles and verify clipping, overlapping sticky content, real operating-system forced-colors behavior, and keyboard journeys in your own interface.",
-
+    ],
     criteria: [
       { id: "2.4.7", name: "Focus Visible", level: "AA" },
       { id: "2.4.11", name: "Focus Not Obscured (Minimum)", level: "AA" },
@@ -144,7 +144,7 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
       "Check supplied font-size and line-height values and preview sample text with adjustable size and leading to spot possible presentation problems.",
       "Use the result as an editing signal alongside headings, labels, text-spacing and zoom tests; the numeric score does not measure comprehension or conformance.",
       "Review the content with intended readers and test the rendered page at resize and zoom levels, including user-applied text-spacing overrides.",
-
+    ],
     criteria: [
       { id: "1.4.4", name: "Resize Text", level: "AA" },
       { id: "1.4.12", name: "Text Spacing", level: "AA" },
@@ -171,7 +171,7 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
       "Generate starter markup examples for common button, dialog, disclosure, tabs, checkbox, and link patterns without assuming the snippets implement full widget behavior.",
       "Preview a DOM-based approximation of likely controls, names, roles, and authored states to help spot questions for browser accessibility-tree inspection.",
       "Export available JSON or CSV reports, then verify keyboard handling, dynamic state changes, computed names, and assistive-technology announcements in the real component.",
-
+    ],
     criteria: [
       { id: "1.3.1", name: "Info and Relationships", level: "A" },
       { id: "4.1.2", name: "Name, Role, Value", level: "A" },
@@ -198,7 +198,7 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
       "Try the local motion sample with Reduce non-essential motion enabled or disabled to compare how a reduced-motion presentation changes the example.",
       "Run the separate axe-core scan and export static JSON or CSV findings where available; treat each report as evidence from the submitted snippet only.",
       "Recheck dynamically created animation, video, canvas, flashing effects, and the full user journey in the final browser and operating-system settings.",
-
+    ],
     criteria: [
       { id: "2.2.2", name: "Pause, Stop, Hide", level: "A" },
       { id: "2.3.1", name: "Three Flashes or Below Threshold", level: "A" },
@@ -225,7 +225,7 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
       "Exercise the sample focus playground and follow the keyboard walkthrough to practise Tab, Shift+Tab, Enter, Space, Escape, and pattern-specific arrow-key behavior.",
       "Export the available JSON or CSV static audit report to preserve source evidence and link findings to follow-up testing tasks.",
       "Test actual menus, dialogs, tabs, dynamic updates, traps, and focus return in the complete application with a keyboard alone.",
-
+    ],
     criteria: [
       { id: "2.1.1", name: "Keyboard", level: "A" },
       { id: "2.1.2", name: "No Keyboard Trap", level: "A" },
@@ -252,7 +252,7 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
       "Try the local email form with an empty or malformed value, then correct it to see a simple invalid and success state.",
       "Run the separate axe-core scan locally and export available JSON or CSV findings from a completed static check for remediation tracking.",
       "Use the results to guide tests of real server-side errors, multi-step forms, focus movement, and assistive-technology status announcements.",
-
+    ],
     criteria: [
       { id: "1.3.1", name: "Info and Relationships", level: "A" },
       { id: "3.3.1", name: "Error Identification", level: "A" },
