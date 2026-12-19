@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildSeoArtifacts, buildSitemapArtifacts } from "./generate-seo-artifacts.mjs";
-import { buildIndexNowKeyArtifact } from "./indexnow-utils.mjs";
+import { buildIndexNowKeyArtifact, urlsFromXml } from "./indexnow-utils.mjs";
 import { SEO_CANONICAL_ORIGIN, SEO_REDIRECT_HOSTS } from "./seo-domain-policy.mjs";
 import { getAllTools, getSearchableTools, getToolByPath, getToolsByCategory } from "../src/lib/registry.ts";
 import { developerModeForLegacySlug, developerStudioForLegacySlug } from "../src/lib/developer-studios-catalog.ts";
@@ -10,6 +10,7 @@ import { toolTaskGuidanceSource } from "../src/lib/tool-documentation.ts";
 import { isIndexableTool, toolSeoDescription, toolGuideSeoDescription, toolSeoTitle, toolGuideSeoTitle, toolSearchIntentTerms, categorySeoTitle, categoryRouteSeoTitle, articleSeoTitle, canonicalToolPath, canonicalToolName, categorySchema, technicalArticleSchema, toolSchema, organizationSchema, websiteSchema, boundedToolSeoTitle, createCanonicalSeoToolResolver, webmasterVerificationMeta, DEFAULT_SITE_DESCRIPTION, OFFICIAL_BRAND_DESCRIPTION, OFFICIAL_BRAND_SLOGAN } from "@/lib/seo-metadata";
 
 const nativeInventory = JSON.parse(readFileSync(new URL("../apps/shared/native-engine-inventory.json", import.meta.url), "utf8"));
+const toolPathForAccessibility = (tool) => "/tools/accessibility/" + tool.slug;
 const result = buildSeoArtifacts();
 
 // The inventory generator and rendered route heads use this indexed resolver.
@@ -608,6 +609,17 @@ for (const row of result.runtimeInventory) {
   }
 }
 assert.equal(result.sitemap.includes("https://envtools.store/sitemap.xml"), false);
+const expectedAccessibilitySitemapUrls = [
+  "https://envtools.store/tools/accessibility",
+  ...getToolsByCategory("accessibility").map((tool) => "https://envtools.store" + toolPathForAccessibility(tool)),
+].sort();
+assert.deepEqual(urlsFromXml(result.accessibilitySitemap), expectedAccessibilitySitemapUrls,
+  "The focused Accessibility sitemap must contain one hub and exactly eight canonical Studio pages.");
+assert.equal(expectedAccessibilitySitemapUrls.length, 9);
+assert.ok(!result.accessibilitySitemap.includes("-generator"), "Accessibility action variants must not be listed as sitemap landing pages.");
+assert.ok(!result.accessibilitySitemap.includes("-helper"), "Accessibility helper variants must not be listed as sitemap landing pages.");
+assert.ok(result.robots.includes("Sitemap: https://envtools.store/sitemap-accessibility.xml"),
+  "The dedicated Accessibility sitemap must be discoverable through robots.txt.");
 
 assert.match(result.robots, /User-agent: OAI-SearchBot\nAllow: \/\nDisallow: \/api\//);
 assert.match(result.robots, /User-agent: Claude-SearchBot\nAllow: \/\nDisallow: \/api\//);
