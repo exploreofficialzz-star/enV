@@ -86,7 +86,7 @@ const vercelVite = text("vite.config.ts");
 const cloudflareVite = text("vite.config.cloudflare.ts");
 const vercelEntry = text("src/server.vercel.ts");
 const vercelEntryCode = vercelEntry.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-const cloudflareEntry = text("src/server.ts");
+const cloudflareEntry = text("cloudflare-worker.ts");
 const cloudflareConfig = text("cloudflare.config.ts");
 const apiBase = text("src/lib/api/base.ts");
 const envExample = text(".env.example");
@@ -116,13 +116,13 @@ if (vercelEntryCode.includes("HYPERDRIVE") || vercelEntryCode.includes("MODEL_WE
     vercelEntryCode.includes("env.API") || vercelEntryCode.includes("ExecutionContext")) {
   errors.push("src/server.vercel.ts: Cloudflare-only Worker bindings must not be required by Vercel");
 }
-if (!cloudflareConfig.includes('from "./src/server.ts"') ||
+if (!cloudflareConfig.includes('from "./cloudflare-worker.ts"') ||
     !cloudflareVite.includes("@cloudflare/vite-plugin") ||
     !cloudflareVite.includes('config: {') ) {
   errors.push("Cloudflare staging config must retain its separate Worker entry and Vite build");
 }
 if (!cloudflareEntry.includes("env.HYPERDRIVE") || !cloudflareEntry.includes("env.MODEL_WEIGHTS")) {
-  errors.push("src/server.ts: Cloudflare Worker entry is missing its explicit Worker binding integration");
+  errors.push("cloudflare-worker.ts: Cloudflare Worker entry is missing its explicit Worker binding integration");
 }
 if (!cloudflareWorkflow.includes("cloudflare-staging-migration") ||
     cloudflareWorkflow.includes("branches: [main]")) {
