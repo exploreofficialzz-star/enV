@@ -14,6 +14,7 @@ Use https://envtools.store as the only canonical website origin. The application
 4. Inspect the homepage, /tools, representative category pages, individual tools, and their /blog/tool-{tool-id} guides with URL Inspection.
 5. Review Page indexing, duplicate/canonical selection, crawl stats, Core Web Vitals, and manual-action/security reports.
 6. Open **Settings → Search generative AI** for the `envtools.store` Domain property. Confirm the setting is **Include my site's links and content in Search generative AI features**, or confirm that an inherited parent property is set to Include. Do not choose Exclude if enV is intended to appear in Google AI Overviews, AI Mode, and the covered Google Discover generative AI features. Google's control is available worldwide and defaults to Include unless a parent property's setting is inherited. This is an account-level Search Console control; repository code cannot set or verify it.
+7. Review the **Generative AI performance report** in Search Console for impressions and traffic from the covered Search generative AI features. This report does not measure visibility or citations across other AI platforms.
 
 A URL listed in the sitemap is only a discovery hint. Google decides independently whether a URL is eligible, indexed, or shown for a query.
 
@@ -65,6 +66,10 @@ DNS verification is often preferable because it is independent of application de
 ## 5. Crawler policy
 
 The generated robots policy allows documented search/index crawlers including Googlebot, Bingbot, DuckDuckBot, ExaSearchBot, OAI-SearchBot, PerplexityBot, Applebot, Amzn-SearchBot, and MistralAI-Index to access public pages while keeping /api/ routes out of crawl paths. Google-Extended is a separate product-use token, not a crawler. It governs whether content fetched by Google can be used for training and grounding in certain non-Search generative-AI products and services (including the Gemini app). It is explicitly allowed for public content, with /api/ still excluded. This token does not govern Google Search inclusion or Search generative AI features. AI Overviews, AI Mode, and generative AI features in Discover use the separate Search generative AI control in Search Console. Explicit user-directed retrieval agents are also allowed where their provider documents robots support; the separate training-oriented crawler agents GPTBot, ClaudeBot, Applebot-Extended, Amazonbot, and MistralAI-Training remain disallowed.
+
+`GoogleOther` is Google's generic crawler for non-Search one-off research and development fetches. It currently falls under the wildcard `Allow: /` rule. Leave that access in place for broad public-content discovery; add a specific `User-agent: GoogleOther` / `Disallow: /` group only if enV later decides to block those non-Search R&D fetches. Google documents that this does not affect Search.
+
+Official references: [Google generative-AI content controls](https://developers.google.com/search/docs/fundamentals/gen-ai-controls), [Google-Extended product token](https://developers.google.com/crawling/docs/google-extended), and [Search generative AI control](https://support.google.com/webmasters/answer/16908024).
 
 The crawler tokens have different purposes:
 
