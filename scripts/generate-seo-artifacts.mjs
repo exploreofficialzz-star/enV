@@ -138,7 +138,7 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
 
   const robots = [
     "# Search and citation crawlers are allowed to discover public enV pages.",
-    "# Google-Extended covers Gemini grounding and model use outside Search; it does not control AI Overviews or AI Mode. Those use the separate Search generative AI control in Search Console. Googlebot independently serves Search. APIs remain excluded.",
+    "# Google-Extended governs training and grounding of content crawled by Google for certain non-Search generative-AI products (including Gemini); it does not control AI Overviews, AI Mode, or generative AI in Discover. Those use the separate Search generative AI control in Search Console. Googlebot serves Search; APIs remain excluded.",
     "# GPTBot, ClaudeBot, Applebot-Extended, Amazonbot and MistralAI-Training remain disallowed for training-related access.",
     "# ExaSearchBot indexes public pages for Exa search; ExaSearchBot-Images discovers public images.",
     "# Private product routes use page-level noindex directives; APIs are not crawlable.",
