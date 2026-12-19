@@ -881,7 +881,7 @@ private struct WebHomeFooter: View {
     private var brandBlock: some View {
         VStack(alignment: .leading, spacing: 12) {
             EnVLogo().frame(width: 84, height: 56)
-            enVCharacterSpacedText("Useful tools. One place. \(activeCount) browser tools across professional, creative, business and everyday workflows.")
+            enVCharacterSpacedText("All the tools and workspaces in one place. Workspaces and online tools for technical, creative, business and everyday work across Web, Android and iOS.")
                 .font(.envScaled(size: 14, weight: .regular))
                 .foregroundStyle(Color.envMuted)
                 .lineSpacing(4)
