@@ -5,6 +5,8 @@ import { ToolShell } from "@/components/tools/tool-shell";
 import { ToolEngine } from "@/components/tools/tool-engine";
 import { AccessibilityStudioDiscovery } from "@/components/tools/accessibility-discovery";
 import { VideoToolDiscovery } from "@/components/tools/video-category-discovery";
+import { AiMicroToolDiscovery } from "@/components/tools/ai-micro-tools-discovery";
+import { aiMicroToolMetaDescription, aiMicroToolSeoTitle } from "@/lib/ai-micro-tools-discovery";
 import { ACCESSIBILITY_STUDIO_CONTENT } from "@/lib/accessibility-discovery";
 import { accessibilityKindFromToolId, accessibilityStudioForKind, accessibilityModeFromToolId, accessibilityRedirectModeFromToolId, accessibilityOperationFromToolId } from "@/lib/accessibility-studios";
 import { preloadToolEngine } from "@/lib/tool-engine-preload";
@@ -162,12 +164,16 @@ export const Route = createFileRoute("/tools/$category/$slug")({
       };
     }
     return seoPageHead({
-      title: tool.category === "accessibility"
-        ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoTitle ?? toolSeoTitle(tool, CANONICAL_SEO_TOOL_PAGES)
-        : toolSeoTitle(tool, CANONICAL_SEO_TOOL_PAGES),
-      description: tool.category === "accessibility"
-        ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? toolSeoDescription(tool, CANONICAL_SEO_TOOL_PAGES)
-        : toolSeoDescription(tool, CANONICAL_SEO_TOOL_PAGES),
+      title: tool.category === "ai"
+        ? aiMicroToolSeoTitle(tool.id) ?? toolSeoTitle(tool, CANONICAL_SEO_TOOL_PAGES)
+        : tool.category === "accessibility"
+          ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoTitle ?? toolSeoTitle(tool, CANONICAL_SEO_TOOL_PAGES)
+          : toolSeoTitle(tool, CANONICAL_SEO_TOOL_PAGES),
+      description: tool.category === "ai"
+        ? aiMicroToolMetaDescription(tool.id) ?? toolSeoDescription(tool, CANONICAL_SEO_TOOL_PAGES)
+        : tool.category === "accessibility"
+          ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? toolSeoDescription(tool, CANONICAL_SEO_TOOL_PAGES)
+          : toolSeoDescription(tool, CANONICAL_SEO_TOOL_PAGES),
       path: canonicalPath,
       ...toolSocialCard(tool, CANONICAL_SEO_TOOL_PAGES, "tools"),
       structuredData: tool.category === "accessibility"
@@ -225,6 +231,7 @@ function Tool() {
           <ToolEngine tool={tool} initialMode={resolvedMode} initialAction={action} initialOp={op} />
           {tool.category === "accessibility" ? <AccessibilityStudioDiscovery tool={tool} /> : null}
           {tool.category === "video" ? <VideoToolDiscovery tool={tool} /> : null}
+          {tool.category === "ai" ? <AiMicroToolDiscovery tool={tool} /> : null}
         </>
       </ToolShell>
     </AppShell>
