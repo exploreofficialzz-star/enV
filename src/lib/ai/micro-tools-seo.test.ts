@@ -9,6 +9,10 @@ import {
   AI_MICRO_TOOL_HUB_TITLE,
   AI_MICRO_TOOL_IDS,
   AI_MICRO_TOOL_SEO_CONTENT,
+  getAiMicroToolSeoContent,
+  getAiMicroToolResearchTarget,
+  getAiMicroToolIndexPolicy,
+  isAiMicroToolIndexable,
 } from "./micro-tools-seo.ts";
 
 const expectedIds = [
@@ -56,6 +60,59 @@ test("Tier A and B pages contain complete, tool-specific guidance", () => {
     assert.ok(page.faqs.length >= (page.tier === "A" ? 4 : 2), id + ": FAQs");
     for (const related of page.related) assert.ok(AI_MICRO_TOOL_IDS.includes(related), id + ": related link " + related);
   }
+});
+
+function countWords(value: string): number {
+  return (value.match(/[\\p{L}\\p{N}]+(?:['’\\-][\\p{L}\\p{N}]+)*/gu) ?? []).length;
+}
+
+test("research targets, use cases, examples and category links cover all 28 tools", () => {
+  for (const id of AI_MICRO_TOOL_IDS) {
+    const page = getAiMicroToolSeoContent(id);
+    const target = getAiMicroToolResearchTarget(id);
+    assert.ok(page, id + ": enriched content exists");
+    assert.ok(target?.primaryKeyword.trim(), id + ": primary keyword");
+    assert.ok(target.supportingKeywords.length >= 2, id + ": supporting keywords");
+    assert.ok(page.useCases && page.useCases.length >= 3, id + ": contextual use cases");
+    assert.ok(page.relatedCategoryLinks && page.relatedCategoryLinks.length >= 2, id + ": contextual category links");
+    assert.ok(page.examples && page.examples.length >= 1, id + ": worked example");
+    for (const link of page.relatedCategoryLinks ?? []) assert.match(link.href, /^\\/tools\\/[a-z-]+$/);
+  }
+});
+
+test("Tier A and B detail content meets the research depth ranges", () => {
+  for (const id of AI_MICRO_TOOL_IDS) {
+    const page = getAiMicroToolSeoContent(id)!;
+    if (page.tier === "C") continue;
+    const intro = countWords(page.intro);
+    const directAnswer = countWords(page.directAnswer);
+    const howTo = countWords(page.howTo.join(" "));
+    const capabilities = countWords(page.capabilities.join(" "));
+    const useCases = countWords([...(page.useCases ?? []), page.useCaseNote ?? ""].join(" "));
+    const limitations = countWords(page.limitations.join(" "));
+    const processing = countWords(page.processing);
+    const examples = page.examples?.length ?? 0;
+    assert.ok(intro >= 80 && intro <= 120, id + ": introduction words " + intro);
+    assert.ok(directAnswer >= 30 && directAnswer <= 70, id + ": direct answer words " + directAnswer);
+    assert.ok(howTo >= (page.tier === "A" ? 100 : 70) && howTo <= 180, id + ": how-to words " + howTo);
+    assert.ok(capabilities >= (page.tier === "A" ? 100 : 80) && capabilities <= 200, id + ": capabilities words " + capabilities);
+    assert.ok(useCases >= 85 && useCases <= 150, id + ": use-case words " + useCases);
+    assert.ok(limitations >= 60 && limitations <= 130, id + ": limitation words " + limitations);
+    assert.ok(processing >= 45 && processing <= 90, id + ": processing disclosure words " + processing);
+    assert.ok(examples >= (page.tier === "A" ? 2 : 1) && examples <= (page.tier === "A" ? 3 : 2), id + ": example count " + examples);
+  }
+});
+
+test("Tier C has no independent index page and its companion/canonical destinations are explicit", () => {
+  const tierC = AI_MICRO_TOOL_IDS.filter((id) => AI_MICRO_TOOL_SEO_CONTENT[id].tier === "C");
+  assert.deepEqual([...tierC].sort(), ["expand-helper", "idea-generator", "shorten-helper", "tiktok-caption-helper", "title-generator"].sort());
+  assert.equal(AI_MICRO_TOOL_IDS.filter(isAiMicroToolIndexable).length, 23);
+  for (const id of tierC) assert.equal(isAiMicroToolIndexable(id), false, id + ": Tier C must remain hub-led");
+  assert.equal(getAiMicroToolIndexPolicy("tiktok-caption-helper").canonicalToolId, "caption-generator");
+  assert.deepEqual(getAiMicroToolIndexPolicy("shorten-helper").companionToolIds, ["rewrite-helper"]);
+  assert.deepEqual(getAiMicroToolIndexPolicy("expand-helper").companionToolIds, ["rewrite-helper"]);
+  assert.deepEqual(getAiMicroToolIndexPolicy("title-generator").companionToolIds, ["youtube-title-helper", "product-title-generator", "blog-outline-generator"]);
+  assert.deepEqual(getAiMicroToolIndexPolicy("idea-generator").companionToolIds, ["prompt-generator", "content-brief-generator"]);
 });
 
 test("AI-tool marketing copy does not promise free access or offline execution", () => {
