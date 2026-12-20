@@ -496,7 +496,7 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
     "## Primary pages",
     "- [Home](" + SITE_ORIGIN + "/): Official enV marketplace overview, workspaces, and online tool discovery.",
     "- [All tools](" + SITE_ORIGIN + "/tools): Search and browse available tools.",
-    "- [Blogs and guides](" + SITE_ORIGIN + "/blog): Product articles and detailed tool documentation.",
+    "- [Blogs and guides](" + SITE_ORIGIN + "/blog): Category guides, product articles, and detailed tool documentation.",
     "- [About enV](" + SITE_ORIGIN + "/about): Platform and company information.",
     "- [Pricing](" + SITE_ORIGIN + "/pricing): Usage and token-pricing explanations.",
     "- [Help center](" + SITE_ORIGIN + "/help): Tool use, troubleshooting, and support answers.",
