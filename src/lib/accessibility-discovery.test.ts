@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import {
   ACCESSIBILITY_HUB_CLUSTERS,
@@ -61,6 +62,33 @@ test("hub metadata and Text Studio scoring match the research and implemented co
   assert.ok(textGuide?.howTo.some((step) => /SC 1\.4\.12/i.test(step)));
   assert.ok(textGuide?.limitations.includes("syllable heuristic"));
   assert.ok(textGuide?.faqs.some((faq) => /Gunning Fog/i.test(faq.question)));
+});
+
+test("Accessibility marketing copy avoids unsupported account and pricing claims", async () => {
+  const tools = getToolsByCategory("accessibility");
+  const copy = [
+    ACCESSIBILITY_HUB_CONTENT.title,
+    ACCESSIBILITY_HUB_CONTENT.description,
+    ACCESSIBILITY_HUB_CONTENT.intro,
+    ...ACCESSIBILITY_HUB_CONTENT.faqs.flatMap((faq) => [faq.question, faq.answer]),
+    ...Object.values(ACCESSIBILITY_STUDIO_CONTENT).flatMap((studio) => [
+      studio.seoTitle, studio.seoDescription, studio.answer,
+      ...studio.capabilities,
+      ...studio.faqs.flatMap((faq) => [faq.question, faq.answer]),
+    ]),
+    ...Object.values(ACCESSIBILITY_STUDIO_GUIDES).flatMap((guide) => [
+      guide.intro, ...guide.howTo, ...guide.useCases,
+      ...guide.examples.flatMap((example) => [example.title, example.input, example.expectedOutput, example.note]),
+      guide.limitations, guide.privacy,
+      ...guide.faqs.flatMap((faq) => [faq.question, faq.answer]),
+    ]),
+    ...tools.map((tool) => tool.description),
+  ].join(" ");
+  assert.doesNotMatch(copy, /\\bfree\\b|no account|no login|free features/i);
+  assert.doesNotMatch(copy, /nothing is uploaded|nothing was uploaded|no upload/i);
+  const engineSource = await readFile(new URL("../components/engines/accessibility-engine.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(engineSource, /\\bfree\\b|no account|no login|free features/i);
+  assert.doesNotMatch(engineSource, /nothing is uploaded|nothing was uploaded|no upload/i);
 });
 
 test("Accessibility FAQs and criteria carry explicit limitations rather than conformance claims", () => {
