@@ -2,17 +2,18 @@ import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppShell } from "@/components/layout/app-shell";
 import { CATEGORIES } from "@/data/categories";
+import { BLOG_ARTICLES } from "@/data/blog-articles";
 import { getSearchableTools, getToolsByCategory } from "@/lib/registry";
 import { canonicalSeoTools, pageSchema, seoPageHead } from "@/lib/seo-metadata";
 
 export const Route = createFileRoute("/blog/all-guides")({
   head: () => seoPageHead({
-    title: "All enV Tool Guides | Complete Documentation Directory",
-    description: "Browse the complete alphabetical and category-organised directory of enV tool guides, with direct links to each tool's usage instructions.",
+    title: "All enV Guides | Category and Tool Documentation Directory",
+    description: "Browse enV category guides and the complete alphabetical, category-organised directory of tool documentation.",
     path: "/blog/all-guides",
     structuredData: pageSchema(
-      "All enV Tool Guides",
-      "A complete directory of public enV tool documentation and usage guides.",
+      "All enV Guides",
+      "A directory of public enV category guides and tool documentation.",
       "/blog/all-guides",
       "CollectionPage",
     ),
@@ -28,6 +29,8 @@ function AllToolGuides() {
     a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true })
       || a.id.localeCompare(b.id),
   ), []);
+
+  const categoryGuides = BLOG_ARTICLES.filter((article) => article.kind === "category-guide");
 
   const groups = CATEGORIES
     .map((category) => ({
@@ -55,7 +58,29 @@ function AllToolGuides() {
           </p>
         </header>
 
-        <nav aria-label="Guide categories" className="mt-6 flex flex-wrap gap-2">
+        {categoryGuides.length > 0 ? (
+          <section className="mt-8" aria-labelledby="category-guide-directory">
+            <div className="mb-3 border-b border-border pb-3">
+              <h2 id="category-guide-directory" className="text-xl font-semibold text-fg">Category guides</h2>
+              <p className="mt-1 text-sm leading-6 text-muted">Long-form guidance for complete tool categories, alongside each individual tool's reference page.</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {categoryGuides.map((article) => (
+                <article key={article.slug} className="rounded-xl border border-border bg-surface p-4">
+                  <h3 className="font-semibold text-fg">
+                    <Link to="/blog/$slug" params={{ slug: article.slug }} className="hover:text-accent">{article.title}</Link>
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-muted">{article.summary}</p>
+                  <Link to="/blog/$slug" params={{ slug: article.slug }} className="mt-3 inline-flex text-sm font-semibold text-accent underline underline-offset-4">
+                    Read category guide
+                  </Link>
+                </article>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        <nav aria-label="Guide categories" className="mt-8 flex flex-wrap gap-2">
           {groups.map((group) => (
             <a
               key={group.id}
