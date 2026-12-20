@@ -9,6 +9,8 @@ const android = resolve(root, "apps/android/app/src/main/java/com/chastech/env/N
 const androidClient = resolve(root, "apps/android/app/src/main/java/com/chastech/env/NativeAiClient.kt");
 const androidAssist = resolve(root, "apps/android/app/src/main/java/com/chastech/env/NativeAiAssistPanel.kt");
 const androidAiToolForm = resolve(root, "apps/android/app/src/main/java/com/chastech/env/NativeAiToolForm.kt");
+const iosCatalogCore = resolve(root, "apps/ios/enV/CatalogCore.swift");
+const webOfflineCapabilities = resolve(root, "src/lib/offline/capabilities.ts");
 const androidAssistant = resolve(root, "apps/android/app/src/main/java/com/chastech/env/AssistantScreen.kt");
 const androidActivity = resolve(root, "apps/android/app/src/main/java/com/chastech/env/MainActivity.kt");
 const ios = resolve(root, "apps/ios/enV/ToolViews.swift");
@@ -22,7 +24,7 @@ const webHome = resolve(root, "src/routes/index.tsx");
 const backendAssistant = resolve(root, "src/lib/ai/server/tasks/assistant.ts");
 
 const fail = (message) => { console.error(`FAIL: ${message}`); process.exitCode = 1; };
-for (const path of [catalogPath, featurePath, android, androidClient, androidAssist, androidAiToolForm, androidAssistant, androidActivity, ios, iosAssistant, iosHome, iosRoot, webAssistant, webAssistantState, webRoot, webHome, backendAssistant]) {
+for (const path of [catalogPath, featurePath, android, androidClient, androidAssist, androidAiToolForm, androidAssistant, androidActivity, ios, iosCatalogCore, webOfflineCapabilities, iosAssistant, iosHome, iosRoot, webAssistant, webAssistantState, webRoot, webHome, backendAssistant]) {
   if (!existsSync(path)) fail(`Missing required file: ${path}`);
 }
 if (process.exitCode) process.exit(1);
@@ -47,6 +49,12 @@ const androidSource = readFileSync(android, "utf8");
 const androidClientSource = readFileSync(androidClient, "utf8");
 const androidAssistSource = readFileSync(androidAssist, "utf8");
 const androidAiToolFormSource = readFileSync(androidAiToolForm, "utf8");
+const iosCatalogCoreSource = readFileSync(iosCatalogCore, "utf8");
+const webOfflineCapabilitiesSource = readFileSync(webOfflineCapabilities, "utf8");
+if (!webOfflineCapabilitiesSource.includes('tool.category === "ai"')) fail("Web AI tool cards must not receive the generic Works offline prefix");
+if (!androidActivitySource.includes('category.equals("ai", ignoreCase = true)')) fail("Android AI tool cards must not receive the generic Works offline prefix");
+if (!iosCatalogCoreSource.includes('category.lowercased() != "ai"')) fail("iOS AI tool details must not receive the generic Works offline prefix");
+if (!iosSource.includes('tool.category.lowercased() == "ai"')) fail("iOS AI tool cards must not display ON DEVICE or ONLINE processing badges");
 const forbiddenAiProcessingCopy = [
   "Native deterministic tools remain available offline",
   "Runs locally with deterministic templates",
