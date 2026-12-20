@@ -1,8 +1,8 @@
 /**
  * Client-safe AI feature registry: which tool offers which AI task, and how its form looks.
  *
- * This is configuration, not behaviour. A tool appears here only when its AI action genuinely
- * helps (and the deterministic tool keeps working without it). Tool ids are checked against the
+ * This is configuration, not behaviour. A tool appears here only when its optional AI action is
+ * justified; its primary workflow is described independently. Tool ids are checked against the
  * catalog by `npm run check:ai`. Nothing here names a provider or model.
  */
 import type { AiTaskId } from "./contracts.ts";
@@ -76,7 +76,7 @@ function captionFeature(toolId: string, platform: (typeof CAPTION_PLATFORMS)[num
     toolId,
     taskId: "creator.caption.generate",
     title: "Write captions with AI",
-    description: `Get caption ideas for ${where}. The generator above keeps working without AI.`,
+    description: `Use AI to develop caption ideas for ${where}. Review each suggestion for accuracy, audience fit and platform requirements before publishing.`,
     actionLabel: "Generate captions",
     resultKind: "captions",
     requiresConsent: false,
@@ -90,7 +90,7 @@ function titleFeature(toolId: string, platform: (typeof TITLE_PLATFORMS)[number]
     toolId,
     taskId: "creator.title.generate",
     title: "Get title ideas with AI",
-    description: `Get title ideas for ${where}. The generator above keeps working without AI.`,
+    description: `Use AI to develop title options for ${where}. Check each suggestion against the content and platform requirements before publishing.`,
     actionLabel: "Suggest titles",
     resultKind: "titles",
     requiresConsent: false,
@@ -156,8 +156,8 @@ export const AI_FEATURES: readonly AiFeature[] = [
   {
     toolId: "alt-text-generator",
     taskId: "image.alt.generate",
-    title: "Write alt text from an image with AI",
-    description: "Upload an image and get alt text plus a longer description. Large images are shrunk in your browser first. Review the result before publishing.",
+    title: "Optional AI image-to-alt-text assist",
+    description: "This separate AI assist accepts an image upload and drafts alt text plus a longer description. The main Alt Text Helper above works from a written image description instead. The selected image is sent to the external AI service only after you give the required consent; review the result before publishing.",
     actionLabel: "Write alt text",
     resultKind: "alt-text",
     requiresConsent: true,

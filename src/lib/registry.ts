@@ -2,6 +2,7 @@ import { tools as rawCatalogTools } from "@/data/catalog";
 import { refineGeneratedToolDescription } from "@/lib/generated-tool-copy.mjs";
 import { applyGenericWorkflowPolicy } from "@/lib/generic-workflow-policy.mjs";
 import { CATEGORY_MAP } from "@/data/categories";
+import { getAiMicroToolSeoContent } from "@/lib/ai/micro-tools-seo";
 import type { CategoryId, ToolMeta } from "@/types/tool";
 import { makeAccessibilityStudioTools, studioToolForLegacy } from "@/lib/accessibility-studios";
 import { accessibilityPeerStudioIds } from "@/lib/accessibility-discovery";
@@ -14,7 +15,9 @@ import { searchToolResults } from "@/lib/search";
 // Apply reviewed, task-specific descriptions to legacy generated catalogue rows
 // before they reach category pages, search, tool details or SEO metadata.
 const catalogTools: ToolMeta[] = applyGenericWorkflowPolicy(rawCatalogTools).map((tool) => {
-  const description = refineGeneratedToolDescription(tool);
+  const generatedDescription = refineGeneratedToolDescription(tool);
+  const aiDescription = tool.category === "ai" ? getAiMicroToolSeoContent(tool.id)?.seoDescription : undefined;
+  const description = aiDescription ?? generatedDescription;
   return description === tool.description ? tool : { ...tool, description };
 });
 

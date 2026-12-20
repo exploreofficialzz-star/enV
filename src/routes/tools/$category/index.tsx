@@ -17,6 +17,8 @@ import { isIndexableTool, seoPageHead, categorySchema, accessibilityHubSchema, c
 import { categorySocialCard } from "@/lib/seo-social-cards";
 import { VideoCategoryDiscovery } from "@/components/tools/video-category-discovery";
 import { VIDEO_CATEGORY_CONTENT } from "@/lib/video-discovery";
+import { AiMicroToolsCategory } from "@/components/tools/ai-micro-tools-category";
+import { AI_MICRO_TOOL_HUB_DESCRIPTION } from "@/lib/ai/micro-tools-seo";
 
 export const Route = createFileRoute("/tools/$category/")({
   loader: ({ params }) => {
@@ -32,11 +34,13 @@ export const Route = createFileRoute("/tools/$category/")({
     }
     const description = meta.id === "video"
       ? VIDEO_CATEGORY_CONTENT.description
-      : meta.id === "accessibility"
-      ? ACCESSIBILITY_HUB_CONTENT.description
-      : meta.id === "social"
-        ? "Use enV social media tools to prepare images, captions, bios, hashtags and profile or post content for supported platforms. Browse individual tools and guides."
-        : meta.description + " Browse available " + meta.name.toLowerCase() + " tools on enV, with individual tool pages and practical usage guides.";
+      : meta.id === "ai"
+        ? AI_MICRO_TOOL_HUB_DESCRIPTION
+        : meta.id === "accessibility"
+          ? ACCESSIBILITY_HUB_CONTENT.description
+          : meta.id === "social"
+            ? "Use enV social media tools to prepare images, captions, bios, hashtags and profile or post content for supported platforms. Browse individual tools and guides."
+            : meta.description + " Browse available " + meta.name.toLowerCase() + " tools on enV, with individual tool pages and practical usage guides.";
     return seoPageHead({
       title: categoryRouteSeoTitle(meta.id, meta.name),
       description,
@@ -46,7 +50,9 @@ export const Route = createFileRoute("/tools/$category/")({
         ? videoCategorySchema(description, publicTools)
         : meta.id === "accessibility"
           ? accessibilityHubSchema(description, publicTools)
-          : categorySchema(meta.name + " tools", description, "/tools/" + params.category, publicTools.slice(0, 6))
+          : meta.id === "ai"
+            ? aiMicroToolHubSchema(description, publicTools)
+            : categorySchema(meta.name + " tools", description, "/tools/" + params.category, publicTools.slice(0, 6))
     });
   },
   component: Category
@@ -74,12 +80,12 @@ function Category() {
               <Icon className="size-5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h1 className="text-3xl font-bold text-accent">{category === "video" ? "Online Video Tools" : category === "accessibility" ? "Accessibility Testing & WCAG 2.2 Studios" : meta?.name ?? category}</h1>
+              <h1 className="text-3xl font-bold text-accent">{category === "video" ? "Online Video Tools" : category === "accessibility" ? "Accessibility Testing & WCAG 2.2 Studios" : category === "ai" ? "AI Micro-Tools for Drafting and Refining Short Text" : meta?.name ?? category}</h1>
               <p className="mt-1 block text-sm leading-6 text-muted max-w-3xl">{category === "video" ? VIDEO_CATEGORY_CONTENT.description : meta?.description ?? "Tools in this category."}</p>
               {meta?.blurb ? <p className="mt-2 text-sm font-medium text-accent">{meta.blurb}</p> : null}
             </div>
           </header>
-          {tools.length === 0 ? <p className="mt-8 rounded-xl bg-surface p-6 text-sm text-muted shadow-[var(--shadow-border)]">No tools in this category yet.</p> : <>
+          {category === "ai" ? <AiMicroToolsCategory tools={tools} /> : tools.length === 0 ? <p className="mt-8 rounded-xl bg-surface p-6 text-sm text-muted shadow-[var(--shadow-border)]">No tools in this category yet.</p> : <>
             {category === "business" ? <div className="mt-7"><div className="mb-3"><h2 className="text-xl font-semibold">Business Studios</h2><p className="mt-1 text-sm text-muted">Private, focused workspaces for documents, unit economics, naming, and everyday operations. Existing tool URLs remain available below.</p></div><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-xl border bg-surface p-4 transition hover:bg-surface-2"><a href="/tools/business/document-studio?mode=invoice" className="block"><h3 className="font-semibold">Document Studio</h3><p className="mt-1 text-sm text-muted">Invoices, receipts, quotations, estimates and purchase orders.</p></a><div className="mt-3 flex flex-wrap gap-x-3 gap-y-2 text-xs">{[["Invoice", "invoice"], ["Receipt", "receipt"], ["Quotation", "quotation"], ["Estimate", "estimate"], ["Purchase order", "purchase-order"]].map(([label, mode]) => <a key={mode} className="min-h-10 inline-flex items-center underline underline-offset-2" href={`/tools/business/document-studio?mode=${mode}`}>{label}</a>)}</div></div>
               <div className="rounded-xl border bg-surface p-4 transition hover:bg-surface-2"><a href="/tools/business/finance-studio?mode=break-even" className="block"><h3 className="font-semibold">Finance Metrics Studio</h3><p className="mt-1 text-sm text-muted">Break-even, cash flow, CAC, LTV, commission and costs.</p></a><div className="mt-3 flex flex-wrap gap-x-3 gap-y-2 text-xs">{[["Break-even", "break-even"], ["Cash flow", "cash-flow"], ["Commission", "commission"], ["CAC", "customer-acquisition-cost"], ["LTV", "customer-lifetime-value"], ["Expense", "expense"], ["Inventory", "inventory"]].map(([label, mode]) => <a key={mode} className="min-h-10 inline-flex items-center underline underline-offset-2" href={`/tools/business/finance-studio?mode=${mode}`}>{label}</a>)}</div></div>

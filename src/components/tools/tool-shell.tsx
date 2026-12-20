@@ -35,6 +35,7 @@ import { UnderProductionDialog } from "@/components/tools/under-production";
 import { isToolUnderProduction } from "@/lib/production-notice";
 import { isToolExecutionActionLabel } from "@/lib/billing/tool-execution-actions";
 import { videoRelatedToolIds } from "@/lib/video-discovery";
+import { getAiMicroToolSeoContent } from "@/lib/ai/micro-tools-seo";
 import "@/components/engines/creator-engine.css";
 
 export function ToolShell({
@@ -69,9 +70,11 @@ export function ToolShell({
   const [visibleRelatedCount, setVisibleRelatedCount] = useState(6);
   const [productionTool, setProductionTool] = useState<ToolMeta | null>(null);
   const note = disclaimerText(tool);
-  const discoveryDescription = tool.category === "accessibility"
-    ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? offlineAwareToolDescription(tool)
-    : offlineAwareToolDescription(tool);
+  const discoveryDescription = tool.category === "ai"
+    ? getAiMicroToolSeoContent(tool.id)?.seoDescription ?? tool.description
+    : tool.category === "accessibility"
+      ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? offlineAwareToolDescription(tool)
+      : offlineAwareToolDescription(tool);
   const toolAdEligible = isAdsterraQualifiedTool(tool);
   const adsterraQualified = import.meta.env.VITE_ADSTERRA_ENABLED === "true" && toolAdEligible;
   const [adsterraConsent, setAdsterraConsentState] = useState(getAdsterraConsent);
@@ -889,7 +892,7 @@ export function ToolShell({
         <div className="col-start-2 row-start-1 min-w-0 sm:flex sm:min-w-0 sm:flex-1 sm:gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{tool.name}</h1>
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{tool.category === "ai" ? getAiMicroToolSeoContent(tool.id)?.seoTitle.split(" | enV")[0] ?? tool.name : tool.name}</h1>
               <button
                 type="button"
                 onClick={() => void toggleFullscreen()}

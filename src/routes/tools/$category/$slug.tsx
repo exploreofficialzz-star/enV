@@ -15,9 +15,11 @@ import { developerActionForLegacySlug, developerModeForLegacySlug, developerStud
 import { isToolUnderProduction } from "@/lib/production-notice";
 import { UnderProductionPage } from "@/components/tools/under-production";
 import { CATEGORY_MAP } from "@/data/categories";
-import { SITE_ORIGIN, seoPageHead, toolSchema, accessibilityStudioSchema, toolSeoTitle, toolSeoDescription, isIndexableTool, canonicalSeoTools, createCanonicalSeoToolResolver, canonicalToolPath, videoToolSchema } from "@/lib/seo-metadata";
+import { SITE_ORIGIN, seoPageHead, toolSchema, aiMicroToolSchema, accessibilityStudioSchema, toolSeoTitle, toolSeoDescription, isIndexableTool, canonicalSeoTools, createCanonicalSeoToolResolver, canonicalToolPath, videoToolSchema } from "@/lib/seo-metadata";
 import { toolSocialCard } from "@/lib/seo-social-cards";
 import { videoDiscoveryPolicy, videoToolSeoDescription } from "@/lib/video-discovery";
+import { AiMicroToolSeoContent } from "@/components/tools/ai-micro-tool-seo-content";
+import { getAiMicroToolIndexPolicy, getAiMicroToolSeoContent } from "@/lib/ai/micro-tools-seo";
 
 const seoToolCandidateMap = new Map(getSearchableTools().map((tool) => [tool.id, tool]));
 for (const tool of getToolsByCategory("accessibility")) seoToolCandidateMap.set(tool.id, tool);
@@ -129,10 +131,30 @@ export const Route = createFileRoute("/tools/$category/$slug")({
         };
       }
     }
+    if (tool.category === "ai") {
+      const aiPolicy = getAiMicroToolIndexPolicy(tool.id);
+      if (!aiPolicy.indexable && aiPolicy.canonicalToolId) {
+        const canonicalAiTool = getToolById(aiPolicy.canonicalToolId);
+        const canonicalAiContent = canonicalAiTool ? getAiMicroToolSeoContent(canonicalAiTool.id) : undefined;
+        if (canonicalAiTool) {
+          return seoPageHead({
+            title: canonicalAiContent?.seoTitle ?? toolSeoTitle(canonicalAiTool, CANONICAL_SEO_TOOL_PAGES),
+            description: canonicalAiContent?.seoDescription ?? toolSeoDescription(canonicalAiTool, CANONICAL_SEO_TOOL_PAGES),
+            path: canonicalToolPath(canonicalAiTool),
+            ...toolSocialCard(canonicalAiTool, CANONICAL_SEO_TOOL_PAGES, "tools"),
+            structuredData: canonicalAiContent
+              ? aiMicroToolSchema(canonicalAiTool, canonicalAiContent.seoDescription, canonicalAiContent.faqs)
+              : toolSchema(canonicalAiTool),
+          });
+        }
+      }
+    }
     if (!isIndexableTool(tool)) {
       return seoPageHead({
         title: tool.name + " | enV",
-        description: tool.description,
+        description: tool.category === "ai"
+          ? getAiMicroToolSeoContent(tool.id)?.seoDescription ?? tool.description
+          : tool.description,
         path: canonicalPath,
         robots: "noindex,follow",
         ...toolSocialCard(tool, CANONICAL_SEO_TOOL_PAGES, "tools"),
@@ -161,20 +183,23 @@ export const Route = createFileRoute("/tools/$category/$slug")({
         links: [{ rel: "canonical", href: SITE_ORIGIN + canonicalToolPath(canonicalSeoTool) }],
       };
     }
+    const aiContent = tool.category === "ai" ? getAiMicroToolSeoContent(tool.id) : undefined;
     return seoPageHead({
-      title: tool.category === "accessibility"
+      title: aiContent?.seoTitle ?? (tool.category === "accessibility"
         ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoTitle ?? toolSeoTitle(tool, CANONICAL_SEO_TOOL_PAGES)
-        : toolSeoTitle(tool, CANONICAL_SEO_TOOL_PAGES),
-      description: tool.category === "accessibility"
+        : toolSeoTitle(tool, CANONICAL_SEO_TOOL_PAGES)),
+      description: aiContent?.seoDescription ?? (tool.category === "accessibility"
         ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? toolSeoDescription(tool, CANONICAL_SEO_TOOL_PAGES)
-        : toolSeoDescription(tool, CANONICAL_SEO_TOOL_PAGES),
+        : tool.category === "video"
+          ? videoToolSeoDescription(tool)
+          : toolSeoDescription(tool, CANONICAL_SEO_TOOL_PAGES)),
       path: canonicalPath,
       ...toolSocialCard(tool, CANONICAL_SEO_TOOL_PAGES, "tools"),
-      structuredData: tool.category === "accessibility"
-        ? accessibilityStudioSchema(tool)
-        : tool.category === "video"
-          ? videoToolSchema(tool)
-          : toolSchema(tool)
+      structuredData: aiContent
+        ? aiMicroToolSchema(tool, aiContent.seoDescription, aiContent.faqs)
+        : tool.category === "accessibility"
+          ? accessibilityStudioSchema(tool)
+          : tool.category === "video" ? videoToolSchema(tool) : toolSchema(tool)
     });
   },
   component: Tool,
@@ -227,6 +252,7 @@ function Tool() {
           {tool.category === "video" ? <VideoToolDiscovery tool={tool} /> : null}
         </>
       </ToolShell>
+      {tool.category === "ai" ? <AiMicroToolSeoContent tool={tool} /> : null}
     </AppShell>
   );
 }

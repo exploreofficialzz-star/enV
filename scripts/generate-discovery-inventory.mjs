@@ -115,8 +115,20 @@ export function collectInventoryInputs() {
   // Treating them as unresolved here would incorrectly reject valid canonicals
   // such as /tools/business/finance-studio.
   const resolveRoutePath = (routePath) => {
-    const [, , category, slug] = routePath.split("/");
-    if (!category || !slug) return null;
+    const [pathname, fragment] = routePath.split("#", 2);
+    const [, , category, slug] = pathname.split("/");
+    if (!category) return null;
+    // Category anchors are valid canonical destinations too. Video presets and
+    // thumbnail helpers intentionally consolidate under a section of the Video
+    // hub rather than a separate tool-detail page.
+    if (!slug && fragment && CATEGORIES.some((item) => item.id === category)) {
+      const hub = getToolsByCategory(category)[0];
+      if (hub && category === "video" && fragment === "platform-presets") {
+        return "category:" + category + "#" + fragment;
+      }
+      return null;
+    }
+    if (!slug) return null;
     const direct = getToolByPath(category, slug);
     if (direct) return direct.id;
     const anchorSlug = category === "business" ? businessStudioAnchorSlug(slug) : undefined;
