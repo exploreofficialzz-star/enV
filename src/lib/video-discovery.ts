@@ -563,6 +563,86 @@ export function videoToolGuideSteps(tool: ToolMeta): string[] {
       "Save the generated WebM file and test playback in the destination player or platform.",
     ];
   }
+  if (tool.id === "video-to-subtitles") {
+    return [
+      "Choose a supported video file with a clear speech track.",
+      "Enter the spoken language or use auto detection, then start the subtitle transcription.",
+      "Download the generated SRT file and check the text against the audio.",
+      "Correct names, timing, speaker labels and meaningful sound cues before publishing captions.",
+    ];
+  }
+  if (tool.id === "video-trimmer") {
+    return [
+      "Choose the video to trim and check its playable duration.",
+      "Enter the start and end positions in seconds; the end time must not exceed the video's duration.",
+      "Run the browser-local trim operation and save the exported WebM file.",
+      "Play the output and verify both clip boundaries and audio/video synchronization.",
+    ];
+  }
+  if (tool.id === "video-speed-changer") {
+    return [
+      "Choose a supported video file from your device.",
+      "Select a playback speed from 0.25× to 4× using the visible control.",
+      "Run the browser-local conversion and save the exported WebM file.",
+      "Check motion, timing and audio in the destination player before sharing it.",
+    ];
+  }
+  if (tool.id === "video-crop") {
+    return [
+      "Choose the source video and enter the output crop width and height.",
+      "Set the X and Y offsets to position the crop rectangle within the source frame.",
+      "Run the FFmpeg-backed operation through the configured enV media processor.",
+      "Review the MP4 output dimensions and framing; the selected media is sent to that processor.",
+    ];
+  }
+  if (tool.id === "video-resize") {
+    return [
+      "Choose the source video and enter the output width and height in pixels.",
+      "Check the target dimensions before starting the FFmpeg-backed resize operation.",
+      "Run the task through the configured enV media processor and save the MP4 output.",
+      "Review the resulting frame and padding; the processor preserves the aspect ratio using padding.",
+    ];
+  }
+  if (tool.id === "video-rotate") {
+    return [
+      "Choose the source video and select 90°, 180° or 270° clockwise rotation.",
+      "Run the FFmpeg-backed operation through the configured enV media processor.",
+      "Save and play the resulting MP4 file, checking orientation and framing.",
+      "The selected media is sent to the configured processor; do not submit confidential footage unless authorized.",
+    ];
+  }
+  if (tool.id === "video-fps") {
+    return [
+      "Choose the source video and enter a target frame rate from 1 to 120 FPS.",
+      "Run the FFmpeg-backed frame-rate conversion through the configured enV media processor.",
+      "Review the output playback for motion smoothness and timing.",
+      "The selected media is sent to the processor; inspect the resulting file rather than relying only on the progress indicator.",
+    ];
+  }
+  if (tool.id === "video-resolution-presets") {
+    return [
+      "Choose the source video and select an output preset from 360p through 2160p (4K).",
+      "Run the FFmpeg-backed export through the configured enV media processor.",
+      "Save the output MP4 and check the reported file size and dimensions.",
+      "Confirm that the selected resolution suits the destination platform and the source footage.",
+    ];
+  }
+  if (tool.id === "video-bitrate") {
+    return [
+      "Choose the source video and enter a target video bitrate in kbps.",
+      "Use a value between 100 and 50,000 kbps, then run the FFmpeg-backed conversion.",
+      "Save the resulting MP4 and compare its size and visible quality with the source.",
+      "The selected media is sent to the configured enV media processor; actual output quality depends on the source and encoder.",
+    ];
+  }
+  if (tool.id === "video-audio-volume") {
+    return [
+      "Choose the source video and set the audio volume from 0% to 500%.",
+      "Run the FFmpeg-backed audio-level operation through the configured enV media processor.",
+      "Save the output MP4 and listen for clipping, distortion or an unexpected loudness change.",
+      "The selected media is sent to the configured processor; compare the exported result with the original.",
+    ];
+  }
   const processingLabel = videoProcessingLabel(tool);
   if (processingLabel === "Calculator / reference") {
     return [
