@@ -7,6 +7,16 @@ package com.chastech.env.data
  * local/offline or implied that every operation uses the same provider.
  */
 internal object AiMicroToolCopy {
+    val toolIds: Set<String> = setOf(
+        "ad-copy-generator", "ai-meeting-agenda-generator", "alt-text-generator", "bio-generator",
+        "blog-outline-generator", "call-to-action-generator", "caption-generator", "content-brief-generator",
+        "email-generator", "expand-helper", "faq-generator", "feature-benefit-generator", "idea-generator",
+        "meeting-action-items", "meta-description-generator", "product-description-generator", "product-title-generator",
+        "prompt-generator", "prompt-improver", "pros-cons-generator", "resume-bullet-generator", "rewrite-helper",
+        "shorten-helper", "social-hook-generator", "tiktok-caption-helper", "title-generator",
+        "youtube-description-helper", "youtube-title-helper"
+    )
+
     fun descriptionFor(id: String): String? = when (id) {
         "ad-copy-generator" -> "Draft short promotional copy from a topic, audience, tone and stated benefit."
         "ai-meeting-agenda-generator" -> "Organise a meeting goal, duration and discussion topics into a timed agenda."
