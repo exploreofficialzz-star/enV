@@ -130,12 +130,12 @@ test("Accessibility hub and Studio pages expose one canonical, server-rendered d
   assert.ok(discovery.includes("ACCESSIBILITY_STUDIO_CONTENT[tool.id]") || discovery.includes("accessibilityStudioDiscoveryForId(tool.id)"));
   assert.ok(toolRoute.includes("<AccessibilityStudioDiscovery tool={tool} />"));
   assert.ok(toolRoute.includes("robots: " + '"noindex,follow"'));
-  assert.ok(metadata.includes('const faqs = [...(copy?.faqs ?? []), ...(guide?.faqs ?? [])];'), "Studio FAQ schema must combine the visible Studio and guide FAQ sets.");
-  assert.ok(metadata.includes('const schema = appendFaqPageSchema(toolSchema(tool), faqs);'), "Studio FAQ schema must be appended to the SoftwareApplication graph.");
+  assert.match(metadata, /export function accessibilityStudioSchema\(tool: ToolMeta\) \{[\s\S]*?const copy = ACCESSIBILITY_STUDIO_CONTENT\[tool\.id\];[\s\S]*?const guide = accessibilityStudioGuideForId\(tool\.id\);[\s\S]*?const faqs = \[\.\.\.\(copy\?\.faqs \?\? \[\]\), \.\.\.\(guide\?\.faqs \?\? \[\]\)\];[\s\S]*?const schema = appendFaqPageSchema\(toolSchema\(tool\), faqs\);[\s\S]*?return appendAccessibilityPageEntities\(/, "Studio FAQ structured data must be added to the SoftwareApplication schema before the accessibility WebPage entities.");
+
   assert.ok(metadata.includes('const schema = appendFaqPageSchema(base, ACCESSIBILITY_HUB_CONTENT.faqs);'), "Hub FAQ schema must mirror the visible hub FAQ set.");
   assert.match(discovery, /A clean snippet is not proof of conformance/);
-  assert.match(content, /APCA is an additional perceptual measure; it is not a WCAG 2.2 success criterion/);
-  assert.ok(toolRoute.includes("accessibilityModeFromToolId(slug)"), "Legacy action routes must preserve the selected workflow when they resolve to the canonical Studio.");
+  assert.match(content, /APCA is supplementary perceptual guidance, not a WCAG 2.2 success criterion/);
+  assert.ok(toolRoute.includes("accessibilityRedirectModeFromToolId(slug)") && toolRoute.includes("op ?? accessibilityOperationFromToolId(slug)"), "Legacy action routes must preserve the selected workflow and operation when they resolve to the canonical Studio.");
   assert.ok(toolRoute.includes('slug.startsWith("color-blindness-") ? "vision"'), "Color-vision aliases must open the color-vision workflow in Color Contrast Studio.");
   assert.ok(seoCheck.includes("expectedAccessibilitySitemapUrls"));
   const fullAudit = readFileSync(new URL("./audit-full-public-discovery.mjs", import.meta.url), "utf8");

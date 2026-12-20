@@ -52,7 +52,7 @@
     "check:accessibility-parity": "node scripts/check-accessibility-parity.mjs",
     "check:ads": "node --experimental-strip-types --test src/lib/ads/policy.test.ts src/lib/ads/page-units.test.ts src/lib/ads/adsterra.test.ts src/lib/ads/placement-access.test.ts src/lib/ads/access-mode.test.ts src/lib/billing/tool-execution-actions.test.ts && node scripts/check-ad-access.mjs",
     "check:agent-auth-navigation": "node scripts/check-agent-auth-navigation.mjs",
-    "check:ai": "node --experimental-strip-types scripts/check-ai.mjs",
+    "check:ai": "node --experimental-strip-types scripts/check-ai.mjs && node --experimental-strip-types --test src/lib/ai/micro-tools-seo.test.ts",
     "check:audio-archive": "node --experimental-strip-types scripts/check-audio-archive.mjs",
     "check:audio-session-handoff": "node scripts/check-audio-session-handoff.mjs",
     "check:audio-studio-interfaces": "node scripts/check-audio-studio-interfaces.mjs",
