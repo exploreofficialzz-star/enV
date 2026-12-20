@@ -201,10 +201,10 @@ function analyzeHtml(html: string, kind: Kind) {
 function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: string; text: string; size: string; lineHeight: string; html: string; role: string; focusWidth?: string; focusOffset?: string; applySpacingOverrides?: boolean; operation?: string; rootFontSize?: string }) {
   const { fg, bg, text, size, lineHeight, html, role, focusWidth = "3", focusOffset = "3", applySpacingOverrides = false, operation = "plain-language", rootFontSize = "16px" } = values;
   if (action === "helper" && kind === "text-readability" && operation === "font-size") {
-    return `TEXT SIZE / RESIZE COACH\\n\\nUse scalable CSS units and a fluid type scale where useful. Verify text remains readable at 200% resize and the page reflows at 400% zoom without clipped content, lost controls, or unnecessary horizontal scrolling. A font-size value alone is not a WCAG pass/fail result.`;
+    return `TEXT SIZE / RESIZE COACH\n\nUse scalable CSS units and a fluid type scale where useful. Verify text remains readable at 200% resize and the page reflows at 400% zoom without clipped content, lost controls, or unnecessary horizontal scrolling. A font-size value alone is not a WCAG pass/fail result.`;
   }
   if (action === "helper" && kind === "text-readability" && operation === "line-height") {
-    return `LINE-HEIGHT / TEXT-SPACING COACH\\n\\nPrefer a unitless line-height multiplier so text can scale with its font size. Check paragraph spacing and allow user overrides of 1.5 line height, 2em paragraph spacing, 0.12em letter spacing, and 0.16em word spacing. Confirm content remains visible and functional in the real layout.`;
+    return `LINE-HEIGHT / TEXT-SPACING COACH\n\nPrefer a unitless line-height multiplier so text can scale with its font size. Check paragraph spacing and allow user overrides of 1.5 line height, 2em paragraph spacing, 0.12em letter spacing, and 0.16em word spacing. Confirm content remains visible and functional in the real layout.`;
   }
   if (action === "helper") {
     const guidance: Partial<Record<Kind, string>> = {
@@ -243,9 +243,9 @@ function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: strin
     if (kind === "aria") return `ACCESSIBILITY TREE PREVIEW\n${analyzeHtml(html, kind)}\n\nInspect the actual browser accessibility tree and test with a screen reader; static markup cannot resolve every computed name or state.`;
     if (kind === "font-size") return `TEXT PREVIEW · 200% RESIZE\nInput size: ${size}\nCompare wrapping, clipping, and overlap at 200% and 400% zoom.`;
     if (kind === "line-height") return `TEXT SPACING PREVIEW\nFont size: ${size} · line-height: ${lineHeight}\nAlso test WCAG text-spacing overrides: 1.5× line height, 2× paragraph spacing, 0.12× letter spacing, and 0.16× word spacing.`;
-    if (kind === "text-readability" && operation === "font-size") return `TEXT SIZE PREVIEW\\nInput size: ${size}\\nAdjust the preview control below, then inspect wrapping and clipping. Test 200% text resize and 400% page zoom in the complete interface.\\n\\n${buildOutput(kind, "checker", values)}`;
-    if (kind === "text-readability" && operation === "line-height") return `LINE-HEIGHT / SPACING PREVIEW\\nFont size: ${size} · line height: ${lineHeight}\\nEnable the SC 1.4.12 sample override below to test line height, paragraph spacing, letter spacing and word spacing together.\\n\\n${buildOutput(kind, "checker", values)}`;
-    if (kind === "text-readability") return `READABILITY REVIEW\\n${buildOutput(kind, "checker", values)}\\n\\nThe preview shows sample text; a score does not measure comprehension.`;
+    if (kind === "text-readability" && operation === "font-size") return `TEXT SIZE PREVIEW\nInput size: ${size}\nAdjust the preview control below, then inspect wrapping and clipping. Test 200% text resize and 400% page zoom in the complete interface.\n\n${buildOutput(kind, "checker", values)}`;
+    if (kind === "text-readability" && operation === "line-height") return `LINE-HEIGHT / SPACING PREVIEW\nFont size: ${size} · line height: ${lineHeight}\nEnable the SC 1.4.12 sample override below to test line height, paragraph spacing, letter spacing and word spacing together.\n\n${buildOutput(kind, "checker", values)}`;
+    if (kind === "text-readability") return `READABILITY REVIEW\n${buildOutput(kind, "checker", values)}\n\nThe preview shows sample text; a score does not measure comprehension.`;
     if (["contrast", "accessible-color", "color-blindness"].includes(kind)) return `SIDE-BY-SIDE PREVIEW\nOriginal: ${fg} on ${bg}\n\n${buildOutput(kind, "checker", values)}`;
     return `INTERACTIVE PREVIEW\n${analyzeHtml(html, kind)}\n\nStatic preview only; verify with real keyboard and assistive technology.`;
   }
@@ -266,10 +266,10 @@ function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: strin
       const pxAtDefaultRoot = parsePx(size, 16);
       const pxAtCurrentRoot = parsePx(size, rootPx);
       const remEquivalent = pxAtCurrentRoot === null ? "not available" : (pxAtCurrentRoot / rootPx).toFixed(4) + "rem";
-      return `PX VS REM + TEXT RESIZE WALKTHROUGH\\nInput: ${size || "(empty)"}\\nRoot font size: ${rootPx.toFixed(2)}px\\nPixel equivalent at 16px root: ${pxAtDefaultRoot === null ? "invalid" : pxAtDefaultRoot.toFixed(2) + "px"}\\nPixel equivalent at the entered root size: ${pxAtCurrentRoot === null ? "invalid" : pxAtCurrentRoot.toFixed(2) + "px"}\\nREM equivalent at current root: ${remEquivalent}\\n\\nA px value stays fixed when the root size changes; a rem value scales with the root. Change the root-size input and compare. Then test 200% text resizing and 400% reflow in the actual page. The interactive sample below is not a full-page test.`;
+      return `PX VS REM + TEXT RESIZE WALKTHROUGH\nInput: ${size || "(empty)"}\nRoot font size: ${rootPx.toFixed(2)}px\nPixel equivalent at 16px root: ${pxAtDefaultRoot === null ? "invalid" : pxAtDefaultRoot.toFixed(2) + "px"}\nPixel equivalent at the entered root size: ${pxAtCurrentRoot === null ? "invalid" : pxAtCurrentRoot.toFixed(2) + "px"}\nREM equivalent at current root: ${remEquivalent}\n\nA px value stays fixed when the root size changes; a rem value scales with the root. Change the root-size input and compare. Then test 200% text resizing and 400% reflow in the actual page. The interactive sample below is not a full-page test.`;
     }
-    if (kind === "text-readability" && operation === "line-height") return `TEXT SPACING OVERRIDE WALKTHROUGH\\n1. Enable the sample spacing override below.\\n2. Check 1.5 line height, 2em paragraph spacing, 0.12em letter spacing, and 0.16em word spacing.\\n3. Inspect clipping, overlap, focus order and controls.\\n4. Apply the same overrides to the real page and verify content remains available.\\n\\nThe local sample is not a full-page conformance test.`;
-    if (kind === "text-readability") return `READABILITY ESTIMATE WALKTHROUGH\\nReview word, sentence, syllable and complex-word estimates alongside the formulas. Compare copy versions, then ask intended readers whether the meaning is clear. Scores do not measure comprehension or WCAG conformance.\\n\\n${buildOutput(kind, "checker", values)}`;
+    if (kind === "text-readability" && operation === "line-height") return `TEXT SPACING OVERRIDE WALKTHROUGH\n1. Enable the sample spacing override below.\n2. Check 1.5 line height, 2em paragraph spacing, 0.12em letter spacing, and 0.16em word spacing.\n3. Inspect clipping, overlap, focus order and controls.\n4. Apply the same overrides to the real page and verify content remains available.\n\nThe local sample is not a full-page conformance test.`;
+    if (kind === "text-readability") return `READABILITY ESTIMATE WALKTHROUGH\nReview word, sentence, syllable and complex-word estimates alongside the formulas. Compare copy versions, then ask intended readers whether the meaning is clear. Scores do not measure comprehension or WCAG conformance.\n\n${buildOutput(kind, "checker", values)}`;
     if (["font-size", "line-height"].includes(kind)) return `ZOOM SIMULATION CHECKLIST\nAt 200% text resize and 400% viewport zoom, inspect clipping, overlap, horizontal scrolling, and control reachability.\n\n${buildOutput(kind, "preview", values)}`;
     if (kind === "motion") return `REDUCED-MOTION SIMULATION\nEnable the operating-system reduced-motion setting. Confirm non-essential movement stops while essential feedback and meaning remain.\n\n${analyzeHtml(html, kind)}`;
     return `SIMULATION GUIDE\nStatic output cannot reproduce an individual user's assistive technology. Test with real devices and users.\n\n${buildOutput(kind, "checker", values)}`;
@@ -301,7 +301,7 @@ function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: strin
   if (kind === "text-readability" && operation === "font-size") {
     const rootPx = parsePx(rootFontSize) ?? 16;
     const px = parsePx(size, rootPx);
-    return `FONT SIZE CONVERSION\\n\\nInput: ${size || "(empty)"}\\nRoot font size: ${rootPx.toFixed(2)}px\\nPixel equivalent: ${px === null ? "invalid / unsupported unit" : px.toFixed(2) + "px"}\\nREM equivalent: ${px === null ? "not available" : (px / rootPx).toFixed(4) + "rem"}\\n\\nConversion uses the supplied root size. This is a unit converter, not a WCAG pass/fail result. Verify 200% text resize and 400% reflow in your actual page.`;
+    return `FONT SIZE CONVERSION\n\nInput: ${size || "(empty)"}\nRoot font size: ${rootPx.toFixed(2)}px\nPixel equivalent: ${px === null ? "invalid / unsupported unit" : px.toFixed(2) + "px"}\nREM equivalent: ${px === null ? "not available" : (px / rootPx).toFixed(4) + "rem"}\n\nConversion uses the supplied root size. This is a unit converter, not a WCAG pass/fail result. Verify 200% text resize and 400% reflow in your actual page.`;
   }
   if (kind === "text-readability" && operation === "line-height") {
     const rootPx = parsePx(rootFontSize) ?? 16;
@@ -309,7 +309,7 @@ function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: strin
     const pixelLineHeight = /^\\s*\\d+(?:\\.\\d+)?px\\s*$/i.test(lineHeight);
     const numericLineHeight = Number.parseFloat(lineHeight);
     const ratio = pixelLineHeight ? (px && px > 0 ? numericLineHeight / px : Number.NaN) : /^\\s*\\d+(?:\\.\\d+)?\\s*$/.test(lineHeight) ? numericLineHeight : Number.NaN;
-    return `LINE HEIGHT CHECK\\n\\nFont size: ${size || "(empty)"}\\nLine height: ${lineHeight || "(empty)"}\\nRatio: ${Number.isFinite(ratio) ? ratio.toFixed(2) + "× font size" : "invalid"}\\n\\nThe supplied ratio is not a WCAG pass/fail threshold. Also test the full SC 1.4.12 text-spacing override in the layout.`;
+    return `LINE HEIGHT CHECK\n\nFont size: ${size || "(empty)"}\nLine height: ${lineHeight || "(empty)"}\nRatio: ${Number.isFinite(ratio) ? ratio.toFixed(2) + "× font size" : "invalid"}\n\nThe supplied ratio is not a WCAG pass/fail threshold. Also test the full SC 1.4.12 text-spacing override in the layout.`;
   }
   if (kind === "text-readability") {
     const r = calculateReadabilityMetrics(text);
