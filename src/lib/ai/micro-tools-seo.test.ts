@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { offlineAwareToolDescription } from "@/lib/offline/capabilities";
 import {
   AI_MICRO_TOOL_CLUSTERS,
   AI_MICRO_TOOL_CORE_IDS,
@@ -78,13 +79,18 @@ test("the website, Android copy and AI documentation do not imply free or offlin
   const androidAssist = readFileSync(new URL("../../../apps/android/app/src/main/java/com/chastech/env/NativeAiAssistPanel.kt", import.meta.url), "utf8");
   const androidActivity = readFileSync(new URL("../../../apps/android/app/src/main/java/com/chastech/env/MainActivity.kt", import.meta.url), "utf8");
   const iosCatalogCore = readFileSync(new URL("../../../apps/ios/enV/CatalogCore.swift", import.meta.url), "utf8");
+  const androidCategoryCopy = readFileSync(new URL("../../../src/data/categories.ts", import.meta.url), "utf8");
+  const catalogGenerator = readFileSync(new URL("../../../scripts/gen-catalog.mjs", import.meta.url), "utf8");
   const aiDocumentation = readme.split("## Optional AI features")[1]?.split("## Project structure")[0] ?? "";
   const categorySection = readme.split("## Category 20 — AI micro-tools")[1] ?? "";
   const categoryDocumentation = categorySection.split("\n## ")[0] ?? "";
   assert.doesNotMatch(aiDocumentation, /\bfree\b|\boffline\b|every deterministic tool works without it/i);
   assert.doesNotMatch(categoryDocumentation, /\bfree\b|\boffline\b|works without ai/i);
   assert.doesNotMatch(aiFeatures, /keeps working without AI/i);
-  assert.doesNotMatch(androidForm, /remain available offline/i);
+  assert.doesNotMatch(androidForm, /remain available offline|runs locally with deterministic templates|does not send your text to an AI service|local\/native tool still works|native Kotlin → enV AI API/i);
+  assert.doesNotMatch(androidCategoryCopy, /local templates|offline|free/i);
+  assert.doesNotMatch(catalogGenerator.match(/\[.*?\"ai\".*?\]/g)?.join(" ") ?? "", /local templates|offline|without an AI API|free/i);
+  assert.equal(offlineAwareToolDescription({ id: "ai-micro-tool-test", category: "ai", description: "Prepare a writing draft." }), "Prepare a writing draft.");
   assert.doesNotMatch(androidAssist, /keeps working without AI/i);
   assert.match(androidActivity, /category\.lowercase\(Locale\.ROOT\) != "ai"/);
   assert.match(iosCatalogCore, /category\.lowercased\(\) != "ai"/);

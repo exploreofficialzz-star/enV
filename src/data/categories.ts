@@ -5,7 +5,7 @@ export const CATEGORIES: CategoryMeta[] = [
   {
     id: "ai",
     name: "AI micro-tools",
-    description: "Draft and refine short text such as titles, bios, captions and prompts. Each tool identifies its workflow and any optional AI processing.",
+    description: "Draft and refine short text such as titles, bios, captions and prompts. Find tools by task and review each tool’s guidance before use.",
     blurb: "Draft and improve short-form content.",
     icon: "Sparkles",
   },
