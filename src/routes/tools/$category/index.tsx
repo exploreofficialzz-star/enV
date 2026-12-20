@@ -10,13 +10,15 @@ import { CATEGORY_MAP } from "@/data/categories";
 import { toolIcon } from "@/lib/icons";
 import { DesignCategoryExplorer } from "@/components/tools/design-category-explorer";
 import { AccessibilityCategoryDiscovery } from "@/components/tools/accessibility-discovery";
+import { AiMicroToolsCategoryDiscovery } from "@/components/tools/ai-micro-tools-discovery";
 import { ACCESSIBILITY_HUB_CONTENT } from "@/lib/accessibility-discovery";
 import { CreatorCategoryLauncher } from "@/components/tools/creator-category-launcher";
 import type { CategoryId } from "@/types/tool";
-import { isIndexableTool, seoPageHead, categorySchema, accessibilityHubSchema, categoryRouteSeoTitle, canonicalSeoTools, videoCategorySchema } from "@/lib/seo-metadata";
+import { isIndexableTool, seoPageHead, categorySchema, accessibilityHubSchema, categoryRouteSeoTitle, canonicalSeoTools, videoCategorySchema, aiMicroToolsCategorySchema } from "@/lib/seo-metadata";
 import { categorySocialCard } from "@/lib/seo-social-cards";
 import { VideoCategoryDiscovery } from "@/components/tools/video-category-discovery";
 import { VIDEO_CATEGORY_CONTENT } from "@/lib/video-discovery";
+import { AI_MICRO_TOOLS_CATEGORY } from "@/lib/ai-micro-tools-discovery";
 
 export const Route = createFileRoute("/tools/$category/")({
   loader: ({ params }) => {
@@ -30,7 +32,9 @@ export const Route = createFileRoute("/tools/$category/")({
     if (publicTools.length === 0) {
       return { meta: [{ title: meta.name + " tools | enV" }, { name: "description", content: meta.description }, { name: "robots", content: "noindex,follow" }] };
     }
-    const description = meta.id === "video"
+    const description = meta.id === "ai"
+      ? AI_MICRO_TOOLS_CATEGORY.description
+      : meta.id === "video"
       ? VIDEO_CATEGORY_CONTENT.description
       : meta.id === "accessibility"
       ? ACCESSIBILITY_HUB_CONTENT.description
@@ -42,9 +46,11 @@ export const Route = createFileRoute("/tools/$category/")({
       description,
       path: "/tools/" + params.category,
       ...categorySocialCard(meta.id, meta.name),
-      structuredData: meta.id === "video"
-        ? videoCategorySchema(description, publicTools)
-        : meta.id === "accessibility"
+      structuredData: meta.id === "ai"
+        ? aiMicroToolsCategorySchema(description, publicTools)
+        : meta.id === "video"
+          ? videoCategorySchema(description, publicTools)
+          : meta.id === "accessibility"
           ? accessibilityHubSchema(description, publicTools)
           : categorySchema(meta.name + " tools", description, "/tools/" + params.category, publicTools.slice(0, 6))
     });
@@ -102,7 +108,9 @@ function Category() {
                 </ul>
               </details>
             ) : null}
-            {category === "video" ? (
+            {category === "ai" ? (
+              <AiMicroToolsCategoryDiscovery tools={tools} />
+            ) : category === "video" ? (
               <VideoCategoryDiscovery tools={tools} />
             ) : category === "accessibility" ? (
               <AccessibilityCategoryDiscovery tools={tools} />
