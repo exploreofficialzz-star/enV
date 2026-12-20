@@ -242,3 +242,14 @@ test("conversion direction is stem-aware: \"image to pdf\" prefers \"Images to P
   ];
   assert.equal(searchTools(set, "image to pdf", 2)[0]?.id, "images-to-pdf");
 });
+
+test("AI micro-tool search does not index outdated local, offline or no-API descriptions", async () => {
+  const { getToolsByCategory } = await import("./registry.ts");
+  const aiTools = getToolsByCategory("ai");
+  const outdatedClaims = searchToolResults(aiTools, "local templates offline", 40);
+  const outdatedClaimIds = outdatedClaims.tools.map((item) => item.id);
+  assert.ok(!outdatedClaimIds.includes("rewrite-helper"));
+  assert.ok(!outdatedClaimIds.includes("shorten-helper"));
+  assert.ok(!outdatedClaimIds.includes("youtube-title-helper"));
+  assert.ok(searchTools(aiTools, "rewrite supplied text tone", 10).some((item) => item.id === "rewrite-helper"));
+});
