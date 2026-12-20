@@ -35,11 +35,24 @@ export function accessibilityModeFromToolId(toolId: string): string {
   const suffix = toolId.match(/-(checker|generator|helper|preview|simulator)$/)?.[1];
   return suffix && ACTIONS.has(suffix) ? suffix : "checker";
 }
-export function accessibilityOperationFromToolId(toolId: string): string | undefined {
-  if (accessibilityModeFromToolId(toolId) !== "generator") return undefined;
-  if (toolId.startsWith("font-size-")) return "font-size";
-  if (toolId.startsWith("line-height-")) return "line-height";
-  if (toolId.startsWith("text-readability-")) return "plain-language";
+export type AccessibilityActionMode = "checker" | "generator" | "helper" | "preview" | "simulator";
+export type AccessibilityTextOperation = "plain-language" | "font-size" | "line-height";
+
+const ACCESSIBILITY_ACTIONS_BY_KIND: Record<string, AccessibilityActionMode[]> = {
+  // These four action slots are intentionally absent from the 56-record inventory.
+  "alt-text": ["checker", "helper", "preview", "simulator"],
+  form: ["checker", "helper", "simulator"],
+};
+
+export function accessibilityModesForKind(kind: string): AccessibilityActionMode[] {
+  return [...(ACCESSIBILITY_ACTIONS_BY_KIND[kind] ?? ["checker", "generator", "helper", "preview", "simulator"])];
+}
+
+export function accessibilityOperationFromToolId(toolId: string): AccessibilityTextOperation | undefined {
+  const base = toolId.replace(/-(checker|generator|helper|preview|simulator)$/, "");
+  if (base === "font-size") return "font-size";
+  if (base === "line-height") return "line-height";
+  if (base === "text-readability") return "plain-language";
   return undefined;
 }
 export function makeAccessibilityStudioTools(allTools: ToolMeta[]): ToolMeta[] {
