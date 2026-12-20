@@ -55,6 +55,7 @@ export function AiMicroToolSeoContent({ tool }: { tool: ToolMeta }) {
           <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-muted">
             {content.useCases.map((useCase) => <li key={useCase}>{useCase}</li>)}
           </ul>
+          {content.useCaseNote ? <p className="mt-3 max-w-4xl text-sm leading-6 text-muted">{content.useCaseNote}</p> : null}
         </section>
       ) : null}
 
