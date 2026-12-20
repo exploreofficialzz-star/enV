@@ -198,8 +198,8 @@ function analyzeHtml(html: string, kind: Kind) {
   return auditAccessibilityMarkup(`${kind}-checker`, html).report;
 }
 
-function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: string; text: string; size: string; lineHeight: string; html: string; role: string; focusWidth?: string; focusOffset?: string; applySpacingOverrides?: boolean }) {
-  const { fg, bg, text, size, lineHeight, html, role, focusWidth = "3", focusOffset = "3", applySpacingOverrides = false } = values;
+function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: string; text: string; size: string; lineHeight: string; html: string; role: string; focusWidth?: string; focusOffset?: string; applySpacingOverrides?: boolean; operation?: string }) {
+  const { fg, bg, text, size, lineHeight, html, role, focusWidth = "3", focusOffset = "3", applySpacingOverrides = false, operation = "plain-language" } = values;
   if (action === "helper") {
     const guidance: Partial<Record<Kind, string>> = {
       "alt-text": "WRITING COACH · Describe the image's purpose in context. Keep essential meaning, omit decorative details, and use alt=\"\" only for decorative images.",
@@ -300,7 +300,11 @@ function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: strin
       `WCAG 2.2 SC 1.4.12 sample override: ${applySpacingOverrides ? "enabled (1.5 line height, 2em paragraph spacing, 0.12em letter spacing, 0.16em word spacing)" : "not enabled"}`,
       "These supplied values and preview settings are not a conformance verdict. Test 200% text resize, 400% viewport zoom/reflow, and text-spacing overrides in the complete page without loss of content or functionality.",
     ].join("\n");
-    if (action === "generator") return text.trim() ? `PLAIN-LANGUAGE DRAFT · Heuristic, not an automatic rewrite\n\nOriginal:\n${text}\n\nSuggested wording:\n${plainLanguageDraft(text)}\n\nReview carefully: automated substitutions can change nuance or technical meaning. Test with intended readers.` : `READABILITY STARTER\n\nPaste English text above to create a reviewable plain-language draft. The local helper only simplifies a small set of common wordy phrases; it does not certify a reading level.\n\nPrefer short sentences, concrete words, descriptive headings, and one main idea per paragraph. Test with intended readers.`;
+    if (action === "generator") {
+      if (operation === "font-size") return `FLUID TYPE SCALE · CSS\n:root {\n  --type-body: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);\n  --type-lead: clamp(1.125rem, 1rem + 0.6vw, 1.375rem);\n  --type-heading: clamp(1.75rem, 1.35rem + 1.8vw, 2.5rem);\n}\n\nStart with body 1rem and scale headings proportionally. Test 200% text resize, 400% zoom/reflow, and narrow screens. These CSS values are a starting point, not a conformance verdict.`;
+      if (operation === "line-height") return `LINE-HEIGHT SCALE · CSS\n:root {\n  --leading-tight: 1.2;\n  --leading-heading: 1.3;\n  --leading-body: 1.5;\n  --leading-relaxed: 1.75;\n}\n\nbody { line-height: var(--leading-body); }\n\nThese unitless ratios are starting values. Verify WCAG 2.2 text-spacing overrides and confirm no content is clipped in the real layout.`;
+      return text.trim() ? `PLAIN-LANGUAGE DRAFT · Heuristic, not an automatic rewrite\n\nOriginal:\n${text}\n\nSuggested wording:\n${plainLanguageDraft(text)}\n\nReview carefully: automated substitutions can change nuance or technical meaning. Test with intended readers.` : `READABILITY STARTER\n\nPaste English text above to create a reviewable plain-language draft. The local helper only simplifies a small set of common wordy phrases; it does not certify a reading level.\n\nPrefer short sentences, concrete words, descriptive headings, and one main idea per paragraph. Test with intended readers.`;
+    }
     if (!r) return `TEXT PRESENTATION REVIEW\n\n${presentation}\n\nPaste English text to calculate Flesch Reading Ease, approximate Flesch-Kincaid grade, and an approximate Gunning Fog Index.`;
     return `TEXT READABILITY\n\nWords: ${r.words}\nSentences: ${r.sentences}\nSyllables: ${r.syllables}\nEstimated 3+ syllable words: ${r.complexWords}\nFlesch Reading Ease: ${r.ease.toFixed(1)}\nApprox. Flesch-Kincaid grade: ${r.grade.toFixed(1)}\nApprox. Gunning Fog Index: ${r.gunningFog.toFixed(1)}\n\n${presentation}\n\nThese English-language formulas are estimates. The Gunning Fog value uses a simple syllable heuristic, and none of the scores measures comprehension or WCAG conformance.`;
   }
@@ -844,7 +848,7 @@ function AccessibleFormPlayground() {
   return <form className="space-y-3 rounded-xl border border-border p-4" onSubmit={(event) => { event.preventDefault(); setSubmitted(true); }} aria-labelledby="form-playground-title" noValidate><h2 id="form-playground-title" className="text-base font-semibold">Accessible form walkthrough</h2><p className="text-sm text-muted">Try an empty or malformed email, then correct it. The error is associated with the field.</p><label htmlFor="form-playground-email" className="block text-sm font-medium">Email address</label><input id="form-playground-email" name="email" autoComplete="email" inputMode="email" className="min-h-11 w-full rounded-md border border-border bg-surface px-3" value={email} onChange={(event) => setEmail(event.target.value)} aria-invalid={showError} aria-describedby={showError ? "form-playground-error" : "form-playground-hint"} /><p id={showError ? "form-playground-error" : "form-playground-hint"} className={`text-sm ${showError ? "text-danger" : "text-muted"}`} role={showError ? "alert" : undefined}>{showError ? "Enter an email address in the format name@example.com." : "We will use this address to send your receipt."}</p><button type="submit" className="min-h-11 rounded-md bg-accent px-4 font-medium text-white">Continue</button>{submitted && valid ? <p role="status" className="text-sm font-medium">Email looks valid. This local demo did not send anything.</p> : null}</form>;
 }
 
-export function AccessibilityEngine({ toolId, initialMode }: { toolId: string; initialMode?: string }) {
+export function AccessibilityEngine({ toolId, initialMode, initialOp }: { toolId: string; initialMode?: string; initialOp?: string }) {
   const parsed = parseToolId(toolId);
   const kind = accessibilityKindFromToolId(toolId) as Kind;
   const studio = accessibilityStudioForKind(kind);
@@ -859,12 +863,15 @@ export function AccessibilityEngine({ toolId, initialMode }: { toolId: string; i
   if (studio?.id === "contrast-checker") {
     return <AccessibleColorChecker key={toolId + "-" + colorMode} initialMode={colorMode} />;
   }
-  return <AccessibilityStudioForm key={toolId + "-" + requestedAction} toolId={toolId} kind={kind} initialAction={requestedAction} studioName={studio?.name ?? `${titleCase(kind)} Studio`} />;
+  return <AccessibilityStudioForm key={toolId + "-" + requestedAction + "-" + (initialOp ?? "")} toolId={toolId} kind={kind} initialAction={requestedAction} initialOp={initialOp} studioName={studio?.name ?? `${titleCase(kind)} Studio`} />;
 }
 
-function AccessibilityStudioForm({ toolId, kind, initialAction, studioName }: { toolId: string; kind: Kind; initialAction: Action; studioName: string }) {
+function AccessibilityStudioForm({ toolId, kind, initialAction, initialOp, studioName }: { toolId: string; kind: Kind; initialAction: Action; initialOp?: string; studioName: string }) {
   const telemetry = useToolExecutionTelemetry();
   const [action, setAction] = useState<Action>(initialAction);
+  const [textOperation, setTextOperation] = useState<"plain-language" | "font-size" | "line-height">(
+    initialOp === "font-size" || initialOp === "line-height" ? initialOp : "plain-language",
+  );
   const [fg, setFg] = useState("#000000"); const [bg, setBg] = useState("#ffffff");
   const [text, setText] = useState(""); const [size, setSize] = useState("16px"); const [lineHeight, setLineHeight] = useState("1.5");
   const [html, setHtml] = useState(""); const [role, setRole] = useState("button");
@@ -873,7 +880,7 @@ function AccessibilityStudioForm({ toolId, kind, initialAction, studioName }: { 
   const [applySpacingOverrides, setApplySpacingOverrides] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [axeReport, setAxeReport] = useState(""); const [axeRunning, setAxeRunning] = useState(false);
-  const output = useMemo(() => buildOutput(kind, action, { fg, bg, text, size, lineHeight, html, role, focusWidth, focusOffset, applySpacingOverrides }), [action, applySpacingOverrides, bg, fg, focusOffset, focusWidth, html, kind, lineHeight, role, size, text]);
+  const output = useMemo(() => buildOutput(kind, action, { fg, bg, text, size, lineHeight, html, role, focusWidth, focusOffset, applySpacingOverrides, operation: textOperation }), [action, applySpacingOverrides, bg, fg, focusOffset, focusWidth, html, kind, lineHeight, operation, role, size, text, textOperation]);
   const sampleHtml = kind === "alt-text" ? '<img src="logo.svg" alt="">\n<img src="event.jpg">' : kind === "aria" ? '<button aria-label="" aria-expanded="false">Open</button>' : kind === "focus-state" ? "button:focus { outline: none; }" : kind === "keyboard-navigation" ? '<div tabindex="4" onclick="openMenu()">Menu</div>' : kind === "form" ? '<form><input type="email"><button>Submit</button></form>' : kind === "motion" ? "button { animation: pulse 1s infinite; }" : "";
   const needsHtml = ["alt-text", "aria", "form", "keyboard-navigation", "focus-state", "motion"].includes(kind) && action !== "generator" && !(kind === "alt-text" && action === "helper");
   const structuredAudit = useMemo(() => action === "checker" && ["alt-text", "aria", "form", "keyboard-navigation", "focus-state", "motion"].includes(kind) && html.trim()
@@ -904,7 +911,7 @@ function AccessibilityStudioForm({ toolId, kind, initialAction, studioName }: { 
     setLineHeight("1.5");
     setHtml("");
     setRole("button");
-    setFocusWidth("3"); setFocusOffset("3"); setPreviewSize(18); setPreviewLeading(1.5); setApplySpacingOverrides(false); setReducedMotion(false);
+    setFocusWidth("3"); setFocusOffset("3"); setPreviewSize(18); setPreviewLeading(1.5); setApplySpacingOverrides(false); setReducedMotion(false); setTextOperation("plain-language");
     setAxeReport("");
   };
   return <div className="accessibility-studio space-y-5">
@@ -919,12 +926,13 @@ function AccessibilityStudioForm({ toolId, kind, initialAction, studioName }: { 
       </>}
       {kind === "focus-state" && ["preview", "simulator"].includes(action) && <><ColorInput label="Light-surface focus ring" value={fg} onChange={setFg} parsed={parseCssColor(fg)} /><ColorInput label="Dark-surface focus ring" value={bg} onChange={setBg} parsed={parseCssColor(bg)} /></>}
       {kind === "text-readability" && <><label className="flex flex-col gap-1.5"><Label>Font size (CSS px / rem)</Label><Input value={size} onChange={(e) => setSize(e.target.value)} placeholder="16px or 1rem" /></label><label className="flex flex-col gap-1.5"><Label>Line height</Label><Input value={lineHeight} onChange={(e) => setLineHeight(e.target.value)} placeholder="1.5" /></label></>}
-      {(kind === "text-readability" || kind === "alt-text" && action === "helper") && <label className="flex flex-col gap-1.5 sm:col-span-2"><Label>{kind === "alt-text" ? "Describe the image and its purpose" : "Text (English estimate)"}</Label><Textarea className="min-h-32 text-base" value={text} onChange={(e) => setText(e.target.value)} placeholder={kind === "alt-text" ? "What is in the image? Why is it included here?" : "Paste English text to analyze…"} /></label>}
+      {((kind === "text-readability" && !(action === "generator" && textOperation !== "plain-language")) || (kind === "alt-text" && action === "helper")) && <label className="flex flex-col gap-1.5 sm:col-span-2"><Label>{kind === "alt-text" ? "Describe the image and its purpose" : "Text (English estimate)"}</Label><Textarea className="min-h-32 text-base" value={text} onChange={(e) => setText(e.target.value)} placeholder={kind === "alt-text" ? "What is in the image? Why is it included here?" : "Paste English text to analyze…"} /></label>}
+      {kind === "text-readability" && action === "generator" && <label className="flex flex-col gap-1.5 sm:col-span-2"><Label>What would you like to generate?</Label><select className="min-h-11 rounded-md border border-border bg-surface px-3 text-base" value={textOperation} onChange={(event) => setTextOperation(event.target.value as "plain-language" | "font-size" | "line-height")}><option value="plain-language">Plain-language draft</option><option value="font-size">Fluid font-size scale CSS</option><option value="line-height">Line-height scale CSS</option></select></label>}
       {kind === "aria" && action === "generator" && <label className="flex flex-col gap-1.5"><Label>Pattern to generate</Label><select className="min-h-11 rounded-md border border-border bg-surface px-3 text-base" value={role} onChange={(e) => setRole(e.target.value)}><option value="button">Button</option><option value="dialog">Dialog</option><option value="disclosure">Disclosure</option><option value="tablist">Tabs</option><option value="checkbox">Checkbox</option><option value="link">Link</option></select></label>}
       {needsHtml && <label className="flex flex-col gap-1.5 sm:col-span-2"><Label>{kind === "alt-text" && action === "simulator" ? "Paste multiple image tags (up to 50)" : "HTML / CSS to inspect"}</Label><Textarea className="min-h-40 font-mono text-sm" value={html} onChange={(e) => setHtml(e.target.value)} placeholder={kind === "alt-text" && action === "simulator" ? '<img src="banner.jpg">\n<img src="avatar.png" alt="Profile photo">' : "Paste the relevant HTML or CSS…"} /></label>}
       {needsHtml && sampleHtml ? <Button type="button" variant="outline" className="min-h-11 sm:col-span-2" onClick={() => setHtml(sampleHtml)}>Load example snippet</Button> : null}
     </div>
-    <ResultPanel items={[{ label: "Studio mode", value: `${studioName} · ${action}` }, { label: "Processing", value: "Browser-side check", primary: true }]} />
+    <ResultPanel items={[{ label: "Studio mode", value: `${studioName} · ${action}${kind === "text-readability" && action === "generator" ? " · " + textOperation : ""}` }, { label: "Processing", value: "Browser-side check", primary: true }]} />
     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap"><div className="flex flex-wrap gap-2"><CopyButton text={output} /><Button className="min-h-11" type="button" variant="outline" size="sm" onClick={() => downloadText(output, `env-${toolId}.txt`)}>Download</Button><Button className="min-h-11" type="button" variant="ghost" size="sm" onClick={reset}>Reset</Button></div></div>
     {structuredAudit ? <section className="space-y-2 rounded-xl border border-border p-3" aria-labelledby="structured-report-heading">
       <div><h2 id="structured-report-heading" className="text-sm font-semibold">Portable audit report</h2><p className="mt-1 text-xs text-muted">Export this local static-check report for developers and designers. Includes stable finding IDs, source-line evidence, related WCAG review areas, and limitations; axe-core results below are a separate scan.</p></div>
