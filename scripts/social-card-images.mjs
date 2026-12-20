@@ -254,7 +254,7 @@ export function createSocialCardArtifacts({ categories, toolPages, guideTools, a
     "public/og/cards/blog-index.png",
     "enV · BLOGS AND GUIDES",
     "Read practical enV tool guides",
-    "Find individual tool instructions, product explainers and practical notes about how enV works.",
+    "Explore category guides, individual tool instructions, product explainers and practical notes about how enV works.",
     "enV Blogs and Guides preview for tool documentation and product articles",
   );
 
