@@ -10,6 +10,7 @@ test("accessibility discovery presents eight distinct Studios rather than action
   assert.equal(tools.length, 8);
   assert.equal(new Set(tools.map((tool) => tool.id)).size, 8);
   assert.ok(tools.every((tool) => tool.tags.includes("studio")));
+  assert.ok(tools.every((tool) => /local|on-device|browser|device/i.test(tool.description)), "Every Studio should state its verified local/on-device processing context.");
   assert.ok(!getSearchableTools().some((tool) => tool.category === "accessibility" && tool.id.endsWith("-generator")));
 });
 
@@ -30,6 +31,8 @@ test("all 56 accessibility IDs and legacy paths resolve to their Studio without 
     assert.ok(studio, `No Studio mapping for ${legacy.id}`);
     assert.equal(getToolById(legacy.id)?.id, studio.id, `Wrong ID mapping for ${legacy.id}`);
     assert.equal(getToolByPath("accessibility", legacy.slug)?.id, legacy.id, `Legacy URL no longer resolves for ${legacy.slug}`);
+    const expectedMode = legacy.id.match(/-(checker|generator|helper|preview|simulator)$/)?.[1] ?? "checker";
+    assert.equal(accessibilityModeFromToolId(legacy.id), expectedMode, `Wrong action mode for ${legacy.id}`);
     assert.ok(validModes.has(accessibilityModeFromToolId(legacy.id)), `No internal mode for ${legacy.id}`);
   }
 });
