@@ -11,11 +11,11 @@ assert.equal(tool.clientSide, true, "Video to Text must use the device-local exe
 assert.equal(tool.requiresBackend, false, "Video to Text must never require the enV backend.");
 assert.equal(tool.engine?.type, "custom");
 assert.equal(tool.engine?.id, "transcription");
-assert.equal(tool.description, "Transcribe speech from a video into text.");
 
 const generator = read("scripts/gen-catalog.mjs");
 assert.match(generator, /tool\.clientSide\s*=\s*tool\.id\s*===\s*"video-to-text"/);
 assert.match(generator, /tool\.requiresBackend\s*=\s*tool\.id\s*!==\s*"video-to-text"/);
+assert.ok(generator.includes('["video-to-text","Video to Text","video","Transcribe speech from a video into text.'), "The generated catalogue source must use the simple tool description.");
 const offlinePolicy = read("src/lib/offline/local-operation-policy.mjs");
 assert.match(offlinePolicy, /LOCAL_NAMED_CUSTOM_TOOLS[\s\S]*?"video-to-text"/);
 const serverIds = offlinePolicy.match(/const SERVER_TOOL_IDS = new Set\(\[([\s\S]*?)\]\);/)?.[1] ?? "";
