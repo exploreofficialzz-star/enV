@@ -68,7 +68,7 @@ try {
     "The Blogs & Guides index must retain its existing Load more guides control.",
   );
 
-  await page.getByRole("link", { name: "All tool guides", exact: true }).waitFor({ state: "visible" });
+  await page.getByRole("link", { name: "All enV guides", exact: true }).waitFor({ state: "visible" });
   for (const articlePath of [
     "/blog/a-more-private-way-to-use-online-tools",
     "/blog/designing-tools-that-feel-simple",
@@ -87,7 +87,7 @@ try {
     timeout: 30_000,
   });
   assert.equal(directoryResponse?.status(), 200, "The complete guide directory must return HTTP 200.");
-  await page.getByRole("heading", { name: "All tool guides", exact: true }).waitFor({ timeout: 15_000 });
+  await page.getByRole("heading", { name: "All enV guides", exact: true }).waitFor({ timeout: 15_000 });
   const directoryLinks = page.locator('a[href^="/blog/tool-"]');
   assert.ok(
     await directoryLinks.count() >= 5_000,
@@ -230,7 +230,7 @@ try {
     timeout: 30_000,
   });
   assert.equal(directArticleIndexResponse?.status(), 200, "The direct article-listing URL must return HTTP 200.");
-  await directArticleIndex.getByRole("heading", { name: "Articles & product guides", exact: true }).waitFor({ timeout: 15_000 });
+  await directArticleIndex.getByRole("heading", { name: "Articles & category guides", exact: true }).waitFor({ timeout: 15_000 });
   await directArticleIndex.close();
 
   // Verify article detail URLs both load directly and open through the visible action.
@@ -250,7 +250,7 @@ try {
   // A transient bottom toast or the sticky mobile header can briefly cover the
   // link after the guide page returns. Activate the link in the DOM; the URL
   // and rendered heading assertions below still verify the real navigation.
-  await page.getByRole("link", { name: "Browse product articles", exact: true }).evaluate((element) => element.click());
+  await page.getByRole("link", { name: "Browse articles and guides", exact: true }).evaluate((element) => element.click());
   await page.waitForFunction(
     ({ origin }) => window.location.origin === origin
       && window.location.pathname.replace(/\/$/, "") === "/blog"
@@ -258,7 +258,7 @@ try {
     { origin: baseUrl.origin },
     { timeout: 15_000 },
   );
-  await page.getByRole("heading", { name: "Articles & product guides", exact: true }).waitFor({ timeout: 15_000 });
+  await page.getByRole("heading", { name: "Articles & category guides", exact: true }).waitFor({ timeout: 15_000 });
   const articleLink = page.getByRole("link", { name: /Read article/i }).first();
   await articleLink.waitFor({ state: "visible", timeout: 15_000 });
   const articleHref = await articleLink.getAttribute("href");
