@@ -5,7 +5,7 @@ import { CATEGORIES } from "../src/data/categories.ts";
 import { BLOG_ARTICLES } from "../src/data/blog-articles.ts";
 import { getSearchableTools, getToolsByCategory, toolPath } from "../src/lib/registry.ts";
 import { isIndexableTool, canonicalSeoTools, canonicalToolPath, toolSeoTitle, toolSeoDescription, toolGuideSeoTitle } from "../src/lib/seo-metadata.ts";
-import { VIDEO_CATEGORY_CONTENT, assertVideoDiscoveryCoverage, videoDiscoveryPolicy } from "../src/lib/video-discovery.ts";
+import { VIDEO_CATEGORY_CONTENT, VIDEO_PLATFORM_PRESETS, assertVideoDiscoveryCoverage, videoDiscoveryPolicy } from "../src/lib/video-discovery.ts";
 import { toolDocumentationPath } from "../src/lib/tool-documentation.ts";
 import { isToolUnderProduction } from "../src/lib/production-notice.ts";
 
@@ -283,6 +283,17 @@ for (const route of renderedRoutes) {
     }
     for (const platform of ["Discord", "Facebook", "Instagram", "LinkedIn", "Pinterest", "Snapchat", "TikTok", "Twitch", "X", "YouTube"]) {
       if (!html.includes(platform)) failures.push(route.path + ": missing platform preset group " + platform);
+    }
+    for (const preset of VIDEO_PLATFORM_PRESETS) {
+      const tool = videoRuntimeTools.find((candidate) => candidate.slug === preset.slug || candidate.id === preset.slug);
+      if (!tool) {
+        failures.push(route.path + ": missing registered " + preset.name + " preset record " + preset.slug);
+        continue;
+      }
+      const policy = videoDiscoveryPolicy(tool.id);
+      const expectedPresetHref = policy.canonicalKind === "hub" ? "#video-tool-" + tool.id : toolPath(tool);
+      if (!hrefs.includes(expectedPresetHref)) failures.push(route.path + ": missing direct " + preset.name + " preset navigation to " + expectedPresetHref);
+      if (!html.includes('id="video-tool-' + tool.id + '"')) failures.push(route.path + ": missing grouped platform helper anchor for " + preset.name);
     }
     for (const reference of ["20 MB", "Nitro Basic", "Up to 1 GB", "35–45 Mbps", "53–68 Mbps", "6,000 kbps", "Platform upload and encoding references"]) {
       if (!html.includes(reference)) failures.push(route.path + ": missing current platform reference " + reference);
