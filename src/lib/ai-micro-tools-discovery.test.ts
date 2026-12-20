@@ -119,7 +119,7 @@ test("AI tool cards and execution notices do not promise free, offline or local-
     /Runs on this device with deterministic templates|Your text stays here|Native deterministic tools remain available offline|Runs locally with deterministic templates|This tool does not send your text to an AI service|using local templates|without an AI API|local\/native tool still works/i,
   );
   assert.match(
-    readFileSync(new URL("../../components/tools/tool-card.tsx", import.meta.url), "utf8"),
+    readFileSync(new URL("../../src/components/tools/tool-card.tsx", import.meta.url), "utf8"),
     /tool\.category === "ai" \? aiMicroToolSummary\(tool\.id\)/,
     "All-tool and search cards must use reviewed AI micro-tool descriptions.",
   );
