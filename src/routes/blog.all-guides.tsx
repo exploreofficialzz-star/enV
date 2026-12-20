@@ -48,10 +48,10 @@ function AllToolGuides() {
             Blogs &amp; Guides
           </Link>
           <h1 className="text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
-            All tool guides
+            All enV guides
           </h1>
           <p className="text-base leading-7 text-muted">
-            Browse every public enV usage guide by category. Each title opens the complete guide for that catalogue tool.
+            Browse category-level guidance and every public enV tool guide. Category guides explain the wider workflow; tool guides cover each catalogue tool.
           </p>
           <p className="text-sm text-muted" data-guide-directory-count={guides.length}>
             {guides.length.toLocaleString()} public tool guides
