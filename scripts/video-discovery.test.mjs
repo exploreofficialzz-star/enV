@@ -187,7 +187,9 @@ test("Video discovery provides tool-specific instructions for local transcriptio
   const transcription = tools.find((tool) => tool.id === "video-to-text");
   const compressor = tools.find((tool) => tool.id === "video-compressor");
   assert.ok(transcription && compressor);
-  assert.ok(videoToolGuideSteps(transcription).some((step) => step.includes("Whisper Base")));
+  assert.ok(videoToolGuideSteps(transcription).some((step) => step.includes("clear, audible speech track")));
+  assert.doesNotMatch(videoToolGuideSteps(transcription).join(" "), /Whisper|Q5_1|offline model/i);
+  assert.doesNotMatch(videoToolFaqs(transcription).map((faq) => faq.answer).join(" "), /Whisper|Q5_1|57 MiB/i);
   assert.ok(videoToolGuideSteps(compressor).some((step) => step.includes("bitrate automatically")));
 });
 
