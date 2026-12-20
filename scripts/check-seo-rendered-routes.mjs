@@ -264,7 +264,7 @@ for (const route of renderedRoutes) {
 
 
   if (route.videoHub) {
-    const hrefs = [...html.matchAll(/<a\\b[^>]*href\\s*=\\s*["']([^"']+)["'][^>]*>/gi)].map((match) => match[1]);
+    const hrefs = [...html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>/gi)].map((match) => match[1]);
     const expectedVideoPaths = videoRuntimeTools
       .filter((tool) => videoDiscoveryPolicy(tool.id).indexable)
       .map((tool) => toolPath(tool));
