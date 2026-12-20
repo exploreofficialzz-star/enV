@@ -1100,7 +1100,9 @@ export function getAiMicroToolSeoContent(toolId: string): AiMicroToolPageCopy | 
     intro: [content.intro, AI_MICRO_TOOL_INTRO_CONTEXT[content.cluster], AI_MICRO_TOOL_INTRO_COMMON].join(" "),
     directAnswer: [content.directAnswer, AI_MICRO_TOOL_ANSWER_COMMON].join(" "),
     howTo: [...content.howTo, AI_MICRO_TOOL_HOWTO_COMMON],
-    capabilities: [...content.capabilities, ...AI_MICRO_TOOL_CAPABILITY_ADDENDUM],
+    capabilities: content.tier === "A"
+      ? [...content.capabilities, ...AI_MICRO_TOOL_CAPABILITY_ADDENDUM]
+      : [...content.capabilities, ...AI_MICRO_TOOL_CAPABILITY_ADDENDUM.slice(0, 4)],
     limitations: [...content.limitations, ...AI_MICRO_TOOL_LIMITATION_ADDENDUM],
     processing: [content.processing, AI_MICRO_TOOL_PROCESSING_COMMON].join(" "),
     faqs: content.faqs,

@@ -106,7 +106,7 @@ export function AiMicroToolSeoContent({ tool }: { tool: ToolMeta }) {
       <section aria-labelledby="ai-micro-tool-processing">
         <h2 id="ai-micro-tool-processing" className="text-xl font-semibold">Processing and access information</h2>
         <p className="mt-3 max-w-4xl text-sm leading-7 text-muted">{content.processing}</p>
-        <p className="mt-2 max-w-4xl text-sm leading-7 text-muted">AI-generated or template-based drafts should be checked against the source material and intended use. Follow the enV access prompt for the exact tool action you select.</p>
+        <p className="mt-2 max-w-4xl text-sm leading-7 text-muted">Check the draft against the source material and intended use. Follow the enV access prompt for the exact tool action you select.</p>
       </section>
 
       <section aria-labelledby="ai-micro-tool-faqs">
