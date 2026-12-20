@@ -97,12 +97,20 @@ test("Accessibility marketing copy avoids unsupported account and pricing claims
   const engineSource = await readFile(new URL("../components/engines/accessibility-engine.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(engineSource, /\bfree\b|no account|no login|free features/i);
   assert.doesNotMatch(engineSource, /nothing is uploaded|nothing was uploaded|no upload/i);
+  assert.match(engineSource, /function ColorVisionPaletteGenerator/);
+  assert.match(engineSource, /Download CSS/);
+  assert.match(engineSource, /Download JSON/);
+  assert.match(engineSource, /function ColorVisionSafetyGuide/);
 });
 
 test("Accessibility FAQs and criteria carry explicit limitations rather than conformance claims", () => {
   assert.equal(ACCESSIBILITY_HUB_CONTENT.faqs.length, 4);
   assert.match(ACCESSIBILITY_HUB_CONTENT.faqs[0].answer, /No\./);
   assert.match(ACCESSIBILITY_STUDIO_CONTENT["contrast-checker"].answer, /not a WCAG success criterion/i);
+  assert.ok(ACCESSIBILITY_STUDIO_CONTENT["contrast-checker"].capabilities.some((item) => /labelled CVD-aware starter palette/i.test(item)));
+  const contrastGuide = accessibilityStudioGuideForId("contrast-checker");
+  assert.ok(contrastGuide?.howTo.some((step) => /labelled starter palette/i.test(step)));
+  assert.ok(contrastGuide?.faqs.some((faq) => /color-vision starter palette/i.test(faq.question)));
   assert.match(ACCESSIBILITY_STUDIO_CONTENT["aria-checker"].answer, /approximation/i);
   assert.match(ACCESSIBILITY_STUDIO_CONTENT["text-readability-checker"].answer, /heuristics/i);
   assert.ok(Object.values(ACCESSIBILITY_STUDIO_CONTENT).every((copy) =>
