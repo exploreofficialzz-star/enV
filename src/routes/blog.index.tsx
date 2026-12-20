@@ -19,7 +19,7 @@ export const Route = createFileRoute("/blog/")({
     view: search.view === "articles" ? "articles" as const : undefined,
   }),
   head: () => seoPageHead({
-    title: "enV Blogs & Guides | Category Guides, Tool Documentation and Articles",
+    title: "enV Blogs & Guides | Category Guides and Tool Documentation",
     description: "Read category guides for Accessibility and AI, complete enV tool instructions, and product articles about privacy, usage, and the platform.",
     path: "/blog",
     ...blogIndexSocialCard(),
