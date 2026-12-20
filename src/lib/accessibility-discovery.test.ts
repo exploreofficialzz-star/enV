@@ -166,7 +166,7 @@ test("Studio discovery data retains explicit WCAG criterion identifiers and leve
   }
 });
 
-test("Accessibility structured data matches the content available in collapsed discovery accordions", () => {
+test("Accessibility structured data describes the visible tools without FAQ-only hidden content", () => {
   const tools = getToolsByCategory("accessibility");
   assert.equal(tools.length, 8);
   for (const tool of tools) {
@@ -174,8 +174,6 @@ test("Accessibility structured data matches the content available in collapsed d
     const application = graph.find((node) => node["@type"] === "SoftwareApplication");
     const page = graph.find((node) => node["@type"] === "WebPage");
     const organization = graph.find((node) => node["@type"] === "Organization");
-    const faq = graph.find((node) => node["@type"] === "FAQPage");
-    const availableFaqs = [...ACCESSIBILITY_STUDIO_CONTENT[tool.id].faqs, ...ACCESSIBILITY_STUDIO_GUIDES[tool.id].faqs];
     assert.ok(application, tool.id + " must retain its SoftwareApplication schema");
     assert.equal(application.applicationCategory, "DeveloperApplication");
     assert.equal(application.operatingSystem, "Web browser");
@@ -186,18 +184,15 @@ test("Accessibility structured data matches the content available in collapsed d
     assert.ok(page && page.mainEntity?.["@id"] === application["@id"], tool.id + " WebPage must reference its SoftwareApplication");
     assert.ok(graph.some((node) => node["@type"] === "BreadcrumbList"), tool.id + " must have a breadcrumb graph");
     assert.ok(organization?.["@id"], tool.id + " schema must include the canonical Organization");
-    assert.ok(faq && Array.isArray(faq.mainEntity), tool.id + " must publish FAQ content that is available in the collapsed Studio accordion");
-    assert.equal(faq.mainEntity.length, availableFaqs.length, tool.id + " FAQ schema must match the accordion FAQ content");
-    assert.deepEqual(faq.mainEntity.map((item: any) => item.name), availableFaqs.map((item) => item.question));
+    assert.ok(!graph.some((node) => node["@type"] === "FAQPage"), tool.id + " must not publish FAQ markup for FAQ copy that is not shown on the page");
   }
   const hubGraph = accessibilityHubSchema(ACCESSIBILITY_HUB_CONTENT.description, tools)["@graph"] as Array<Record<string, any>>;
   const hubPage = hubGraph.find((node) => node["@type"] === "WebPage");
-  const hubFaq = hubGraph.find((node) => node["@type"] === "FAQPage");
-  assert.equal(hubFaq?.mainEntity?.length, ACCESSIBILITY_HUB_CONTENT.faqs.length, "Hub FAQ schema must match the FAQ content available in its collapsed accordion");
+  assert.ok(!hubGraph.some((node) => node["@type"] === "FAQPage"), "Hub must not publish FAQ markup for FAQ copy that is not shown on the page");
   assert.equal(hubPage?.url, "https://envtools.store/tools/accessibility");
   const hubCollection = hubGraph.find((node) => node["@type"] === "CollectionPage");
   const hubItems = hubCollection?.mainEntity?.itemListElement ?? [];
-  assert.equal(hubItems.length, 8, "Accessibility hub must link to exactly eight canonical Studio pages");
+  assert.equal(hubItems.length, 8, "Accessibility hub must retain links to exactly eight canonical Studio pages");
   assert.deepEqual(
     hubItems.map((item: any) => item.url).sort(),
     tools.map((tool) => "https://envtools.store" + canonicalToolPath(tool)).sort(),
