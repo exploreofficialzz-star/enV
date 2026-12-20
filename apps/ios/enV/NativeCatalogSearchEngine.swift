@@ -205,7 +205,7 @@ final class NativeCatalogSearchEngine {
         if name == query || tool.id == query { return 2000 + tool.popularity }
         if name.hasPrefix(query) { return 1400 + tool.popularity }
         if tool.id.contains(query) || name.contains(query) { return 1000 + tool.popularity }
-        let haystack = ([tool.name, tool.description, tool.category, tool.subcategory ?? "", tool.id] + tool.keywords + tool.tags)
+        let haystack = ([tool.name, tool.discoveryDescription, tool.category, tool.subcategory ?? "", tool.id] + tool.keywords + tool.tags)
             .joined(separator: " ").lowercased()
         var hits = 0
         for token in expanded {
