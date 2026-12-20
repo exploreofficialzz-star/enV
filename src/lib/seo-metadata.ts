@@ -9,6 +9,30 @@ import { accessibilityStudioGuideForId } from "@/lib/accessibility-studio-guides
 import { isGenericWorkflowPlaceholder } from "@/lib/generic-workflow-policy.mjs";
 import { VIDEO_CATEGORY_CONTENT, getVideoTier, isVideoIndexable, videoCanonicalPath, videoToolFaqs, videoToolSeoDescription, videoToolSeoTitle } from "@/lib/video-discovery";
 
+export const AI_MICRO_TOOLS_HUB_CONTENT = {
+  title: "AI Micro-Tools for Writing & Content | enV",
+  description: "Explore enV AI micro-tools for titles, bios, captions, prompts, outlines, product copy, FAQs and meeting notes. Review each tool's workflow before use.",
+  intro: "Use the AI micro-tools category for focused writing tasks such as social captions, short bios, content ideas, blog outlines, product copy, FAQs, prompts and meeting notes. Choose the tool that matches your task, enter the details it requests, then review the draft and verify facts, claims or links before using it.",
+  faqs: [
+    {
+      question: "Do all enV AI micro-tools use a generative AI model?",
+      answer: "No. The category brings together different short-form writing utilities. Some use predefined templates, while other tools may offer optional AI-assisted features. Check the selected tool's own interface and processing notice to see which method applies.",
+    },
+    {
+      question: "What can I create with enV AI micro-tools?",
+      answer: "The catalogue includes tools for ad copy, titles, bios, captions, social hooks, blog outlines, content briefs, product descriptions, prompts, FAQs, meeting agendas and action lists.",
+    },
+    {
+      question: "Are generated drafts ready to publish?",
+      answer: "Treat the result as a draft. Check factual statements, product claims, dates, numbers, names and links; replace placeholders and confirm details against reliable source material before publishing.",
+    },
+    {
+      question: "How do I choose the right tool?",
+      answer: "Select the tool card that matches the output you need. Each tool shows its own input fields and available output controls, so provide the requested information and review the result before using it.",
+    },
+  ],
+} as const;
+
 export const SITE_ORIGIN = "https://envtools.store";
 export const OFFICIAL_BRAND_DESCRIPTION = "enV is a marketplace of workspaces and online tools for any kind of work — technical, creative, business, everyday, and more. From development and design to audio, video, files, and data, it brings thousands of focused tools together in one simple, searchable place—available on web, Android, and iOS—with many tools processing your work directly on your device.";
 export const OFFICIAL_BRAND_SLOGAN = "All the tools and workspaces in one place.";
@@ -358,6 +382,7 @@ export function categorySeoTitle(name: string): string {
 export function categoryRouteSeoTitle(categoryId: string, name: string): string {
   if (categoryId === "video") return VIDEO_CATEGORY_CONTENT.title;
   if (categoryId === "accessibility") return ACCESSIBILITY_HUB_CONTENT.title;
+  if (categoryId === "ai") return AI_MICRO_TOOLS_HUB_CONTENT.title;
   return categorySeoTitle(categoryId === "social" ? "Social media tools" : name);
 }
 
@@ -591,6 +616,12 @@ export function accessibilityHubSchema(description: string, tools: readonly Tool
   const base = categorySchema("Accessibility Testing & WCAG 2.2 Studios", description, path, tools);
   const schema = appendFaqPageSchema(base, ACCESSIBILITY_HUB_CONTENT.faqs);
   return appendAccessibilityPageEntities(schema, "Accessibility Testing & WCAG 2.2 Studios", description, path);
+}
+
+export function aiMicroToolsHubSchema(description: string, tools: readonly ToolMeta[]) {
+  const path = "/tools/ai";
+  const base = categorySchema("AI micro-tools for writing and content", description, path, tools);
+  return appendFaqPageSchema(base, AI_MICRO_TOOLS_HUB_CONTENT.faqs);
 }
 
 export function articleSchema(title: string, description: string, path: string, articleSection?: string) {
