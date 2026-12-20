@@ -728,6 +728,7 @@ const AI_MICRO_TOOL_CAPABILITY_ADDENDUM = [
   "Keeps the requested output type distinct from other drafting tasks rather than treating every brief as the same format.",
   "Allows you to inspect and edit the resulting wording before moving it into a document, page or other workflow.",
   "Makes the draft easier to compare with the source notes, intended audience and next step.",
+  "Supports a repeatable handoff by keeping the chosen output aligned with the original task and its stated constraints.",
 ];
 
 const AI_MICRO_TOOL_LIMITATION_ADDENDUM = [
@@ -1074,18 +1075,6 @@ const AI_MICRO_TOOL_ANSWER_COMMON =
 const AI_MICRO_TOOL_HOWTO_COMMON =
   "Before generating, check each field label and example placeholder, then provide only details relevant to the task. After generation, compare the result with the original input, correct unsupported additions, and remove placeholder text before copying, exporting or publishing. Where an audience, platform or format matters, validate the draft against its current requirements.";
 
-const AI_MICRO_TOOL_CAPABILITIES_COMMON = [
-  "Uses the fields exposed for this task to organize the supplied subject, audience, tone, constraints or source material.",
-  "Keeps the requested output type distinct from other drafting tasks rather than treating every brief as the same format.",
-  "Allows you to inspect and edit the resulting wording before moving it into a document, page or other workflow.",
-  "Makes the draft easier to compare with the source notes, intended audience and next step.",
-];
-
-const AI_MICRO_TOOL_LIMITATIONS_COMMON = [
-  "A polished draft is not validation: independently verify names, dates, figures, citations, rights, product specifications, platform rules and accessibility requirements that matter to the task.",
-  "Do not use placeholder values or inferred claims as facts; replace them with information confirmed from the original source or remove them before reuse.",
-];
-
 const AI_MICRO_TOOL_PROCESSING_COMMON =
   "The action notice is the source of truth for the selected operation and deployment. Check it for any external service, consent step, file handling, format or size limit, and applicable retention conditions before submitting; avoid sensitive material when those details are not clear.";
 
@@ -1111,10 +1100,8 @@ export function getAiMicroToolSeoContent(toolId: string): AiMicroToolPageCopy | 
     intro: [content.intro, AI_MICRO_TOOL_INTRO_CONTEXT[content.cluster], AI_MICRO_TOOL_INTRO_COMMON].join(" "),
     directAnswer: [content.directAnswer, AI_MICRO_TOOL_ANSWER_COMMON].join(" "),
     howTo: [...content.howTo, AI_MICRO_TOOL_HOWTO_COMMON],
-    capabilities: content.tier === "A"
-      ? [...content.capabilities, ...AI_MICRO_TOOL_CAPABILITY_ADDENDUM, ...AI_MICRO_TOOL_CAPABILITIES_COMMON]
-      : [...content.capabilities, ...AI_MICRO_TOOL_CAPABILITY_ADDENDUM.slice(0, 2), ...AI_MICRO_TOOL_CAPABILITIES_COMMON.slice(0, 2)],
-    limitations: [...content.limitations, ...AI_MICRO_TOOL_LIMITATION_ADDENDUM, ...AI_MICRO_TOOL_LIMITATIONS_COMMON],
+    capabilities: [...content.capabilities, ...AI_MICRO_TOOL_CAPABILITY_ADDENDUM],
+    limitations: [...content.limitations, ...AI_MICRO_TOOL_LIMITATION_ADDENDUM],
     processing: [content.processing, AI_MICRO_TOOL_PROCESSING_COMMON].join(" "),
     faqs: content.faqs,
     related: content.related,
