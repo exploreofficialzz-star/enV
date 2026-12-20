@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   AI_MICRO_TOOL_CLUSTERS,
   AI_MICRO_TOOL_CORE_IDS,
@@ -70,4 +71,20 @@ test("AI-tool marketing copy does not promise free access or offline execution",
     ]),
   ].join(" ");
   assert.doesNotMatch(publicCopy, /\bfree\b|\boffline\b|works? without ai|available without ai|local templates/i);
+});
+
+test("the website, Android copy and AI documentation do not imply free or offline AI access", () => {
+  const readme = readFileSync(new URL("../../../README.md", import.meta.url), "utf8");
+  const aiFeatures = readFileSync(new URL("./features.ts", import.meta.url), "utf8");
+  const androidForm = readFileSync(new URL("../../../apps/android/app/src/main/java/com/chastech/env/NativeAiToolForm.kt", import.meta.url), "utf8");
+  const androidAssist = readFileSync(new URL("../../../apps/android/app/src/main/java/com/chastech/env/NativeAiAssistPanel.kt", import.meta.url), "utf8");
+  const androidActivity = readFileSync(new URL("../../../apps/android/app/src/main/java/com/chastech/env/MainActivity.kt", import.meta.url), "utf8");
+  const aiDocumentation = readme.split("## Optional AI features")[1]?.split("## Project structure")[0] ?? "";
+  const categoryDocumentation = readme.split("## Category 20 — AI micro-tools")[1] ?? "";
+  assert.doesNotMatch(aiDocumentation, /\bfree\b|\boffline\b|every deterministic tool works without it/i);
+  assert.doesNotMatch(categoryDocumentation, /\bfree\b|\boffline\b|works without ai/i);
+  assert.doesNotMatch(aiFeatures, /keeps working without AI/i);
+  assert.doesNotMatch(androidForm, /remain available offline/i);
+  assert.doesNotMatch(androidAssist, /keeps working without AI/i);
+  assert.match(androidActivity, /category\.lowercase\(Locale\.ROOT\) != "ai"/);
 });

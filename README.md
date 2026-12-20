@@ -93,7 +93,7 @@ See [Monetization architecture and launch checklist](docs/monetization-architect
 
 ## Optional AI features
 
-enV can add optional AI help (captions, titles, regex/SQL/JSON explanations, image alt text, short audio transcripts) through a server-side layer that routes to OpenRouter, Groq and Gemini with cost-aware fallback. It stays off until you set at least one provider key, and every deterministic tool works without it. Setup, costs, privacy, operations and how to extend it are in [docs/ai-infrastructure.md](docs/ai-infrastructure.md); the variables are listed in `.env.example`. Run `npm run check:ai` after changing anything under `src/lib/ai`.
+Selected tools expose optional AI-assisted actions through a server-side layer that routes to configured providers with cost-aware fallback. AI assistance is available only where a tool explicitly exposes the action and the required provider configuration is present. Access, consent, processing and data-handling requirements must be checked for the individual tool action; do not infer a category-wide execution method. Setup, costs, privacy, operations and how to extend the platform are in [docs/ai-infrastructure.md](docs/ai-infrastructure.md); the variables are listed in `.env.example`. Run `npm run check:ai` after changing anything under `src/lib/ai`.
 
 ## Project structure
 
@@ -107,7 +107,7 @@ enV can add optional AI help (captions, titles, regex/SQL/JSON explanations, ima
 
 ## Native Android and iOS
 
-Android and iOS are maintained as first-class native applications under `apps/android/` and `apps/ios/`. They do not embed the website. Offline-capable tools execute in Kotlin/Swift, server-dependent tools call the enV backend gateway directly, and AI-assisted features call `/api/ai/status` and `/api/ai/run` directly from Kotlin/Swift. Provider secrets never ship with the apps; only the backend URL is configured per native build.
+Android and iOS are maintained as first-class native applications under `apps/android/` and `apps/ios/`. They do not embed the website. Tool execution is implemented in Kotlin/Swift where a native engine exists; tools requiring server processing call the enV backend gateway directly, and AI-assisted features call `/api/ai/status` and `/api/ai/run` directly from Kotlin/Swift. Provider secrets never ship with the apps; only the backend URL is configured per native build.
 
 Native AI uses the same task contracts as the web layer: anonymous signed AI-session cookies are stored locally so the backend can apply per-session rate limits, while provider selection, fallback, structured-output validation, privacy routing, and spend limits remain server-side.
 
