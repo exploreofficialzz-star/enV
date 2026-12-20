@@ -528,6 +528,64 @@ export function videoToolDirectAnswer(tool: ToolMeta): string {
     + "Processing path: " + processing + ". Supported formats, file limits and device requirements vary by operation and service availability.";
 }
 
+const VIDEO_NO_FILE_DIAGNOSTIC_IDS = new Set([
+  "ffmpeg-runtime-checker",
+  "media-backend-checker",
+  "media-capability-checker",
+  "media-runtime-inspector",
+  "mediarecorder-support-checker",
+  "video-codec-support-checker",
+  "media-worker-support-checker",
+  "webcodecs-video-checker",
+]);
+
+export function videoToolGuideSteps(tool: ToolMeta): string[] {
+  if (VIDEO_NO_FILE_DIAGNOSTIC_IDS.has(tool.id)) {
+    return [
+      "Open this checker in the browser or device you want to assess. No video or audio file is required.",
+      "Run the check and review each reported MIME type, browser API, worker capability or processor configuration.",
+      "Repeat the check in any other target browser or device, then choose a workflow supported by that environment.",
+    ];
+  }
+  if (tool.id === "video-to-text") {
+    return [
+      "Review the local-processing notice and complete the one-time Whisper Base model installation if prompted.",
+      "Choose a short video sample with a clear, audible speech track.",
+      "Select the language or translation option shown by the tool, then start transcription.",
+      "Proofread names, numbers, punctuation and timestamps before copying or publishing the transcript.",
+    ];
+  }
+  if (tool.id === "video-compressor") {
+    return [
+      "Choose a supported video file from your device.",
+      "The browser workflow estimates a target video bitrate automatically; there is no separate quality control to configure.",
+      "Run compression and review the reported output size.",
+      "Save the generated WebM file and test playback in the destination player or platform.",
+    ];
+  }
+  const processingLabel = videoProcessingLabel(tool);
+  if (processingLabel === "Calculator / reference") {
+    return [
+      "Enter the numeric values and platform settings requested by the calculator.",
+      "Check the displayed units and assumptions before calculating.",
+      "Compare the estimate with your target file-size or publishing requirements and leave room for container overhead.",
+    ];
+  }
+  if (processingLabel === "enV media service") {
+    return [
+      "Enter a supported public media URL that you are authorized to access.",
+      "Run the inspection and review the returned title, duration, resolution or other available metadata.",
+      "Treat provider availability and returned metadata as dependent on the source URL and access rules.",
+    ];
+  }
+  return [
+    "Check the accepted input type and the controls shown in the tool.",
+    "Use a representative file or enter the values requested by the workflow.",
+    "Review the selected output format, dimensions, timing or quality settings before running the task.",
+    "Preview the result and verify it in the app or platform where you intend to use it.",
+  ];
+}
+
 export function videoToolFaqs(tool: ToolMeta) {
   const processingLabel = videoProcessingLabel(tool);
   const processAnswer = tool.id === "video-to-text"
@@ -541,11 +599,13 @@ export function videoToolFaqs(tool: ToolMeta) {
           : processingLabel === "Processor availability varies"
             ? "This operation requires a real video denoising processor when one is configured. Do not assume it runs locally; check the runtime/backend status shown by the tool before choosing a file."
             : "This workflow uses the configured enV media processor. The selected media is sent to that processing endpoint; do not submit confidential files unless you are authorized to do so.";
-  const inputAnswer = processingLabel === "Calculator / reference"
-    ? "Use the numeric values and platform settings requested by the visible controls. No video upload is required for a numeric estimate or reference lookup."
-    : processingLabel === "enV media service"
-      ? "Start with a supported public media URL. The service may return different metadata or availability depending on the provider and the rights or access settings of that media."
-      : "Choose a supported video or audio file, then use only the controls displayed by this tool. Input compatibility varies by browser and processing endpoint.";
+  const inputAnswer = VIDEO_NO_FILE_DIAGNOSTIC_IDS.has(tool.id)
+    ? "No video or audio file is required. Open the checker in the browser or device you want to assess, run it and review the reported MIME types, APIs, workers or processor configuration."
+    : processingLabel === "Calculator / reference"
+      ? "Use the numeric values and platform settings requested by the visible controls. No video upload is required for a numeric estimate or reference lookup."
+      : processingLabel === "enV media service"
+        ? "Start with a supported public media URL. The service may return different metadata or availability depending on the provider and the rights or access settings of that media."
+        : "Choose a supported video or audio file, then use only the controls displayed by this tool. Input compatibility varies by browser and processing endpoint.";
   return [
     { question: "Does " + tool.name + " upload my video?", answer: processAnswer },
     { question: "What should I prepare before using " + tool.name + "?", answer: inputAnswer },
