@@ -7,6 +7,8 @@ import {
   FileText,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
+import { ACCESSIBILITY_STUDIO_CONTENT } from "@/lib/accessibility-discovery";
+import { accessibilityStudioGuideForId } from "@/lib/accessibility-studio-guides";
 import { AccessibilityStudioGuide } from "@/components/blog/accessibility-studio-guide";
 import { getBlogArticle, type BlogArticle } from "@/data/blog-articles";
 import {
@@ -25,7 +27,7 @@ import {
   toolStatusLabel,
 } from "@/lib/tool-documentation";
 import type { ToolMeta } from "@/types/tool";
-import { seoPageHead, articleSchema, technicalArticleSchema, isIndexableTool, articleSeoTitle, toolGuideSeoTitle, toolGuideSeoDescription, canonicalSeoTools, createCanonicalSeoToolResolver } from "@/lib/seo-metadata";
+import { seoPageHead, articleSchema, technicalArticleSchema, isIndexableTool, articleSeoTitle, toolGuideSeoTitle, toolGuideSeoDescription, canonicalSeoTools, createCanonicalSeoToolResolver, withFaqPageSchema } from "@/lib/seo-metadata";
 import { toolSocialCard, articleSocialCard } from "@/lib/seo-social-cards";
 
 const seoGuideCandidateMap = new Map(getSearchableTools().map((tool) => [tool.id, tool]));
@@ -68,7 +70,11 @@ export const Route = createFileRoute("/blog/$slug")({
         path,
         type: "article",
         ...articleSocialCard(loaderData.article),
-        structuredData: articleSchema(loaderData.article.title, loaderData.article.summary, path, loaderData.article.category)
+        structuredData: (() => {
+          const schema = articleSchema(loaderData.article.title, loaderData.article.summary, path, loaderData.article.category);
+          const visibleFaqs = loaderData.article.sections.flatMap((section) => section.faqs ?? []);
+          return visibleFaqs.length ? withFaqPageSchema(schema, visibleFaqs) : schema;
+        })()
       });
     }
     const path = "/blog/tool-" + loaderData.tool.id;
@@ -114,7 +120,15 @@ export const Route = createFileRoute("/blog/$slug")({
       path,
       type: "article",
       ...toolSocialCard(loaderData.tool, CANONICAL_SEO_GUIDES, "guides"),
-      structuredData: technicalArticleSchema(loaderData.tool, description, path)
+      structuredData: (() => {
+        const schema = technicalArticleSchema(loaderData.tool, description, path);
+        const studioCopy = ACCESSIBILITY_STUDIO_CONTENT[loaderData.tool.id];
+        const studioGuide = loaderData.tool.category === "accessibility"
+          ? accessibilityStudioGuideForId(loaderData.tool.id)
+          : undefined;
+        const visibleFaqs = [...(studioCopy?.faqs ?? []), ...(studioGuide?.faqs ?? [])];
+        return visibleFaqs.length ? withFaqPageSchema(schema, visibleFaqs) : schema;
+      })()
     });
   },
   component: BlogResourcePage,
