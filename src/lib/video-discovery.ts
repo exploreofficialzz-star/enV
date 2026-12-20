@@ -317,11 +317,11 @@ export const VIDEO_CATEGORY_CONTENT = {
   title: "Online Video Tools — Compress, Convert, Trim & Inspect | enV",
   description: "Use enV video tools to compress, convert, trim, crop, transcribe and inspect videos. Check each tool for local or server processing and access details.",
   intro: "The enV Video workspace brings editing and conversion tools together with bitrate and file-size calculators, browser codec diagnostics, transcription and social export presets. Start with a flagship workflow, compare supporting tools, or browse grouped platform helpers. Processing varies by tool: some operations run in your browser or on-device, while others use an enV server or media service.",
-  directAnswer: "enV brings browser-based video utilities together for editing, conversion, file inspection, speech transcription and platform export preparation. Choose a flagship workflow below or use a platform preset to check dimensions, frame rate, bitrate and file-size requirements. Processing may run in the browser, on this device with Whisper, or through an enV service; check each tool's own access and privacy notice before selecting media.",
+  directAnswer: "enV brings browser-based video utilities together for editing, conversion, file inspection, speech transcription and platform export preparation. Choose a flagship workflow below or use a platform preset to check dimensions, frame rate, bitrate and file-size requirements. Processing may run in the browser or through an enV service; check each tool's own access and privacy notice before selecting media.",
   faqs: [
     {
       question: "Which video tools run locally and which send media to enV?",
-      answer: "The processing path varies by tool. Browser-local inspectors and supported browser workflows run on your device; FFmpeg-backed edits and conversions use the configured enV media processor; URL inspectors and downloaders use the enV media service. Video to Text uses on-device Whisper transcription according to its tool configuration. Check the chosen tool's notice before selecting a file or URL.",
+      answer: "The processing path varies by tool. Browser-local inspectors and supported browser workflows run on your device; FFmpeg-backed edits and conversions use the configured enV media processor; URL inspectors and downloaders use the enV media service. Video to Text turns spoken words in a video into written text. Check the chosen tool's notice before selecting a file or URL.",
     },
     {
       question: "Do I need an account or tokens to use video tools?",
@@ -470,7 +470,7 @@ const TOOL_SUMMARIES: Record<string, string> = {
   "video-to-mp3": "Extract and convert a video's audio track to MP3 with the configured enV FFmpeg media processor.",
   "video-to-mp4": "Convert a local video to MP4 with the configured enV FFmpeg media processor when that service is configured.",
   "video-to-subtitles": "Create timed subtitles from speech in a video through the configured transcription pipeline.",
-  "video-to-text": "Transcribe speech from a video on this device with the multilingual Whisper Base Q5_1 model; the selected media is not uploaded for transcription.",
+  "video-to-text": "Transcribe speech from a video into text.",
   "video-trimmer": "Trim a local video to a selected start and end time and export browser-native video when the browser supports the required capture APIs.",
   "discord-bitrate-calculator": "Estimate a Discord video's bitrate from the values you enter and the target file-size constraints you need to meet.",
   "discord-export-preset": "Review Discord video export guidance and compare file-size targets before preparing a clip for sharing.",
@@ -508,7 +508,7 @@ export function videoToolSummary(tool: ToolMeta): string {
 
 export function videoProcessingLabel(tool: ToolMeta): string {
   const id = tool.id;
-  if (id === "video-to-text") return "On-device Whisper";
+  if (id === "video-to-text") return "Video transcription";
   if (id === "scene-studio") return "Capabilities under review";
   if (id === "video-noise-reducer" || id === "video-grain-reducer") return "Processor availability varies";
   if (tool.engine.type === "calculator"
@@ -549,7 +549,7 @@ export function videoToolGuideSteps(tool: ToolMeta): string[] {
   }
   if (tool.id === "video-to-text") {
     return [
-      "Review the local-processing notice and complete the one-time Whisper Base model installation if prompted.",
+      "Choose a video with a clear, audible speech track.",
       "Choose a short video sample with a clear, audible speech track.",
       "Select the language or translation option shown by the tool, then start transcription.",
       "Proofread names, numbers, punctuation and timestamps before copying or publishing the transcript.",
@@ -669,7 +669,7 @@ export function videoToolGuideSteps(tool: ToolMeta): string[] {
 export function videoToolFaqs(tool: ToolMeta) {
   const processingLabel = videoProcessingLabel(tool);
   const processAnswer = tool.id === "video-to-text"
-    ? "Video to Text uses the multilingual Whisper Base Q5_1 model on this device. The selected video is not uploaded for transcription; the one-time model download requires an internet connection."
+    ? "Video to Text turns spoken words in a video into written text."
     : tool.id === "media-backend-checker"
       ? "This diagnostic checks the enV media gateway configuration and does not upload a video. Actual processor readiness and upload authorization are confirmed when a media job is submitted."
       : processingLabel === "Calculator / reference"
