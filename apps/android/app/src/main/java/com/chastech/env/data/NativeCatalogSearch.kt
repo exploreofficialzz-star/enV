@@ -15,6 +15,10 @@ import kotlin.math.round
  * This is lexical metadata retrieval only; it does not claim a tool is functionally verified.
  */
 private fun ToolRecord.searchPresentationForDiscovery(): ToolRecord {
+    if (category.equals("ai", ignoreCase = true)) {
+        val reviewed = discoveryDescription()
+        return if (reviewed == description) this else copy(description = reviewed)
+    }
     val formula = engine.extras["formula"] ?: return this
     val parts = formula.split('-')
     if (parts.size < 4 || parts[0] != "exp" || parts[1] !in setOf("product", "sum", "ratio")) return this
