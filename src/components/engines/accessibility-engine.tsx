@@ -306,9 +306,9 @@ function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: strin
   if (kind === "text-readability" && operation === "line-height") {
     const rootPx = parsePx(rootFontSize) ?? 16;
     const px = parsePx(size, rootPx);
-    const pixelLineHeight = /^\\s*\\d+(?:\\.\\d+)?px\\s*$/i.test(lineHeight);
+    const pixelLineHeight = /^\s*\d+(?:\.\d+)?px\s*$/i.test(lineHeight);
     const numericLineHeight = Number.parseFloat(lineHeight);
-    const ratio = pixelLineHeight ? (px && px > 0 ? numericLineHeight / px : Number.NaN) : /^\\s*\\d+(?:\\.\\d+)?\\s*$/.test(lineHeight) ? numericLineHeight : Number.NaN;
+    const ratio = pixelLineHeight ? (px && px > 0 ? numericLineHeight / px : Number.NaN) : /^\s*\d+(?:\.\d+)?\s*$/.test(lineHeight) ? numericLineHeight : Number.NaN;
     return `LINE HEIGHT CHECK\n\nFont size: ${size || "(empty)"}\nLine height: ${lineHeight || "(empty)"}\nRatio: ${Number.isFinite(ratio) ? ratio.toFixed(2) + "× font size" : "invalid"}\n\nThe supplied ratio is not a WCAG pass/fail threshold. Also test the full SC 1.4.12 text-spacing override in the layout.`;
   }
   if (kind === "text-readability") {
