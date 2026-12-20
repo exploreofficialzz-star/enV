@@ -9,7 +9,6 @@ import { ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT, getAdsterraTokenFallback, setAds
 import { recordAnalyticsEvent, recordToolExecutionResult } from "@/lib/analytics/client";
 import { toolDocumentationPath } from "@/lib/tool-documentation";
 import { getRelatedTools, getToolById, toolPath } from "@/lib/registry";
-import { ACCESSIBILITY_STUDIO_CONTENT } from "@/lib/accessibility-discovery";
 import { AccessibilityStudioDiscovery } from "@/components/tools/accessibility-discovery";
 import { accessibilityPeerStudioIds } from "@/lib/accessibility-discovery";
 import { applyViewMode, usePrefs } from "@/lib/storage";
@@ -59,8 +58,7 @@ export function ToolShell({
     if (tool.category === "accessibility") {
       return accessibilityPeerStudioIds(tool.id)
         .map((id) => getToolById(id))
-        .filter((item): item is ToolMeta => Boolean(item))
-);
+        .filter((item): item is ToolMeta => Boolean(item));
     }
     return getRelatedTools(tool, Number.MAX_SAFE_INTEGER);
   }, [tool]);
