@@ -73,6 +73,8 @@ function BlogIndex() {
           section.heading,
           ...section.paragraphs,
           ...(section.bullets ?? []),
+          ...(section.links ?? []).flatMap((link) => [link.label, link.description ?? ""]),
+          ...(section.faqs ?? []).flatMap((faq) => [faq.question, faq.answer]),
         ]),
       ].join(" ").toLocaleLowerCase();
       return searchable.includes(q);
@@ -122,7 +124,7 @@ function BlogIndex() {
                 href="/blog?view=articles"
                 className="text-sm font-semibold text-accent underline underline-offset-4 hover:text-fg"
               >
-                Browse product articles
+                Browse articles and guides
               </a>
             </div>
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -248,11 +250,11 @@ function BlogIndex() {
               </div>
             ) : null}
           </section>
-          <section aria-labelledby="featured-product-articles" className="mt-10 border-t border-border pt-6">
+          <section aria-labelledby="featured-articles-and-guides" className="mt-10 border-t border-border pt-6">
             <div className="flex flex-wrap items-baseline justify-between gap-3">
               <div>
-                <h2 id="featured-product-articles" className="text-xl font-semibold tracking-tight text-fg">Product articles</h2>
-                <p className="mt-1 text-sm text-muted">Direct links to enV product, privacy and usage articles.</p>
+                <h2 id="featured-articles-and-guides" className="text-xl font-semibold tracking-tight text-fg">Articles and category guides</h2>
+                <p className="mt-1 text-sm text-muted">Explore product notes alongside Accessibility and AI category guides.</p>
               </div>
               <a href="/blog?view=articles" className="text-sm font-semibold text-accent underline underline-offset-4">
                 Browse article collection
