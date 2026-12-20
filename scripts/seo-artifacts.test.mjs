@@ -140,6 +140,8 @@ test("Accessibility and AI discovery content lives in Blogs & Guides, not catego
   const blogArticles = readFileSync(new URL("../src/data/blog-articles.ts", import.meta.url), "utf8");
   const allGuides = readFileSync(new URL("../src/routes/blog.all-guides.tsx", import.meta.url), "utf8");
   const studioGuide = readFileSync(new URL("../src/components/blog/accessibility-studio-guide.tsx", import.meta.url), "utf8");
+  const accessibilityPanels = readFileSync(new URL("../src/components/tools/accessibility-discovery.tsx", import.meta.url), "utf8");
+  const aiPanel = readFileSync(new URL("../src/components/tools/ai-category-discovery.tsx", import.meta.url), "utf8");
   const robots = readFileSync(new URL("../public/robots.txt", import.meta.url), "utf8");
   const sitemap = readFileSync(new URL("../public/sitemap-accessibility.xml", import.meta.url), "utf8");
 
@@ -176,6 +178,9 @@ test("Accessibility and AI discovery content lives in Blogs & Guides, not catego
   assert.ok(blogArticles.includes('slug: "ai-micro-tools-guide"'), "The AI category explanation must have a dedicated Blogs & Guides resource.");
   assert.ok(blogArticles.includes("ACCESSIBILITY_HUB_CONTENT.intro") && blogArticles.includes("ACCESSIBILITY_HUB_CONTENT.faqs"), "The Accessibility hub overview and FAQs must be retained in the category guide.");
   assert.ok(blogArticles.includes("ACCESSIBILITY_HUB_CLUSTERS") && blogArticles.includes("accessibilityStudioLinks"), "All Accessibility Studio clusters must link to their full guide and tool.");
+  assert.ok(blogArticles.includes("aiCategory?.description") && blogArticles.includes("aiCategory?.blurb"), "The AI category's original description and blurb must be preserved in its guide.");
+  assert.ok(accessibilityPanels.includes("AccessibilityCategoryDiscovery") && accessibilityPanels.includes("AccessibilityStudioDiscovery"), "Keep the original Accessibility discovery components and their source content intact, even though they are no longer mounted on tool pages.");
+  assert.ok(aiPanel.includes("AiCategoryDiscovery"), "Keep the original AI discovery component and source content intact, even though it is no longer mounted on the category page.");
   assert.ok(allGuides.includes('article.kind === "category-guide"'), "The all-guides directory must surface category guides.");
   assert.ok(blogRoute.includes("AccessibilityStudioGuide tool={tool}"), "Individual Accessibility Studio reference content must render on its Blogs & Guides tool page.");
   for (const field of ["copy.answer", "guide.intro", "guide.howTo", "copy.capabilities", "copy.criteria", "guide.useCases", "guide.examples", "guide.limitations", "guide.privacy", "copy.faqs", "guide.faqs"]) {
