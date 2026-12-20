@@ -10,7 +10,7 @@ export type AccessibilityStudioDiscoveryCopy = {
 };
 
 export const ACCESSIBILITY_HUB_CONTENT = {
-  title: "Accessibility Tools: 8 WCAG 2.2 Studios | enV",
+  title: "Accessibility Tools: 8 Local WCAG 2.2 Studios | enV",
   description: "Explore eight browser-based Studios for WCAG 2.2 contrast, alt text, focus, readability, ARIA, motion, keyboard access, and accessible forms.",
   intro: "enV groups web-accessibility work into eight focused Studios: color contrast, alternative text, focus states, text readability, ARIA semantics, reduced motion, keyboard navigation, and form accessibility. Each Studio brings together related checks and practical workflow tools, with CSS or Tailwind exports and JSON or CSV reports where those outputs are supported. Results help surface issues in submitted snippets and settings, but they are not a conformance certificate; complete-page review, keyboard testing, assistive-technology checks, and feedback from people with disabilities remain important.",
   faqs: [
@@ -137,11 +137,11 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
   "text-readability-checker": {
     seoTitle: "Text & Readability Studio: Readability Checker | enV",
     seoDescription: "Check readability estimates, simplify wording, and review text size, line height, spacing, and zoom-related readability risks in one Studio.",
-    answer: "Text & Readability Studio reports multiple readability estimates, drafts simpler wording, and checks type scale, line height, text spacing, and zoom-related risks. The scores are heuristics rather than a grade of whether people understand the content. Review technical accuracy and test with the intended audience; also verify that user-applied text-spacing overrides do not hide or clip content.",
+    answer: "Text & Readability Studio reports English-language Flesch Reading Ease, approximate Flesch-Kincaid grade and Gunning Fog estimates, drafts simpler wording, and reviews text size, line height and spacing. These scores are heuristics rather than measures of comprehension. Review edits for accuracy, preview WCAG text-spacing values, test zoom in the real layout, and ask intended readers to check clarity.",
     capabilities: [
-      "Calculate English-language Flesch Reading Ease and approximate Flesch-Kincaid grade estimates alongside basic word, sentence, and syllable counts for the submitted copy.",
+      "Calculate English-language Flesch Reading Ease, approximate Flesch-Kincaid grade and heuristic Gunning Fog estimates alongside word, sentence, syllable and estimated complex-word counts.",
       "Use the local plain-language helper to suggest selected phrase substitutions, then inspect each edit for meaning, accuracy, tone, and specialist terminology.",
-      "Check supplied font-size and line-height values and preview sample text with adjustable size and leading to spot possible presentation problems.",
+      "Check supplied font-size and line-height values, then preview sample text with adjustable size and leading or apply WCAG 2.2 SC 1.4.12 spacing values to inspect wrapping and clipping.",
       "Use the result as an editing signal alongside headings, labels, text-spacing and zoom tests; the numeric score does not measure comprehension or conformance.",
       "Review the content with intended readers and test the rendered page at resize and zoom levels, including user-applied text-spacing overrides.",
     ],
