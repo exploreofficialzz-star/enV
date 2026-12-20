@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getToolsByCategory } from "@/lib/registry.ts";
@@ -100,4 +101,26 @@ test("every tool page exposes WebApplication and FAQ structured data with distin
     titles.add(title);
     assert.ok(!forbiddenClaims.test(toolSeoDescription(tool, tools)), "Unsupported processing/access claim in SEO metadata for " + tool.id);
   }
+});
+
+test("AI tool cards and execution notices do not promise free, offline or local-only processing", () => {
+  const sourceFiles = [
+    "src/components/tools/tool-card.tsx",
+    "src/components/tools/tool-shell.tsx",
+    "src/components/engines/ai-engine.tsx",
+    "apps/android/app/src/main/java/com/chastech/env/NativeAiToolForm.kt",
+    "apps/android/app/src/main/java/com/chastech/env/NativeAiMicroEngine.kt",
+  ];
+  const renderedCopy = sourceFiles
+    .map((path) => readFileSync(new URL("../../" + path, import.meta.url), "utf8"))
+    .join("\n");
+  assert.doesNotMatch(
+    renderedCopy,
+    /Runs on this device with deterministic templates|Your text stays here|Native deterministic tools remain available offline|Runs locally with deterministic templates|This tool does not send your text to an AI service|using local templates|without an AI API|local\/native tool still works/i,
+  );
+  assert.match(
+    readFileSync(new URL("../../components/tools/tool-card.tsx", import.meta.url), "utf8"),
+    /tool\.category === "ai" \? aiMicroToolSummary\(tool\.id\)/,
+    "All-tool and search cards must use reviewed AI micro-tool descriptions.",
+  );
 });
