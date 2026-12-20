@@ -52,6 +52,7 @@ export function ToolShell({
   minimal?: boolean;
 }) {
   const related = useMemo(() => {
+    if (tool.category === "ai") return [];
     if (tool.category === "video") {
       return videoRelatedToolIds(tool.id)
         .map((id) => getToolById(id))
