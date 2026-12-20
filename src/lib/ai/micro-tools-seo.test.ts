@@ -35,10 +35,8 @@ test("the seven clusters cover every tool exactly once", () => {
 });
 
 test("priority tiers and core workflow match the research-paper counts", () => {
-  const counts = Object.values(AI_MICRO_TOOL_SEO_CONTENT).reduce((all, item) => {
-    all[item.tier] = (all[item.tier] ?? 0) + 1;
-    return all;
-  }, /** @type {Record<string, number>} */ ({}));
+  const counts: Record<"A" | "B" | "C", number> = { A: 0, B: 0, C: 0 };
+  for (const item of Object.values(AI_MICRO_TOOL_SEO_CONTENT)) counts[item.tier] += 1;
   assert.deepEqual(counts, { A: 8, B: 15, C: 5 });
   assert.equal(AI_MICRO_TOOL_CORE_IDS.length, 8);
   for (const id of AI_MICRO_TOOL_CORE_IDS) assert.equal(AI_MICRO_TOOL_SEO_CONTENT[id].tier, "A");
