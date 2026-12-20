@@ -68,6 +68,31 @@ function regenerateNativeMatrix() {
   }
 }
 
+/**
+ * Resolve a public tool route or a registered category landing page.
+ *
+ * Fragments are intentionally removed before route matching because URL
+ * fragments identify an in-page destination, not a separate server route.
+ * A category-root canonical such as /tools/video#platform-presets is valid
+ * when the category exists; the fragment itself is preserved in canonicalRoute.
+ */
+export function resolveInventoryRoutePath(routePath) {
+  let pathname = "";
+  try {
+    pathname = new URL(routePath, "https://envtools.store").pathname;
+  } catch {
+    return null;
+  }
+  const [, , category, slug] = pathname.split("/");
+  if (!category) return null;
+  if (!slug) return CATEGORIES.some((item) => item.id === category) ? "category:" + category : null;
+
+  const direct = getToolByPath(category, slug);
+  if (direct) return direct.id;
+  const anchorSlug = category === "business" ? businessStudioAnchorSlug(slug) : undefined;
+  return anchorSlug ? getToolByPath("business", anchorSlug)?.id ?? null : null;
+}
+
 export function collectInventoryInputs() {
   const runtimeTools = getAllTools().slice();
   const searchableTools = getSearchableTools().slice();
@@ -110,30 +135,6 @@ export function collectInventoryInputs() {
     },
   };
 
-/**
- * Resolve a public tool route or a registered category landing page.
- *
- * Fragments are intentionally removed before route matching because URL
- * fragments identify an in-page destination, not a separate server route.
- * A category-root canonical such as /tools/video#platform-presets is valid
- * when the category exists; the fragment itself is preserved in canonicalRoute.
- */
-export function resolveInventoryRoutePath(routePath) {
-  let pathname = "";
-  try {
-    pathname = new URL(routePath, "https://envtools.store").pathname;
-  } catch {
-    return null;
-  }
-  const [, , category, slug] = pathname.split("/");
-  if (!category) return null;
-  if (!slug) return CATEGORIES.some((item) => item.id === category) ? "category:" + category : null;
-
-  const direct = getToolByPath(category, slug);
-  if (direct) return direct.id;
-  const anchorSlug = category === "business" ? businessStudioAnchorSlug(slug) : undefined;
-  return anchorSlug ? getToolByPath("business", anchorSlug)?.id ?? null : null;
-}
   const routeSubjects = [...runtimeTools, ...virtualStudios.filter((tool) => !runtimeById.has(tool.id))];
   const routes = routeSubjects.map((tool) => ({
     id: tool.id,
