@@ -2,6 +2,38 @@ import XCTest
 @testable import enV
 
 final class CatalogCoreTests: XCTestCase {
+    func testAIMicroToolsUseReviewedDescriptionsWithoutOfflineOrLocalPromises() {
+        let aiToolIDs = [
+            "ad-copy-generator", "ai-meeting-agenda-generator", "alt-text-generator", "bio-generator",
+            "blog-outline-generator", "call-to-action-generator", "caption-generator", "content-brief-generator",
+            "email-generator", "expand-helper", "faq-generator", "feature-benefit-generator", "idea-generator",
+            "meeting-action-items", "meta-description-generator", "product-description-generator", "product-title-generator",
+            "prompt-generator", "prompt-improver", "pros-cons-generator", "resume-bullet-generator", "rewrite-helper",
+            "shorten-helper", "social-hook-generator", "tiktok-caption-helper", "title-generator",
+            "youtube-description-helper", "youtube-title-helper"
+        ]
+        XCTAssertEqual(aiToolIDs.count, 28)
+
+        for id in aiToolIDs {
+            let tool = Tool(
+                id: id, name: id, slug: id,
+                description: "Legacy text that says local templates or offline.",
+                category: "ai", subcategory: nil,
+                keywords: [], tags: [], icon: "Sparkles",
+                popularity: 0, featured: false, clientSide: true,
+                requiresBackend: false, requiresAuth: false, status: "active",
+                disclaimer: nil, related: [], engine: ToolEngine(type: "ai", id: id, op: nil)
+            )
+            let display = tool.discoveryDescription.lowercased()
+            XCTAssertFalse(display.contains("offline"), "\\(id) must not promise offline processing")
+            XCTAssertFalse(display.contains("local"), "\\(id) must not promise local-only processing")
+            XCTAssertFalse(display.contains("free"), "\\(id) must not promise free access")
+            XCTAssertFalse(tool.isOfflineCapable, "\\(id) must not inherit the generic offline capability flag")
+            XCTAssertEqual(tool.offlineDescription, tool.discoveryDescription)
+            XCTAssertFalse(tool.searchText.contains("local templates"))
+        }
+    }
+
     func testMusicDownloaderIsAvailableInTheNativeCatalogExtension() {
         let extended = catalog.includingMusicDownloader()
         XCTAssertEqual(extended.tools.filter { $0.id == "music-downloader" }.count, 1)
