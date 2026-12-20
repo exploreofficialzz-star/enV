@@ -682,6 +682,8 @@ function AccessibleColorChecker({ initialMode = "check" }: { initialMode?: Color
 
       {studioMode === "preview" ? <ColorContexts foreground={fgInput} background={bgInput} /> : null}
       {(studioMode === "vision" || studioMode === "check") ? <ColorVisionContexts foreground={fgInput} background={bgInput} compact={studioMode === "check"} /> : null}
+      {studioMode === "vision" ? <ColorVisionPaletteGenerator /> : null}
+      {studioMode === "fix" ? <ColorVisionSafetyGuide /> : null}
       {studioMode === "export" ? <ColorTokenExport foreground={fgInput} background={bgInput} /> : null}
       <ResultPanel
         items={[
@@ -801,6 +803,86 @@ function ColorVisionContexts({ foreground, background, compact = false }: { fore
           </div>
         ))}
       </div>
+    </section>
+  );
+}
+
+const COLOR_VISION_STARTER_PALETTE = [
+  { name: "Orange", key: "orange", hex: "#E69F00", cue: "Circle", mark: "●" },
+  { name: "Sky blue", key: "sky-blue", hex: "#56B4E9", cue: "Square", mark: "■" },
+  { name: "Bluish green", key: "bluish-green", hex: "#009E73", cue: "Triangle", mark: "▲" },
+  { name: "Yellow", key: "yellow", hex: "#F0E442", cue: "Diamond", mark: "◆" },
+  { name: "Blue", key: "blue", hex: "#0072B2", cue: "Cross", mark: "✚" },
+  { name: "Vermilion", key: "vermilion", hex: "#D55E00", cue: "Plus", mark: "＋" },
+  { name: "Reddish purple", key: "reddish-purple", hex: "#CC79A7", cue: "X", mark: "×" },
+  { name: "Black", key: "black", hex: "#000000", cue: "Hollow circle", mark: "○" },
+] as const;
+
+function ColorVisionPaletteGenerator() {
+  const css = [
+    ":root {",
+    ...COLOR_VISION_STARTER_PALETTE.map((color) => `  --env-cvd-${color.key}: ${color.hex};`),
+    "}",
+    "",
+  ].join("\n");
+  const json = JSON.stringify(COLOR_VISION_STARTER_PALETTE.map(({ name, hex, cue, mark }) => ({ name, hex, cue, mark })), null, 2);
+  const transformations = [
+    { name: "Original", transform: (value: string) => value },
+    { name: "Protanopia", transform: (value: string) => simulateColor(value, "protanopia") ?? value },
+    { name: "Deuteranopia", transform: (value: string) => simulateColor(value, "deuteranopia") ?? value },
+    { name: "Tritanopia", transform: (value: string) => simulateColor(value, "tritanopia") ?? value },
+    { name: "Achromatopsia", transform: (value: string) => simulateColor(value, "achromatopsia") ?? value },
+  ];
+  return (
+    <section className="space-y-3 rounded-xl border border-border p-4" aria-labelledby="cvd-palette-heading">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="cvd-palette-heading" className="text-base font-semibold">Color-vision-aware starter palette</h2>
+          <p className="mt-1 max-w-3xl text-sm text-muted">A labelled categorical starter set with a different shape cue for each category. Compare the approximate transformations below, then verify your actual chart, status and component context.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <CopyButton text={css} />
+          <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={() => downloadText(css, "env-cvd-starter-palette.css", "text/css;charset=utf-8")}>Download CSS</Button>
+          <Button type="button" size="sm" variant="outline" className="min-h-11" onClick={() => downloadText(json, "env-cvd-starter-palette.json", "application/json;charset=utf-8")}>Download JSON</Button>
+        </div>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {COLOR_VISION_STARTER_PALETTE.map((color) => (
+          <div key={color.key} className="flex items-center gap-3 rounded-lg border border-border p-2">
+            <span aria-hidden="true" className="size-10 shrink-0 rounded-md border border-black/15" style={{ backgroundColor: color.hex }} />
+            <span className="min-w-0">
+              <span className="block text-sm font-medium">{color.mark} {color.name}</span>
+              <span className="block font-mono text-xs text-muted">{color.hex}</span>
+              <span className="block text-xs text-muted">Cue: {color.cue}</span>
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-3 lg:grid-cols-2">
+        {transformations.map((mode) => (
+          <section key={mode.name} className="rounded-lg bg-surface-2 p-3" aria-label={mode.name + " palette preview"}>
+            <h3 className="text-sm font-semibold">{mode.name}</h3>
+            <ul className="mt-2 grid grid-cols-4 gap-2">
+              {COLOR_VISION_STARTER_PALETTE.map((color) => (
+                <li key={color.key} className="min-w-0">
+                  <span aria-hidden="true" className="block h-7 rounded border border-black/15" style={{ backgroundColor: mode.transform(color.hex) }} />
+                  <span className="mt-1 block truncate text-xs">{color.mark} {color.name}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+      <p className="text-xs leading-5 text-muted">These are approximate matrix previews, not clinical simulations or a universal guarantee that every pair will be distinguishable. Keep labels, markers, line styles or other non-color cues; check contrast separately and test with people who use the interface.</p>
+    </section>
+  );
+}
+
+function ColorVisionSafetyGuide() {
+  return (
+    <section className="rounded-xl border border-border p-4" aria-labelledby="color-safety-guidance">
+      <h2 id="color-safety-guidance" className="text-base font-semibold">Make meaning clear without color alone</h2>
+      <p className="mt-1 text-sm leading-6 text-muted">Pair status colors with visible text, icons, shapes or patterns. For charts, use direct labels or different line and marker styles; for form errors, add clear error text and field relationships. Recheck contrast for every foreground, background and state, and review the result in the color-vision previews.</p>
     </section>
   );
 }
