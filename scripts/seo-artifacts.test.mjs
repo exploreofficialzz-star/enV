@@ -158,9 +158,9 @@ test("AI micro-tools hub describes varied methods accurately and links the full 
   assert.ok(categoryRoute.includes("aiMicroToolsHubSchema(description, publicTools)"));
   assert.ok(categoryRoute.includes("AI_MICRO_TOOLS_HUB_CONTENT.faqs.map"));
   assert.ok(categoryRoute.includes("category === \"ai\" ? legacyTools : legacyTools.slice(0, visibleCount)"));
-  assert.equal((catalog.match(/\\\\\"category\\\\\":\\\\\"ai\\\\\"/g) ?? []).length, 28,
+  assert.equal((catalog.match(/\\"category\\":\\"ai\\"/g) ?? []).length, 28,
     "the registered AI category inventory must remain at 28 source records");
   assert.match(categoryData, /processing methods and requirements vary by tool/i);
   assert.doesNotMatch(engine, /Runs on this device|Your text stays here|not a cloud LLM/i);
-  assert.doesNotMatch(aiCategoryNotes, /\\b(?:free|offline)\\b/i);
+  assert.doesNotMatch(aiCategoryNotes, /\b(?:free|offline)\b/i);
 });
