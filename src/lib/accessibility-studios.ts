@@ -37,9 +37,9 @@ export function accessibilityModeFromToolId(toolId: string): string {
 }
 /** Resolve a historical action to the corresponding mode in its canonical Studio. */
 export function accessibilityRedirectModeFromToolId(toolId: string): string {
-  const kind = accessibilityKindFromToolId(toolId);
+  const alias = toolId.replace(/-(checker|generator|helper|preview|simulator)$/, "");
   const action = accessibilityModeFromToolId(toolId);
-  if (kind === "color-blindness") {
+  if (alias === "color-blindness") {
     // Checker and Preview review the CVD simulation; Generator opens its palette
     // generator within the same CVD section; Helper opens the color-safety fix guidance.
     return action === "helper" ? "fix" : "vision";
