@@ -202,8 +202,7 @@ function Tool() {
       : mode;
   return (
     <AppShell showChrome={tool.category !== "creators"}>
-      <ToolViewAnalytics toolId={tool.id} />
-      <ToolShell tool={tool} initialCommunityFeed={communityFeed}>
+      <ToolViewAnalytics toolId={tool.id} /><ToolShell tool={tool} initialCommunityFeed={communityFeed}>
         <>
           <ToolEngine tool={tool} initialMode={resolvedMode} initialAction={action} initialOp={op} />
           {tool.category === "accessibility" ? <AccessibilityStudioDiscovery tool={tool} /> : null}
