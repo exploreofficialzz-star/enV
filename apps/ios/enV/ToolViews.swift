@@ -64,7 +64,7 @@ struct ToolCard: View {
                 .foregroundStyle(Color.envInk)
                 .lineLimit(1)
                 .padding(.top, 12)
-            enVCharacterSpacedText(tool.description)
+            enVCharacterSpacedText(tool.discoveryDescription)
                 .font(.envScaled(size: 12, weight: .regular))
                 .foregroundStyle(Color.envMuted)
                 .lineLimit(2)
@@ -154,7 +154,7 @@ struct ToolDetailView: View {
                         if !isToolFullscreen { saveButton }
                     }
                     if compact && !isToolFullscreen {
-                        enVCharacterSpacedText(tool.description)
+                        enVCharacterSpacedText(tool.discoveryDescription)
                             .font(.envScaled(size: 14, weight: .regular))
                             .foregroundStyle(Color.envMuted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -208,7 +208,7 @@ struct ToolDetailView: View {
                     enVCharacterSpacedText("What this tool does")
                         .font(.envScaled(size: 18, weight: .semibold))
                         .foregroundStyle(Color.envInk)
-                    enVCharacterSpacedText(tool.description)
+                    enVCharacterSpacedText(tool.discoveryDescription)
                         .font(.envScaled(size: 14, weight: .regular))
                         .foregroundStyle(Color.envMuted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -344,7 +344,7 @@ struct ToolDetailView: View {
                     if tool.isPlanned { StatusPill(text: "Coming soon", color: .envMuted) }
                 }
                 if showsDescription {
-                    enVCharacterSpacedText(tool.description)
+                    enVCharacterSpacedText(tool.discoveryDescription)
                         .font(.envScaled(size: 14, weight: .regular))
                         .foregroundStyle(Color.envMuted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -379,7 +379,7 @@ private struct RelatedToolDetailCard: View {
             if tool.isUnderProduction {
                 enVCharacterSpacedText("Under production").font(.envScaled(size: 10, weight: .semibold)).foregroundStyle(Color.envSubtle).padding(.top, 2)
             }
-            enVCharacterSpacedText(tool.description).font(.envScaled(size: 12, weight: .regular)).foregroundStyle(Color.envMuted).lineLimit(2)
+            enVCharacterSpacedText(tool.discoveryDescription).font(.envScaled(size: 12, weight: .regular)).foregroundStyle(Color.envMuted).lineLimit(2)
             HStack {
                 Spacer()
                 EnVIcon(name: "ArrowRight", size: 16, tint: .envInk)
@@ -7262,7 +7262,7 @@ struct NativeAccessibilityToolView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             enVCharacterSpacedText(studioTitle).font(.envScaled(size: 20, weight: .semibold)).foregroundStyle(Color.envInk)
-            enVCharacterSpacedText(tool.description)
+            enVCharacterSpacedText(tool.discoveryDescription)
                 .font(.envScaled(size: 14, weight: .regular)).foregroundStyle(Color.envInk)
             enVCharacterSpacedText(colorTool ? "Native contrast checks run on this device; APCA opens the web implementation." : "Runs on this device · your text and markup are not uploaded.")
                 .font(.envScaled(size: 13, weight: .regular)).foregroundStyle(Color.envMuted)
