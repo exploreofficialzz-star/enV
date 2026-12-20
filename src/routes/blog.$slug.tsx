@@ -300,6 +300,21 @@ function ToolGuidePage({ tool, related }: { tool: ToolMeta; related: ToolMeta[] 
               ))}
             </div>
             {tool.category === "accessibility" ? <AccessibilityStudioGuide tool={tool} /> : null}
+            {tool.category === "ai" ? (
+              <section className="mt-10 rounded-xl border border-border bg-surface p-5" aria-labelledby="ai-category-guide-heading">
+                <h2 id="ai-category-guide-heading" className="font-semibold text-fg">Explore the AI category guide</h2>
+                <p className="mt-2 text-sm leading-6 text-muted">
+                  Read the category overview for practical guidance on choosing an AI micro-tool, checking its processing notes, and reviewing generated drafts.
+                </p>
+                <Link
+                  to="/blog/$slug"
+                  params={{ slug: "ai-micro-tools-guide" }}
+                  className="mt-3 inline-flex text-sm font-semibold text-accent underline underline-offset-4"
+                >
+                  Read the AI micro-tools category guide
+                </Link>
+              </section>
+            ) : null}
 
             <section className="mt-10 border-t border-border pt-7" aria-labelledby="related-tools-heading">
               <h2 id="related-tools-heading" className="text-xl font-semibold text-fg">Related tools and next steps</h2>
