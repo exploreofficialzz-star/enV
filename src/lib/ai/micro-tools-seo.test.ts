@@ -133,6 +133,8 @@ test("the website, Android copy and AI documentation do not imply free or offlin
   const readme = readFileSync(new URL("../../../README.md", import.meta.url), "utf8");
   const aiFeatures = readFileSync(new URL("./features.ts", import.meta.url), "utf8");
   const androidForm = readFileSync(new URL("../../../apps/android/app/src/main/java/com/chastech/env/NativeAiToolForm.kt", import.meta.url), "utf8");
+  const androidReadme = readFileSync(new URL("../../../apps/android/README.md", import.meta.url), "utf8");
+  const iosReadme = readFileSync(new URL("../../../apps/ios/README.md", import.meta.url), "utf8");
   const androidAssist = readFileSync(new URL("../../../apps/android/app/src/main/java/com/chastech/env/NativeAiAssistPanel.kt", import.meta.url), "utf8");
   const androidActivity = readFileSync(new URL("../../../apps/android/app/src/main/java/com/chastech/env/MainActivity.kt", import.meta.url), "utf8");
   const iosCatalogCore = readFileSync(new URL("../../../apps/ios/enV/CatalogCore.swift", import.meta.url), "utf8");
@@ -146,6 +148,7 @@ test("the website, Android copy and AI documentation do not imply free or offlin
   assert.doesNotMatch(categoryDocumentation, /\bfree\b|\boffline\b|works without ai/i);
   assert.doesNotMatch(aiFeatures, /keeps working without AI/i);
   assert.doesNotMatch(androidForm, /remain available offline|runs locally with deterministic templates|does not send your text to an AI service|local\/native tool still works|native Kotlin → enV AI API/i);
+  assert.doesNotMatch(androidReadme + iosReadme, /deterministic AI micro-tools|AI micro-tools[^\n]*offline|offline[^\n]*AI micro-tools/i);
   assert.doesNotMatch(androidCategoryCopy, /local templates|offline|free/i);
   assert.doesNotMatch(catalogGenerator.match(/\[.*?\"ai\".*?\]/g)?.join(" ") ?? "", /local templates|offline|without an AI API|free/i);
   assert.match(offlineCapabilities, /tool\.category === "ai" \|\| !isOfflineLocalTool\(tool\.id\)/);
