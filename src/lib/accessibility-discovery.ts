@@ -141,7 +141,7 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
     capabilities: [
       "Calculate English-language Flesch Reading Ease, approximate Flesch-Kincaid grade and heuristic Gunning Fog estimates alongside word, sentence, syllable and estimated complex-word counts. Generate a plain-language draft, fluid font-size scale CSS, or line-height scale CSS.",
       "Use the local plain-language helper to suggest selected phrase substitutions, then inspect each edit for meaning, accuracy, tone, and specialist terminology.",
-      "Convert supplied px and rem font sizes using an editable root size, inspect unitless or px line-height ratios, and preview text at 320 CSS pixels with WCAG 2.2 SC 1.4.12 spacing values.",
+      "Convert px and rem font sizes using an editable root size, inspect unitless or px line-height ratios, and preview text at 320 CSS pixels with WCAG 2.2 SC 1.4.12 spacing values.",
       "Compare two English drafts side by side using the same Flesch and Gunning Fog estimates; treat score changes as editing signals, not proof of clearer meaning, comprehension or conformance.",
       "Review the content with intended readers and test the rendered page at resize and zoom levels, including user-applied text-spacing overrides.",
     ],
