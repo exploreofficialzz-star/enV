@@ -50,6 +50,8 @@ test("small server media jobs stay on the same-origin gateway without a direct u
 
 test("server media adapter strips binary fields before serializing params", async () => {
   const previousFetch = globalThis.fetch;
+  const previousWindow = Reflect.get(globalThis, "window");
+  Reflect.set(globalThis, "window", { location: { origin: "https://envtools.store" } });
   let received = "";
   let directHeaders: HeadersInit | undefined;
   let uploadedSize = 0;
@@ -82,6 +84,8 @@ test("server media adapter strips binary fields before serializing params", asyn
     assert.deepEqual(params, { crf: 28 });
   } finally {
     globalThis.fetch = previousFetch;
+    if (previousWindow === undefined) Reflect.deleteProperty(globalThis, "window");
+    else Reflect.set(globalThis, "window", previousWindow);
   }
 });
 
