@@ -355,6 +355,7 @@ export function categorySeoTitle(name: string): string {
 /** Resolve the exact page title for a public category route. */
 export function categoryRouteSeoTitle(categoryId: string, name: string): string {
   if (categoryId === "accessibility") return ACCESSIBILITY_HUB_CONTENT.title;
+  if (categoryId === "ai") return "AI Micro-Tools & Short-Form Writing Utilities | enV";
   return categorySeoTitle(categoryId === "social" ? "Social media tools" : name);
 }
 
@@ -462,6 +463,42 @@ export function toolSchema(tool: ToolMeta) {
     { name: category?.name ?? tool.category, path: "/tools/" + tool.category },
     { name: tool.name, path },
   ]);
+}
+
+export function aiMicroToolSchema(
+  tool: ToolMeta,
+  description: string,
+  faqs: readonly { question: string; answer: string }[],
+) {
+  const base = toolSchema(tool) as { "@context": string; "@graph": Record<string, unknown>[] };
+  const path = canonicalToolPath(tool);
+  const url = absoluteSiteUrl(path);
+  const graph: Record<string, unknown>[] = [...base["@graph"]];
+  const softwareApplication = graph.find((item) => item["@type"] === "SoftwareApplication");
+  if (softwareApplication) softwareApplication.description = cleanMetaDescription(description, 300);
+  graph.push({
+    "@type": "WebPage",
+    "@id": url + "#webpage",
+    url,
+    name: tool.name,
+    description: cleanMetaDescription(description, 300),
+    isPartOf: { "@id": EN_V_ENTITY_IDS.website },
+    mainEntity: { "@id": url + "#softwareapplication" },
+    about: { "@id": EN_V_ENTITY_IDS.brand },
+    publisher: organizationSchema(),
+    inLanguage: "en",
+  });
+  if (faqs.length) {
+    graph.push({
+      "@type": "FAQPage",
+      mainEntity: faqs.map((faq) => ({
+        "@type": "Question",
+        name: faq.question,
+        acceptedAnswer: { "@type": "Answer", text: faq.answer },
+      })),
+    });
+  }
+  return { "@context": "https://schema.org", "@graph": graph };
 }
 
 export function categorySchema(name: string, description: string, path: string, tools: readonly ToolMeta[]) {

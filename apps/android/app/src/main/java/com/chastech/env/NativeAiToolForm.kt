@@ -219,7 +219,7 @@ fun NativeAiToolForm(tool: ToolRecord) {
         )
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
         Spacer(Modifier.padding(1.dp))
-        Text("AI output can be wrong. Review it before you use it. Native deterministic tools remain available offline.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("AI output can be wrong. Review it before you use it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
