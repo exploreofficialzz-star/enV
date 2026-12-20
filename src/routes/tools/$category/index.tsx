@@ -9,8 +9,6 @@ import { groupToolsBySubcategory } from "@/lib/category-tool-groups";
 import { CATEGORY_MAP } from "@/data/categories";
 import { toolIcon } from "@/lib/icons";
 import { DesignCategoryExplorer } from "@/components/tools/design-category-explorer";
-import { AccessibilityCategoryDiscovery } from "@/components/tools/accessibility-discovery";
-import { AiCategoryDiscovery } from "@/components/tools/ai-category-discovery";
 import { ACCESSIBILITY_HUB_CONTENT } from "@/lib/accessibility-discovery";
 import { CreatorCategoryLauncher } from "@/components/tools/creator-category-launcher";
 import type { CategoryId } from "@/types/tool";
@@ -128,8 +126,6 @@ function Category() {
                 {visibleCount < legacyTools.length ? <div className="mt-4 flex justify-end"><button type="button" onClick={() => setVisibleCount((count) => Math.min(count + 6, legacyTools.length))} className="inline-flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-sm font-semibold text-accent shadow-[var(--shadow-border)] hover:bg-surface-2">See more tools <ArrowRight className="size-4 text-accent" aria-hidden="true" /></button></div> : null}
               </>
             )}
-            {category === "accessibility" ? <AccessibilityCategoryDiscovery tools={tools} /> : null}
-            {category === "ai" ? <AiCategoryDiscovery description={meta?.description ?? "AI micro-tools for short-form content."} blurb={meta?.blurb} /> : null}
           </>}
         </>
       </section>
