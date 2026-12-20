@@ -25,6 +25,13 @@ try {
     timeout: 30_000,
   });
   assert.equal(indexResponse?.status(), 200, "The Blogs & Guides index must load successfully.");
+  for (const categoryGuidePath of ["/blog/accessibility-studios-guide", "/blog/ai-micro-tools-guide"]) {
+    assert.equal(
+      await page.locator('a[href="' + categoryGuidePath + '"]').count(),
+      1,
+      "The Blogs & Guides index must directly link to category guide " + categoryGuidePath,
+    );
+  }
   assert.equal(
     await page.locator("details > summary").filter({ hasText: /browse all/i }).count(),
     0,
@@ -44,6 +51,11 @@ try {
       timeout: 30_000,
     });
     assert.equal(categoryResponse?.status(), 200, `The ${categoryPath} category must load successfully.`);
+    if (categoryPath === "/tools/accessibility" || categoryPath === "/tools/ai") {
+      const visiblePageText = await page.locator("body").innerText();
+      assert.ok(!visiblePageText.includes("Accessibility guides, Studio descriptions and WCAG references"), "The Accessibility overview panel must not render on the category interface.");
+      assert.ok(!visiblePageText.includes("About enV AI micro-tools"), "The AI explainer panel must not render on the category interface.");
+    }
     assert.equal(
       await page.locator("details > summary").filter({ hasText: /browse all/i }).count(),
       0,
@@ -88,6 +100,13 @@ try {
   });
   assert.equal(directoryResponse?.status(), 200, "The complete guide directory must return HTTP 200.");
   await page.getByRole("heading", { name: "All enV guides", exact: true }).waitFor({ timeout: 15_000 });
+  for (const categoryGuidePath of ["/blog/accessibility-studios-guide", "/blog/ai-micro-tools-guide"]) {
+    assert.equal(
+      await page.locator('a[href="' + categoryGuidePath + '"]').count(),
+      1,
+      "The All enV Guides directory must include category guide " + categoryGuidePath,
+    );
+  }
   const directoryLinks = page.locator('a[href^="/blog/tool-"]');
   assert.ok(
     await directoryLinks.count() >= 5_000,
@@ -104,6 +123,48 @@ try {
       "The all-guides directory must expose a direct internal link to " + guidePath,
     );
   }
+
+  for (const categoryGuide of [
+    { path: "/blog/accessibility-studios-guide", heading: "Accessibility Studios: a practical WCAG 2.2 guide", section: "Eight focused Studios for practical accessibility work" },
+    { path: "/blog/ai-micro-tools-guide", heading: "enV AI micro-tools: what they do and how to choose them", section: "What the AI micro-tools cover" },
+  ]) {
+    const categoryGuideResponse = await page.goto(new URL(categoryGuide.path, baseUrl).href, {
+      waitUntil: "domcontentloaded",
+      timeout: 30_000,
+    });
+    assert.equal(categoryGuideResponse?.status(), 200, "Category guide must return HTTP 200: " + categoryGuide.path);
+    await page.getByRole("heading", { name: categoryGuide.heading, exact: true }).waitFor({ timeout: 15_000 });
+    await page.getByRole("heading", { name: categoryGuide.section, exact: true }).waitFor({ timeout: 15_000 });
+  }
+
+  for (const studioId of [
+    "contrast-checker",
+    "alt-text-checker",
+    "focus-state-checker",
+    "text-readability-checker",
+    "aria-checker",
+    "motion-checker",
+    "keyboard-navigation-checker",
+    "form-checker",
+  ]) {
+    const studioGuidePath = "/blog/tool-" + studioId;
+    const studioGuideResponse = await page.goto(new URL(studioGuidePath, baseUrl).href, {
+      waitUntil: "domcontentloaded",
+      timeout: 30_000,
+    });
+    assert.equal(studioGuideResponse?.status(), 200, "Accessibility Studio guide must return HTTP 200: " + studioGuidePath);
+    await page.getByRole("heading", { name: "Relevant WCAG 2.2 success criteria", exact: true }).waitFor({ timeout: 15_000 });
+    await page.getByRole("heading", { name: "Practical use cases", exact: true }).waitFor({ timeout: 15_000 });
+    await page.getByRole("heading", { name: "Common questions", exact: true }).waitFor({ timeout: 15_000 });
+  }
+
+  const accessibilityToolPage = await page.goto(new URL("/tools/accessibility/color-contrast-studio", baseUrl).href, {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
+  assert.equal(accessibilityToolPage?.status(), 200, "The Accessibility Studio tool page must return HTTP 200.");
+  const accessibilityToolPageText = await page.locator("body").innerText();
+  assert.ok(!accessibilityToolPageText.includes("Accessibility reference and Studio guidance"), "The detailed Studio reference must not appear on the tool interface.");
 
   const backToBlog = await page.goto(new URL("/blog", baseUrl).href, {
     waitUntil: "domcontentloaded",
