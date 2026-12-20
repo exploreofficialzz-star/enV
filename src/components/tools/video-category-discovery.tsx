@@ -192,7 +192,7 @@ export function VideoCategoryDiscovery({ tools }: { tools: ToolMeta[] }) {
       <section aria-labelledby="video-processing-privacy" className="rounded-2xl border border-border p-5 sm:p-7">
         <h2 id="video-processing-privacy" className="text-xl font-semibold">Processing and privacy</h2>
         <p className="mt-3 max-w-4xl text-sm leading-7 text-muted">
-          Processing depends on the tool. Local inspectors and supported browser workflows operate on the selected device; FFmpeg-backed conversion and editing tasks use the configured enV media processor, while URL-based tools use the enV media service. Video to Text runs multilingual Whisper Base on the device and does not upload the selected video for transcription. Numeric calculators and platform references do not need a video upload. Read each tool's processing notice before you choose a file or URL.
+          Processing depends on the tool. Local inspectors and supported browser workflows operate on the selected device; FFmpeg-backed conversion and editing tasks use the configured enV media processor, while URL-based tools use the enV media service. Video to Text turns spoken words in a video into written text. Numeric calculators and platform references do not need a video upload. Read each tool's processing notice before you choose a file or URL.
         </p>
       </section>
 
@@ -258,7 +258,7 @@ export function VideoCategoryDiscovery({ tools }: { tools: ToolMeta[] }) {
 
 export function VideoToolDiscovery({ tool }: { tool: ToolMeta }) {
   const policy = videoDiscoveryPolicy(tool.id);
-  if (!policy.indexable) return null;
+  if (!policy.indexable || tool.id === "video-to-text") return null;
   const faqs = videoToolFaqs(tool);
   const processing = faqs[0]?.answer ?? "Check this tool's processing notice before selecting a file or URL.";
 
