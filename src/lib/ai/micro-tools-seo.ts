@@ -1137,9 +1137,3 @@ export function getAiMicroToolSeoContent(toolId: string): AiMicroToolPageCopy | 
     related: content.related,
   };
 }
-
-export function getAiMicroToolSeoContent(toolId: string): AiMicroToolPageCopy | undefined {
-  return Object.hasOwn(AI_MICRO_TOOL_SEO_CONTENT, toolId)
-    ? AI_MICRO_TOOL_SEO_CONTENT[toolId as AiMicroToolId]
-    : undefined;
-}
