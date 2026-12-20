@@ -19,11 +19,11 @@ export const Route = createFileRoute("/blog/")({
     view: search.view === "articles" ? "articles" as const : undefined,
   }),
   head: () => seoPageHead({
-    title: "enV Blogs & Guides | Tool Documentation and Product Articles",
-    description: "Read practical guides for enV tools, understand how individual utilities work, and explore product notes about privacy, usage, and the platform.",
+    title: "enV Blogs & Guides | Category Guides, Tool Documentation and Articles",
+    description: "Read category guides for Accessibility and AI, complete enV tool instructions, and product articles about privacy, usage, and the platform.",
     path: "/blog",
     ...blogIndexSocialCard(),
-    structuredData: pageSchema("enV Blogs and Guides", "Practical tool documentation and product articles from enV.", "/blog", "CollectionPage")
+    structuredData: pageSchema("enV Blogs and Guides", "Category guides, practical tool documentation, and product articles from enV.", "/blog", "CollectionPage")
   }),
   component: BlogIndex,
 });
@@ -109,7 +109,7 @@ function BlogIndex() {
             </label>
           </div>
           <p className="max-w-3xl text-base leading-7 text-muted">
-            Full documentation for enV tools, practical instructions for using them,
+            Category-level guidance for Accessibility and AI, full documentation for enV tools,
             and product articles about how the toolkit works. Each tool guide is
             linked to the tool's actual catalogue entry.
           </p>
