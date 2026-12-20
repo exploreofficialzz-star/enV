@@ -176,9 +176,9 @@ function plainLanguageDraft(text: string) {
   return draft;
 }
 function titleCase(value: string) { return value.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()); }
-function parsePx(value: string) {
+function parsePx(value: string, rootFontSize = 16) {
   const n = Number.parseFloat(value); if (!Number.isFinite(n)) return null;
-  if (/rem$/i.test(value)) return n * 16;
+  if (/rem$/i.test(value)) return n * rootFontSize;
   return /px$/i.test(value) || /^\d+(?:\.\d+)?$/.test(value.trim()) ? n : null;
 }
 function simulateColor(hex: string, type: "protanopia" | "deuteranopia" | "tritanopia" | "achromatopsia") {
@@ -198,8 +198,8 @@ function analyzeHtml(html: string, kind: Kind) {
   return auditAccessibilityMarkup(`${kind}-checker`, html).report;
 }
 
-function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: string; text: string; size: string; lineHeight: string; html: string; role: string; focusWidth?: string; focusOffset?: string; applySpacingOverrides?: boolean; operation?: string }) {
-  const { fg, bg, text, size, lineHeight, html, role, focusWidth = "3", focusOffset = "3", applySpacingOverrides = false, operation = "plain-language" } = values;
+function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: string; text: string; size: string; lineHeight: string; html: string; role: string; focusWidth?: string; focusOffset?: string; applySpacingOverrides?: boolean; operation?: string; rootFontSize?: string }) {
+  const { fg, bg, text, size, lineHeight, html, role, focusWidth = "3", focusOffset = "3", applySpacingOverrides = false, operation = "plain-language", rootFontSize = "16px" } = values;
   if (action === "helper" && kind === "text-readability" && operation === "font-size") {
     return `TEXT SIZE / RESIZE COACH\\n\\nUse scalable CSS units and a fluid type scale where useful. Verify text remains readable at 200% resize and the page reflows at 400% zoom without clipped content, lost controls, or unnecessary horizontal scrolling. A font-size value alone is not a WCAG pass/fail result.`;
   }
@@ -293,11 +293,13 @@ function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: strin
     return `LINE HEIGHT ${action.toUpperCase()}\n\nFont size: ${size || "16px"}\nLine height: ${lineHeight || "1.5"}\nRatio: ${Number.isFinite(ratio) ? ratio.toFixed(2) : "invalid"}\n\n${Number.isFinite(ratio) && ratio >= 1.5 ? "At or above 1.5× font size; verify the final layout." : "For paragraphs, consider around 1.5× font size or greater."}`;
   }
   if (kind === "text-readability" && operation === "font-size") {
-    const px = parsePx(size);
-    return `FONT SIZE CHECK\\n\\nInput: ${size || "(empty)"}\\nEquivalent: ${px === null ? "invalid / unsupported unit" : px.toFixed(2) + "px"}\\n\\nUse this as an input check only. Verify 200% text resize and 400% reflow in your actual page; no single font size guarantees conformance.`;
+    const rootPx = parsePx(rootFontSize) ?? 16;
+    const px = parsePx(size, rootPx);
+    return `FONT SIZE CONVERSION\\n\\nInput: ${size || "(empty)"}\\nRoot font size: ${rootPx.toFixed(2)}px\\nPixel equivalent: ${px === null ? "invalid / unsupported unit" : px.toFixed(2) + "px"}\\nREM equivalent: ${px === null ? "not available" : (px / rootPx).toFixed(4) + "rem"}\\n\\nConversion uses the supplied root size. This is a unit converter, not a WCAG pass/fail result. Verify 200% text resize and 400% reflow in your actual page.`;
   }
   if (kind === "text-readability" && operation === "line-height") {
-    const px = parsePx(size);
+    const rootPx = parsePx(rootFontSize) ?? 16;
+    const px = parsePx(size, rootPx);
     const pixelLineHeight = /^\\s*\\d+(?:\\.\\d+)?px\\s*$/i.test(lineHeight);
     const numericLineHeight = Number.parseFloat(lineHeight);
     const ratio = pixelLineHeight ? (px && px > 0 ? numericLineHeight / px : Number.NaN) : /^\\s*\\d+(?:\\.\\d+)?\\s*$/.test(lineHeight) ? numericLineHeight : Number.NaN;
@@ -305,10 +307,11 @@ function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: strin
   }
   if (kind === "text-readability") {
     const r = calculateReadabilityMetrics(text);
-    const fontPx = parsePx(size);
+    const rootPx = parsePx(rootFontSize) ?? 16;
+    const fontPx = parsePx(size, rootPx);
     const unitlessLineHeight = /^\s*\d+(?:\.\d+)?\s*$/.test(lineHeight);
     const pixelLineHeight = /^\s*\d+(?:\.\d+)?px\s*$/i.test(lineHeight);
-    const lineHeightPx = pixelLineHeight ? parsePx(lineHeight) : null;
+    const lineHeightPx = pixelLineHeight ? parsePx(lineHeight, rootPx) : null;
     const lineHeightRatio = unitlessLineHeight
       ? Number.parseFloat(lineHeight)
       : pixelLineHeight && fontPx !== null && fontPx > 0 && lineHeightPx !== null
@@ -897,14 +900,16 @@ function AccessibilityStudioForm({ toolId, kind, initialAction, initialOp, studi
     initialOp === "font-size" || initialOp === "line-height" ? initialOp : "plain-language",
   );
   const [fg, setFg] = useState("#000000"); const [bg, setBg] = useState("#ffffff");
-  const [text, setText] = useState(""); const [size, setSize] = useState("16px"); const [lineHeight, setLineHeight] = useState("1.5");
+  const [text, setText] = useState(""); const [size, setSize] = useState("16px"); const [rootFontSize, setRootFontSize] = useState("16px"); const [lineHeight, setLineHeight] = useState("1.5");
   const [html, setHtml] = useState(""); const [role, setRole] = useState("button");
   const [focusWidth, setFocusWidth] = useState("3"); const [focusOffset, setFocusOffset] = useState("3");
   const [previewSize, setPreviewSize] = useState(18); const [previewLeading, setPreviewLeading] = useState(1.5);
+  const [previewNarrowViewport, setPreviewNarrowViewport] = useState(false);
+  const [comparisonText, setComparisonText] = useState("");
   const [applySpacingOverrides, setApplySpacingOverrides] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [axeReport, setAxeReport] = useState(""); const [axeRunning, setAxeRunning] = useState(false);
-  const output = useMemo(() => buildOutput(kind, action, { fg, bg, text, size, lineHeight, html, role, focusWidth, focusOffset, applySpacingOverrides, operation: textOperation }), [action, applySpacingOverrides, bg, fg, focusOffset, focusWidth, html, kind, lineHeight, role, size, text, textOperation]);
+  const output = useMemo(() => buildOutput(kind, action, { fg, bg, text, size, lineHeight, html, role, focusWidth, focusOffset, applySpacingOverrides, operation: textOperation, rootFontSize }), [action, applySpacingOverrides, bg, fg, focusOffset, focusWidth, html, kind, lineHeight, role, rootFontSize, size, text, textOperation]);
   const sampleHtml = kind === "alt-text" ? '<img src="logo.svg" alt="">\n<img src="event.jpg">' : kind === "aria" ? '<button aria-label="" aria-expanded="false">Open</button>' : kind === "focus-state" ? "button:focus { outline: none; }" : kind === "keyboard-navigation" ? '<div tabindex="4" onclick="openMenu()">Menu</div>' : kind === "form" ? '<form><input type="email"><button>Submit</button></form>' : kind === "motion" ? "button { animation: pulse 1s infinite; }" : "";
   const needsHtml = ["alt-text", "aria", "form", "keyboard-navigation", "focus-state", "motion"].includes(kind) && action !== "generator" && !(kind === "alt-text" && action === "helper");
   const structuredAudit = useMemo(() => action === "checker" && ["alt-text", "aria", "form", "keyboard-navigation", "focus-state", "motion"].includes(kind) && html.trim()
@@ -930,12 +935,12 @@ function AccessibilityStudioForm({ toolId, kind, initialAction, initialOp, studi
   const reset = () => {
     setFg("#000000");
     setBg("#ffffff");
-    setText("");
-    setSize("16px");
+    setText(""); setComparisonText("");
+    setSize("16px"); setRootFontSize("16px");
     setLineHeight("1.5");
     setHtml("");
     setRole("button");
-    setFocusWidth("3"); setFocusOffset("3"); setPreviewSize(18); setPreviewLeading(1.5); setApplySpacingOverrides(false); setReducedMotion(false); setTextOperation("plain-language");
+    setFocusWidth("3"); setFocusOffset("3"); setPreviewSize(18); setPreviewLeading(1.5); setPreviewNarrowViewport(false); setApplySpacingOverrides(false); setReducedMotion(false); setTextOperation("plain-language");
     setAxeReport("");
   };
   return <div className="accessibility-studio space-y-5">
