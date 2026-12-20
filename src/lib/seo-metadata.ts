@@ -5,7 +5,6 @@ import { toolDocumentationSummary } from "@/lib/tool-documentation";
 import { developerStudioForLegacySlug } from "@/lib/developer-studios-catalog";
 import { ACCESSIBILITY_STUDIOS } from "@/lib/accessibility-studios";
 import { ACCESSIBILITY_HUB_CONTENT, ACCESSIBILITY_STUDIO_CONTENT } from "@/lib/accessibility-discovery";
-import { accessibilityStudioGuideForId } from "@/lib/accessibility-studio-guides";
 import { isGenericWorkflowPlaceholder } from "@/lib/generic-workflow-policy.mjs";
 import { VIDEO_CATEGORY_CONTENT, getVideoTier, isVideoIndexable, videoCanonicalPath, videoToolFaqs, videoToolSeoDescription, videoToolSeoTitle } from "@/lib/video-discovery";
 
@@ -448,9 +447,7 @@ export function toolSchema(tool: ToolMeta) {
     "@type": "SoftwareApplication",
     "@id": absoluteSiteUrl(path) + "#softwareapplication",
     name: tool.name,
-    description: tool.category === "accessibility"
-      ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? tool.description
-      : tool.description,
+    description: tool.description,
     applicationCategory: tool.category === "accessibility" ? "DeveloperApplication" : category?.name ?? tool.category,
     applicationSubCategory: tool.category === "accessibility" ? "Accessibility" : category?.name ?? tool.category,
     ...(tool.category === "accessibility" && ACCESSIBILITY_STUDIO_CONTENT[tool.id]
@@ -572,15 +569,11 @@ function appendAccessibilityPageEntities(
 }
 
 export function accessibilityStudioSchema(tool: ToolMeta) {
-  const copy = ACCESSIBILITY_STUDIO_CONTENT[tool.id];
-  const guide = accessibilityStudioGuideForId(tool.id);
-  const faqs = [...(copy?.faqs ?? []), ...(guide?.faqs ?? [])];
-  const schema = appendFaqPageSchema(toolSchema(tool), faqs);
   const path = canonicalToolPath(tool);
   return appendAccessibilityPageEntities(
-    schema,
+    toolSchema(tool),
     tool.name,
-    copy?.seoDescription ?? tool.description,
+    tool.description,
     path,
     { "@id": absoluteSiteUrl(path) + "#softwareapplication" },
   );
@@ -589,8 +582,7 @@ export function accessibilityStudioSchema(tool: ToolMeta) {
 export function accessibilityHubSchema(description: string, tools: readonly ToolMeta[]) {
   const path = "/tools/accessibility";
   const base = categorySchema("Accessibility Testing & WCAG 2.2 Studios", description, path, tools);
-  const schema = appendFaqPageSchema(base, ACCESSIBILITY_HUB_CONTENT.faqs);
-  return appendAccessibilityPageEntities(schema, "Accessibility Testing & WCAG 2.2 Studios", description, path);
+  return appendAccessibilityPageEntities(base, "Accessibility Testing & WCAG 2.2 Studios", description, path);
 }
 
 export function articleSchema(title: string, description: string, path: string, articleSection?: string) {
