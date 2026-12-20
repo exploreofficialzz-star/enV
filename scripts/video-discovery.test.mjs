@@ -10,6 +10,8 @@ import {
   videoToolClusters,
   videoToolDirectAnswer,
   videoRelatedToolIds,
+  videoToolFaqs,
+  videoToolGuideSteps,
   VIDEO_CATEGORY_CONTENT,
   VIDEO_PLATFORM_PRESETS,
   VIDEO_PLATFORM_REFERENCE_DATA,
@@ -127,6 +129,30 @@ test("all ten platform preset cards link to a real tool entry or a specific pres
   }
   assert.ok(component.includes('"#video-tool-" + preset.tool.id'), "Hub-only platform cards must jump to their real grouped helper, not back to the page top.");
   assert.ok(component.includes('"#video-cluster-platform-presets"'), "A missing preset fallback must land on the grouped platform directory.");
+});
+
+test("browser diagnostic tools require no uploaded media in their guide or FAQ copy", () => {
+  const checker = getToolsByCategory("video").find((tool) => tool.id === "mediarecorder-support-checker");
+  assert.ok(checker);
+  assert.match(videoToolFaqs(checker)[1].answer, /No video or audio file is required/);
+  assert.ok(videoToolGuideSteps(checker)[0].includes("No video or audio file is required"));
+});
+
+test("Video Compressor exposes the generated browser WebM as a downloadable file", () => {
+  const engine = readFileSync(new URL("../src/components/engines/video-engine.tsx", import.meta.url), "utf8");
+  const start = engine.indexOf('} else if (op === "video-compressor") {');
+  const end = engine.indexOf('} else if (op === "video-merger") {', start + 1);
+  assert.ok(start >= 0 && end > start, "Video Compressor branch must exist.");
+  assert.ok(engine.slice(start, end).includes("downloadBlob(blob,"), "The compressed WebM result must be offered as a download.");
+});
+
+test("Video discovery provides tool-specific instructions for local transcription and compression", () => {
+  const tools = getToolsByCategory("video");
+  const transcription = tools.find((tool) => tool.id === "video-to-text");
+  const compressor = tools.find((tool) => tool.id === "video-compressor");
+  assert.ok(transcription && compressor);
+  assert.ok(videoToolGuideSteps(transcription).some((step) => step.includes("Whisper Base")));
+  assert.ok(videoToolGuideSteps(compressor).some((step) => step.includes("bitrate automatically")));
 });
 
 test("the video hub links only the adjacent Audio, Image and Design categories", () => {
