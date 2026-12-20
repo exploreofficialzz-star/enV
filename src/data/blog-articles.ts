@@ -94,7 +94,6 @@ const aiGuide: BlogArticle = {
     {
       heading: "What the AI micro-tools cover",
       paragraphs: [
-        aiCategory?.description ?? "Draft and refine short text such as titles, bios, captions, and prompts.",
         ...(aiCategory?.blurb ? [aiCategory.blurb] : []),
       ],
     },
