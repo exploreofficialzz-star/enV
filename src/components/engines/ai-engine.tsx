@@ -176,7 +176,7 @@ export function AiEngine({ op }: { op: string }) {
     }
   };
   return <div className="space-y-4">
-    <div className="rounded-lg border border-border/60 bg-muted/30 p-3 text-sm text-subtle">Runs on this device with deterministic templates. Your text stays here; this is not a cloud LLM.</div>
+    <div className="rounded-lg border border-border/60 bg-muted/30 p-3 text-sm text-subtle">Use the available fields to prepare a draft, then review the result before reusing it.</div>
     <FieldGrid fields={fields} values={values} onChange={(name, value) => setValues((x) => ({ ...x, [name]: value }))} />
     <div className="flex flex-wrap gap-2">
       <Button type="button" onClick={runTool}>Generate</Button>
