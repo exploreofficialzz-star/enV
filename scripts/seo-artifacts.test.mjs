@@ -128,7 +128,7 @@ test("calculator exercise families stay usable but do not enter SEO discovery", 
 });
 
 
-test("Accessibility and AI discovery copy stays in SEO metadata without adding visible page panels", () => {
+test("Accessibility and AI discovery content lives in Blogs & Guides, not category or tool interfaces", () => {
   const generator = readFileSync(new URL("./generate-seo-artifacts.mjs", import.meta.url), "utf8");
   const seoCheck = readFileSync(new URL("./check-seo-artifacts.mjs", import.meta.url), "utf8");
   const metadata = readFileSync(new URL("../src/lib/seo-metadata.ts", import.meta.url), "utf8");
@@ -136,6 +136,10 @@ test("Accessibility and AI discovery copy stays in SEO metadata without adding v
   const toolRoute = readFileSync(new URL("../src/routes/tools/$category/$slug.tsx", import.meta.url), "utf8");
   const toolShell = readFileSync(new URL("../src/components/tools/tool-shell.tsx", import.meta.url), "utf8");
   const content = readFileSync(new URL("../src/lib/accessibility-discovery.ts", import.meta.url), "utf8");
+  const blogRoute = readFileSync(new URL("../src/routes/blog.$slug.tsx", import.meta.url), "utf8");
+  const blogArticles = readFileSync(new URL("../src/data/blog-articles.ts", import.meta.url), "utf8");
+  const allGuides = readFileSync(new URL("../src/routes/blog.all-guides.tsx", import.meta.url), "utf8");
+  const studioGuide = readFileSync(new URL("../src/components/blog/accessibility-studio-guide.tsx", import.meta.url), "utf8");
   const robots = readFileSync(new URL("../public/robots.txt", import.meta.url), "utf8");
   const sitemap = readFileSync(new URL("../public/sitemap-accessibility.xml", import.meta.url), "utf8");
 
@@ -168,6 +172,17 @@ test("Accessibility and AI discovery copy stays in SEO metadata without adding v
   assert.ok(!metadata.includes('appendFaqPageSchema(base, ACCESSIBILITY_HUB_CONTENT.faqs)'), "Accessibility hub must not publish FAQ markup for non-visible FAQ copy.");
 
   assert.match(content, /APCA is (?:an additional perceptual measure; it is not|supplementary perceptual guidance, not) a WCAG 2.2 success criterion/);
+  assert.ok(blogArticles.includes('slug: "accessibility-studios-guide"'), "The Accessibility hub discovery copy must have a dedicated Blogs & Guides resource.");
+  assert.ok(blogArticles.includes('slug: "ai-micro-tools-guide"'), "The AI category explanation must have a dedicated Blogs & Guides resource.");
+  assert.ok(blogArticles.includes("ACCESSIBILITY_HUB_CONTENT.intro") && blogArticles.includes("ACCESSIBILITY_HUB_CONTENT.faqs"), "The Accessibility hub overview and FAQs must be retained in the category guide.");
+  assert.ok(blogArticles.includes("ACCESSIBILITY_HUB_CLUSTERS") && blogArticles.includes("accessibilityStudioLinks"), "All Accessibility Studio clusters must link to their full guide and tool.");
+  assert.ok(allGuides.includes('article.kind === "category-guide"'), "The all-guides directory must surface category guides.");
+  assert.ok(blogRoute.includes("AccessibilityStudioGuide tool={tool}"), "Individual Accessibility Studio reference content must render on its Blogs & Guides tool page.");
+  for (const field of ["copy.answer", "guide.intro", "guide.howTo", "copy.capabilities", "copy.criteria", "guide.useCases", "guide.examples", "guide.limitations", "guide.privacy", "copy.faqs", "guide.faqs"]) {
+    assert.ok(studioGuide.includes(field), "The Accessibility Studio user guide must retain " + field + ".");
+  }
+  assert.ok(!hubRoute.includes("AccessibilityCategoryDiscovery") && !hubRoute.includes("AiCategoryDiscovery"), "Category tool pages must not render the discovery panels.");
+  assert.ok(!toolShell.includes("AccessibilityStudioDiscovery"), "Individual tool interfaces must not render the discovery panel.");
   assert.ok(toolRoute.includes("mode ?? accessibilityRedirectModeFromToolId(slug)") && toolRoute.includes("op ?? accessibilityOperationFromToolId(slug)"), "Legacy accessibility routes must preserve selected workflow modes.");
   assert.ok(toolRoute.includes("accessibilityRedirectModeFromToolId(slug)"), "Legacy aliases must preserve intended workflow modes.");
   assert.ok(seoCheck.includes("expectedAccessibilitySitemapUrls"));
