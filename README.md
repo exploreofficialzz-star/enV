@@ -113,12 +113,12 @@ Native AI uses the same task contracts as the web layer: anonymous signed AI-ses
 
 ## Privacy and security
 
-The project does not require an account for its browser-based utilities. Keep file handling local to the browser unless a specific feature clearly requires server processing. Review changes to authentication, migrations, and external network requests carefully.
+Tool access and execution requirements are defined by the current policy for each tool and action. A public tool URL does not imply unrestricted use or a particular access plan; follow the access prompt shown by enV. Document only processing and data-handling behavior verified for the action. Avoid category-wide promises about account access, processing method, or network availability. Review authentication, billing, migrations, and external network requests carefully.
 
 
 ## Category 20 — AI micro-tools
 
-The AI micro-tools category keeps its deterministic generators available offline. Optional AI assists are layered on top where they add material value: platform captions/titles, regex explanations, SQL explanations, JSON structure analysis, image alt text, and short audio transcription. Nothing leaves the device until the user explicitly invokes the AI assist. The same server-side AI task contract is used by the web, Android, and iOS clients.
+The AI micro-tools category groups short-form drafting and text-transformation workflows, with optional AI-assisted actions on selected tools. Processing paths differ by operation: check the relevant tool and action notice for external AI requests, consent requirements, and data handling. Do not infer a category-wide local-processing or no-network guarantee from the tool name. Web, Android, and iOS share the relevant AI task contracts.
 
 ## FFmpeg media processor
 

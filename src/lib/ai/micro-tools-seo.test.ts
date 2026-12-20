@@ -1,0 +1,73 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  AI_MICRO_TOOL_CLUSTERS,
+  AI_MICRO_TOOL_CORE_IDS,
+  AI_MICRO_TOOL_HUB_DESCRIPTION,
+  AI_MICRO_TOOL_HUB_TITLE,
+  AI_MICRO_TOOL_IDS,
+  AI_MICRO_TOOL_SEO_CONTENT,
+} from "./micro-tools-seo.ts";
+
+const expectedIds = [
+  "alt-text-generator", "prompt-improver", "content-brief-generator", "blog-outline-generator",
+  "resume-bullet-generator", "faq-generator", "prompt-generator", "meta-description-generator",
+  "meeting-action-items", "feature-benefit-generator", "ai-meeting-agenda-generator", "pros-cons-generator",
+  "youtube-title-helper", "product-title-generator", "youtube-description-helper", "social-hook-generator",
+  "rewrite-helper", "call-to-action-generator", "product-description-generator", "ad-copy-generator",
+  "email-generator", "bio-generator", "caption-generator", "shorten-helper", "expand-helper",
+  "tiktok-caption-helper", "title-generator", "idea-generator",
+];
+
+test("the SEO directory preserves the 28 research-paper tool records", () => {
+  assert.equal(AI_MICRO_TOOL_IDS.length, 28);
+  assert.deepEqual([...AI_MICRO_TOOL_IDS].sort(), [...expectedIds].sort());
+  assert.deepEqual(Object.keys(AI_MICRO_TOOL_SEO_CONTENT).sort(), [...expectedIds].sort());
+});
+
+test("the seven clusters cover every tool exactly once", () => {
+  assert.equal(AI_MICRO_TOOL_CLUSTERS.length, 7);
+  const grouped = AI_MICRO_TOOL_CLUSTERS.flatMap((cluster) => cluster.tools);
+  assert.equal(grouped.length, 28);
+  assert.equal(new Set(grouped).size, 28);
+  assert.deepEqual([...grouped].sort(), [...expectedIds].sort());
+});
+
+test("priority tiers and core workflow match the research-paper counts", () => {
+  const counts = Object.values(AI_MICRO_TOOL_SEO_CONTENT).reduce((all, item) => {
+    all[item.tier] = (all[item.tier] ?? 0) + 1;
+    return all;
+  }, /** @type {Record<string, number>} */ ({}));
+  assert.deepEqual(counts, { A: 8, B: 15, C: 5 });
+  assert.equal(AI_MICRO_TOOL_CORE_IDS.length, 8);
+  for (const id of AI_MICRO_TOOL_CORE_IDS) assert.equal(AI_MICRO_TOOL_SEO_CONTENT[id].tier, "A");
+});
+
+test("Tier A and B pages contain complete, tool-specific guidance", () => {
+  for (const [id, page] of Object.entries(AI_MICRO_TOOL_SEO_CONTENT)) {
+    assert.ok(page.seoTitle.trim(), id + ": SEO title");
+    assert.ok(page.seoDescription.length >= 70 && page.seoDescription.length <= 200, id + ": SEO description");
+    assert.ok(page.intro.trim(), id + ": introduction");
+    assert.ok(page.directAnswer.trim(), id + ": direct answer");
+    assert.ok(page.howTo.length >= 3, id + ": usage steps");
+    assert.ok(page.capabilities.length >= 2, id + ": supported capabilities");
+    assert.ok(page.limitations.length >= 2, id + ": limitations");
+    assert.ok(page.processing.trim(), id + ": processing and access disclosure");
+    assert.ok(page.faqs.length >= (page.tier === "A" ? 4 : 2), id + ": FAQs");
+    for (const related of page.related) assert.ok(AI_MICRO_TOOL_IDS.includes(related), id + ": related link " + related);
+  }
+});
+
+test("AI-tool marketing copy does not promise free access or offline execution", () => {
+  const publicCopy = [
+    AI_MICRO_TOOL_HUB_TITLE,
+    AI_MICRO_TOOL_HUB_DESCRIPTION,
+    ...AI_MICRO_TOOL_CLUSTERS.flatMap((cluster) => [cluster.title, cluster.description]),
+    ...Object.values(AI_MICRO_TOOL_SEO_CONTENT).flatMap((page) => [
+      page.seoTitle, page.seoDescription, page.intro, page.directAnswer, ...page.howTo,
+      ...page.capabilities, ...page.limitations, page.processing,
+      ...page.faqs.flatMap((faq) => [faq.question, faq.answer]),
+    ]),
+  ].join(" ");
+  assert.doesNotMatch(publicCopy, /\bfree\b|\boffline\b|works? without ai|available without ai|local templates/i);
+});

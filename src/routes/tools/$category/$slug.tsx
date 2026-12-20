@@ -14,8 +14,10 @@ import { developerActionForLegacySlug, developerModeForLegacySlug, developerStud
 import { isToolUnderProduction } from "@/lib/production-notice";
 import { UnderProductionPage } from "@/components/tools/under-production";
 import { CATEGORY_MAP } from "@/data/categories";
-import { SITE_ORIGIN, seoPageHead, toolSchema, accessibilityStudioSchema, toolSeoTitle, toolSeoDescription, isIndexableTool, canonicalSeoTools, createCanonicalSeoToolResolver, canonicalToolPath } from "@/lib/seo-metadata";
+import { SITE_ORIGIN, seoPageHead, toolSchema, aiMicroToolSchema, accessibilityStudioSchema, toolSeoTitle, toolSeoDescription, isIndexableTool, canonicalSeoTools, createCanonicalSeoToolResolver, canonicalToolPath } from "@/lib/seo-metadata";
 import { toolSocialCard } from "@/lib/seo-social-cards";
+import { AiMicroToolSeoContent } from "@/components/tools/ai-micro-tool-seo-content";
+import { getAiMicroToolSeoContent } from "@/lib/ai/micro-tools-seo";
 
 const seoToolCandidateMap = new Map(getSearchableTools().map((tool) => [tool.id, tool]));
 for (const tool of getToolsByCategory("accessibility")) seoToolCandidateMap.set(tool.id, tool);
@@ -143,16 +145,19 @@ export const Route = createFileRoute("/tools/$category/$slug")({
         links: [{ rel: "canonical", href: SITE_ORIGIN + canonicalToolPath(canonicalSeoTool) }],
       };
     }
+    const aiContent = tool.category === "ai" ? getAiMicroToolSeoContent(tool.id) : undefined;
     return seoPageHead({
-      title: tool.category === "accessibility"
+      title: aiContent?.seoTitle ?? (tool.category === "accessibility"
         ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoTitle ?? toolSeoTitle(tool, CANONICAL_SEO_TOOL_PAGES)
-        : toolSeoTitle(tool, CANONICAL_SEO_TOOL_PAGES),
-      description: tool.category === "accessibility"
+        : toolSeoTitle(tool, CANONICAL_SEO_TOOL_PAGES)),
+      description: aiContent?.seoDescription ?? (tool.category === "accessibility"
         ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? toolSeoDescription(tool, CANONICAL_SEO_TOOL_PAGES)
-        : toolSeoDescription(tool, CANONICAL_SEO_TOOL_PAGES),
+        : toolSeoDescription(tool, CANONICAL_SEO_TOOL_PAGES)),
       path: canonicalPath,
       ...toolSocialCard(tool, CANONICAL_SEO_TOOL_PAGES, "tools"),
-      structuredData: tool.category === "accessibility" ? accessibilityStudioSchema(tool) : toolSchema(tool)
+      structuredData: aiContent
+        ? aiMicroToolSchema(tool, aiContent.seoDescription, aiContent.faqs)
+        : tool.category === "accessibility" ? accessibilityStudioSchema(tool) : toolSchema(tool)
     });
   },
   component: Tool,
@@ -204,6 +209,7 @@ function Tool() {
           {tool.category === "accessibility" ? <AccessibilityStudioDiscovery tool={tool} /> : null}
         </>
       </ToolShell>
+      {tool.category === "ai" ? <AiMicroToolSeoContent tool={tool} /> : null}
     </AppShell>
   );
 }

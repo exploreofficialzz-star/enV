@@ -1098,7 +1098,7 @@ private fun AccountScreen(catalog: Catalog, themeMode: String, onUseSystemTheme:
         SettingCard("Account", "Sign in or create an account to sync supported enV features.", "Info", onClick = { onOpenInformationPage("account") })
         SettingCard("History", "Recently used tools will appear here.", "Info", onClick = { onOpenInformationPage("history") })
         SettingCard("Instant Contact Exchange", "Nearby peer-to-peer contact sharing with explicit activation and native Contacts saving", "Contact", onClick = onOpenExchange)
-        SettingCard("Migration status", "${catalog.tools.count { (it.status == "active" || it.status == "beta") && nativeSupported(it) }} of ${catalog.counts.active} active tools run natively and offline. Web-only tools are never routed through the website.", "Hammer")
+        SettingCard("Migration status", "${catalog.tools.count { (it.status == "active" || it.status == "beta") && nativeSupported(it) }} of ${catalog.counts.active} active tools have native app support. Network and processing requirements vary by tool and action.", "Hammer")
         SettingCard("About enV & chAs Technologies LLC", "Company details, policies, and pricing", "Info", onClick = onOpenInformation)
     }
 }
@@ -1125,7 +1125,8 @@ private fun nativeSupported(tool: ToolRecord): Boolean = !NativeCopy.isWebRuntim
 private fun nativeBackendSupported(tool: ToolRecord): Boolean = !NativeCopy.isWebRuntimeOnly(tool.id) && NativeBackendEngine.supports(tool)
 
 internal fun ToolRecord.offlineDescription(): String {
-    val canRunOffline = status.lowercase(Locale.ROOT) in setOf("active", "beta") &&
+    val canRunOffline = category.lowercase(Locale.ROOT) != "ai" &&
+        status.lowercase(Locale.ROOT) in setOf("active", "beta") &&
         !isUnderProduction() && id != "music-downloader" && nativeSupported(this)
     if (!canRunOffline || description.startsWith("Works offline.", ignoreCase = true)) return description
     return "Works offline. $description"
