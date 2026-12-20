@@ -263,7 +263,10 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
   const publicGuideLinks = guideTools.map((tool) =>
     "- [" + tool.name + " guide](" + SITE_ORIGIN + "/blog/tool-" + tool.id + "): " + toolGuideSeoDescription(tool, guideTools)
   );
-  const publicArticleLinks = BLOG_ARTICLES.map((article) =>
+  const categoryGuideLinks = BLOG_ARTICLES.filter((article) => article.kind === "category-guide").map((article) =>
+    "- [" + article.title + "](" + SITE_ORIGIN + "/blog/" + article.slug + "): " + article.summary
+  );
+  const publicArticleLinks = BLOG_ARTICLES.filter((article) => article.kind !== "category-guide").map((article) =>
     "- [" + article.title + "](" + SITE_ORIGIN + "/blog/" + article.slug + "): " + article.summary
   );
   const tableCell = (value) => String(value ?? "").replace(/\s+/g, " ").replaceAll("|", "\\|").trim();
@@ -518,6 +521,9 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
     "",
     "## All public tool guides",
     ...publicGuideLinks,
+    "",
+    "## Category guides",
+    ...categoryGuideLinks,
     "",
     "## Product articles",
     ...publicArticleLinks,
