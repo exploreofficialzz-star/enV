@@ -183,6 +183,8 @@ test("Accessibility and AI discovery content lives in Blogs & Guides, not catego
   assert.ok(aiPanel.includes("AiCategoryDiscovery"), "Keep the original AI discovery component and source content intact, even though it is no longer mounted on the category page.");
   assert.ok(allGuides.includes('article.kind === "category-guide"'), "The all-guides directory must surface category guides.");
   assert.ok(blogRoute.includes("AccessibilityStudioGuide tool={tool}"), "Individual Accessibility Studio reference content must render on its Blogs & Guides tool page.");
+  assert.ok(blogRoute.includes("withFaqPageSchema(schema, visibleFaqs)"), "Accessibility FAQs must retain structured data on the visible Blogs & Guides pages.");
+  assert.ok(blogRoute.includes("section.faqs ?? []"), "Category-guide FAQ structured data must match FAQs rendered in the article body.");
   for (const field of ["copy.answer", "guide.intro", "guide.howTo", "copy.capabilities", "copy.criteria", "guide.useCases", "guide.examples", "guide.limitations", "guide.privacy", "copy.faqs", "guide.faqs"]) {
     assert.ok(studioGuide.includes(field), "The Accessibility Studio user guide must retain " + field + ".");
   }
