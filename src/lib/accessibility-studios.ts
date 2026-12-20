@@ -35,12 +35,24 @@ export function accessibilityModeFromToolId(toolId: string): string {
   const suffix = toolId.match(/-(checker|generator|helper|preview|simulator)$/)?.[1];
   return suffix && ACTIONS.has(suffix) ? suffix : "checker";
 }
+/** Resolve a historical action to the corresponding mode in its canonical Studio. */
+export function accessibilityRedirectModeFromToolId(toolId: string): string {
+  const kind = accessibilityKindFromToolId(toolId);
+  const action = accessibilityModeFromToolId(toolId);
+  if (kind === "color-blindness") {
+    // Checker and Preview review the CVD simulation; Generator opens its palette
+    // generator within the same CVD section; Helper opens the color-safety fix guidance.
+    return action === "helper" ? "fix" : "vision";
+  }
+  return action;
+}
 export type AccessibilityActionMode = "checker" | "generator" | "helper" | "preview" | "simulator";
 export type AccessibilityTextOperation = "plain-language" | "font-size" | "line-height";
 
 const ACCESSIBILITY_ACTIONS_BY_KIND: Record<string, AccessibilityActionMode[]> = {
   // These four action slots are intentionally absent from the 56-record inventory.
   "alt-text": ["checker", "helper", "preview", "simulator"],
+  "color-blindness": ["checker", "generator", "helper", "preview"],
   form: ["checker", "helper", "simulator"],
 };
 
