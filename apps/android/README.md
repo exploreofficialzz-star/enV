@@ -8,7 +8,7 @@ The native execution boundary is explicit:
 - **Backend-native:** 1,619 active tools use the configured enV application API/processor contract.
 - **Web-only:** 629 active tools are not yet available in either native app. The largest remaining families include mockups, screenshots, celebrations, photography, food, and travel.
 - **Declared executable in both native apps:** 9,371/10,000 active tools (93.71%); the shared execution matrix has zero Android/iOS coverage divergences.
-- **Native implementation tranches:** Focus Timer, Pomodoro, Stopwatch, 13 deterministic AI micro-tools, and 51 agenda/schedule/RSVP/check-in templates now have exact-ID implementations; Kotlin source and unit tests still require Android CI/build validation.
+- **Native implementation tranches:** Focus Timer, Pomodoro, Stopwatch, 13 writing and text-drafting workflows, and 51 agenda/schedule/RSVP/check-in templates now have exact-ID implementations; Kotlin source and unit tests still require Android CI/build validation.
 - **Planned:** 0 catalog entries are marked as unavailable.
 
 There is no general WebView or website execution fallback for the 629 Web-only catalog tools. The sole exception is the APCA entry point inside Color Contrast Studio: it opens the existing HTTPS web-content implementation in an isolated in-app WebView. APCA scoring remains out of the native engine; the native foreground/background fields are not copied into the web page, which requires an internet connection.

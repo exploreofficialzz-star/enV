@@ -91,14 +91,14 @@ private object NativeAiAssistFeatures {
     private val language = AssistField("language", "Language", AssistKind.SELECT, options = languages, default = "en")
     private val features: List<AssistFeature> = buildList {
         fun caption(id: String, where: String) = AssistFeature(
-            id, "Write captions with AI", "Get caption ideas for $where. The generator above keeps working without AI.",
+            id, "Write captions with AI", "Use AI to develop caption ideas for $where. Review each suggestion for accuracy, audience fit and platform requirements before publishing.",
             "Generate captions", "creator.caption.generate",
             listOf(topic, tone, language,
                 AssistField("variants", "How many options?", AssistKind.NUMBER, min = 1, max = 5, default = "3"),
                 AssistField("includeHashtags", "Include hashtags", AssistKind.CHECKBOX, default = true)),
         )
         fun title(id: String, where: String) = AssistFeature(
-            id, "Get title ideas with AI", "Get title ideas for $where. The generator above keeps working without AI.",
+            id, "Get title ideas with AI", "Use AI to develop title options for $where. Check each suggestion against the content and platform requirements before publishing.",
             "Suggest titles", "creator.title.generate",
             listOf(topic, tone, language, AssistField("variants", "How many options?", AssistKind.NUMBER, min = 1, max = 8, default = "5")),
         )
@@ -320,7 +320,7 @@ fun NativeAiAssistPanel(tool: ToolRecord) {
                             // Cancellation is an idle transition, matching the web task hook.
                         } catch (failure: Throwable) {
                             error = (failure as? NativeAiClient.AiError)?.let { api -> api.message + (api.retryAfterSeconds?.let { " Try again in about $it seconds." } ?: "") }
-                                ?: failure.message ?: "Something went wrong. The local tool still works."
+                                ?: failure.message ?: "Something went wrong. Please try again."
                         } finally {
                             working = false; currentHandle = null; requestJob = null
                         }
