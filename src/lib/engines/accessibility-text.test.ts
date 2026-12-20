@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { calculateReadabilityMetrics } from "./accessibility-text.ts";
+import { calculateReadabilityMetrics, convertCssFontSize } from "./accessibility-text.ts";
 
 test("empty or non-English-only input has no English readability estimate", () => {
   assert.equal(calculateReadabilityMetrics("   "), null);
@@ -40,7 +40,6 @@ test("sentence counting and estimates remain finite for multi-sentence text", ()
 });
 
 test("px/rem conversion uses the supplied root font size", async () => {
-  const { convertCssFontSize } = await import("./accessibility-text.ts");
   assert.deepEqual(convertCssFontSize("1rem", 16), { pixels: 16, rem: 1 });
   assert.deepEqual(convertCssFontSize("1.25rem", 16), { pixels: 20, rem: 1.25 });
   assert.deepEqual(convertCssFontSize("16px", 20), { pixels: 16, rem: 0.8 });
@@ -48,7 +47,6 @@ test("px/rem conversion uses the supplied root font size", async () => {
 });
 
 test("px/rem conversion rejects invalid lengths and invalid root sizes", async () => {
-  const { convertCssFontSize } = await import("./accessibility-text.ts");
   assert.equal(convertCssFontSize("14vw", 16), null);
   assert.equal(convertCssFontSize("1rem", 0), null);
   assert.equal(convertCssFontSize("1rem", Number.NaN), null);
