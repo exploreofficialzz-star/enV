@@ -240,13 +240,13 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
     ],
   },
   "text-readability-checker": {
-    intro: "Text & Readability Studio combines English-language readability estimates with a small plain-language drafting helper and presentation checks. Paste copy to review Flesch Reading Ease and an approximate Flesch-Kincaid grade estimate, then inspect font-size and line-height values or preview sample text at different sizes. Scores are editing signals, not measures of comprehension or accessibility by themselves.",
+    intro: "Text & Readability Studio combines English-language readability estimates with a local plain-language drafting helper and text-presentation checks. Paste copy to review Flesch Reading Ease, an approximate Flesch-Kincaid grade and a heuristic Gunning Fog estimate. Then inspect font-size and line-height values or preview text spacing at different sizes. Scores are editing signals, not measures of comprehension, accessibility or conformance.",
     howTo: [
-      "Paste the English text you want to review into the text field. The Studio calculates word, sentence, and syllable counts alongside Flesch Reading Ease and an approximate Flesch-Kincaid grade estimate.",
-      "Choose Generate to see a plain-language draft. Review each suggested substitution carefully; the helper changes a limited set of phrases and does not verify meaning, tone, or technical accuracy.",
-      "Choose Check, enter a CSS font size in px or rem and a unitless or px line-height value, then inspect the converted size and derived ratio. These values are not WCAG pass/fail thresholds.",
-      "Choose Preview or Test to adjust the sample text size and line height with the sliders. Compare wrapping, clipping, and readability at different settings.",
-      "Use the results as a starting point. Test 200% text resize, 400% zoom and text-spacing overrides in the real page, and ask intended readers to review important content.",
+      "Paste English text into the field. The Studio reports word, sentence and syllable counts, Flesch Reading Ease, an approximate Flesch-Kincaid grade and a Gunning Fog estimate based on an estimated count of words with three or more syllables.",
+      "Choose Generate to create a plain-language draft. Review each phrase substitution for meaning, tone, accuracy and specialist terminology; the helper cannot validate the revised copy.",
+      "Choose Check, enter a CSS font size in px or rem and a unitless or px line-height value, then inspect the converted size and derived ratio. These inputs are not WCAG pass/fail thresholds.",
+      "Choose Preview or Test to adjust sample text size and line height. Enable the WCAG 2.2 SC 1.4.12 text-spacing preview to apply 1.5 line height, 2em paragraph spacing, 0.12em letter spacing and 0.16em word spacing to sample copy.",
+      "Use the preview to spot wrapping, overlap and clipping in the sample. Test 200% text resize and 400% viewport zoom/reflow in the real page, then ask intended readers to review important content.",
     ],
     useCases: [
       "UX writers can identify long sentences and wordy phrases in interface copy, then edit the draft while preserving necessary product or legal meaning.",
@@ -268,7 +268,7 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
         note: "A particular font size or line-height is not, by itself, a WCAG pass/fail result.",
       },
     ],
-    limitations: "The readability formulas are English-language estimates based on text features such as sentence length and syllables; they do not measure comprehension, factual accuracy, tone, prior knowledge, or translation quality. The plain-language helper only changes a limited set of phrases and can alter nuance. A CSS value check cannot determine whether a complete layout clips content or remains usable at zoom and text-spacing overrides.",
+    limitations: "The readability formulas are English-language estimates based on sentence length, syllables and an estimated count of complex words; the Gunning Fog calculation uses a simple three-syllable heuristic and may misclassify names, compounds or specialist terms. Scores do not measure comprehension, accuracy, tone or translation quality. The phrase helper can alter nuance. The spacing preview is a sample, not a test of a complete page at zoom or user overrides.",
     privacy: "Text and CSS values entered for the Studio's readability and presentation workflows are processed in the browser. The drafting helper applies its local phrase substitutions to the text you provide. Do not interpret this workflow-specific statement as a claim about account, analytics, or every service offered by enV.",
     faqs: [
       {
@@ -290,6 +290,10 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       {
         question: "Can a readability formula determine whether copy is accessible?",
         answer: "No. A formula can highlight sentence and word patterns, but accessibility also depends on structure, meaning, language, context, and reader needs. Combine estimates with clear headings, descriptive links, understandable instructions, and feedback from intended readers.",
+      },
+      {
+        question: "How does the approximate Gunning Fog estimate work?",
+        answer: "It uses average sentence length and an estimated count of words with three or more syllables. This Studio uses a simple syllable heuristic rather than a full linguistic dictionary, so treat the index as a directional editing signal and review technical terms and names yourself.",
       },
     ],
   },
