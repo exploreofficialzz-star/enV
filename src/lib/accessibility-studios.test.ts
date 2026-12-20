@@ -25,6 +25,9 @@ test("all 56 accessibility IDs and legacy paths resolve to their Studio without 
   const historical = getAllTools().filter((tool) => tool.category === "accessibility");
   // 55 original action records plus contrast-checker, whose single canonical destination is the Accessibility Studio.
   assert.equal(historical.length, 56);
+  const canonicalIds = new Set(getToolsByCategory("accessibility").map((tool) => tool.id));
+  assert.equal(canonicalIds.size, 8);
+  assert.equal(historical.filter((tool) => !canonicalIds.has(tool.id)).length, 48);
   const validModes = new Set(["checker", "generator", "helper", "preview", "simulator"]);
   for (const legacy of historical) {
     const studio = accessibilityStudioForKind(accessibilityKindFromToolId(legacy.id));
