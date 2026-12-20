@@ -90,7 +90,7 @@ test("category hub has complete list schema and direct factual answers", () => {
   assert.ok(!schema["@graph"].some((entry) => entry["@type"] === "FAQPage"), "Do not emit deprecated FAQ rich-result markup; keep answers visible in the page content.");
 });
 
-test("every tool page exposes WebApplication and FAQ structured data with distinct titles", () => {
+test("every AI tool page exposes WebApplication schema without retired FAQ markup and has a distinct title", () => {
   const titles = new Set<string>();
   for (const tool of tools) {
     const schema = toolSchema(tool) as { "@graph": Array<Record<string, unknown>> };
