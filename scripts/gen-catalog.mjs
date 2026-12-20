@@ -1812,8 +1812,8 @@ for (const tool of tools) {
   tool.requiresAuth = false;
 }
 
-// AI micro-tools are local deterministic templates. They never imply a hosted model call.
-// Keep true provider/model integrations out of the active catalog until a real integration is shipped.
+// Keep AI micro-tool catalogue metadata separate from processing and access promises.
+// Each page describes its actual operation; runtime notices govern the configured data path.
 for (const tool of tools) {
   if (tool.category !== "ai") continue;
   tool.engine = { type: "ai", op: tool.engine?.type === "ai" ? tool.engine.op : tool.id };
