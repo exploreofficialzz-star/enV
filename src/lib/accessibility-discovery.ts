@@ -137,9 +137,9 @@ export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDis
   "text-readability-checker": {
     seoTitle: "Text & Readability Studio: Readability Checker | enV",
     seoDescription: "Check readability estimates, simplify wording, and review text size, line height, spacing, and zoom-related readability risks in one Studio.",
-    answer: "Text & Readability Studio reports English-language Flesch Reading Ease, approximate Flesch-Kincaid grade and Gunning Fog estimates, drafts simpler wording, and reviews text size, line height and spacing. These scores are heuristics rather than measures of comprehension. Review edits for accuracy, preview WCAG text-spacing values, test zoom in the real layout, and ask intended readers to check clarity.",
+    answer: "Text & Readability Studio reports English-language Flesch Reading Ease, approximate Flesch-Kincaid grade and Gunning Fog estimates, drafts simpler wording, generates fluid font-size and line-height CSS scales, and reviews text spacing. These scores are heuristics rather than measures of comprehension. Review edits for accuracy, test text-spacing and zoom in the real layout, and ask intended readers to check clarity.",
     capabilities: [
-      "Calculate English-language Flesch Reading Ease, approximate Flesch-Kincaid grade and heuristic Gunning Fog estimates alongside word, sentence, syllable and estimated complex-word counts.",
+      "Calculate English-language Flesch Reading Ease, approximate Flesch-Kincaid grade and heuristic Gunning Fog estimates alongside word, sentence, syllable and estimated complex-word counts. Generate a plain-language draft, fluid font-size scale CSS, or line-height scale CSS.",
       "Use the local plain-language helper to suggest selected phrase substitutions, then inspect each edit for meaning, accuracy, tone, and specialist terminology.",
       "Check supplied font-size and line-height values, then preview sample text with adjustable size and leading or apply WCAG 2.2 SC 1.4.12 spacing values to inspect wrapping and clipping.",
       "Use the result as an editing signal alongside headings, labels, text-spacing and zoom tests; the numeric score does not measure comprehension or conformance.",
