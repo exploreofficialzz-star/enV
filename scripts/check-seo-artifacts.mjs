@@ -8,12 +8,24 @@ import { developerModeForLegacySlug, developerStudioForLegacySlug } from "../src
 import { businessStudioAnchorSlug } from "../src/lib/business-studios-catalog.ts";
 import { toolTaskGuidanceSource } from "../src/lib/tool-documentation.ts";
 import { ACCESSIBILITY_STUDIO_CONTENT } from "../src/lib/accessibility-discovery.ts";
+import { assertAiMicroToolCoverage, AI_MICRO_TOOLS_CATEGORY } from "../src/lib/ai-micro-tools-discovery.ts";
 import { VIDEO_TIER_A_IDS, VIDEO_TIER_B_IDS, assertVideoDiscoveryCoverage, videoDiscoveryPolicy } from "../src/lib/video-discovery.ts";
 import { isIndexableTool, toolSeoDescription, toolGuideSeoDescription, toolSeoTitle, toolGuideSeoTitle, toolSearchIntentTerms, categorySeoTitle, categoryRouteSeoTitle, articleSeoTitle, canonicalToolPath, canonicalToolName, categorySchema, technicalArticleSchema, toolSchema, videoToolSchema, videoCategorySchema, organizationSchema, websiteSchema, boundedToolSeoTitle, createCanonicalSeoToolResolver, webmasterVerificationMeta, DEFAULT_SITE_DESCRIPTION, OFFICIAL_BRAND_DESCRIPTION, OFFICIAL_BRAND_SLOGAN } from "@/lib/seo-metadata";
 
 const nativeInventory = JSON.parse(readFileSync(new URL("../apps/shared/native-engine-inventory.json", import.meta.url), "utf8"));
 const toolPathForAccessibility = (tool) => "/tools/accessibility/" + tool.slug;
 const result = buildSeoArtifacts();
+const aiMicroTools = getToolsByCategory("ai");
+assertAiMicroToolCoverage(aiMicroTools);
+assert.equal(result.tools.filter((tool) => tool.category === "ai").length, 28, "All 28 AI micro-tools must have canonical indexed tool pages.");
+assert.equal(result.guideTools.filter((tool) => tool.category === "ai").length, 28, "All 28 AI micro-tools must have discoverable usage guides.");
+assert.ok(result.urls.includes("/tools/ai"), "The AI micro-tools category hub must be in the public sitemap.");
+assert.ok(result.llms.includes(AI_MICRO_TOOLS_CATEGORY.description), "The llms.txt category entry must use the reviewed AI hub description.");
+for (const tool of aiMicroTools) {
+  const path = canonicalToolPath(tool);
+  assert.ok(result.urls.includes(path), "The canonical sitemap must include AI micro-tool " + tool.id);
+  assert.ok(result.urls.includes("/blog/tool-" + tool.id), "The public guide sitemap must include AI micro-tool " + tool.id);
+}
 
 // The inventory generator and rendered route heads use this indexed resolver.
 // Verify canonical identity directly, then exercise the expansion-fingerprint alias path.
