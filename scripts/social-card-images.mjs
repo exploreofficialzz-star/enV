@@ -244,7 +244,7 @@ export function createSocialCardArtifacts({ categories, toolPages, guideTools, a
   for (const article of articles) {
     add(
       "public/og/cards/articles/" + article.slug + ".png",
-      "enV · PRODUCT ARTICLE",
+      article.kind === "category-guide" ? "enV · CATEGORY GUIDE" : "enV · PRODUCT ARTICLE",
       article.title,
       article.summary,
       "enV article preview for " + article.title,
