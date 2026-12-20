@@ -7,6 +7,7 @@ import {
   FileText,
 } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
+import { AccessibilityStudioGuide } from "@/components/blog/accessibility-studio-guide";
 import { getBlogArticle, type BlogArticle } from "@/data/blog-articles";
 import {
   getRelatedTools,
@@ -156,6 +157,26 @@ function BlogArticlePage({ article }: { article: BlogArticle }) {
                   {section.bullets.map((item) => <li key={item}>{item}</li>)}
                 </ul>
               ) : null}
+              {section.links?.length ? (
+                <ul className="grid gap-3 sm:grid-cols-2">
+                  {section.links.map((item) => (
+                    <li key={item.href + item.label} className="rounded-xl border border-border bg-surface p-3">
+                      <a href={item.href} className="font-semibold text-accent underline-offset-4 hover:underline">{item.label}</a>
+                      {item.description ? <p className="mt-1 text-sm leading-6 text-muted">{item.description}</p> : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {section.faqs?.length ? (
+                <dl className="divide-y divide-border rounded-xl border border-border bg-surface px-4">
+                  {section.faqs.map((faq) => (
+                    <div key={faq.question} className="py-4">
+                      <dt className="font-semibold text-fg">{faq.question}</dt>
+                      <dd className="mt-2 text-sm leading-6 text-muted">{faq.answer}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
             </section>
           ))}
         </div>
@@ -227,6 +248,13 @@ function ToolGuidePage({ tool, related }: { tool: ToolMeta; related: ToolMeta[] 
                     </a>
                   </li>
                 ))}
+                {tool.category === "accessibility" ? (
+                  <li>
+                    <a href="#accessibility-studio-reference" className="block rounded-lg px-2 py-1.5 text-sm leading-5 text-muted hover:bg-surface-2 hover:text-fg">
+                      Accessibility Studio reference
+                    </a>
+                  </li>
+                ) : null}
               </ul>
             </nav>
             <div className="mt-5 border-t border-border pt-4">
@@ -257,6 +285,7 @@ function ToolGuidePage({ tool, related }: { tool: ToolMeta; related: ToolMeta[] 
                 </section>
               ))}
             </div>
+            {tool.category === "accessibility" ? <AccessibilityStudioGuide tool={tool} /> : null}
 
             <section className="mt-10 border-t border-border pt-7" aria-labelledby="related-tools-heading">
               <h2 id="related-tools-heading" className="text-xl font-semibold text-fg">Related tools and next steps</h2>
