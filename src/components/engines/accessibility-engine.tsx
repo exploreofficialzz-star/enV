@@ -102,7 +102,7 @@ module.exports = {
       <div>
         <h2 id="color-export-title" className="text-base font-semibold">Copy-ready color tokens</h2>
         <p className="text-sm text-muted">
-          Design-system friendly exports. Nothing was uploaded. Re-check every real text size, state, and surface after applying.
+          Design-system friendly exports generated in this browser from the supplied color values. Re-check every real text size, state, and surface after applying.
         </p>
       </div>
       <div className="space-y-2">
@@ -489,7 +489,7 @@ function AccessibleColorChecker({ initialMode = "check" }: { initialMode?: Color
       <div className="accessibility-studio space-y-5">
         <StudioModeTabs modes={modes} value={studioMode} onChange={setStudioMode} label="Color Contrast Studio workflow" />
         <p className="text-sm text-muted">
-          Runs entirely on this device — nothing is uploaded, no account, no extension. Enter HEX, RGB/RGBA, or HSL/HSLA. Alpha is composited before the ratio is calculated. Free features (APCA, full color-vision simulation, one-click fixes) that many tools lock behind paid plans.
+          The color-pair calculation runs in this browser using the foreground, background, and canvas values you enter; it does not inspect a complete page. Enter HEX, RGB/RGBA, or HSL/HSLA. Alpha is composited before the ratio is calculated. The Studio also provides an APCA comparison, approximate color-vision previews, and suggested color corrections.
         </p>
         <ColorInput label="Foreground" value={fgInput} onChange={setFgInput} parsed={fg} />
         <ColorInput label="Background" value={bgInput} onChange={setBgInput} parsed={bg} />
@@ -509,7 +509,7 @@ function AccessibleColorChecker({ initialMode = "check" }: { initialMode?: Color
       </div>
       <StudioModeTabs modes={modes} value={studioMode} onChange={setStudioMode} label="Color Contrast Studio workflow" />
       <p className="text-sm text-muted">
-        Runs entirely on this device; nothing is uploaded. Deterministic calculations evaluate this supplied color pair, not complete WCAG conformance.
+        The color-pair calculation uses the values entered in this browser. It evaluates the supplied pair, not a complete page or full WCAG conformance.
       </p>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -908,7 +908,7 @@ function AccessibilityStudioForm({ toolId, kind, initialAction, studioName }: { 
     setAxeReport("");
   };
   return <div className="accessibility-studio space-y-5">
-    <header><p className="text-xs font-semibold uppercase tracking-wide text-accent">Accessibility Studio</p><h2 className="mt-1 text-xl font-semibold">{studioName}</h2><p className="mt-1 text-sm text-muted">Choose a workflow below. Runs entirely on your device; nothing is uploaded. Results are guidance, not certification.</p></header>
+    <header><p className="text-xs font-semibold uppercase tracking-wide text-accent">Accessibility Studio</p><h2 className="mt-1 text-xl font-semibold">{studioName}</h2><p className="mt-1 text-sm text-muted">Choose a workflow below. This Studio processes the supplied snippet, text, or settings in your browser; its local reports are guidance, not certification. This describes the Studio inputs, not account or platform-wide data handling.</p></header>
     <StudioModeTabs modes={actionModes} value={action} onChange={setAction} label={`${studioName} workflow`} />
     <div className="grid gap-4 sm:grid-cols-2">
       {kind === "focus-state" && action === "generator" && <>
@@ -924,7 +924,7 @@ function AccessibilityStudioForm({ toolId, kind, initialAction, studioName }: { 
       {needsHtml && <label className="flex flex-col gap-1.5 sm:col-span-2"><Label>{kind === "alt-text" && action === "simulator" ? "Paste multiple image tags (up to 50)" : "HTML / CSS to inspect"}</Label><Textarea className="min-h-40 font-mono text-sm" value={html} onChange={(e) => setHtml(e.target.value)} placeholder={kind === "alt-text" && action === "simulator" ? '<img src="banner.jpg">\n<img src="avatar.png" alt="Profile photo">' : "Paste the relevant HTML or CSS…"} /></label>}
       {needsHtml && sampleHtml ? <Button type="button" variant="outline" className="min-h-11 sm:col-span-2" onClick={() => setHtml(sampleHtml)}>Load example snippet</Button> : null}
     </div>
-    <ResultPanel items={[{ label: "Studio mode", value: `${studioName} · ${action}` }, { label: "Processing", value: "On device · no upload", primary: true }]} />
+    <ResultPanel items={[{ label: "Studio mode", value: `${studioName} · ${action}` }, { label: "Processing", value: "Browser-side check", primary: true }]} />
     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap"><div className="flex flex-wrap gap-2"><CopyButton text={output} /><Button className="min-h-11" type="button" variant="outline" size="sm" onClick={() => downloadText(output, `env-${toolId}.txt`)}>Download</Button><Button className="min-h-11" type="button" variant="ghost" size="sm" onClick={reset}>Reset</Button></div></div>
     {structuredAudit ? <section className="space-y-2 rounded-xl border border-border p-3" aria-labelledby="structured-report-heading">
       <div><h2 id="structured-report-heading" className="text-sm font-semibold">Portable audit report</h2><p className="mt-1 text-xs text-muted">Export this local static-check report for developers and designers. Includes stable finding IDs, source-line evidence, related WCAG review areas, and limitations; axe-core results below are a separate scan.</p></div>
