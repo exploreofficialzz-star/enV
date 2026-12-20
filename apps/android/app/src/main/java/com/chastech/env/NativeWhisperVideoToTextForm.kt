@@ -95,7 +95,7 @@ fun NativeWhisperVideoToTextForm() {
                 installed = true
                 showInstall = false
             }.onFailure {
-                error = it.message ?: "Whisper could not be installed on this device."
+                error = it.message ?: "Could not install dependencies. Please try again."
             }
             installing = false
         }
