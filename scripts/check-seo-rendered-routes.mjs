@@ -66,7 +66,7 @@ function addTitleCollisionRoutes(tools, titleForTool, routeForTool, schema) {
       routeMap.set(route.path, {
         ...route,
         kind: "indexable",
-        schema,
+        schema: typeof schema === "function" ? schema(tool) : schema,
         expectedTitle: titleForTool(tool, tools),
         titleCollision: true,
       });
@@ -83,7 +83,7 @@ const toolCollisionRoutes = addTitleCollisionRoutes(
   canonicalToolPages,
   toolSeoTitle,
   (tool) => ({ path: canonicalToolPath(tool) }),
-  "SoftwareApplication",
+  (tool) => tool.category === "ai" ? "WebApplication" : "SoftwareApplication",
 );
 const guideCollisionRoutes = addTitleCollisionRoutes(
   canonicalSeoRecords,
@@ -109,7 +109,7 @@ for (const category of CATEGORIES) {
       ...(routeMap.get(sampleToolPath) ?? {}),
       path: sampleToolPath,
       kind: "indexable",
-      schema: "SoftwareApplication",
+      schema: sampleTool.category === "ai" ? "WebApplication" : "SoftwareApplication",
     });
     const guidePath = "/blog/tool-" + sampleTool.id;
     routeMap.set(guidePath, {

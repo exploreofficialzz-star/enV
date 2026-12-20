@@ -8,6 +8,7 @@ import { ACCESSIBILITY_HUB_CONTENT, ACCESSIBILITY_STUDIO_CONTENT } from "@/lib/a
 import { accessibilityStudioGuideForId } from "@/lib/accessibility-studio-guides";
 import { isGenericWorkflowPlaceholder } from "@/lib/generic-workflow-policy.mjs";
 import { VIDEO_CATEGORY_CONTENT, getVideoTier, isVideoIndexable, videoCanonicalPath, videoToolFaqs, videoToolSeoDescription, videoToolSeoTitle } from "@/lib/video-discovery";
+import { AI_MICRO_TOOLS_CATEGORY, aiMicroToolContent, aiMicroToolSearchTerms, aiMicroToolSeoDescription, aiMicroToolSeoTitle } from "@/lib/ai-micro-tools-discovery";
 
 export const SITE_ORIGIN = "https://envtools.store";
 export const OFFICIAL_BRAND_DESCRIPTION = "enV is a marketplace of workspaces and online tools for any kind of work — technical, creative, business, everyday, and more. From development and design to audio, video, files, and data, it brings thousands of focused tools together in one simple, searchable place—available on web, Android, and iOS—with many tools processing your work directly on your device.";
@@ -235,6 +236,7 @@ export function toolSearchIntentTerms(tool: ToolMeta): string[] {
     operation ? tool.name + " " + operation : "",
     category + " tool",
     "enV " + category.toLowerCase() + " tools",
+    ...(tool.category === "ai" ? aiMicroToolSearchTerms(tool.id) : []),
     ...tool.keywords,
     ...tool.tags,
   ].map((value) => value.replace(/\s+/g, " ").trim()).filter(Boolean))];
@@ -319,6 +321,7 @@ function uniqueToolDescription(base: string, tool: ToolMeta, peers: readonly Too
 }
 
 function toolSeoDescriptionBase(tool: ToolMeta): string {
+  if (tool.category === "ai") return cleanMetaDescription(aiMicroToolSeoDescription(tool.id), 160);
   if (tool.category === "video") return cleanMetaDescription(videoToolSeoDescription(tool), 160);
   return cleanMetaDescription(toolDocumentationSummary(tool), 160);
 }
@@ -356,6 +359,7 @@ export function categorySeoTitle(name: string): string {
 
 /** Resolve the exact page title for a public category route. */
 export function categoryRouteSeoTitle(categoryId: string, name: string): string {
+  if (categoryId === "ai") return AI_MICRO_TOOLS_CATEGORY.title;
   if (categoryId === "video") return VIDEO_CATEGORY_CONTENT.title;
   if (categoryId === "accessibility") return ACCESSIBILITY_HUB_CONTENT.title;
   return categorySeoTitle(categoryId === "social" ? "Social media tools" : name);
@@ -426,6 +430,7 @@ export function canonicalToolName(tool: ToolMeta): string {
 }
 
 function toolSeoTitleBase(candidate: ToolMeta): string {
+  if (candidate.category === "ai") return aiMicroToolSeoTitle(candidate.id);
   if (candidate.category === "video") return videoToolSeoTitle(candidate);
   const accessibilityTitle = candidate.category === "accessibility"
     ? ACCESSIBILITY_STUDIO_CONTENT[candidate.id]?.seoTitle
@@ -444,15 +449,18 @@ export function toolSeoTitle(tool: ToolMeta, peers: readonly ToolMeta[] = [tool]
 export function toolSchema(tool: ToolMeta) {
   const category = CATEGORY_MAP[tool.category as CategoryId];
   const path = canonicalToolPath(tool);
+  const isAiMicroTool = tool.category === "ai";
   return withBreadcrumbs({
-    "@type": "SoftwareApplication",
-    "@id": absoluteSiteUrl(path) + "#softwareapplication",
+    "@type": isAiMicroTool ? "WebApplication" : "SoftwareApplication",
+    "@id": absoluteSiteUrl(path) + (isAiMicroTool ? "#webapplication" : "#softwareapplication"),
     name: tool.name,
-    description: tool.category === "accessibility"
-      ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? tool.description
-      : tool.description,
-    applicationCategory: tool.category === "accessibility" ? "DeveloperApplication" : category?.name ?? tool.category,
-    applicationSubCategory: tool.category === "accessibility" ? "Accessibility" : category?.name ?? tool.category,
+    description: isAiMicroTool
+      ? aiMicroToolContent(tool.id)?.directAnswer ?? aiMicroToolSeoDescription(tool.id)
+      : tool.category === "accessibility"
+        ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? tool.description
+        : tool.description,
+    applicationCategory: isAiMicroTool ? "WritingApplication" : tool.category === "accessibility" ? "DeveloperApplication" : category?.name ?? tool.category,
+    applicationSubCategory: isAiMicroTool ? "AI micro-tool" : tool.category === "accessibility" ? "Accessibility" : category?.name ?? tool.category,
     ...(tool.category === "accessibility" && ACCESSIBILITY_STUDIO_CONTENT[tool.id]
       ? { featureList: ACCESSIBILITY_STUDIO_CONTENT[tool.id].capabilities }
       : {}),
@@ -467,6 +475,11 @@ export function toolSchema(tool: ToolMeta) {
     { name: category?.name ?? tool.category, path: "/tools/" + tool.category },
     { name: tool.name, path },
   ]);
+}
+
+export function aiMicroToolsCategorySchema(description: string, tools: readonly ToolMeta[]) {
+  // FAQs remain visible page content. Google retired FAQ rich results in May 2026.
+  return categorySchema("AI micro-tools", description, "/tools/ai", tools);
 }
 
 export function videoCategorySchema(description: string, tools: readonly ToolMeta[]) {

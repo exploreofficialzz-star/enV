@@ -8,13 +8,15 @@ import { ADSTERRA_ACCESS_LOAD_TIMEOUT_MS, hasVisibleAdsterraPlacement, waitForAd
 import { ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT, getAdsterraTokenFallback, setAdsterraTokenFallback, shouldUseAdsterraForAccess } from "@/lib/ads/access-mode";
 import { recordAnalyticsEvent, recordToolExecutionResult } from "@/lib/analytics/client";
 import { toolDocumentationPath } from "@/lib/tool-documentation";
-import { getRelatedTools, getToolById, toolPath } from "@/lib/registry";
+import { getRelatedTools, getToolById, getToolsByCategory, toolPath } from "@/lib/registry";
 import { ACCESSIBILITY_STUDIO_CONTENT } from "@/lib/accessibility-discovery";
 import { accessibilityPeerStudioIds } from "@/lib/accessibility-discovery";
 import { applyViewMode, usePrefs } from "@/lib/storage";
 import { CATEGORY_MAP } from "@/data/categories";
 import type { ToolMeta } from "@/types/tool";
 import { offlineAwareToolDescription } from "@/lib/offline/capabilities";
+import { aiMicroToolSummary } from "@/lib/ai-micro-tools-discovery";
+import { AiMicroToolDiscovery } from "@/components/tools/ai-micro-tools-discovery";
 import { Button } from "@/components/ui/button";
 import { ComingSoonBadge } from "@/components/tools/coming-soon";
 import { ToolAppIcon } from "@/components/tools/tool-app-icon";
@@ -50,6 +52,7 @@ export function ToolShell({
   minimal?: boolean;
 }) {
   const related = useMemo(() => {
+    if (tool.category === "ai") return [];
     if (tool.category === "video") {
       return videoRelatedToolIds(tool.id)
         .map((id) => getToolById(id))
@@ -69,9 +72,11 @@ export function ToolShell({
   const [visibleRelatedCount, setVisibleRelatedCount] = useState(6);
   const [productionTool, setProductionTool] = useState<ToolMeta | null>(null);
   const note = disclaimerText(tool);
-  const discoveryDescription = tool.category === "accessibility"
-    ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? offlineAwareToolDescription(tool)
-    : offlineAwareToolDescription(tool);
+  const discoveryDescription = tool.category === "ai"
+    ? aiMicroToolSummary(tool.id)
+    : tool.category === "accessibility"
+      ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? offlineAwareToolDescription(tool)
+      : offlineAwareToolDescription(tool);
   const toolAdEligible = isAdsterraQualifiedTool(tool);
   const adsterraQualified = import.meta.env.VITE_ADSTERRA_ENABLED === "true" && toolAdEligible;
   const [adsterraConsent, setAdsterraConsentState] = useState(getAdsterraConsent);
@@ -1130,6 +1135,7 @@ export function ToolShell({
 
       </section>
 
+      {tool.category === "ai" ? <AiMicroToolDiscovery tool={tool} tools={getToolsByCategory("ai")} /> : null}
 
       {related.length > 0 ? (
         <section className="mt-10">
@@ -1146,7 +1152,7 @@ export function ToolShell({
                     className="group flex min-h-24 w-full flex-col rounded-lg bg-surface px-4 py-3 text-left text-sm shadow-[var(--shadow-border)] hover:text-accent"
                   >
                     <span className="flex items-center gap-2 font-medium"><ToolAppIcon tool={r} className="size-8" /><span>{r.name}</span></span>
-                    {tool.category !== "celebrations" ? <span className="mt-1 block text-xs text-muted">{r.description}</span> : null}
+                    {tool.category !== "celebrations" ? <span className="mt-1 block text-xs text-muted">{r.category === "ai" ? aiMicroToolSummary(r.id) : r.description}</span> : null}
                     <span className="mt-2 text-[10px] font-semibold uppercase tracking-wide text-subtle">Under production</span>
                     <ArrowRight className="mt-auto ml-auto size-4" aria-hidden="true" />
                   </button>
@@ -1156,7 +1162,7 @@ export function ToolShell({
                     className="group flex min-h-24 flex-col rounded-lg bg-surface px-4 py-3 text-sm shadow-[var(--shadow-border)] hover:text-accent"
                   >
                     <span className="flex items-center gap-2 font-medium"><ToolAppIcon tool={r} className="size-8" /><span>{r.name}</span></span>
-                    {tool.category !== "celebrations" ? <span className="mt-1 block text-xs text-muted">{r.description}</span> : null}
+                    {tool.category !== "celebrations" ? <span className="mt-1 block text-xs text-muted">{r.category === "ai" ? aiMicroToolSummary(r.id) : r.description}</span> : null}
                     <ArrowRight className="mt-auto ml-auto size-4" aria-hidden="true" />
                   </Link>
                 )}

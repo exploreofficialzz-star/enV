@@ -1,6 +1,40 @@
 import Foundation
 import Combine
 
+private func nativeAiMicroToolDescription(for id: String) -> String? {
+    switch id {
+    case "ad-copy-generator": return "Draft short promotional copy from a topic, audience, tone and stated benefit."
+    case "ai-meeting-agenda-generator": return "Organise a meeting goal, duration and discussion topics into a timed agenda."
+    case "alt-text-generator": return "Prepare an alt-text draft from the image context requested by the tool."
+    case "bio-generator": return "Create short profile biography options from a role, audience and tone."
+    case "blog-outline-generator": return "Build an article outline from a topic, audience, goal and key points."
+    case "call-to-action-generator": return "Draft concise calls to action from a topic and requested action."
+    case "caption-generator": return "Draft social captions from a topic and audience."
+    case "content-brief-generator": return "Create a reusable content brief from a topic, audience and goal."
+    case "email-generator": return "Prepare a short email draft from its purpose and key points."
+    case "expand-helper": return "Turn short notes into a fuller structured draft with supplied context and examples."
+    case "faq-generator": return "Organise supplied questions and answers into an FAQ draft for review."
+    case "feature-benefit-generator": return "Arrange supplied product features into customer-facing outcome statements."
+    case "idea-generator": return "Suggest content angles and prompts from a topic and intended audience."
+    case "meeting-action-items": return "Structure rough meeting notes by owner, action, due date and priority."
+    case "meta-description-generator": return "Draft a concise search description from a page topic and purpose."
+    case "product-description-generator": return "Prepare product copy from a name, supplied features, audience and tone."
+    case "product-title-generator": return "Create product title options from a topic and stated benefit."
+    case "prompt-generator": return "Build a structured task prompt with audience, context and output requirements."
+    case "prompt-improver": return "Organise an existing prompt into clearer context, constraints and output requirements."
+    case "pros-cons-generator": return "Arrange supplied upsides, risks and criteria into a decision worksheet."
+    case "resume-bullet-generator": return "Turn a stated responsibility and result into achievement-style resume bullets."
+    case "rewrite-helper": return "Prepare a tone-labelled review draft from supplied text."
+    case "shorten-helper": return "Create a concise version of supplied text against a target word count."
+    case "social-hook-generator": return "Draft opening lines for short-form content from a topic and audience."
+    case "tiktok-caption-helper": return "Draft TikTok caption options from a video topic, audience and viewer action."
+    case "title-generator": return "Create headline options from a topic and intended audience."
+    case "youtube-description-helper": return "Organise a video topic, key points, optional chapters and links into a description draft."
+    case "youtube-title-helper": return "Draft YouTube title options from a topic, audience, keyword and video angle."
+    default: return nil
+    }
+}
+
 struct Catalog: Decodable {
     let schemaVersion: Int
     let catalogVersion: String
@@ -136,7 +170,12 @@ struct Tool: Decodable, Identifiable, Hashable {
     let engine: ToolEngine
 
     var isPlanned: Bool { status.lowercased() == "planned" }
+    var discoveryDescription: String {
+        guard category.lowercased() == "ai" else { return description }
+        return nativeAiMicroToolDescription(for: id) ?? description
+    }
     var isOfflineCapable: Bool {
+        guard category.lowercased() != "ai" else { return false }
         let nativeDocumentOperations: Set<String> = [
             "pdf-metadata-viewer", "pdf-metadata-tool", "pdf-page-extractor", "pdf-splitter",
             "pdf-rotator", "pdf-merger", "pdf-text-extractor", "docx-text-extractor"
@@ -148,7 +187,8 @@ struct Tool: Decodable, Identifiable, Hashable {
             !NativeCopy.isWebRuntimeOnly(id)
     }
     var offlineDescription: String {
-        guard isOfflineCapable else { return description }
+        if category.lowercased() == "ai" { return discoveryDescription }
+        guard isOfflineCapable else { return discoveryDescription }
         return description.lowercased().hasPrefix("works offline") ? description : "Works offline. \(description)"
     }
     var isUnderProduction: Bool {
@@ -160,7 +200,7 @@ struct Tool: Decodable, Identifiable, Hashable {
             )
     }
     var searchText: String {
-        ([id, slug, name, description, category, subcategory ?? "", keywords.joined(separator: " "), tags.joined(separator: " ")].joined(separator: " ")).lowercased()
+        ([id, slug, name, discoveryDescription, category, subcategory ?? "", keywords.joined(separator: " "), tags.joined(separator: " ")].joined(separator: " ")).lowercased()
     }
 
     var nativeDisclaimerText: String? {
@@ -1145,7 +1185,7 @@ private final class NativeCatalogSearchCache: @unchecked Sendable {
         for tool in candidates {
             candidateHasher.combine(tool.id)
             candidateHasher.combine(tool.name)
-            candidateHasher.combine(tool.description)
+            candidateHasher.combine(tool.discoveryDescription)
             candidateHasher.combine(tool.category)
             candidateHasher.combine(tool.subcategory ?? "")
             candidateHasher.combine(tool.popularity)

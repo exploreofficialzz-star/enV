@@ -8,12 +8,25 @@ import { developerModeForLegacySlug, developerStudioForLegacySlug } from "../src
 import { businessStudioAnchorSlug } from "../src/lib/business-studios-catalog.ts";
 import { toolTaskGuidanceSource } from "../src/lib/tool-documentation.ts";
 import { ACCESSIBILITY_STUDIO_CONTENT } from "../src/lib/accessibility-discovery.ts";
+import { aiMicroToolContent } from "../src/lib/ai-micro-tools-discovery.ts";
+import { assertAiMicroToolCoverage, AI_MICRO_TOOLS_CATEGORY } from "../src/lib/ai-micro-tools-discovery.ts";
 import { VIDEO_TIER_A_IDS, VIDEO_TIER_B_IDS, assertVideoDiscoveryCoverage, videoDiscoveryPolicy } from "../src/lib/video-discovery.ts";
 import { isIndexableTool, toolSeoDescription, toolGuideSeoDescription, toolSeoTitle, toolGuideSeoTitle, toolSearchIntentTerms, categorySeoTitle, categoryRouteSeoTitle, articleSeoTitle, canonicalToolPath, canonicalToolName, categorySchema, technicalArticleSchema, toolSchema, videoToolSchema, videoCategorySchema, organizationSchema, websiteSchema, boundedToolSeoTitle, createCanonicalSeoToolResolver, webmasterVerificationMeta, DEFAULT_SITE_DESCRIPTION, OFFICIAL_BRAND_DESCRIPTION, OFFICIAL_BRAND_SLOGAN } from "@/lib/seo-metadata";
 
 const nativeInventory = JSON.parse(readFileSync(new URL("../apps/shared/native-engine-inventory.json", import.meta.url), "utf8"));
 const toolPathForAccessibility = (tool) => "/tools/accessibility/" + tool.slug;
 const result = buildSeoArtifacts();
+const aiMicroTools = getToolsByCategory("ai");
+assertAiMicroToolCoverage(aiMicroTools);
+assert.equal(result.tools.filter((tool) => tool.category === "ai").length, 28, "All 28 AI micro-tools must have canonical indexed tool pages.");
+assert.equal(result.guideTools.filter((tool) => tool.category === "ai").length, 28, "All 28 AI micro-tools must have discoverable usage guides.");
+assert.ok(result.urls.includes("/tools/ai"), "The AI micro-tools category hub must be in the public sitemap.");
+assert.ok(result.llms.includes(AI_MICRO_TOOLS_CATEGORY.description), "The llms.txt category entry must use the reviewed AI hub description.");
+for (const tool of aiMicroTools) {
+  const path = canonicalToolPath(tool);
+  assert.ok(result.urls.includes(path), "The canonical sitemap must include AI micro-tool " + tool.id);
+  assert.ok(result.urls.includes("/blog/tool-" + tool.id), "The public guide sitemap must include AI micro-tool " + tool.id);
+}
 
 // The inventory generator and rendered route heads use this indexed resolver.
 // Verify canonical identity directly, then exercise the expansion-fingerprint alias path.
@@ -475,14 +488,17 @@ for (const tool of result.tools) {
   const taskTerm = String(tool.description ?? "").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "").slice(0, 140).trim();
   if (taskTerm) assert.ok(terms.includes(taskTerm), "Catalogue task description is missing from search-intent metadata for " + tool.id);
   const applicationSchema = JSON.stringify(toolSchema(tool));
-  assert.ok(applicationSchema.includes('"@type":"SoftwareApplication"'), "Missing SoftwareApplication schema for " + tool.id);
-  assert.ok(applicationSchema.includes('"name":"' + canonicalToolName(tool) + '"'), "SoftwareApplication schema has the wrong canonical name for " + tool.id);
-  assert.ok(applicationSchema.includes('"url":"https://envtools.store' + canonicalToolPath(tool) + '"'), "SoftwareApplication schema has the wrong canonical URL for " + tool.id);
-  const schemaDescription = tool.category === "accessibility"
-    ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? tool.description
-    : tool.description;
-  assert.ok(applicationSchema.includes('"description":"' + schemaDescription.replaceAll('"', '\\"') + '"'), "SoftwareApplication schema must use the canonical page description for " + tool.id);
-  assert.ok(applicationSchema.includes(tool.name), "SoftwareApplication schema must preserve the tool's catalogued name or search identity for " + tool.id);
+  const expectedApplicationType = tool.category === "ai" ? "WebApplication" : "SoftwareApplication";
+  assert.ok(applicationSchema.includes('"@type":"' + expectedApplicationType + '"'), "Missing " + expectedApplicationType + " schema for " + tool.id);
+  assert.ok(applicationSchema.includes('"name":"' + canonicalToolName(tool) + '"'), "Application schema has the wrong canonical name for " + tool.id);
+  assert.ok(applicationSchema.includes('"url":"https://envtools.store' + canonicalToolPath(tool) + '"'), "Application schema has the wrong canonical URL for " + tool.id);
+  const schemaDescription = tool.category === "ai"
+    ? aiMicroToolContent(tool.id)?.directAnswer ?? tool.description
+    : tool.category === "accessibility"
+      ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? tool.description
+      : tool.description;
+  assert.ok(applicationSchema.includes('"description":"' + schemaDescription.replaceAll('"', '\\"') + '"'), "Application schema must use the canonical page description for " + tool.id);
+  assert.ok(applicationSchema.includes(tool.name), "Application schema must preserve the tool's catalogued name or search identity for " + tool.id);
   assert.ok(result.inventory.includes("https://envtools.store/tools/" + tool.category + "/" + tool.slug), "Inventory misses tool " + tool.id);
   assert.ok(result.inventory.includes("https://envtools.store/blog/tool-" + tool.id), "Inventory misses guide " + tool.id);
   assert.ok(result.inventory.includes(inventoryCell(title)), "Inventory misses SEO title for " + tool.id);
@@ -680,7 +696,7 @@ assert.ok(result.robots.includes("User-agent: Claude-User\nAllow: /\nDisallow: /
 assert.ok(result.robots.includes("User-agent: Perplexity-User\nAllow: /\nDisallow: /api/"), "Perplexity-User must have an explicit user-retrieval rule.");
 assert.ok(result.robots.includes("User-agent: Amzn-User\nAllow: /\nDisallow: /api/"), "Amzn-User must have an explicit user-retrieval rule.");
 assert.ok(result.robots.includes("User-agent: MistralAI-User\nAllow: /\nDisallow: /api/"), "MistralAI-User must have an explicit user-retrieval rule.");
-assert.match(result.robots, /Google-Extended is allowed to use public pages for Gemini grounding and model use/);
+assert.match(result.robots, /Google-Extended is allowed for Google model training and non-Search grounding/);
 assert.match(result.robots, /User-agent: Googlebot\nAllow: \/\nDisallow: \/api\//);
 assert.match(result.robots, /User-agent: Google-Extended\nAllow: \/\nDisallow: \/api\//);
 assert.match(

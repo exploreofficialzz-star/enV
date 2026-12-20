@@ -138,6 +138,7 @@ import com.chastech.env.data.FavoritesStore
 import com.chastech.env.data.NativeCopy
 import com.chastech.env.data.webSearch
 import com.chastech.env.data.ToolRecord
+import com.chastech.env.data.discoveryDescription
 import com.chastech.env.data.featuredOrPopular
 import com.chastech.env.data.nativeDisclaimerText
 import com.chastech.env.data.relatedTools
@@ -1098,7 +1099,7 @@ private fun AccountScreen(catalog: Catalog, themeMode: String, onUseSystemTheme:
         SettingCard("Account", "Sign in or create an account to sync supported enV features.", "Info", onClick = { onOpenInformationPage("account") })
         SettingCard("History", "Recently used tools will appear here.", "Info", onClick = { onOpenInformationPage("history") })
         SettingCard("Instant Contact Exchange", "Nearby peer-to-peer contact sharing with explicit activation and native Contacts saving", "Contact", onClick = onOpenExchange)
-        SettingCard("Migration status", "${catalog.tools.count { (it.status == "active" || it.status == "beta") && nativeSupported(it) }} of ${catalog.counts.active} active tools run natively and offline. Web-only tools are never routed through the website.", "Hammer")
+        SettingCard("Migration status", "${catalog.tools.count { (it.status == "active" || it.status == "beta") && nativeOfflineSupported(it) }} of ${catalog.counts.active} active tools run natively and offline. Web-only tools are never routed through the website.", "Hammer")
         SettingCard("About enV & chAs Technologies LLC", "Company details, policies, and pricing", "Info", onClick = onOpenInformation)
     }
 }
@@ -1124,11 +1125,16 @@ private fun nativeSupported(tool: ToolRecord): Boolean = !NativeCopy.isWebRuntim
 
 private fun nativeBackendSupported(tool: ToolRecord): Boolean = !NativeCopy.isWebRuntimeOnly(tool.id) && NativeBackendEngine.supports(tool)
 
+private fun nativeOfflineSupported(tool: ToolRecord): Boolean =
+    !tool.category.equals("ai", ignoreCase = true) && nativeSupported(tool)
+
 internal fun ToolRecord.offlineDescription(): String {
+    val displayDescription = discoveryDescription()
+    if (category.equals("ai", ignoreCase = true)) return displayDescription
     val canRunOffline = status.lowercase(Locale.ROOT) in setOf("active", "beta") &&
-        !isUnderProduction() && id != "music-downloader" && nativeSupported(this)
-    if (!canRunOffline || description.startsWith("Works offline.", ignoreCase = true)) return description
-    return "Works offline. $description"
+        !isUnderProduction() && id != "music-downloader" && nativeOfflineSupported(this)
+    if (!canRunOffline || displayDescription.startsWith("Works offline.", ignoreCase = true)) return displayDescription
+    return "Works offline. $displayDescription"
 }
 
 @Composable

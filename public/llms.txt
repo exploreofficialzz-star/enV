@@ -26,7 +26,7 @@
 
 ## Public tool categories
 - [Accessibility](https://envtools.store/tools/accessibility): Review websites, documents and interfaces for common accessibility issues, then use practical checks to improve readability and access.
-- [AI micro-tools](https://envtools.store/tools/ai): Draft and refine short text such as titles, bios, captions and prompts. Each tool explains whether it uses local templates or optional AI assistance.
+- [AI micro-tools](https://envtools.store/tools/ai): Explore enV's 28 AI micro-tools for captions, titles, bios, prompts, product copy, email drafts, outlines, agendas, alt-text drafts and other focused writing tasks. Review each tool's inputs, output and limitations.
 - [Audio](https://envtools.store/tools/audio): Work with audio through tools for conversion, editing, analysis, recording, stem workflows and practice. Processing requirements depend on the selected tool.
 - [Business](https://envtools.store/tools/business): Prepare business documents and work with common business figures, including invoices, receipts, quotations, pricing, cash flow and inventory.
 - [Calculators](https://envtools.store/tools/calculators): Solve everyday maths problems and estimate financial, geometric, construction and science values using the inputs and assumptions shown by each calculator.
