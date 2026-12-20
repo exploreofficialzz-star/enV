@@ -35,6 +35,13 @@ export function accessibilityModeFromToolId(toolId: string): string {
   const suffix = toolId.match(/-(checker|generator|helper|preview|simulator)$/)?.[1];
   return suffix && ACTIONS.has(suffix) ? suffix : "checker";
 }
+export function accessibilityOperationFromToolId(toolId: string): string | undefined {
+  if (accessibilityModeFromToolId(toolId) !== "generator") return undefined;
+  if (toolId.startsWith("font-size-")) return "font-size";
+  if (toolId.startsWith("line-height-")) return "line-height";
+  if (toolId.startsWith("text-readability-")) return "plain-language";
+  return undefined;
+}
 export function makeAccessibilityStudioTools(allTools: ToolMeta[]): ToolMeta[] {
   const byId = new Map(allTools.map((tool) => [tool.id, tool]));
   return ACCESSIBILITY_STUDIOS.flatMap((studio) => {
