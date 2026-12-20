@@ -1158,7 +1158,7 @@ export function ToolShell({
                     className="group flex min-h-24 flex-col rounded-lg bg-surface px-4 py-3 text-sm shadow-[var(--shadow-border)] hover:text-accent"
                   >
                     <span className="flex items-center gap-2 font-medium"><ToolAppIcon tool={r} className="size-8" /><span>{r.name}</span></span>
-                    {tool.category !== "celebrations" ? <span className="mt-1 block text-xs text-muted">{r.description}</span> : null}
+                    {tool.category !== "celebrations" && tool.category !== "video" ? <span className="mt-1 block text-xs text-muted">{r.description}</span> : null}
                     <ArrowRight className="mt-auto ml-auto size-4" aria-hidden="true" />
                   </Link>
                 )}
