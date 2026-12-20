@@ -326,7 +326,7 @@ struct NativeWhisperVideoToTextView: View {
             }
             if transcribing {
                 ProgressView(value: progress)
-                Text("Transcribing locally · \(Int(progress * 100))%").font(.caption).foregroundStyle(Color.envMuted)
+                Text("Transcribing video · \(Int(progress * 100))%").font(.caption).foregroundStyle(Color.envMuted)
             }
             if !error.isEmpty {
                 Text(error).font(.footnote).foregroundStyle(.red)
