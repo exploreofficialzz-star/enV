@@ -15,8 +15,11 @@ function friendlyTranscriptionError(cause: unknown, fallback: string): string {
   if (cause instanceof RangeError || /out of memory|cannot allocate|allocation failed|memory access out of bounds|webassembly.*memory|memory.*wasm/i.test(message)) {
     return "This phone ran out of working memory while processing the video. Close other apps and browser tabs, then try again.";
   }
-  if (/quota|storage|not enough free storage|not enough available device storage|indexeddb.*quota/i.test(message)) {
-    return "Not enough free storage to install the offline speech model. Free about 75 MB and try again.";
+  if (/quota|not enough free storage|not enough available device storage|indexeddb.*quota/i.test(message)) {
+    return "Not enough free storage to install dependencies. Free some space and try again.";
+  }
+  if (/does not support secure offline storage|required for local transcription/i.test(message)) {
+    return "This browser cannot install the required files. Update your browser and try again.";
   }
   if (/unsupported.*format|no decodable audio|no audio track/i.test(message)) {
     return "This video has no readable audio track or uses an unsupported format.";
