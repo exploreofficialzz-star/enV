@@ -144,7 +144,8 @@ struct Tool: Decodable, Identifiable, Hashable {
         let hasNativeDocumentEngine = nativeDocumentOperations.contains(id) && !requiresAuth
         let hasLocalToolEngine = clientSide && !requiresBackend && !requiresAuth
         return ["active", "beta"].contains(status.lowercased()) && !isUnderProduction &&
-            (hasNativeDocumentEngine || hasLocalToolEngine) && id != "music-downloader" &&
+            category.lowercased() != "ai" && (hasNativeDocumentEngine || hasLocalToolEngine) &&
+            id != "music-downloader" &&
             !NativeCopy.isWebRuntimeOnly(id)
     }
     var offlineDescription: String {
