@@ -31,7 +31,7 @@ const records: AiMicroToolContent[] = [
   },
   {
     id: "ai-meeting-agenda-generator", clusterId: "work-writing", tier: "B",
-    primaryKeyword: "meeting agenda generator", seoTitle: "Meeting Agenda Generator | enV",
+    primaryKeyword: "meeting agenda generator", seoTitle: "AI Meeting Agenda Generator | enV",
     summary: "Turn a meeting goal, duration and topic list into a timed agenda.",
     directAnswer: "The Meeting Agenda Generator arranges a stated meeting goal and topic list into a timed agenda. Enter the intended duration and discussion points to create a starting order for the meeting, then adjust the allocation to fit the participants, decisions and time actually available.",
     inputs: "Meeting goal, duration in minutes and discussion topics.",
