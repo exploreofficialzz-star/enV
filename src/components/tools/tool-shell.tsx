@@ -10,6 +10,7 @@ import { recordAnalyticsEvent, recordToolExecutionResult } from "@/lib/analytics
 import { toolDocumentationPath } from "@/lib/tool-documentation";
 import { getRelatedTools, getToolById, toolPath } from "@/lib/registry";
 import { ACCESSIBILITY_STUDIO_CONTENT } from "@/lib/accessibility-discovery";
+import { AccessibilityStudioDiscovery } from "@/components/tools/accessibility-discovery";
 import { accessibilityPeerStudioIds } from "@/lib/accessibility-discovery";
 import { applyViewMode, usePrefs } from "@/lib/storage";
 import { CATEGORY_MAP } from "@/data/categories";
@@ -1130,6 +1131,7 @@ export function ToolShell({
 
       </section>
 
+      {tool.category === "accessibility" ? <AccessibilityStudioDiscovery tool={tool} /> : null}
 
       {related.length > 0 ? (
         <section className="mt-10">
