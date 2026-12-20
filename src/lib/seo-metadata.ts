@@ -449,15 +449,18 @@ export function toolSeoTitle(tool: ToolMeta, peers: readonly ToolMeta[] = [tool]
 export function toolSchema(tool: ToolMeta) {
   const category = CATEGORY_MAP[tool.category as CategoryId];
   const path = canonicalToolPath(tool);
+  const isAiMicroTool = tool.category === "ai";
   return withBreadcrumbs({
-    "@type": "SoftwareApplication",
-    "@id": absoluteSiteUrl(path) + "#softwareapplication",
+    "@type": isAiMicroTool ? "WebApplication" : "SoftwareApplication",
+    "@id": absoluteSiteUrl(path) + (isAiMicroTool ? "#webapplication" : "#softwareapplication"),
     name: tool.name,
-    description: tool.category === "accessibility"
-      ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? tool.description
-      : tool.description,
-    applicationCategory: tool.category === "accessibility" ? "DeveloperApplication" : category?.name ?? tool.category,
-    applicationSubCategory: tool.category === "accessibility" ? "Accessibility" : category?.name ?? tool.category,
+    description: isAiMicroTool
+      ? aiMicroToolContent(tool.id)?.directAnswer ?? aiMicroToolSeoDescription(tool.id)
+      : tool.category === "accessibility"
+        ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? tool.description
+        : tool.description,
+    applicationCategory: isAiMicroTool ? "WritingApplication" : tool.category === "accessibility" ? "DeveloperApplication" : category?.name ?? tool.category,
+    applicationSubCategory: isAiMicroTool ? "AI micro-tool" : tool.category === "accessibility" ? "Accessibility" : category?.name ?? tool.category,
     ...(tool.category === "accessibility" && ACCESSIBILITY_STUDIO_CONTENT[tool.id]
       ? { featureList: ACCESSIBILITY_STUDIO_CONTENT[tool.id].capabilities }
       : {}),
@@ -475,30 +478,8 @@ export function toolSchema(tool: ToolMeta) {
 }
 
 export function aiMicroToolsCategorySchema(description: string, tools: readonly ToolMeta[]) {
-  const base = categorySchema("AI micro-tools", description, "/tools/ai", tools);
-  // FAQs remain visible page content. Google deprecated FAQ rich results in May 2026; do not emit obsolete FAQPage markup.
-}
-
-export function aiMicroToolSchema(tool: ToolMeta) {
-  const pageUrl = absoluteSiteUrl(canonicalToolPath(tool));
-  const base = toolSchema(tool);
-  const copy = aiMicroToolContent(tool.id);
-  const graph = (base["@graph"] ?? []).map((entry) => {
-    if (!entry || typeof entry !== "object") return entry;
-    const node = entry as Record<string, unknown>;
-    if (node["@type"] !== "SoftwareApplication") return node;
-    return {
-      ...node,
-      "@type": "WebApplication",
-      "@id": pageUrl + "#webapplication",
-      name: tool.name,
-      description: copy?.directAnswer ?? tool.description,
-      applicationCategory: "WritingApplication",
-      applicationSubCategory: "AI micro-tool",
-      url: pageUrl,
-    };
-  });
-  return { "@context": "https://schema.org", "@graph": graph };
+  // FAQs remain visible page content. Google retired FAQ rich results in May 2026.
+  return categorySchema("AI micro-tools", description, "/tools/ai", tools);
 }
 
 export function videoCategorySchema(description: string, tools: readonly ToolMeta[]) {
