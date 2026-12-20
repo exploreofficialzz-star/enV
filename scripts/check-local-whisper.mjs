@@ -125,7 +125,9 @@ assert.doesNotMatch(webEngine, /Prepare offline transcription|57 MiB multilingua
 assert.doesNotMatch(webEngine, /Whisper Base Q5_1|multilingual Whisper Base/);
 const toolDiscovery = read("src/components/tools/video-category-discovery.tsx");
 assert.match(toolDiscovery, /!policy\.indexable \|\| tool\.id === "video-to-text"/);
-assert.doesNotMatch(toolDiscovery, /multilingual Whisper Base/);
+const videoDiscoverySource = read("src/lib/video-discovery.ts");
+assert.match(videoDiscoverySource, /multilingual Whisper Base Q5_1 model/);
+assert.match(videoDiscoverySource, /one-time model download requires an internet connection/);
 assert.match(webEngine, /videoPreviewUrl/);
 assert.match(webEngine, /video\.muted = false/);
 assert.match(webEngine, /const chunkSeconds = 10/);
