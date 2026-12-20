@@ -125,14 +125,13 @@ assert.doesNotMatch(webEngine, /Prepare offline transcription|57 MiB multilingua
 assert.doesNotMatch(webEngine, /Whisper Base Q5_1|multilingual Whisper Base/);
 const toolDiscovery = read("src/components/tools/video-category-discovery.tsx");
 assert.match(toolDiscovery, /id="video-tools-search"/);
-assert.match(toolDiscovery, /filteredTools\\.map/);
+assert.match(toolDiscovery, /filteredTools\.map/);
 assert.doesNotMatch(toolDiscovery, /VIDEO_CATEGORY_CONTENT|videoToolDirectAnswer|videoToolGuideSteps|videoToolFaqs|Processing and privacy|Video tools: common questions/);
 const videoRoute = read("src/routes/tools/$category/$slug.tsx");
 assert.doesNotMatch(videoRoute, /VideoToolDiscovery/);
 const videoToolShell = read("src/components/tools/tool-shell.tsx");
-assert.match(videoToolShell, /tool\\.category !== "video" \\? \\(/);
-assert.match(videoToolShell, /tool\\.category === "video"\\s*\\?\\s*tool\\.description/);
-const videoDiscoverySource = read("src/lib/video-discovery.ts");
+assert.match(videoToolShell, /tool\.category !== "video" \? \(/);
+assert.match(videoToolShell, /tool\.category === "video"\s*\?\s*tool\.description/);
 const videoDiscoverySource = read("src/lib/video-discovery.ts");
 assert.match(videoDiscoverySource, /multilingual Whisper Base Q5_1 model/);
 assert.match(videoDiscoverySource, /one-time model download requires an internet connection/);
