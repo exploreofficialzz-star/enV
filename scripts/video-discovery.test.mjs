@@ -65,7 +65,8 @@ test("hub metadata, content brief, and schema contract match the Video research"
   assert.ok(VIDEO_CATEGORY_CONTENT.directAnswer.trim().split(/\s+/).length >= 40);
   const videos = getToolsByCategory("video");
   const videoText = videos.find((tool) => tool.id === "video-to-text");
-  assert.ok(videoText);
+  const videoCrop = videos.find((tool) => tool.id === "video-crop");
+  assert.ok(videoText && videoCrop);
   const tierASchema = JSON.stringify(videoToolSchema(videoText));
   assert.ok(tierASchema.includes('"applicationCategory":"MultimediaApplication"'));
   assert.ok(tierASchema.includes('"operatingSystem":"Any (Web Browser)"'));
@@ -133,6 +134,17 @@ test("the video hub links only the adjacent Audio, Image and Design categories",
   assert.ok(component.includes('href="/tools/audio"'));
   assert.ok(component.includes('href="/tools/image"'));
   assert.ok(component.includes('href="/tools/design"'));
+});
+
+test("browser diagnostics consolidate into the MediaRecorder support checker as specified by the PDF", () => {
+  for (const id of [
+    "ffmpeg-runtime-checker",
+    "media-backend-checker",
+    "media-capability-checker",
+    "media-worker-support-checker",
+  ]) {
+    assert.equal(videoDiscoveryPolicy(id).canonicalPath, "/tools/video/mediarecorder-support-checker", id);
+  }
 });
 
 test("specific Tier C tools resolve to the exact preset destination in the final PDF matrix", () => {
