@@ -299,7 +299,7 @@ struct NativeWhisperVideoToTextView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Local transcription").font(.headline)
+                Text("Video to Text").font(.headline)
                 Text("Video audio is decoded and transcribed on this device. Your media is never uploaded.")
                     .font(.subheadline).foregroundStyle(Color.envMuted)
                 Button(videoURL == nil ? "Choose video" : "Choose another video") { showImporter = true }
@@ -320,9 +320,9 @@ struct NativeWhisperVideoToTextView: View {
 
             if installing {
                 ProgressView(value: installProgress)
-                Text("Installing Whisper Base on this device… \\(Int(installProgress * 100))%").font(.caption).foregroundStyle(Color.envMuted)
+                Text("Installing dependencies… \\(Int(installProgress * 100))%").font(.caption).foregroundStyle(Color.envMuted)
             } else if !installed {
-                Button("Install offline model") { showInstall = true }.buttonStyle(.bordered)
+                Button("Install dependencies") { showInstall = true }.buttonStyle(.bordered)
             }
             if transcribing {
                 ProgressView(value: progress)
@@ -376,11 +376,9 @@ struct NativeWhisperVideoToTextView: View {
                 error = failure.localizedDescription
             }
         }
-        .alert("Prepare offline transcription", isPresented: $showInstall) {
+        .alert("Install dependencies", isPresented: $showInstall) {
             Button("Not now", role: .cancel) { }
-            Button(installing ? "Installing…" : "Install on this device") { installModel() }.disabled(installing)
-        } message: {
-            Text("Install Whisper Base multilingual (57 MiB) once. The model downloads directly from its publisher, is checksum-verified, and stays in private device storage. No video or audio is uploaded.")
+            Button(installing ? "Installing…" : "Install") { installModel() }.disabled(installing)
         }
         .fileExporter(
             isPresented: $showExporter,
