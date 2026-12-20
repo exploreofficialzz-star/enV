@@ -123,8 +123,6 @@ const aiGuide: BlogArticle = {
 };
 
 export const BLOG_ARTICLES: BlogArticle[] = [
-  accessibilityGuide,
-  aiGuide,
   {
     slug: "a-more-private-way-to-use-online-tools",
     title: "A privacy-first approach to everyday online tools",
@@ -250,6 +248,8 @@ export const BLOG_ARTICLES: BlogArticle[] = [
       },
     ],
   },
+  accessibilityGuide,
+  aiGuide,
 ];
 
 export function getBlogArticle(slug: string): BlogArticle | undefined {
