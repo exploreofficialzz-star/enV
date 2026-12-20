@@ -12,6 +12,7 @@ import {
   videoToolClusters,
   videoProcessingLabel,
   videoToolDirectAnswer,
+  videoToolGuideSteps,
   VIDEO_PLATFORM_REFERENCE_DATA,
   videoPlatformReferencesForTool,
 } from "@/lib/video-discovery";
@@ -271,10 +272,7 @@ export function VideoToolDiscovery({ tool }: { tool: ToolMeta }) {
       <div>
         <h3 className="font-semibold">Before you start</h3>
         <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm leading-6 text-muted">
-          <li>Check the accepted input type and the controls shown in the tool.</li>
-          <li>Use a representative file or enter the values requested by the workflow.</li>
-          <li>Review the selected output format, dimensions, timing or quality settings before running the task.</li>
-          <li>Preview the result and verify it in the app or platform where you intend to use it.</li>
+          {videoToolGuideSteps(tool).map((step) => <li key={step}>{step}</li>)}
         </ol>
       </div>
       {tool.id === "video-to-subtitles" ? (
