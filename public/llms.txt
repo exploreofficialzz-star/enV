@@ -10,7 +10,7 @@
 ## Primary pages
 - [Home](https://envtools.store/): Official enV marketplace overview, workspaces, and online tool discovery.
 - [All tools](https://envtools.store/tools): Search and browse available tools.
-- [Blogs and guides](https://envtools.store/blog): Product articles and detailed tool documentation.
+- [Blogs and guides](https://envtools.store/blog): Category guides, product articles, and detailed tool documentation.
 - [About enV](https://envtools.store/about): Platform and company information.
 - [Pricing](https://envtools.store/pricing): Usage and token-pricing explanations.
 - [Help center](https://envtools.store/help): Tool use, troubleshooting, and support answers.
