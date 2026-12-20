@@ -128,15 +128,13 @@ test("calculator exercise families stay usable but do not enter SEO discovery", 
 });
 
 
-test("Accessibility and AI discovery copy remains available below the tools in user-accessible accordions", () => {
+test("Accessibility and AI discovery copy stays in SEO metadata without adding visible page panels", () => {
   const generator = readFileSync(new URL("./generate-seo-artifacts.mjs", import.meta.url), "utf8");
   const seoCheck = readFileSync(new URL("./check-seo-artifacts.mjs", import.meta.url), "utf8");
   const metadata = readFileSync(new URL("../src/lib/seo-metadata.ts", import.meta.url), "utf8");
   const hubRoute = readFileSync(new URL("../src/routes/tools/$category/index.tsx", import.meta.url), "utf8");
   const toolRoute = readFileSync(new URL("../src/routes/tools/$category/$slug.tsx", import.meta.url), "utf8");
   const toolShell = readFileSync(new URL("../src/components/tools/tool-shell.tsx", import.meta.url), "utf8");
-  const accessibilityUi = readFileSync(new URL("../src/components/tools/accessibility-discovery.tsx", import.meta.url), "utf8");
-  const aiUi = readFileSync(new URL("../src/components/tools/ai-category-discovery.tsx", import.meta.url), "utf8");
   const content = readFileSync(new URL("../src/lib/accessibility-discovery.ts", import.meta.url), "utf8");
   const robots = readFileSync(new URL("../public/robots.txt", import.meta.url), "utf8");
   const sitemap = readFileSync(new URL("../public/sitemap-accessibility.xml", import.meta.url), "utf8");
@@ -148,32 +146,32 @@ test("Accessibility and AI discovery copy remains available below the tools in u
   assert.ok(robots.includes("Sitemap: https://envtools.store/sitemap-accessibility.xml"));
   assert.equal((sitemap.match(/<url>/g) ?? []).length, 9);
   assert.ok(!sitemap.includes("-generator") && !sitemap.includes("-helper"));
-  assert.ok(hubRoute.includes("ACCESSIBILITY_HUB_CONTENT.description"), "Accessibility search description must remain in route metadata.");
-  assert.ok(hubRoute.includes("accessibilityHubSchema(description, publicTools)"), "Accessibility CollectionPage metadata must remain enabled.");
-  assert.ok(hubRoute.includes("<AccessibilityCategoryDiscovery tools={tools} />"), "Accessibility discovery content must render beneath the standard tool cards.");
-  assert.ok(accessibilityUi.includes("<details") && accessibilityUi.includes("Accessibility guides, Studio descriptions and WCAG references"), "The Accessibility category explanation must be available in a user-toggleable accordion.");
-  assert.ok(hubRoute.includes('{category !== "accessibility" ? <p className="mt-1 block'), "Accessibility SEO descriptions must not render in the category header.");
-  assert.ok(hubRoute.includes('{category !== "accessibility" && meta?.blurb ?'), "Accessibility discovery blurbs must not render in the category header.");
-  assert.ok(hubRoute.includes('{category !== "accessibility" && category !== "ai" ? <p className="mt-1 block'), "AI category SEO descriptions must stay out of the top-of-page interface.");
-  assert.ok(hubRoute.includes('{category !== "accessibility" && category !== "ai" && meta?.blurb ?'), "AI category discovery blurbs must stay out of the top-of-page interface.");
-  assert.ok(hubRoute.includes("<AiCategoryDiscovery description={meta?.description"), "AI discovery content must render below the ordinary category tool grid.");
-  assert.ok(aiUi.includes("<details") && aiUi.includes("{description}") && aiUi.includes("{blurb ?"), "AI category copy must remain available to users in a collapsed accordion.");
+
+  assert.ok(hubRoute.includes("ACCESSIBILITY_HUB_CONTENT.description"), "Accessibility description must remain in route metadata.");
+  assert.ok(hubRoute.includes("accessibilityHubSchema(description, publicTools)"), "Accessibility CollectionPage structured data must remain enabled.");
+  assert.ok(!hubRoute.includes("AccessibilityCategoryDiscovery"), "Accessibility category must not render a discovery panel.");
+  assert.ok(!hubRoute.includes("AiCategoryDiscovery"), "AI category must not render a discovery panel.");
+  assert.ok(!hubRoute.includes("accessibility-discovery\";") && !hubRoute.includes("ai-category-discovery\";"), "Category route must not import visible discovery panels.");
+  assert.ok(hubRoute.includes('{category !== "accessibility" && category !== "ai" ? <p className="mt-1 block'), "SEO descriptions must stay out of the top-of-page interface.");
+  assert.ok(hubRoute.includes('{category !== "accessibility" && category !== "ai" && meta?.blurb ?'), "SEO blurbs must stay out of the top-of-page interface.");
   assert.ok(hubRoute.includes('meta.description + " Browse available "'), "AI category description must remain available to search metadata.");
   assert.ok(hubRoute.includes('categorySchema(meta.name + " tools", description, "/tools/" + params.category, publicTools.slice(0, 6))'), "AI category CollectionPage structured data must remain enabled.");
-  assert.ok(toolShell.includes("AccessibilityStudioDiscovery tool={tool}"), "Individual Accessibility Studio guidance must render beneath the tool interface.");
-  assert.ok(toolShell.includes("const discoveryDescription = offlineAwareToolDescription(tool);"), "The visible tool summary must use normal product copy, not the SEO-specific Studio description.");
-  assert.ok(!toolShell.includes("ACCESSIBILITY_STUDIO_CONTENT"), "SEO-specific Studio copy must not be injected into the visible tool summary or related-tool cards.");
-  assert.ok(accessibilityUi.includes("Accessibility reference and Studio guidance"), "Studio discovery content must be user-accessible in a details accordion.");
-  assert.ok(toolRoute.includes("ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription"), "Canonical Studio descriptions must remain in search metadata.");
+
+  assert.ok(toolShell.includes("const discoveryDescription = offlineAwareToolDescription(tool);"), "The normal product summary must remain intact.");
+  assert.ok(!toolShell.includes("AccessibilityStudioDiscovery") && !toolShell.includes("accessibility-discovery"), "Individual Accessibility Studio pages must not render or import a discovery panel.");
+  assert.ok(toolRoute.includes("ACCESSIBILITY_STUDIO_CONTENT[canonicalStudioTool.id]?.seoDescription"), "Canonical Studio descriptions must remain in search metadata.");
+  assert.ok(toolRoute.includes("ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription"), "Canonical Studio metadata must retain unique descriptions.");
   assert.ok(toolRoute.includes("robots: " + '"noindex,follow"'));
   assert.ok(metadata.includes('featureList: ACCESSIBILITY_STUDIO_CONTENT[tool.id].capabilities'), "Verified Studio capabilities must remain in SoftwareApplication metadata.");
-  assert.ok(metadata.includes('appendFaqPageSchema(toolSchema(tool), faqs)'), "Studio FAQ structured data must match the FAQs available in the collapsed Studio accordion.");
-  assert.ok(metadata.includes('appendFaqPageSchema(base, ACCESSIBILITY_HUB_CONTENT.faqs)'), "Hub FAQ structured data must match the FAQs available in the collapsed hub accordion.");
+  assert.ok(metadata.includes('description: tool.description,'), "SoftwareApplication schema must describe the actual tool, not hidden SEO copy.");
+  assert.ok(!metadata.includes('appendFaqPageSchema(toolSchema(tool), faqs)'), "Studio pages must not publish FAQ markup for non-visible FAQ copy.");
+  assert.ok(!metadata.includes('appendFaqPageSchema(base, ACCESSIBILITY_HUB_CONTENT.faqs)'), "Accessibility hub must not publish FAQ markup for non-visible FAQ copy.");
+
   assert.match(content, /APCA is (?:an additional perceptual measure; it is not|supplementary perceptual guidance, not) a WCAG 2.2 success criterion/);
-  assert.ok(toolRoute.includes("mode ?? accessibilityRedirectModeFromToolId(slug)") && toolRoute.includes("op ?? accessibilityOperationFromToolId(slug)"), "Legacy accessibility routes must preserve the selected mode and operation when they resolve to the canonical Studio.");
-  assert.ok(toolRoute.includes("accessibilityRedirectModeFromToolId(slug)"), "Color-vision and other legacy aliases must preserve the intended workflow mode when redirecting to a canonical Studio.");
+  assert.ok(toolRoute.includes("mode ?? accessibilityRedirectModeFromToolId(slug)") && toolRoute.includes("op ?? accessibilityOperationFromToolId(slug)"), "Legacy accessibility routes must preserve selected workflow modes.");
+  assert.ok(toolRoute.includes("accessibilityRedirectModeFromToolId(slug)"), "Legacy aliases must preserve intended workflow modes.");
   assert.ok(seoCheck.includes("expectedAccessibilitySitemapUrls"));
   const fullAudit = readFileSync(new URL("./audit-full-public-discovery.mjs", import.meta.url), "utf8");
   assert.ok(fullAudit.includes('["public/sitemap-accessibility.xml", artifacts.accessibilitySitemap]'), "The rendered discovery crawl must verify the dedicated sitemap file.");
-  assert.ok(fullAudit.includes("ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription"), "Rendered discovery audit must expect the canonical Studio description.");
+  assert.ok(fullAudit.includes("ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription"), "Rendered discovery audit must expect canonical Studio metadata.");
 });
