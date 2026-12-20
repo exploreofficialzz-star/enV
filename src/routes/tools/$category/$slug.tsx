@@ -17,7 +17,7 @@ import { CATEGORY_MAP } from "@/data/categories";
 import { SITE_ORIGIN, seoPageHead, toolSchema, aiMicroToolSchema, accessibilityStudioSchema, toolSeoTitle, toolSeoDescription, isIndexableTool, canonicalSeoTools, createCanonicalSeoToolResolver, canonicalToolPath } from "@/lib/seo-metadata";
 import { toolSocialCard } from "@/lib/seo-social-cards";
 import { AiMicroToolSeoContent } from "@/components/tools/ai-micro-tool-seo-content";
-import { getAiMicroToolSeoContent } from "@/lib/ai/micro-tools-seo";
+import { getAiMicroToolIndexPolicy, getAiMicroToolSeoContent } from "@/lib/ai/micro-tools-seo";
 
 const seoToolCandidateMap = new Map(getSearchableTools().map((tool) => [tool.id, tool]));
 for (const tool of getToolsByCategory("accessibility")) seoToolCandidateMap.set(tool.id, tool);
@@ -113,10 +113,30 @@ export const Route = createFileRoute("/tools/$category/$slug")({
         });
       }
     }
+    if (tool.category === "ai") {
+      const aiPolicy = getAiMicroToolIndexPolicy(tool.id);
+      if (!aiPolicy.indexable && aiPolicy.canonicalToolId) {
+        const canonicalAiTool = getToolById(aiPolicy.canonicalToolId);
+        const canonicalAiContent = canonicalAiTool ? getAiMicroToolSeoContent(canonicalAiTool.id) : undefined;
+        if (canonicalAiTool) {
+          return seoPageHead({
+            title: canonicalAiContent?.seoTitle ?? toolSeoTitle(canonicalAiTool, CANONICAL_SEO_TOOL_PAGES),
+            description: canonicalAiContent?.seoDescription ?? toolSeoDescription(canonicalAiTool, CANONICAL_SEO_TOOL_PAGES),
+            path: canonicalToolPath(canonicalAiTool),
+            ...toolSocialCard(canonicalAiTool, CANONICAL_SEO_TOOL_PAGES, "tools"),
+            structuredData: canonicalAiContent
+              ? aiMicroToolSchema(canonicalAiTool, canonicalAiContent.seoDescription, canonicalAiContent.faqs)
+              : toolSchema(canonicalAiTool),
+          });
+        }
+      }
+    }
     if (!isIndexableTool(tool)) {
       return seoPageHead({
         title: tool.name + " | enV",
-        description: tool.description,
+        description: tool.category === "ai"
+          ? getAiMicroToolSeoContent(tool.id)?.seoDescription ?? tool.description
+          : tool.description,
         path: canonicalPath,
         robots: "noindex,follow",
         ...toolSocialCard(tool, CANONICAL_SEO_TOOL_PAGES, "tools"),
