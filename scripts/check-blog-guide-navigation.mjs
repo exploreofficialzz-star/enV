@@ -166,6 +166,22 @@ try {
   const accessibilityToolPageText = await page.locator("body").innerText();
   assert.ok(!accessibilityToolPageText.includes("Accessibility reference and Studio guidance"), "The detailed Studio reference must not appear on the tool interface.");
 
+  const aiCategoryResponse = await page.goto(new URL("/tools/ai", baseUrl).href, {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
+  assert.equal(aiCategoryResponse?.status(), 200, "The AI category must return HTTP 200.");
+  const aiToolHref = await page.locator('a[href^="/tools/ai/"]').first().getAttribute("href");
+  assert.ok(aiToolHref, "The AI category must expose at least one individual tool link.");
+  const aiToolResponse = await page.goto(new URL(aiToolHref, baseUrl).href, {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
+  assert.equal(aiToolResponse?.status(), 200, "An individual AI tool page must return HTTP 200.");
+  const aiToolPageText = await page.locator("body").innerText();
+  assert.ok(!aiToolPageText.includes("About enV AI micro-tools"), "The AI category explainer must not appear on individual AI tool interfaces.");
+  assert.ok(!aiToolPageText.includes("Explore the AI category guide"), "The AI user-guide navigation must stay on Blogs & Guides pages, not tool interfaces.");
+
   const backToBlog = await page.goto(new URL("/blog", baseUrl).href, {
     waitUntil: "domcontentloaded",
     timeout: 30_000,
