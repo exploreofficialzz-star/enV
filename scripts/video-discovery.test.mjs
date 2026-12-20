@@ -9,6 +9,7 @@ import {
   videoDiscoveryPolicy,
   videoToolClusters,
   videoToolDirectAnswer,
+  videoRelatedToolIds,
   VIDEO_CATEGORY_CONTENT,
   VIDEO_PLATFORM_REFERENCE_DATA,
 } from "../src/lib/video-discovery.ts";
@@ -41,7 +42,7 @@ test("Tier A/B pages have bounded direct answers and unique search metadata", ()
   const indexed = videoTools.filter((tool) => videoDiscoveryPolicy(tool.id).indexable);
   const titles = new Set();
   for (const tool of indexed) {
-    const answerWords = videoToolDirectAnswer(tool).trim().split(/\\s+/).length;
+    const answerWords = videoToolDirectAnswer(tool).trim().split(/\s+/).length;
     assert.ok(answerWords >= 40 && answerWords <= 70, tool.id + " direct answer must be 40–70 words (received " + answerWords + ").");
     const title = toolSeoTitle(tool, indexed);
     const description = toolSeoDescription(tool, indexed);
@@ -50,7 +51,7 @@ test("Tier A/B pages have bounded direct answers and unique search metadata", ()
     assert.ok(!titles.has(title), "Indexed Video tool titles must be unique: " + title);
     titles.add(title);
   }
-  const hubWords = VIDEO_CATEGORY_CONTENT.directAnswer.trim().split(/\\s+/).length;
+  const hubWords = VIDEO_CATEGORY_CONTENT.directAnswer.trim().split(/\s+/).length;
   assert.ok(hubWords >= 40 && hubWords <= 70, "Video hub direct answer must be 40–70 words.");
 });
 
@@ -63,14 +64,15 @@ test("hub metadata, content brief, and schema contract match the Video research"
   assert.ok(VIDEO_CATEGORY_CONTENT.directAnswer.trim().split(/\s+/).length >= 40);
   const videos = getToolsByCategory("video");
   const videoText = videos.find((tool) => tool.id === "video-to-text");
-  const videoCrop = videos.find((tool) => tool.id === "video-crop");
-  assert.ok(videoText && videoCrop);
+  assert.ok(videoText);
   const tierASchema = JSON.stringify(videoToolSchema(videoText));
   assert.ok(tierASchema.includes('"applicationCategory":"MultimediaApplication"'));
   assert.ok(tierASchema.includes('"operatingSystem":"Any (Web Browser)"'));
   assert.ok(tierASchema.includes('"@type":"BreadcrumbList"'));
   assert.ok(tierASchema.includes('"@type":"FAQPage"'));
-  const tierBSchema = JSON.stringify(videoToolSchema(videos.find((tool) => tool.id === "youtube-export-preset")));
+  const youtubePreset = videos.find((tool) => tool.id === "youtube-export-preset");
+  assert.ok(youtubePreset);
+  const tierBSchema = JSON.stringify(videoToolSchema(youtubePreset));
   assert.ok(tierBSchema.includes('"@type":"BreadcrumbList"'));
   assert.ok(!tierBSchema.includes('"@type":"FAQPage"'), "FAQPage markup is reserved for selected Tier A pages.");
   const hubSchema = JSON.stringify(videoCategorySchema(VIDEO_CATEGORY_CONTENT.description, videos.filter((tool) => videoDiscoveryPolicy(tool.id).indexable)));
@@ -95,6 +97,21 @@ test("platform preset references include source-linked Discord, YouTube SDR/HDR 
   assert.equal(youtube?.sourceUrl, "https://support.google.com/youtube/answer/1722171");
   assert.ok(twitch?.rows.some((row) => row[0] === "1080p60" && row[1] === "6,000 kbps" && row[2] === "CBR"));
   assert.equal(twitch?.sourceUrl, "https://help.twitch.tv/s/article/broadcasting-guidelines");
+});
+
+test("every indexed video page exposes two or three workflow-adjacent video links", () => {
+  const videoTools = getToolsByCategory("video");
+  const indexed = videoTools.filter((tool) => videoDiscoveryPolicy(tool.id).indexable);
+  for (const tool of indexed) {
+    const related = videoRelatedToolIds(tool.id);
+    assert.ok(related.length >= 2 && related.length <= 3, tool.id + " must expose two or three related workflow links.");
+    for (const id of related) {
+      const peer = videoTools.find((candidate) => candidate.id === id);
+      assert.ok(peer && videoDiscoveryPolicy(peer.id).indexable, tool.id + " has an invalid or non-indexed cross-link: " + id);
+    }
+  }
+  const source = readFileSync(new URL("../src/components/tools/tool-shell.tsx", import.meta.url), "utf8");
+  assert.ok(source.includes("videoRelatedToolIds(tool.id)"), "The live ToolShell must render the selected Video cross-links.");
 });
 
 test("the video hub links only the adjacent Audio, Image and Design categories", () => {
