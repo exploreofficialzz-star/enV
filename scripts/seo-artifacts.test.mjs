@@ -151,7 +151,7 @@ test("Accessibility and AI discovery copy stays in SEO metadata without adding v
   assert.ok(hubRoute.includes("accessibilityHubSchema(description, publicTools)"), "Accessibility CollectionPage structured data must remain enabled.");
   assert.ok(!hubRoute.includes("AccessibilityCategoryDiscovery"), "Accessibility category must not render a discovery panel.");
   assert.ok(!hubRoute.includes("AiCategoryDiscovery"), "AI category must not render a discovery panel.");
-  assert.ok(!hubRoute.includes("accessibility-discovery\";") && !hubRoute.includes("ai-category-discovery\";"), "Category route must not import visible discovery panels.");
+  assert.ok(!hubRoute.includes("components/tools/accessibility-discovery") && !hubRoute.includes("components/tools/ai-category-discovery"), "Category route must not import visible discovery panels.");
   assert.ok(hubRoute.includes('{category !== "accessibility" && category !== "ai" ? <p className="mt-1 block'), "SEO descriptions must stay out of the top-of-page interface.");
   assert.ok(hubRoute.includes('{category !== "accessibility" && category !== "ai" && meta?.blurb ?'), "SEO blurbs must stay out of the top-of-page interface.");
   assert.ok(hubRoute.includes('meta.description + " Browse available "'), "AI category description must remain available to search metadata.");
