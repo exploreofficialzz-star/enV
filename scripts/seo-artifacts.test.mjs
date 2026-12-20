@@ -135,7 +135,7 @@ test("Accessibility hub and Studio pages expose one canonical, server-rendered d
   assert.ok(metadata.includes('const schema = appendFaqPageSchema(base, ACCESSIBILITY_HUB_CONTENT.faqs);'), "Hub FAQ schema must mirror the visible hub FAQ set.");
   assert.match(discovery, /A clean snippet is not proof of conformance/);
   assert.match(content, /APCA is supplementary perceptual guidance, not a WCAG 2.2 success criterion/);
-  assert.ok(toolRoute.includes("accessibilityModeFromToolId(slug)"), "Legacy action routes must preserve the selected workflow when they resolve to the canonical Studio.");
+  assert.ok(toolRoute.includes("accessibilityRedirectModeFromToolId(slug)") && toolRoute.includes("op ?? accessibilityOperationFromToolId(slug)"), "Legacy action routes must preserve the selected workflow and operation when they resolve to the canonical Studio.");
   assert.ok(toolRoute.includes('slug.startsWith("color-blindness-") ? "vision"'), "Color-vision aliases must open the color-vision workflow in Color Contrast Studio.");
   assert.ok(seoCheck.includes("expectedAccessibilitySitemapUrls"));
   const fullAudit = readFileSync(new URL("./audit-full-public-discovery.mjs", import.meta.url), "utf8");
