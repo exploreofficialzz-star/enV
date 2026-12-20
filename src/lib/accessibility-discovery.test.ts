@@ -124,7 +124,11 @@ test("Accessibility structured data matches visible Studio and hub content", () 
     assert.equal(application.applicationCategory, "DeveloperApplication");
     assert.equal(application.operatingSystem, "Web browser");
     assert.ok(Array.isArray(application.featureList) && application.featureList.length >= 3);
+    assert.deepEqual(application.featureList, ACCESSIBILITY_STUDIO_CONTENT[tool.id].capabilities);
+    assert.equal(application.aggregateRating, undefined, tool.id + " must not publish fabricated AggregateRating data");
+    assert.equal(application.review, undefined, tool.id + " must not publish self-serving review markup");
     assert.ok(page && page.mainEntity?.["@id"] === application["@id"], tool.id + " WebPage must reference its SoftwareApplication");
+    assert.ok(graph.some((node) => node["@type"] === "BreadcrumbList"), tool.id + " must have a breadcrumb graph");
     assert.ok(organization?.["@id"], tool.id + " schema must include the canonical Organization");
     assert.ok(faq && Array.isArray(faq.mainEntity), tool.id + " must publish FAQPage structured data");
     assert.equal(faq.mainEntity.length, visibleFaqs.length, tool.id + " FAQ schema must match the visible FAQ set");
