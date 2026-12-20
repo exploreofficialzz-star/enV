@@ -110,7 +110,7 @@ test("Accessibility FAQs and criteria carry explicit limitations rather than con
   assert.ok(ACCESSIBILITY_STUDIO_CONTENT["contrast-checker"].capabilities.some((item) => /labelled CVD-aware starter palette/i.test(item)));
   const contrastGuide = accessibilityStudioGuideForId("contrast-checker");
   assert.ok(contrastGuide?.howTo.some((step) => /labelled starter palette/i.test(step)));
-  assert.ok(contrastGuide?.faqs.some((faq) => /color-vision starter palette/i.test(faq.question)));
+  assert.ok(ACCESSIBILITY_STUDIO_CONTENT["contrast-checker"].faqs.some((faq) => /color-vision starter palette/i.test(faq.question)));
   assert.match(ACCESSIBILITY_STUDIO_CONTENT["aria-checker"].answer, /approximation/i);
   assert.match(ACCESSIBILITY_STUDIO_CONTENT["text-readability-checker"].answer, /heuristics/i);
   assert.ok(Object.values(ACCESSIBILITY_STUDIO_CONTENT).every((copy) =>
