@@ -59,7 +59,7 @@ export const ACCESSIBILITY_HUB_CLUSTERS = [
 export const ACCESSIBILITY_STUDIO_CONTENT: Record<string, AccessibilityStudioDiscoveryCopy> = {
   "contrast-checker": {
     seoTitle: "Color Contrast Studio: WCAG 2.2 + APCA Checker | enV",
-    seoDescription: "Compare WCAG 2.2 contrast with APCA, test UI pairs and color-vision variants, generate a labelled CVD-aware palette, and export CSS or Tailwind tokens.",
+    seoDescription: "Check WCAG 2.2 contrast with APCA, preview color-vision variants, generate a labelled palette, and export CSS or Tailwind tokens.",
     answer: "Color Contrast Studio compares WCAG 2.2 contrast results with APCA, suggests color corrections, previews color-vision differences, generates a labelled starter palette with CSS/JSON exports, and previews common interface surfaces. APCA is supplementary, not a WCAG success criterion; labels and patterns must still carry meaning.",
     capabilities: [
       "Enter foreground, background, and canvas colors in HEX, RGB/RGBA, or HSL/HSLA formats; the canvas setting lets the checker composite alpha transparency before comparing the displayed pair.",
