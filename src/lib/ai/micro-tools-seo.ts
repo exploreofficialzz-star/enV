@@ -40,7 +40,7 @@ export type AiMicroToolPageCopy = {
 
 export const AI_MICRO_TOOL_HUB_TITLE = "AI Micro-Tools & Short-Form Writing Utilities | enV";
 export const AI_MICRO_TOOL_HUB_DESCRIPTION =
-  "Browse 28 tools for drafting titles, bios, captions, outlines, briefs and LLM prompts. Review each tool's workflow, examples, limitations and any optional AI-processing notice before use.";
+  "Explore 28 focused tools for short-form writing, prompt design, e-commerce copy, social publishing, meeting notes and content planning. Compare tasks and review each tool’s guidance before use.";
 
 export const AI_MICRO_TOOL_CORE_IDS: readonly AiMicroToolId[] = [
   "alt-text-generator",
@@ -56,8 +56,8 @@ export const AI_MICRO_TOOL_CORE_IDS: readonly AiMicroToolId[] = [
 export const AI_MICRO_TOOL_CLUSTERS = [
   {
     id: "seo-content-planning",
-    title: "SEO & Content Planning",
-    description: "Plan useful pages and supporting content, from an image text alternative to briefs, outlines, FAQs and search snippets.",
+    title: "SEO & Accessibility",
+    description: "Prepare image text alternatives and plan useful pages with briefs, outlines, FAQs and search descriptions that need editorial review.",
     tools: ["alt-text-generator", "content-brief-generator", "blog-outline-generator", "faq-generator", "meta-description-generator"],
   },
   {
@@ -86,7 +86,7 @@ export const AI_MICRO_TOOL_CLUSTERS = [
   },
   {
     id: "text-transformation",
-    title: "Text Transformation & Rewriting",
+    title: "Text Transformation & Editing",
     description: "Refine supplied wording, expand short notes into a structured draft, or reduce text while keeping its key points.",
     tools: ["rewrite-helper", "expand-helper", "shorten-helper"],
   },
