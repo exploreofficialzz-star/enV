@@ -24,7 +24,7 @@ export const ACCESSIBILITY_HUB_CONTENT = {
     },
     {
       question: "Which Studio checks WCAG 2.2 contrast alongside APCA?",
-      answer: "Color Contrast Studio presents WCAG contrast results alongside APCA, offers color adjustments and previews, and exports CSS or Tailwind tokens. APCA is an additional perceptual measure; it is not a WCAG 2.2 success criterion and should not replace the WCAG contrast requirements.",
+      answer: "Color Contrast Studio presents WCAG contrast results alongside APCA, offers color adjustments, color-vision previews and a labelled CVD starter palette, and exports CSS or Tailwind tokens. APCA is supplementary perceptual guidance, not a WCAG 2.2 success criterion.",
     },
     {
       question: "Which Accessibility Studios support report or code exports?",
