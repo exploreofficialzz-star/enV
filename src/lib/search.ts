@@ -1,5 +1,6 @@
 import type { ToolMeta } from "@/types/tool";
 import { SEARCH_ALIASES } from "@/data/search-aliases";
+import { aiMicroToolSummary } from "@/lib/ai-micro-tools-discovery";
 
 /**
  * enV internal search (requirements §3).
@@ -217,7 +218,7 @@ function buildDoc(tool: ToolMeta): ToolDoc {
   for (const tag of tool.tags ?? []) add(tag, "tag");
   add(tool.subcategory ?? "", "subcategory");
   add(tool.category, "category");
-  add(tool.description ?? "", "description");
+  add(tool.category === "ai" ? aiMicroToolSummary(tool.id) : tool.description ?? "", "description");
   const doc: ToolDoc = {
     tool,
     stems,
