@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { getToolsByCategory } from "@/lib/registry.ts";
+import {
+  AI_MICRO_TOOL_IDS,
+  AI_MICRO_TOOLS_CATEGORY,
+  aiMicroToolContent,
+  aiMicroToolFaqs,
+  aiMicroToolGuide,
+  aiMicroToolRelatedTools,
+  aiMicroToolSearchTerms,
+  aiMicroToolSeoDescription,
+  aiMicroToolSeoTitle,
+  aiMicroToolTier,
+  assertAiMicroToolCoverage,
+} from "@/lib/ai-micro-tools-discovery.ts";
+import {
+  aiMicroToolSchema,
+  aiMicroToolsCategorySchema,
+  toolSeoDescription,
+  toolSeoTitle,
+} from "@/lib/seo-metadata.ts";
+
+const tools = getToolsByCategory("ai");
+const forbiddenClaims = /\b(?:free|offline|on-device|locally|local templates|without an AI API|no AI API)\b/i;
+
+test("AI micro-tool discovery covers the exact 28-tool category inventory", () => {
+  assert.equal(AI_MICRO_TOOL_IDS.length, 28);
+  assert.equal(tools.length, 28);
+  assertAiMicroToolCoverage(tools);
+  assert.deepEqual(
+    [...tools.map((tool) => tool.id)].sort(),
+    [...AI_MICRO_TOOL_IDS].sort(),
+  );
+});
+
+test("every AI micro-tool has unique search metadata and a useful direct answer", () => {
+  const titles = new Set<string>();
+  const primaryKeywords = new Set<string>();
+  for (const tool of tools) {
+    const copy = aiMicroToolContent(tool.id);
+    assert.ok(copy, "Missing discovery content for " + tool.id);
+    assert.ok(copy.directAnswer.split(/\s+/u).length >= 30, "Direct answer is too thin for " + tool.id);
+    assert.ok(copy.summary.length >= 45, "Search description is too short for " + tool.id);
+    assert.ok(copy.inputs.length > 12, "Missing input guidance for " + tool.id);
+    assert.ok(copy.example.length > 40, "Missing practical example for " + tool.id);
+    assert.ok(copy.limitation.length > 40, "Missing limitation for " + tool.id);
+    assert.ok(copy.primaryKeyword.length > 4, "Missing primary keyword for " + tool.id);
+    assert.ok(!titles.has(aiMicroToolSeoTitle(tool.id)), "Duplicate AI SEO title: " + tool.id);
+    assert.ok(!primaryKeywords.has(copy.primaryKeyword), "Duplicate primary search intent: " + tool.id);
+    titles.add(aiMicroToolSeoTitle(tool.id));
+    primaryKeywords.add(copy.primaryKeyword);
+    assert.ok(aiMicroToolSeoDescription(tool.id).length <= 160, "SEO description exceeds 160 characters: " + tool.id);
+    assert.ok(aiMicroToolSearchTerms(tool.id).length >= 3, "Search term coverage is incomplete: " + tool.id);
+    assert.ok(["A", "B", "C"].includes(aiMicroToolTier(tool.id)), "Missing prioritization tier: " + tool.id);
+    assert.ok(!forbiddenClaims.test(copy.summary + " " + copy.directAnswer + " " + copy.limitation), "Unsupported free/offline/local claim in " + tool.id);
+  }
+});
+
+test("each AI micro-tool has related existing tools and operation-specific guide content", () => {
+  for (const tool of tools) {
+    const related = aiMicroToolRelatedTools(tool, tools);
+    const guide = aiMicroToolGuide(tool.id);
+    assert.ok(related.length >= 2, "Expected at least two related tools for " + tool.id);
+    assert.ok(related.every((candidate) => candidate.category === "ai"), "Related tool escaped the AI category for " + tool.id);
+    assert.ok(guide, "Missing operation-specific guide for " + tool.id);
+    assert.equal(guide.source, "operation-specific");
+    assert.ok(guide.steps.length >= 4, "Incomplete usage steps for " + tool.id);
+    assert.ok(aiMicroToolFaqs(tool.id).length >= 2, "Missing answer guidance for " + tool.id);
+  }
+});
+
+test("category hub has complete list schema and direct factual answers", () => {
+  assert.equal(AI_MICRO_TOOLS_CATEGORY.faqs.length, 5);
+  assert.ok(!forbiddenClaims.test(
+    AI_MICRO_TOOLS_CATEGORY.description + " " +
+    AI_MICRO_TOOLS_CATEGORY.directAnswer + " " +
+    AI_MICRO_TOOLS_CATEGORY.intro + " " +
+    AI_MICRO_TOOLS_CATEGORY.faqs.map((faq) => faq.answer).join(" "),
+  ));
+  const schema = aiMicroToolsCategorySchema(AI_MICRO_TOOLS_CATEGORY.description, tools) as {
+    "@graph": Array<Record<string, unknown>>;
+  };
+  const itemList = schema["@graph"].find((entry) => entry["@type"] === "CollectionPage")?.mainEntity as {
+    itemListElement: Array<{ url: string }>;
+  };
+  assert.equal(itemList.itemListElement.length, 28);
+  assert.equal(new Set(itemList.itemListElement.map((item) => item.url)).size, 28);
+  assert.ok(schema["@graph"].some((entry) => entry["@type"] === "FAQPage"));
+});
+
+test("every tool page exposes WebApplication and FAQ structured data with distinct titles", () => {
+  const titles = new Set<string>();
+  for (const tool of tools) {
+    const schema = aiMicroToolSchema(tool) as { "@graph": Array<Record<string, unknown>> };
+    assert.ok(schema["@graph"].some((entry) => entry["@type"] === "WebApplication"), "Missing WebApplication schema for " + tool.id);
+    assert.ok(schema["@graph"].some((entry) => entry["@type"] === "FAQPage"), "Missing FAQ schema for " + tool.id);
+    const title = toolSeoTitle(tool, tools);
+    assert.ok(!titles.has(title), "Duplicate rendered page title: " + tool.id);
+    titles.add(title);
+    assert.ok(!forbiddenClaims.test(toolSeoDescription(tool, tools)), "Unsupported processing/access claim in SEO metadata for " + tool.id);
+  }
+});
