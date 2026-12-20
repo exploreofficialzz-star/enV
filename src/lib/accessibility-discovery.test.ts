@@ -159,7 +159,7 @@ test("Studio discovery data retains explicit WCAG criterion identifiers and leve
   for (const [id, copy] of Object.entries(ACCESSIBILITY_STUDIO_CONTENT)) {
     assert.ok(copy.criteria.length > 0, id + " must retain at least one research criterion");
     for (const criterion of copy.criteria) {
-      assert.match(criterion.id, /^\\d+\\.\\d+\\.\\d+$/);
+      assert.match(criterion.id, /^\d+\.\d+\.\d+$/);
       assert.ok(["A", "AA", "AAA"].includes(criterion.level));
       assert.ok(criterion.name.trim());
     }
