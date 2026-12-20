@@ -8,7 +8,7 @@ import { ACCESSIBILITY_HUB_CONTENT, ACCESSIBILITY_STUDIO_CONTENT } from "@/lib/a
 import { accessibilityStudioGuideForId } from "@/lib/accessibility-studio-guides";
 import { isGenericWorkflowPlaceholder } from "@/lib/generic-workflow-policy.mjs";
 import { VIDEO_CATEGORY_CONTENT, getVideoTier, isVideoIndexable, videoCanonicalPath, videoToolFaqs, videoToolSeoDescription, videoToolSeoTitle } from "@/lib/video-discovery";
-import { AI_MICRO_TOOLS_CATEGORY, aiMicroToolContent, aiMicroToolFaqs, aiMicroToolSearchTerms, aiMicroToolSeoDescription, aiMicroToolSeoTitle } from "@/lib/ai-micro-tools-discovery";
+import { AI_MICRO_TOOLS_CATEGORY, aiMicroToolContent, aiMicroToolSearchTerms, aiMicroToolSeoDescription, aiMicroToolSeoTitle } from "@/lib/ai-micro-tools-discovery";
 
 export const SITE_ORIGIN = "https://envtools.store";
 export const OFFICIAL_BRAND_DESCRIPTION = "enV is a marketplace of workspaces and online tools for any kind of work — technical, creative, business, everyday, and more. From development and design to audio, video, files, and data, it brings thousands of focused tools together in one simple, searchable place—available on web, Android, and iOS—with many tools processing your work directly on your device.";
@@ -476,7 +476,7 @@ export function toolSchema(tool: ToolMeta) {
 
 export function aiMicroToolsCategorySchema(description: string, tools: readonly ToolMeta[]) {
   const base = categorySchema("AI micro-tools", description, "/tools/ai", tools);
-  return appendFaqPageSchema(base, AI_MICRO_TOOLS_CATEGORY.faqs);
+  // FAQs remain visible page content. Google deprecated FAQ rich results in May 2026; do not emit obsolete FAQPage markup.
 }
 
 export function aiMicroToolSchema(tool: ToolMeta) {
@@ -498,7 +498,7 @@ export function aiMicroToolSchema(tool: ToolMeta) {
       url: pageUrl,
     };
   });
-  return appendFaqPageSchema({ "@context": "https://schema.org", "@graph": graph }, aiMicroToolFaqs(tool.id));
+  return { "@context": "https://schema.org", "@graph": graph };
 }
 
 export function videoCategorySchema(description: string, tools: readonly ToolMeta[]) {
