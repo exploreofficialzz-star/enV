@@ -303,7 +303,7 @@ function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: strin
   if (kind === "text-readability" && operation === "font-size") {
     const rootPx = parsePx(rootFontSize) ?? 16;
     const converted = convertCssFontSize(size, rootPx);
-    return `FONT SIZE CONVERSION\n\nInput: ${size || "(empty)"}\nRoot font size: ${rootPx.toFixed(2)}px\nPixel equivalent: ${px === null ? "invalid / unsupported unit" : px.toFixed(2) + "px"}\nREM equivalent: ${px === null ? "not available" : (px / rootPx).toFixed(4) + "rem"}\n\nConversion uses the supplied root size. This is a unit converter, not a WCAG pass/fail result. Verify 200% text resize and 400% reflow in your actual page.`;
+    return `FONT SIZE CONVERSION\n\nInput: ${size || "(empty)"}\nRoot font size: ${rootPx.toFixed(2)}px\nPixel equivalent: ${converted === null ? "invalid / unsupported unit" : converted.pixels.toFixed(2) + "px"}\nREM equivalent: ${converted === null ? "not available" : converted.rem.toFixed(4) + "rem"}\n\nConversion uses the supplied root size. This is a unit converter, not a WCAG pass/fail result. Verify 200% text resize and 400% reflow in your actual page.`;
   }
   if (kind === "text-readability" && operation === "line-height") {
     const rootPx = parsePx(rootFontSize) ?? 16;
