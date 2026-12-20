@@ -1151,7 +1151,7 @@ export function ToolShell({
                     className="group flex min-h-24 w-full flex-col rounded-lg bg-surface px-4 py-3 text-left text-sm shadow-[var(--shadow-border)] hover:text-accent"
                   >
                     <span className="flex items-center gap-2 font-medium"><ToolAppIcon tool={r} className="size-8" /><span>{r.name}</span></span>
-                    {tool.category !== "celebrations" ? <span className="mt-1 block text-xs text-muted">{r.description}</span> : null}
+                    {tool.category !== "celebrations" ? <span className="mt-1 block text-xs text-muted">{r.category === "ai" ? aiMicroToolSummary(r.id) : r.description}</span> : null}
                     <span className="mt-2 text-[10px] font-semibold uppercase tracking-wide text-subtle">Under production</span>
                     <ArrowRight className="mt-auto ml-auto size-4" aria-hidden="true" />
                   </button>
