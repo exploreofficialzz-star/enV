@@ -26,6 +26,7 @@ import { type Action, type ColorStudioMode, type Kind, parseToolId } from "./acc
 import { auditAccessibilityMarkup, formatAccessibilityAuditCsv, formatAccessibilityAuditJson, scanMarkupWithAxe } from "@/lib/engines/accessibility-audit";
 import { accessibilityKindFromToolId, accessibilityStudioForKind } from "@/lib/accessibility-studios";
 import { apcaContrast } from "@/lib/engines/accessibility-apca";
+import { calculateReadabilityMetrics } from "@/lib/engines/accessibility-text";
 
 function StudioModeTabs<T extends string>({ modes, value, onChange, label }: { modes: Array<{ id: T; label: string }>; value: T; onChange: (value: T) => void; label: string }) {
   return (
@@ -162,24 +163,6 @@ function contrastText(ratio: number | null) {
   if (ratio === null) return "Invalid color. Use six-digit hexadecimal values such as #112233.";
   return `Contrast ratio: ${ratio.toFixed(2)}:1\nWCAG AA normal text (4.5:1): ${ratio >= 4.5 ? "PASS" : "FAIL"}\nWCAG AA large text (3:1): ${ratio >= 3 ? "PASS" : "FAIL"}\nWCAG AAA normal text (7:1): ${ratio >= 7 ? "PASS" : "FAIL"}`;
 }
-function syllables(word: string) {
-  const w = word.toLowerCase().replace(/[^a-z]/g, ""); if (!w) return 0;
-  if (w.length <= 3) return 1;
-  const groups = w.replace(/(?:[^aeiouy]+$)/, "").replace(/^y/, "").match(/[aeiouy]{1,2}/g);
-  return Math.max(1, groups?.length ?? 1);
-}
-function readability(text: string) {
-  const clean = text.trim();
-  const words = clean.match(/[A-Za-z]+(?:['-][A-Za-z]+)*/g) ?? [];
-  const sentences = Math.max(1, clean.split(/[.!?]+/).filter(Boolean).length);
-  const syllableCount = words.reduce((n, word) => n + syllables(word), 0);
-  if (!words.length) return null;
-  const wordsPerSentence = words.length / sentences;
-  const syllablesPerWord = syllableCount / words.length;
-  const ease = 206.835 - 1.015 * wordsPerSentence - 84.6 * syllablesPerWord;
-  const grade = 0.39 * wordsPerSentence + 11.8 * syllablesPerWord - 15.59;
-  return { words: words.length, sentences, syllables: syllableCount, ease, grade };
-}
 function plainLanguageDraft(text: string) {
   const changes: Array<[RegExp, string]> = [
     [/\bat this point in time\b/gi, "now"], [/\bin order to\b/gi, "to"], [/\bin the event that\b/gi, "if"], [/\bis able to\b/gi, "can"],
@@ -215,8 +198,8 @@ function analyzeHtml(html: string, kind: Kind) {
   return auditAccessibilityMarkup(`${kind}-checker`, html).report;
 }
 
-function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: string; text: string; size: string; lineHeight: string; html: string; role: string; focusWidth?: string; focusOffset?: string }) {
-  const { fg, bg, text, size, lineHeight, html, role, focusWidth = "3", focusOffset = "3" } = values;
+function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: string; text: string; size: string; lineHeight: string; html: string; role: string; focusWidth?: string; focusOffset?: string; applySpacingOverrides?: boolean }) {
+  const { fg, bg, text, size, lineHeight, html, role, focusWidth = "3", focusOffset = "3", applySpacingOverrides = false } = values;
   if (action === "helper") {
     const guidance: Partial<Record<Kind, string>> = {
       "alt-text": "WRITING COACH · Describe the image's purpose in context. Keep essential meaning, omit decorative details, and use alt=\"\" only for decorative images.",
@@ -299,7 +282,7 @@ function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: strin
     return `LINE HEIGHT ${action.toUpperCase()}\n\nFont size: ${size || "16px"}\nLine height: ${lineHeight || "1.5"}\nRatio: ${Number.isFinite(ratio) ? ratio.toFixed(2) : "invalid"}\n\n${Number.isFinite(ratio) && ratio >= 1.5 ? "At or above 1.5× font size; verify the final layout." : "For paragraphs, consider around 1.5× font size or greater."}`;
   }
   if (kind === "text-readability") {
-    const r = readability(text);
+    const r = calculateReadabilityMetrics(text);
     const fontPx = parsePx(size);
     const unitlessLineHeight = /^\s*\d+(?:\.\d+)?\s*$/.test(lineHeight);
     const pixelLineHeight = /^\s*\d+(?:\.\d+)?px\s*$/i.test(lineHeight);
@@ -314,11 +297,12 @@ function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: strin
       `Font size: ${size || "(empty)"}${fontPx === null ? " (use px or rem)" : ` · ${fontPx.toFixed(2)}px equivalent`}`,
       `Line height: ${lineHeight || "(empty)"}`,
       `Line-height ratio: ${Number.isFinite(lineHeightRatio) ? lineHeightRatio.toFixed(2) + "× font size" : "not evaluated (use a unitless multiplier or px value with a valid font size)"}`,
-      "These supplied values are not WCAG pass/fail thresholds. Test 200% text resize and apply WCAG 2.2 SC 1.4.12 text-spacing overrides in the real page without loss of content or functionality.",
+      `WCAG 2.2 SC 1.4.12 sample override: ${applySpacingOverrides ? "enabled (1.5 line height, 2em paragraph spacing, 0.12em letter spacing, 0.16em word spacing)" : "not enabled"}`,
+      "These supplied values and preview settings are not a conformance verdict. Test 200% text resize, 400% viewport zoom/reflow, and text-spacing overrides in the complete page without loss of content or functionality.",
     ].join("\n");
     if (action === "generator") return text.trim() ? `PLAIN-LANGUAGE DRAFT · Heuristic, not an automatic rewrite\n\nOriginal:\n${text}\n\nSuggested wording:\n${plainLanguageDraft(text)}\n\nReview carefully: automated substitutions can change nuance or technical meaning. Test with intended readers.` : `READABILITY STARTER\n\nPaste English text above to create a reviewable plain-language draft. The local helper only simplifies a small set of common wordy phrases; it does not certify a reading level.\n\nPrefer short sentences, concrete words, descriptive headings, and one main idea per paragraph. Test with intended readers.`;
-    if (!r) return `TEXT PRESENTATION REVIEW\n\n${presentation}\n\nPaste text to calculate a Flesch Reading Ease estimate and approximate grade level.`;
-    return `TEXT READABILITY\n\nWords: ${r.words}\nSentences: ${r.sentences}\nSyllables: ${r.syllables}\nFlesch Reading Ease: ${r.ease.toFixed(1)}\nApprox. Flesch-Kincaid grade: ${r.grade.toFixed(1)}\n\n${presentation}\n\nHigher Reading Ease generally indicates easier text. This is an English-language estimate and should not replace user testing.`;
+    if (!r) return `TEXT PRESENTATION REVIEW\n\n${presentation}\n\nPaste English text to calculate Flesch Reading Ease, approximate Flesch-Kincaid grade, and an approximate Gunning Fog Index.`;
+    return `TEXT READABILITY\n\nWords: ${r.words}\nSentences: ${r.sentences}\nSyllables: ${r.syllables}\nEstimated 3+ syllable words: ${r.complexWords}\nFlesch Reading Ease: ${r.ease.toFixed(1)}\nApprox. Flesch-Kincaid grade: ${r.grade.toFixed(1)}\nApprox. Gunning Fog Index: ${r.gunningFog.toFixed(1)}\n\n${presentation}\n\nThese English-language formulas are estimates. The Gunning Fog value uses a simple syllable heuristic, and none of the scores measures comprehension or WCAG conformance.`;
   }
   if (["alt-text", "aria", "form", "keyboard-navigation", "focus-state", "motion"].includes(kind)) {
     if (action === "generator") {
@@ -886,9 +870,10 @@ function AccessibilityStudioForm({ toolId, kind, initialAction, studioName }: { 
   const [html, setHtml] = useState(""); const [role, setRole] = useState("button");
   const [focusWidth, setFocusWidth] = useState("3"); const [focusOffset, setFocusOffset] = useState("3");
   const [previewSize, setPreviewSize] = useState(18); const [previewLeading, setPreviewLeading] = useState(1.5);
+  const [applySpacingOverrides, setApplySpacingOverrides] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [axeReport, setAxeReport] = useState(""); const [axeRunning, setAxeRunning] = useState(false);
-  const output = useMemo(() => buildOutput(kind, action, { fg, bg, text, size, lineHeight, html, role, focusWidth, focusOffset }), [action, bg, fg, focusOffset, focusWidth, html, kind, lineHeight, role, size, text]);
+  const output = useMemo(() => buildOutput(kind, action, { fg, bg, text, size, lineHeight, html, role, focusWidth, focusOffset, applySpacingOverrides }), [action, applySpacingOverrides, bg, fg, focusOffset, focusWidth, html, kind, lineHeight, role, size, text]);
   const sampleHtml = kind === "alt-text" ? '<img src="logo.svg" alt="">\n<img src="event.jpg">' : kind === "aria" ? '<button aria-label="" aria-expanded="false">Open</button>' : kind === "focus-state" ? "button:focus { outline: none; }" : kind === "keyboard-navigation" ? '<div tabindex="4" onclick="openMenu()">Menu</div>' : kind === "form" ? '<form><input type="email"><button>Submit</button></form>' : kind === "motion" ? "button { animation: pulse 1s infinite; }" : "";
   const needsHtml = ["alt-text", "aria", "form", "keyboard-navigation", "focus-state", "motion"].includes(kind) && action !== "generator" && !(kind === "alt-text" && action === "helper");
   const structuredAudit = useMemo(() => action === "checker" && ["alt-text", "aria", "form", "keyboard-navigation", "focus-state", "motion"].includes(kind) && html.trim()
@@ -919,7 +904,7 @@ function AccessibilityStudioForm({ toolId, kind, initialAction, studioName }: { 
     setLineHeight("1.5");
     setHtml("");
     setRole("button");
-    setFocusWidth("3"); setFocusOffset("3"); setPreviewSize(18); setPreviewLeading(1.5); setReducedMotion(false);
+    setFocusWidth("3"); setFocusOffset("3"); setPreviewSize(18); setPreviewLeading(1.5); setApplySpacingOverrides(false); setReducedMotion(false);
     setAxeReport("");
   };
   return <div className="accessibility-studio space-y-5">
@@ -950,7 +935,18 @@ function AccessibilityStudioForm({ toolId, kind, initialAction, studioName }: { 
     </section> : null}
     {kind === "aria" && action === "preview" ? <AccessibilityTreePreview html={html} /> : null}
     {kind === "form" && action === "simulator" ? <AccessibleFormPlayground /> : null}
-    {kind === "text-readability" && ["preview", "simulator"].includes(action) && <section className="space-y-3 rounded-xl border border-border p-4"><div className="flex items-center justify-between"><Label htmlFor="accessibility-size-slider">Preview size</Label><output htmlFor="accessibility-size-slider">{previewSize}px</output></div><input id="accessibility-size-slider" className="min-h-11 w-full accent-accent" type="range" min="12" max="48" step="1" value={previewSize} onChange={(e) => setPreviewSize(Number(e.target.value))} aria-label="Preview text size" /><div className="flex items-center justify-between"><Label htmlFor="accessibility-leading-slider">Line height</Label><output htmlFor="accessibility-leading-slider">{previewLeading.toFixed(2)}</output><input id="accessibility-leading-slider" className="min-h-11 w-40 accent-accent" type="range" min="1" max="2.5" step="0.05" value={previewLeading} onChange={(e) => setPreviewLeading(Number(e.target.value))} aria-label="Preview line height" /></div><p className="rounded-lg bg-surface-2 p-4" style={{ fontSize: `${previewSize}px`, lineHeight: previewLeading }}>{text || "Accessible design gives people more than one way to understand and use content, across different screens and preferences."}</p></section>}
+    {kind === "text-readability" && ["preview", "simulator"].includes(action) && <section className="space-y-3 rounded-xl border border-border p-4" aria-labelledby="readability-preview-heading">
+      <h2 id="readability-preview-heading" className="text-base font-semibold">Text size, line height and spacing preview</h2>
+      <div className="flex items-center justify-between"><Label htmlFor="accessibility-size-slider">Preview size</Label><output htmlFor="accessibility-size-slider">{previewSize}px</output></div>
+      <input id="accessibility-size-slider" className="min-h-11 w-full accent-accent" type="range" min="12" max="48" step="1" value={previewSize} onChange={(e) => setPreviewSize(Number(e.target.value))} aria-label="Preview text size" />
+      <div className="flex items-center justify-between"><Label htmlFor="accessibility-leading-slider">Line height</Label><output htmlFor="accessibility-leading-slider">{(applySpacingOverrides ? 1.5 : previewLeading).toFixed(2)}</output></div>
+      <input id="accessibility-leading-slider" className="min-h-11 w-full accent-accent" type="range" min="1" max="2.5" step="0.05" value={previewLeading} onChange={(e) => setPreviewLeading(Number(e.target.value))} aria-label="Preview line height" disabled={applySpacingOverrides} />
+      <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-5 accent-accent" checked={applySpacingOverrides} onChange={(e) => setApplySpacingOverrides(e.target.checked)} />Apply WCAG 2.2 SC 1.4.12 text-spacing values</label>
+      <p className="text-xs leading-5 text-muted">When enabled, the sample uses 1.5 line height, 2em paragraph spacing, 0.12em letter spacing and 0.16em word spacing. Inspect wrapping, overlap and clipping; this preview does not test your full page.</p>
+      <div className="rounded-lg bg-surface-2 p-4" style={{ fontSize: previewSize + "px", lineHeight: applySpacingOverrides ? 1.5 : previewLeading, letterSpacing: applySpacingOverrides ? "0.12em" : undefined, wordSpacing: applySpacingOverrides ? "0.16em" : undefined }}>
+        {(text.trim() ? text.trim().split(/\n{2,}/) : ["Accessible design gives people more than one way to understand and use content, across different screens and preferences.", "Clear instructions and useful feedback help people complete tasks and recover from errors."]).map((paragraph, index) => <p key={index} style={{ marginTop: index === 0 ? 0 : applySpacingOverrides ? "2em" : "1em" }}>{paragraph}</p>)}
+      </div>
+    </section>}
     {(["focus-state", "keyboard-navigation"].includes(kind) && ["preview", "simulator", "generator", "checker"].includes(action)) ? (
       <FocusPlayground
         focusColor={fg || "#005fcc"}
