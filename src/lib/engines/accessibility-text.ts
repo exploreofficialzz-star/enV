@@ -52,7 +52,7 @@ export type CssFontSizeConversion = { pixels: number; rem: number };
 export function convertCssFontSize(value: string, rootFontSizePx = 16): CssFontSizeConversion | null {
   if (!Number.isFinite(rootFontSizePx) || rootFontSizePx <= 0) return null;
   const normalized = value.trim();
-  const match = normalized.match(/^([+]?(?:\\d+\\.?\\d*|\\.\\d+))(px|rem)?$/i);
+  const match = normalized.match(/^([+]?(?:\d+\.?\d*|\.\d+))(px|rem)?$/i);
   if (!match) return null;
   const amount = Number(match[1]);
   if (!Number.isFinite(amount) || amount <= 0) return null;
