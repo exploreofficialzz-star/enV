@@ -38,3 +38,20 @@ test("sentence counting and estimates remain finite for multi-sentence text", ()
   assert.ok(result.words > 10);
   assert.ok(Number.isFinite(result.gunningFog));
 });
+
+test("px/rem conversion uses the supplied root font size", async () => {
+  const { convertCssFontSize } = await import("./accessibility-text.ts");
+  assert.deepEqual(convertCssFontSize("1rem", 16), { pixels: 16, rem: 1 });
+  assert.deepEqual(convertCssFontSize("1.25rem", 16), { pixels: 20, rem: 1.25 });
+  assert.deepEqual(convertCssFontSize("16px", 20), { pixels: 16, rem: 0.8 });
+  assert.deepEqual(convertCssFontSize("20px", 20), { pixels: 20, rem: 1 });
+});
+
+test("px/rem conversion rejects invalid lengths and invalid root sizes", async () => {
+  const { convertCssFontSize } = await import("./accessibility-text.ts");
+  assert.equal(convertCssFontSize("14vw", 16), null);
+  assert.equal(convertCssFontSize("1rem", 0), null);
+  assert.equal(convertCssFontSize("1rem", Number.NaN), null);
+  assert.equal(convertCssFontSize("-1rem", 16), null);
+  assert.equal(convertCssFontSize("", 16), null);
+});
