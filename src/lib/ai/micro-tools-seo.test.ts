@@ -63,7 +63,7 @@ test("Tier A and B pages contain complete, tool-specific guidance", () => {
 });
 
 function countWords(value: string): number {
-  return (value.match(/[\\p{L}\\p{N}]+(?:['’\\-][\\p{L}\\p{N}]+)*/gu) ?? []).length;
+  return (value.match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu) ?? []).length;
 }
 
 test("research targets, use cases, examples and category links cover all 28 tools", () => {
@@ -77,7 +77,7 @@ test("research targets, use cases, examples and category links cover all 28 tool
     assert.ok(page.useCases && page.useCases.length >= 3, id + ": contextual use cases");
     assert.ok(page.relatedCategoryLinks && page.relatedCategoryLinks.length >= 2, id + ": contextual category links");
     assert.ok(page.examples && page.examples.length >= 1, id + ": worked example");
-    for (const link of page.relatedCategoryLinks ?? []) assert.match(link.href, /^\\/tools\\/[a-z-]+$/);
+    for (const link of page.relatedCategoryLinks ?? []) assert.match(link.href, /^\/tools\/[a-z-]+$/);
   }
 });
 
