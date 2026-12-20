@@ -79,6 +79,7 @@ test("the website, Android copy and AI documentation do not imply free or offlin
   const androidForm = readFileSync(new URL("../../../apps/android/app/src/main/java/com/chastech/env/NativeAiToolForm.kt", import.meta.url), "utf8");
   const androidAssist = readFileSync(new URL("../../../apps/android/app/src/main/java/com/chastech/env/NativeAiAssistPanel.kt", import.meta.url), "utf8");
   const androidActivity = readFileSync(new URL("../../../apps/android/app/src/main/java/com/chastech/env/MainActivity.kt", import.meta.url), "utf8");
+  const iosCatalogCore = readFileSync(new URL("../../../apps/ios/enV/CatalogCore.swift", import.meta.url), "utf8");
   const aiDocumentation = readme.split("## Optional AI features")[1]?.split("## Project structure")[0] ?? "";
   const categorySection = readme.split("## Category 20 — AI micro-tools")[1] ?? "";
   const categoryDocumentation = categorySection.split("\n## ")[0] ?? "";
@@ -88,4 +89,5 @@ test("the website, Android copy and AI documentation do not imply free or offlin
   assert.doesNotMatch(androidForm, /remain available offline/i);
   assert.doesNotMatch(androidAssist, /keeps working without AI/i);
   assert.match(androidActivity, /category\.lowercase\(Locale\.ROOT\) != "ai"/);
+  assert.match(iosCatalogCore, /category\.lowercased\(\) != "ai"/);
 });
