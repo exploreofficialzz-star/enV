@@ -96,7 +96,7 @@ object NativeAiMicroEngine {
                     "WHO IT AFFECTS\nWrite for: " + clean(values["audience"], "[Name the reader or audience.]"),
                     "EXAMPLE / SUPPORTING DETAIL\n" + clean(values["example"], "[Add a real example or remove this section.]"),
                     "NEXT STEP\n" + clean(values["nextStep"], "[Add the action, decision or response needed.]"),
-                    "EDITORIAL NOTE\nReplace every bracketed prompt with verified, relevant detail. This local expansion scaffold does not invent supporting facts.",
+                    "EDITORIAL NOTE\nReplace every bracketed prompt with verified, relevant detail. This expansion scaffold does not invent supporting facts.",
                 ).joinToString("\n\n")
             }
             "faq" -> {
