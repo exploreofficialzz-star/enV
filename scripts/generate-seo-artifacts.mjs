@@ -13,6 +13,7 @@ import { createSocialCardArtifacts } from "./social-card-images.mjs";
 import { canonicalSeoTools, createCanonicalSeoToolResolver, canonicalToolPath, isIndexableTool, toolSeoTitle, toolSeoDescription, toolGuideSeoTitle, toolGuideSeoDescription, toolSearchIntentTerms, OFFICIAL_BRAND_DESCRIPTION, OFFICIAL_BRAND_SLOGAN } from "../src/lib/seo-metadata.ts";
 import { toolTaskGuidanceSource, toolDocumentationSummary, toolStatusLabel } from "../src/lib/tool-documentation.ts";
 import { VIDEO_CATEGORY_CONTENT } from "../src/lib/video-discovery.ts";
+import { AI_MICRO_TOOLS_CATEGORY } from "../src/lib/ai-micro-tools-discovery.ts";
 import { buildIndexNowKeyArtifact } from "./indexnow-utils.mjs";
 
 const SITE_ORIGIN = "https://envtools.store";
@@ -147,7 +148,7 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
 
   const robots = [
     "# Search and citation crawlers are allowed to discover public enV pages.",
-    "# Google-Extended is allowed for Google model training and non-Search grounding; Google Search generative-AI inclusion is controlled separately in Search Console. Googlebot handles Search crawling. APIs remain excluded.",
+    "# Google-Extended is allowed to use public pages for Gemini grounding and model use; Google Search generative-AI inclusion is controlled separately in Search Console. Googlebot handles Search crawling. APIs remain excluded.",
     "# GPTBot, ClaudeBot, Applebot-Extended, Amazonbot and MistralAI-Training remain disallowed for training-related access.",
     "# ExaSearchBot indexes public pages for Exa search; ExaSearchBot-Images discovers public images.",
     "# Private product routes use page-level noindex directives; APIs are not crawlable.",
@@ -252,7 +253,7 @@ export function buildSeoArtifacts({ indexNowKey = (process.env.VERCEL_ENV === "p
   ].join("\n");
 
   const categoryLinks = categories.map((category) =>
-    "- [" + category.name + "](" + SITE_ORIGIN + "/tools/" + category.id + "): " + (category.id === "video" ? VIDEO_CATEGORY_CONTENT.description : category.description)
+    "- [" + category.name + "](" + SITE_ORIGIN + "/tools/" + category.id + "): " + (category.id === "ai" ? AI_MICRO_TOOLS_CATEGORY.description : category.id === "video" ? VIDEO_CATEGORY_CONTENT.description : category.description)
   );
   const publicToolLinks = tools.map((tool) =>
     "- [" + tool.name + "](" + SITE_ORIGIN + toolPath(tool) + "): " + toolSeoDescription(tool, tools)
