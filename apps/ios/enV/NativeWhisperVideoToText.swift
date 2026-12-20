@@ -50,7 +50,7 @@ private enum NativeWhisperBaseModel {
         let (temporary, response) = try await URLSession.shared.download(from: url)
         defer { try? FileManager.default.removeItem(at: temporary) }
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-            throw NativeWhisperError.message("The Whisper model download failed.")
+            throw NativeWhisperError.message("Could not install dependencies. Check your connection and try again.")
         }
         let size = (try FileManager.default.attributesOfItem(atPath: temporary.path)[.size] as? NSNumber)?.int64Value ?? -1
         guard size == expectedBytes else {
@@ -300,7 +300,7 @@ struct NativeWhisperVideoToTextView: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Video to Text").font(.headline)
-                Text("Video audio is decoded and transcribed on this device. Your media is never uploaded.")
+                Text("Choose a video to transcribe.")
                     .font(.subheadline).foregroundStyle(Color.envMuted)
                 Button(videoURL == nil ? "Choose video" : "Choose another video") { showImporter = true }
                     .buttonStyle(.bordered)
@@ -339,8 +339,6 @@ struct NativeWhisperVideoToTextView: View {
                     .buttonStyle(.bordered)
                     .disabled(transcript.isEmpty || transcribing)
             }
-            Text("The Whisper model is installed once and cached in this app's private storage. After setup, transcription works offline.")
-                .font(.caption).foregroundStyle(Color.envMuted)
             if !transcript.isEmpty {
                 ScrollView {
                     Text(transcript).font(.system(.body, design: .monospaced)).textSelection(.enabled)
