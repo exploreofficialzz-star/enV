@@ -540,6 +540,18 @@ function appendFaqPageSchema(
   };
 }
 
+/**
+ * Attach FAQ structured data only to a page that visibly renders the same
+ * questions and answers. Call this from the corresponding Blogs & Guides page,
+ * not from the focused tool interface when the FAQs live in its guide.
+ */
+export function withFaqPageSchema(
+  schema: { "@context"?: string; "@graph"?: unknown[] },
+  faqs: readonly { question: string; answer: string }[],
+) {
+  return appendFaqPageSchema(schema, faqs);
+}
+
 function appendAccessibilityPageEntities(
   schema: { "@context"?: string; "@graph"?: unknown[] },
   name: string,
