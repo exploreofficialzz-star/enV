@@ -42,7 +42,7 @@ export function calculateReadabilityMetrics(text: string): AccessibilityReadabil
     complexWords,
     ease: 206.835 - 1.015 * wordsPerSentence - 84.6 * syllablesPerWord,
     grade: 0.39 * wordsPerSentence + 11.8 * syllablesPerWord - 15.59,
-    gunningFog: 0.4 * (wordsPerSentence + 100 * complexWordRatio),
+    gunningFog: Number((0.4 * (wordsPerSentence + 100 * complexWordRatio)).toFixed(1)),
   };
 }
 
