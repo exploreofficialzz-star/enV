@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getAllTools, getRelatedTools, getSearchableTools, getToolById, getToolByPath, getToolsByCategory } from "./registry.ts";
 import { searchTools } from "./search.ts";
-import { accessibilityKindFromToolId, accessibilityModeFromToolId, accessibilityModesForKind, accessibilityOperationFromToolId, accessibilityStudioForKind } from "./accessibility-studios.ts";
+import { accessibilityKindFromToolId, accessibilityModeFromToolId, accessibilityModesForKind, accessibilityOperationFromToolId, accessibilityRedirectModeFromToolId, accessibilityStudioForKind } from "./accessibility-studios.ts";
 import { accessibilityPeerStudioIds } from "./accessibility-discovery.ts";
 
 test("accessibility discovery presents eight distinct Studios rather than action templates", () => {
@@ -53,6 +53,15 @@ test("the four absent action slots remain absent from their canonical Studio con
   assert.equal(accessibilityModesForKind("motion").length, 5);
   assert.equal(accessibilityModesForKind("keyboard-navigation").length, 5);
   assert.equal(accessibilityModesForKind("focus-state").length, 5);
+});
+
+test("Color Blindness aliases open the matching modes inside Color Contrast Studio", () => {
+  assert.equal(accessibilityRedirectModeFromToolId("color-blindness-checker"), "vision");
+  assert.equal(accessibilityRedirectModeFromToolId("color-blindness-generator"), "vision");
+  assert.equal(accessibilityRedirectModeFromToolId("color-blindness-helper"), "fix");
+  assert.equal(accessibilityRedirectModeFromToolId("color-blindness-preview"), "vision");
+  assert.deepEqual(accessibilityModesForKind("color-blindness"), ["checker", "generator", "helper", "preview"]);
+  assert.equal(getAllTools().some((tool) => tool.id === "color-blindness-simulator"), false);
 });
 
 test("every legacy text-size and line-height action retains its task type after canonical routing", () => {
