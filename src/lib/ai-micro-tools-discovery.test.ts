@@ -15,8 +15,8 @@ import {
   assertAiMicroToolCoverage,
 } from "@/lib/ai-micro-tools-discovery.ts";
 import {
-  aiMicroToolSchema,
   aiMicroToolsCategorySchema,
+  toolSchema,
   toolSeoDescription,
   toolSeoTitle,
 } from "@/lib/seo-metadata.ts";
@@ -92,7 +92,7 @@ test("category hub has complete list schema and direct factual answers", () => {
 test("every tool page exposes WebApplication and FAQ structured data with distinct titles", () => {
   const titles = new Set<string>();
   for (const tool of tools) {
-    const schema = aiMicroToolSchema(tool) as { "@graph": Array<Record<string, unknown>> };
+    const schema = toolSchema(tool) as { "@graph": Array<Record<string, unknown>> };
     assert.ok(schema["@graph"].some((entry) => entry["@type"] === "WebApplication"), "Missing WebApplication schema for " + tool.id);
     assert.ok(!schema["@graph"].some((entry) => entry["@type"] === "FAQPage"), "FAQ markup is intentionally omitted because Google retired FAQ rich results.");
     const title = toolSeoTitle(tool, tools);
