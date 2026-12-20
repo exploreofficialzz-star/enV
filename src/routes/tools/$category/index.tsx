@@ -13,7 +13,7 @@ import { AccessibilityCategoryDiscovery } from "@/components/tools/accessibility
 import { ACCESSIBILITY_HUB_CONTENT } from "@/lib/accessibility-discovery";
 import { CreatorCategoryLauncher } from "@/components/tools/creator-category-launcher";
 import type { CategoryId } from "@/types/tool";
-import { isIndexableTool, seoPageHead, categorySchema, accessibilityHubSchema, categoryRouteSeoTitle, canonicalSeoTools, videoCategorySchema } from "@/lib/seo-metadata";
+import { isIndexableTool, seoPageHead, categorySchema, accessibilityHubSchema, aiMicroToolsHubSchema, AI_MICRO_TOOLS_HUB_CONTENT, categoryRouteSeoTitle, canonicalSeoTools, videoCategorySchema } from "@/lib/seo-metadata";
 import { categorySocialCard } from "@/lib/seo-social-cards";
 import { VideoCategoryDiscovery } from "@/components/tools/video-category-discovery";
 import { VIDEO_CATEGORY_CONTENT } from "@/lib/video-discovery";
@@ -30,23 +30,27 @@ export const Route = createFileRoute("/tools/$category/")({
     if (publicTools.length === 0) {
       return { meta: [{ title: meta.name + " tools | enV" }, { name: "description", content: meta.description }, { name: "robots", content: "noindex,follow" }] };
     }
-    const description = meta.id === "video"
-      ? VIDEO_CATEGORY_CONTENT.description
-      : meta.id === "accessibility"
-      ? ACCESSIBILITY_HUB_CONTENT.description
-      : meta.id === "social"
-        ? "Use enV social media tools to prepare images, captions, bios, hashtags and profile or post content for supported platforms. Browse individual tools and guides."
-        : meta.description + " Browse available " + meta.name.toLowerCase() + " tools on enV, with individual tool pages and practical usage guides.";
+    const description = meta.id === "ai"
+      ? AI_MICRO_TOOLS_HUB_CONTENT.description
+      : meta.id === "video"
+        ? VIDEO_CATEGORY_CONTENT.description
+        : meta.id === "accessibility"
+          ? ACCESSIBILITY_HUB_CONTENT.description
+          : meta.id === "social"
+            ? "Use enV social media tools to prepare images, captions, bios, hashtags and profile or post content for supported platforms. Browse individual tools and guides."
+            : meta.description + " Browse available " + meta.name.toLowerCase() + " tools on enV, with individual tool pages and practical usage guides.";
     return seoPageHead({
       title: categoryRouteSeoTitle(meta.id, meta.name),
       description,
       path: "/tools/" + params.category,
       ...categorySocialCard(meta.id, meta.name),
-      structuredData: meta.id === "video"
-        ? videoCategorySchema(description, publicTools)
-        : meta.id === "accessibility"
-          ? accessibilityHubSchema(description, publicTools)
-          : categorySchema(meta.name + " tools", description, "/tools/" + params.category, publicTools.slice(0, 6))
+      structuredData: meta.id === "ai"
+        ? aiMicroToolsHubSchema(description, publicTools)
+        : meta.id === "video"
+          ? videoCategorySchema(description, publicTools)
+          : meta.id === "accessibility"
+            ? accessibilityHubSchema(description, publicTools)
+            : categorySchema(meta.name + " tools", description, "/tools/" + params.category, publicTools.slice(0, 6))
     });
   },
   component: Category
@@ -59,7 +63,7 @@ function Category() {
   const developerStudios = category === "developer" ? tools.filter((tool) => tool.tags.includes("developer-studio")) : [];
   const legacyTools = category === "developer" ? tools.filter((tool) => !tool.tags.includes("developer-studio")) : tools;
   const [visibleCount, setVisibleCount] = useState(6);
-  const visibleLegacyTools = legacyTools.slice(0, visibleCount);
+  const visibleLegacyTools = category === "ai" ? legacyTools : legacyTools.slice(0, visibleCount);
   const groupedLegacyTools = groupToolsBySubcategory(visibleLegacyTools);
   const meta = CATEGORY_MAP[category as CategoryId];
   const Icon = meta ? toolIcon(meta.icon) : Folder;
@@ -79,6 +83,33 @@ function Category() {
               {meta?.blurb ? <p className="mt-2 text-sm font-medium text-accent">{meta.blurb}</p> : null}
             </div>
           </header>
+          {category === "ai" ? (
+            <section aria-labelledby="ai-micro-tools-overview" className="mt-7 max-w-3xl space-y-6">
+              <div>
+                <h2 id="ai-micro-tools-overview" className="text-xl font-semibold">Writing and content tasks</h2>
+                <p className="mt-2 text-sm leading-6 text-muted">{AI_MICRO_TOOLS_HUB_CONTENT.intro}</p>
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold">How to use these tools</h2>
+                <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-6 text-muted">
+                  <li>Choose the tool that matches the draft or format you need.</li>
+                  <li>Enter the subject, audience and other details requested by that tool.</li>
+                  <li>Generate the draft, review it, and verify any facts or claims before using it.</li>
+                </ol>
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold">AI micro-tools questions</h2>
+                <dl className="mt-3 space-y-4">
+                  {AI_MICRO_TOOLS_HUB_CONTENT.faqs.map((faq) => (
+                    <div key={faq.question}>
+                      <dt className="text-sm font-semibold text-fg">{faq.question}</dt>
+                      <dd className="mt-1 text-sm leading-6 text-muted">{faq.answer}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </section>
+          ) : null}
           {tools.length === 0 ? <p className="mt-8 rounded-xl bg-surface p-6 text-sm text-muted shadow-[var(--shadow-border)]">No tools in this category yet.</p> : <>
             {category === "business" ? <div className="mt-7"><div className="mb-3"><h2 className="text-xl font-semibold">Business Studios</h2><p className="mt-1 text-sm text-muted">Private, focused workspaces for documents, unit economics, naming, and everyday operations. Existing tool URLs remain available below.</p></div><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-xl border bg-surface p-4 transition hover:bg-surface-2"><a href="/tools/business/document-studio?mode=invoice" className="block"><h3 className="font-semibold">Document Studio</h3><p className="mt-1 text-sm text-muted">Invoices, receipts, quotations, estimates and purchase orders.</p></a><div className="mt-3 flex flex-wrap gap-x-3 gap-y-2 text-xs">{[["Invoice", "invoice"], ["Receipt", "receipt"], ["Quotation", "quotation"], ["Estimate", "estimate"], ["Purchase order", "purchase-order"]].map(([label, mode]) => <a key={mode} className="min-h-10 inline-flex items-center underline underline-offset-2" href={`/tools/business/document-studio?mode=${mode}`}>{label}</a>)}</div></div>
@@ -126,7 +157,7 @@ function Category() {
                     {visibleLegacyTools.map((tool) => <ToolCard key={tool.id} tool={tool} />)}
                   </div>
                 )}
-                {visibleCount < legacyTools.length ? <div className="mt-4 flex justify-end"><button type="button" onClick={() => setVisibleCount((count) => Math.min(count + 6, legacyTools.length))} className="inline-flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-sm font-semibold text-accent shadow-[var(--shadow-border)] hover:bg-surface-2">See more tools <ArrowRight className="size-4 text-accent" aria-hidden="true" /></button></div> : null}
+                {category !== "ai" && visibleCount < legacyTools.length ? <div className="mt-4 flex justify-end"><button type="button" onClick={() => setVisibleCount((count) => Math.min(count + 6, legacyTools.length))} className="inline-flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-sm font-semibold text-accent shadow-[var(--shadow-border)] hover:bg-surface-2">See more tools <ArrowRight className="size-4 text-accent" aria-hidden="true" /></button></div> : null}
               </>
             )}
           </>}
