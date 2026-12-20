@@ -29,6 +29,7 @@ export type AiMicroToolPageCopy = {
   primaryKeyword?: string;
   supportingKeywords?: readonly string[];
   useCases?: readonly string[];
+  useCaseNote?: string;
   examples?: readonly AiMicroToolExample[];
   relatedCategoryLinks?: readonly AiMicroToolCategoryLink[];
   limitations: readonly string[];
@@ -734,9 +735,6 @@ const AI_MICRO_TOOL_LIMITATION_ADDENDUM = [
   "Do not use placeholder values or inferred claims as facts; replace them with information confirmed from the original source or remove them before reuse.",
 ];
 
-const AI_MICRO_TOOL_PROCESSING_ADDENDUM =
-  "The action notice is the source of truth for the selected operation and deployment. Check it for any external service, consent step, file handling, format or size limit, and applicable retention conditions before submitting; avoid sensitive material when those details are not clear.";
-
 const AI_MICRO_TOOL_USE_CASES: Record<string, readonly string[]> = {
   "seo-content-planning": [
     "An editor has a confirmed topic and audience but needs a clearer brief before delegating research or drafting.",
@@ -1091,6 +1089,9 @@ const AI_MICRO_TOOL_LIMITATIONS_COMMON = [
 const AI_MICRO_TOOL_PROCESSING_COMMON =
   "The action notice is the source of truth for the selected operation and deployment. Check it for any external service, consent step, file handling, format or size limit, and applicable retention conditions before submitting; avoid sensitive material when those details are not clear.";
 
+const AI_MICRO_TOOL_USE_CASE_NOTE =
+  "For each use, confirm the intended audience, source details, output format and approval requirements. Treat the suggestion as a draft, keep a copy of important source material, and check factual or consequential claims before sharing.";
+
 export function getAiMicroToolSeoContent(toolId: string): AiMicroToolPageCopy | undefined {
   if (!Object.hasOwn(AI_MICRO_TOOL_SEO_CONTENT, toolId)) return undefined;
   const id = toolId as AiMicroToolId;
@@ -1106,12 +1107,15 @@ export function getAiMicroToolSeoContent(toolId: string): AiMicroToolPageCopy | 
   return {
     ...content,
     ...research,
+    useCaseNote: AI_MICRO_TOOL_USE_CASE_NOTE,
     intro: [content.intro, AI_MICRO_TOOL_INTRO_CONTEXT[content.cluster], AI_MICRO_TOOL_INTRO_COMMON].join(" "),
     directAnswer: [content.directAnswer, AI_MICRO_TOOL_ANSWER_COMMON].join(" "),
     howTo: [...content.howTo, AI_MICRO_TOOL_HOWTO_COMMON],
-    capabilities: [...content.capabilities, ...AI_MICRO_TOOL_CAPABILITY_ADDENDUM, ...AI_MICRO_TOOL_CAPABILITIES_COMMON],
+    capabilities: content.tier === "A"
+      ? [...content.capabilities, ...AI_MICRO_TOOL_CAPABILITY_ADDENDUM, ...AI_MICRO_TOOL_CAPABILITIES_COMMON]
+      : [...content.capabilities, ...AI_MICRO_TOOL_CAPABILITY_ADDENDUM.slice(0, 2), ...AI_MICRO_TOOL_CAPABILITIES_COMMON.slice(0, 2)],
     limitations: [...content.limitations, ...AI_MICRO_TOOL_LIMITATION_ADDENDUM, ...AI_MICRO_TOOL_LIMITATIONS_COMMON],
-    processing: [content.processing, AI_MICRO_TOOL_PROCESSING_ADDENDUM, AI_MICRO_TOOL_PROCESSING_COMMON].join(" "),
+    processing: [content.processing, AI_MICRO_TOOL_PROCESSING_COMMON].join(" "),
     faqs: content.faqs,
     related: content.related,
   };
