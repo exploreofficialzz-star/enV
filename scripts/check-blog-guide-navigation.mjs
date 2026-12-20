@@ -80,7 +80,7 @@ try {
     "The Blogs & Guides index must retain its existing Load more guides control.",
   );
 
-  await page.getByRole("link", { name: "All enV guides", exact: true }).waitFor({ state: "visible" });
+  await page.getByRole("link", { name: "All tool guides", exact: true }).waitFor({ state: "visible" });
   for (const articlePath of [
     "/blog/a-more-private-way-to-use-online-tools",
     "/blog/designing-tools-that-feel-simple",
