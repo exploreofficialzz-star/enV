@@ -128,7 +128,7 @@ test("calculator exercise families stay usable but do not enter SEO discovery", 
 });
 
 
-test("Accessibility discovery metadata stays separate from the product UI", () => {
+test("Accessibility and AI discovery copy remains available below the tools in user-accessible accordions", () => {
   const generator = readFileSync(new URL("./generate-seo-artifacts.mjs", import.meta.url), "utf8");
   const seoCheck = readFileSync(new URL("./check-seo-artifacts.mjs", import.meta.url), "utf8");
   const metadata = readFileSync(new URL("../src/lib/seo-metadata.ts", import.meta.url), "utf8");
@@ -161,6 +161,8 @@ test("Accessibility discovery metadata stays separate from the product UI", () =
   assert.ok(hubRoute.includes('meta.description + " Browse available "'), "AI category description must remain available to search metadata.");
   assert.ok(hubRoute.includes('categorySchema(meta.name + " tools", description, "/tools/" + params.category, publicTools.slice(0, 6))'), "AI category CollectionPage structured data must remain enabled.");
   assert.ok(toolShell.includes("AccessibilityStudioDiscovery tool={tool}"), "Individual Accessibility Studio guidance must render beneath the tool interface.");
+  assert.ok(toolShell.includes("const discoveryDescription = offlineAwareToolDescription(tool);"), "The visible tool summary must use normal product copy, not the SEO-specific Studio description.");
+  assert.ok(!toolShell.includes("ACCESSIBILITY_STUDIO_CONTENT"), "SEO-specific Studio copy must not be injected into the visible tool summary or related-tool cards.");
   assert.ok(accessibilityUi.includes("Accessibility reference and Studio guidance"), "Studio discovery content must be user-accessible in a details accordion.");
   assert.ok(toolRoute.includes("ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription"), "Canonical Studio descriptions must remain in search metadata.");
   assert.ok(toolRoute.includes("robots: " + '"noindex,follow"'));
