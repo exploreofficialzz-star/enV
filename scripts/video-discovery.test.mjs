@@ -146,6 +146,18 @@ test("Video Compressor exposes the generated browser WebM as a downloadable file
   assert.ok(engine.slice(start, end).includes("downloadBlob(blob,"), "The compressed WebM result must be offered as a download.");
 });
 
+test("Video guides describe the real editing and subtitle controls", () => {
+  const tools = getToolsByCategory("video");
+  const byId = (id) => tools.find((tool) => tool.id === id);
+  const trimmer = byId("video-trimmer");
+  const crop = byId("video-crop");
+  const subtitle = byId("video-to-subtitles");
+  assert.ok(trimmer && crop && subtitle);
+  assert.ok(videoToolGuideSteps(trimmer).some((step) => step.includes("start and end positions")));
+  assert.ok(videoToolGuideSteps(crop).some((step) => step.includes("X and Y offsets")));
+  assert.ok(videoToolGuideSteps(subtitle).some((step) => step.includes("SRT file")));
+});
+
 test("Video discovery provides tool-specific instructions for local transcription and compression", () => {
   const tools = getToolsByCategory("video");
   const transcription = tools.find((tool) => tool.id === "video-to-text");
