@@ -10,7 +10,7 @@ import {
 } from "./accessibility-discovery.ts";
 import { ACCESSIBILITY_STUDIO_GUIDES, accessibilityStudioGuideForId } from "./accessibility-studio-guides.ts";
 import { getToolsByCategory } from "./registry.ts";
-import { accessibilityHubSchema, accessibilityStudioSchema } from "./seo-metadata.ts";
+import { accessibilityHubSchema, accessibilityStudioSchema, canonicalToolPath } from "./seo-metadata.ts";
 
 const expectedStudioIds = [
   "contrast-checker",
@@ -154,6 +154,14 @@ test("each Studio has a complete, verified research content brief", () => {
   assert.equal(Object.keys(ACCESSIBILITY_STUDIO_GUIDES).length, 8);
 });
 
+test("every displayed WCAG criterion has an official WCAG 2.2 reference anchor", async () => {
+  const componentSource = await readFile(new URL("../components/tools/accessibility-discovery.tsx", import.meta.url), "utf8");
+  assert.match(componentSource, /https:\/\/www\.w3\.org\/TR\/WCAG22\/#/);
+  const anchorIds = new Set([...componentSource.matchAll(/^\s*"([0-9]+\\.[0-9]+\\.[0-9]+)":/gm)].map((match) => match[1]));
+  const referencedIds = new Set(Object.values(ACCESSIBILITY_STUDIO_CONTENT).flatMap((copy) => copy.criteria.map((criterion) => criterion.id)));
+  for (const id of referencedIds) assert.ok(anchorIds.has(id), "Missing WCAG 2.2 anchor for " + id);
+});
+
 test("Accessibility structured data matches visible Studio and hub content", () => {
   const tools = getToolsByCategory("accessibility");
   assert.equal(tools.length, 8);
@@ -183,5 +191,13 @@ test("Accessibility structured data matches visible Studio and hub content", () 
   const hubPage = hubGraph.find((node) => node["@type"] === "WebPage");
   assert.equal(hubFaq?.mainEntity?.length, ACCESSIBILITY_HUB_CONTENT.faqs.length);
   assert.equal(hubPage?.url, "https://envtools.store/tools/accessibility");
+  const hubCollection = hubGraph.find((node) => node["@type"] === "CollectionPage");
+  const hubItems = hubCollection?.mainEntity?.itemListElement ?? [];
+  assert.equal(hubItems.length, 8, "Accessibility hub must link to exactly eight canonical Studio pages");
+  assert.deepEqual(
+    hubItems.map((item: any) => item.url).sort(),
+    tools.map((tool) => "https://envtools.store" + canonicalToolPath(tool)).sort(),
+    "Hub ItemList must use all canonical Studio URLs",
+  );
   assert.ok(hubGraph.some((node) => node["@type"] === "BreadcrumbList"));
 });
