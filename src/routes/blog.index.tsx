@@ -257,7 +257,7 @@ function BlogIndex() {
                 <p className="mt-1 text-sm text-muted">Explore product notes alongside Accessibility and AI category guides.</p>
               </div>
               <a href="/blog?view=articles" className="text-sm font-semibold text-accent underline underline-offset-4">
-                Browse article collection
+                Browse articles and guides
               </a>
             </div>
             <ul className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -285,9 +285,9 @@ function BlogIndex() {
               </a>
             </div>
             <div className="max-w-3xl">
-              <h2 className="text-2xl font-semibold tracking-tight text-fg">Articles &amp; product guides</h2>
+              <h2 className="text-2xl font-semibold tracking-tight text-fg">Articles &amp; category guides</h2>
               <p className="mt-2 text-sm leading-6 text-muted">
-                Long-form explanations of enV's product principles, privacy, security, and design decisions.
+                Long-form explanations of enV's product principles, privacy, security, Accessibility workflows, and AI micro-tools.
                 Use the search field to find an article by its title or subject.
               </p>
             </div>
