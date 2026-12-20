@@ -24,7 +24,7 @@ import {
 
 import { type Action, type ColorStudioMode, type Kind, parseToolId } from "./accessibility-engine-utils";
 import { auditAccessibilityMarkup, formatAccessibilityAuditCsv, formatAccessibilityAuditJson, scanMarkupWithAxe } from "@/lib/engines/accessibility-audit";
-import { accessibilityKindFromToolId, accessibilityStudioForKind } from "@/lib/accessibility-studios";
+import { accessibilityKindFromToolId, accessibilityModesForKind, accessibilityStudioForKind } from "@/lib/accessibility-studios";
 import { apcaContrast } from "@/lib/engines/accessibility-apca";
 import { calculateReadabilityMetrics } from "@/lib/engines/accessibility-text";
 
@@ -852,8 +852,10 @@ export function AccessibilityEngine({ toolId, initialMode, initialOp }: { toolId
   const parsed = parseToolId(toolId);
   const kind = accessibilityKindFromToolId(toolId) as Kind;
   const studio = accessibilityStudioForKind(kind);
-  const supportedActions: Action[] = ["checker", "generator", "helper", "preview", "simulator"];
-  const requestedAction = supportedActions.includes(initialMode as Action) ? initialMode as Action : parsed.action;
+  const supportedActions = accessibilityModesForKind(kind);
+  const requestedAction = supportedActions.includes(initialMode as Action)
+    ? initialMode as Action
+    : supportedActions.includes(parsed.action as Action) ? parsed.action : "checker";
   const colorModes: Record<Action, ColorStudioMode> = {
     checker: "check", generator: "export", helper: "fix", preview: "preview", simulator: "vision",
   };
@@ -889,7 +891,7 @@ function AccessibilityStudioForm({ toolId, kind, initialAction, initialOp, studi
   const actionModes: Array<{ id: Action; label: string }> = [
     { id: "checker", label: "Check" }, { id: "generator", label: "Generate" }, { id: "helper", label: "Coach / fix" },
     { id: "preview", label: "Preview" }, { id: "simulator", label: "Test" },
-  ];
+  ].filter((mode) => mode.id === "checker" || accessibilityModesForKind(kind).includes(mode.id));
   const runAxe = async () => {
     setAxeRunning(true);
     try {
