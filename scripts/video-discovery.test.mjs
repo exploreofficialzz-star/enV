@@ -11,6 +11,7 @@ import {
   videoToolDirectAnswer,
   videoRelatedToolIds,
   VIDEO_CATEGORY_CONTENT,
+  VIDEO_PLATFORM_PRESETS,
   VIDEO_PLATFORM_REFERENCE_DATA,
 } from "../src/lib/video-discovery.ts";
 import { buildSeoArtifacts } from "./generate-seo-artifacts.mjs";
@@ -112,6 +113,19 @@ test("every indexed video page exposes two or three workflow-adjacent video link
   }
   const source = readFileSync(new URL("../src/components/tools/tool-shell.tsx", import.meta.url), "utf8");
   assert.ok(source.includes("videoRelatedToolIds(tool.id)"), "The live ToolShell must render the selected Video cross-links.");
+});
+
+test("all ten platform preset cards link to a real tool entry or a specific preset guidance anchor", () => {
+  const videoTools = getToolsByCategory("video");
+  const component = readFileSync(new URL("../src/components/tools/video-category-discovery.tsx", import.meta.url), "utf8");
+  assert.equal(VIDEO_PLATFORM_PRESETS.length, 10);
+  for (const preset of VIDEO_PLATFORM_PRESETS) {
+    const tool = videoTools.find((candidate) => candidate.slug === preset.slug || candidate.id === preset.slug);
+    assert.ok(tool, preset.name + " must resolve to a registered platform preset entry.");
+    assert.ok(component.includes('id={"video-tool-" + tool.id}'), "Consolidated platform entries need stable in-page anchors.");
+  }
+  assert.ok(component.includes('"#video-tool-" + preset.tool.id'), "Hub-only platform cards must jump to their real grouped helper, not back to the page top.");
+  assert.ok(component.includes('"#video-cluster-platform-presets"'), "A missing preset fallback must land on the grouped platform directory.");
 });
 
 test("the video hub links only the adjacent Audio, Image and Design categories", () => {
