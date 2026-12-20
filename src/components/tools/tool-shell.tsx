@@ -8,7 +8,7 @@ import { ADSTERRA_ACCESS_LOAD_TIMEOUT_MS, hasVisibleAdsterraPlacement, waitForAd
 import { ADSTERRA_TOKEN_FALLBACK_CHANGED_EVENT, getAdsterraTokenFallback, setAdsterraTokenFallback, shouldUseAdsterraForAccess } from "@/lib/ads/access-mode";
 import { recordAnalyticsEvent, recordToolExecutionResult } from "@/lib/analytics/client";
 import { toolDocumentationPath } from "@/lib/tool-documentation";
-import { getRelatedTools, getToolById, toolPath } from "@/lib/registry";
+import { getRelatedTools, getToolById, getToolsByCategory, toolPath } from "@/lib/registry";
 import { ACCESSIBILITY_STUDIO_CONTENT } from "@/lib/accessibility-discovery";
 import { accessibilityPeerStudioIds } from "@/lib/accessibility-discovery";
 import { applyViewMode, usePrefs } from "@/lib/storage";
@@ -16,6 +16,7 @@ import { CATEGORY_MAP } from "@/data/categories";
 import type { ToolMeta } from "@/types/tool";
 import { offlineAwareToolDescription } from "@/lib/offline/capabilities";
 import { aiMicroToolSummary } from "@/lib/ai-micro-tools-discovery";
+import { AiMicroToolDiscovery } from "@/components/tools/ai-micro-tools-discovery";
 import { Button } from "@/components/ui/button";
 import { ComingSoonBadge } from "@/components/tools/coming-soon";
 import { ToolAppIcon } from "@/components/tools/tool-app-icon";
@@ -1133,6 +1134,7 @@ export function ToolShell({
 
       </section>
 
+      {tool.category === "ai" ? <AiMicroToolDiscovery tool={tool} tools={getToolsByCategory("ai")} /> : null}
 
       {related.length > 0 ? (
         <section className="mt-10">
