@@ -1,4 +1,5 @@
 import { CATEGORIES } from "@/data/categories";
+import { aiMicroToolGuide, aiMicroToolSummary } from "@/lib/ai-micro-tools-discovery";
 import { BUSINESS_STUDIO_ENTRY_ANCHORS } from "@/lib/business-studios-catalog";
 
 import { calculators } from "@/lib/engines/formulas";
@@ -141,7 +142,7 @@ const CATEGORY_ADVICE: Partial<Record<CategoryId, CategoryAdvice>> = {
     verify: "Network conditions, DNS records, geolocation estimates, and service responses can change by time and vantage point. Treat the result as a point-in-time observation and confirm critical findings from an authoritative system.",
   },
   ai: {
-    prepare: "Define the task, intended audience, source facts, and constraints before providing a prompt or source text. Supply only the context needed for the result and avoid confidential data unless the page's processing notice authorizes its use.",
+    prepare: "Identify the writing task, intended audience, source facts and constraints before entering content. Supply the context needed for the result and follow the processing notice shown by the selected tool.",
     verify: "Review generated content for accuracy, completeness, tone, unintended assumptions, and unsupported claims. Generated text is a draft to evaluate, not evidence that its facts or recommendations have been verified.",
     responsibleUse: "Disclose and review AI-generated material where appropriate. Do not rely on generated output alone for high-impact medical, legal, financial, safety, or eligibility decisions.",
   },
@@ -307,7 +308,7 @@ const CATEGORY_TASK_GUIDANCE: Partial<Record<CategoryId, ToolSpecificGuidance>> 
     validation: "Treat remote results as observations from a particular time and vantage point. They may not reflect every network, region, resolver, or access policy.",
   },
   ai: {
-    overview: "AI-assisted tools generate or transform content from prompts and source information. Define the task, audience, tone and constraints clearly so the result can be evaluated against a concrete purpose.",
+    overview: "These writing utilities draft, organise or transform content from the inputs shown by each tool. Define the task, audience, tone and constraints clearly so the result can be evaluated against a concrete purpose.",
     example: "Run a focused prompt with a small amount of non-sensitive context. Review the result, identify missing or unsupported claims, and refine the request only through controls that the page actually provides.",
     validation: "Verify factual claims, names, figures, dates, and links before publication. Generated material is not independently verified evidence and should not be the sole basis of a high-impact decision.",
   },
@@ -454,6 +455,7 @@ export function toolDocumentationSummary(tool: ToolMeta): string {
   const name = tool.name.trim();
   const engine = tool.engine.type;
 
+  if (tool.category === "ai") return aiMicroToolSummary(tool.id);
   if (engine === "calculator") {
     return `Use ${name} to calculate results from the values you enter. Confirm the field labels, units, and assumptions, then check the output before relying on it.`;
   }
@@ -843,6 +845,10 @@ function toolSpecificGuidanceBase(tool: ToolMeta): ToolSpecificGuidance {
   const category = tool.category;
   const studioGuidance = STUDIO_TASK_GUIDANCE[id];
   if (studioGuidance) return studioGuidance;
+  if (category === "ai") {
+    const guidance = aiMicroToolGuide(id);
+    if (guidance) return guidance;
+  }
 
   if (category === "celebrations" && id.endsWith("-page-generator")) {
     return {
@@ -1529,6 +1535,9 @@ function outputAdvice(tool: ToolMeta): string {
 }
 
 function processingAdvice(tool: ToolMeta): string {
+  if (tool.category === "ai") {
+    return "Processing and access requirements can differ by writing operation and deployment. Review the notice shown by the selected tool before submitting content, and do not include sensitive material unless you are authorised to provide it.";
+  }
   if (tool.clientSide && tool.requiresBackend) {
     return "The catalogue marks this tool as both client-side capable and backend-dependent. Its workflow may combine browser-side interaction or processing with a connected service. Read the tool's own notice for the exact data path of the operation you are about to run; do not assume every step stays on the device.";
   }
