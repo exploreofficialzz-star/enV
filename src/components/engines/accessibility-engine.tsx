@@ -750,7 +750,7 @@ function ColorVisionContexts({ foreground, background, compact = false }: { fore
     <section className="space-y-3" aria-labelledby="vision-preview-heading">
       <div>
         <h2 id="vision-preview-heading" className="text-base font-semibold">Side-by-side color-vision preview</h2>
-        <p className="text-sm text-muted">Matrix approximations are illustrative, not clinical. Never communicate meaning by color alone. Full simulation is free here — many tools lock this behind paid plans.</p>
+        <p className="text-sm text-muted">Color-vision matrix approximations are illustrative, not clinical. They help compare visual differences, but they do not determine whether information is clear. Never communicate meaning by color alone.</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {modes.map(([name, fg, bg]) => (
