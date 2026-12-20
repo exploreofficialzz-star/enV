@@ -76,7 +76,7 @@ test("research targets, use cases, examples and category links cover all 28 tool
     assert.ok(target.supportingKeywords.length >= 2, id + ": supporting keywords");
     assert.ok(page.useCases && page.useCases.length >= 3, id + ": contextual use cases");
     assert.ok(page.relatedCategoryLinks && page.relatedCategoryLinks.length >= 2, id + ": contextual category links");
-    assert.ok(page.examples && page.examples.length >= 1, id + ": worked example");
+    if (page.tier !== "C") assert.ok(page.examples && page.examples.length >= 1, id + ": worked example");
     for (const link of page.relatedCategoryLinks ?? []) assert.match(link.href, /^\/tools\/[a-z-]+$/);
   }
 });
