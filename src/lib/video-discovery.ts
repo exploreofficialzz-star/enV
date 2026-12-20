@@ -670,7 +670,9 @@ export function videoToolFaqs(tool: ToolMeta) {
   const processingLabel = videoProcessingLabel(tool);
   const processAnswer = tool.id === "video-to-text"
     ? "Video to Text uses the multilingual Whisper Base Q5_1 model on this device. The selected video is not uploaded for transcription; the one-time model download requires an internet connection."
-    : processingLabel === "Calculator / reference"
+    : tool.id === "media-backend-checker"
+      ? "This diagnostic checks the enV media gateway configuration and does not upload a video. Actual processor readiness and upload authorization are confirmed when a media job is submitted."
+      : processingLabel === "Calculator / reference"
       ? "This is a calculator or platform reference workflow. It uses the values or settings you enter; a video file is not sent to the enV media processor for this calculation."
       : processingLabel === "Browser / local"
         ? "This workflow is marked for browser-side execution. Processing depends on browser APIs, available codecs and device resources; review the tool's on-screen notice before starting."
