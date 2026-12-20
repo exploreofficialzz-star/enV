@@ -6281,6 +6281,8 @@
 - [Understanding enV tokens, estimates, and charges](https://envtools.store/blog/how-env-tokens-are-designed-to-work): An accessible overview of fractional accounting, task-based costs, and the safeguards needed before token pricing can be treated as a live quote.
 - [Designing offline workflows that protect wallet integrity](https://envtools.store/blog/offline-tools-and-wallet-safety): How bounded offline allowances, duplicate-resistant synchronization, and honest recovery behavior can reduce financial risk when a device reconnects.
 - [A large toolkit with a simpler user experience](https://envtools.store/blog/designing-tools-that-feel-simple): How consistent navigation, focused one-step utilities, and deeper workspaces can help enV serve a broad range of tasks without overwhelming people.
+- [Accessibility Studios: a practical WCAG 2.2 guide](https://envtools.store/blog/accessibility-studios-guide): Explore eight browser-based Studios for WCAG 2.2 contrast, alt text, focus, readability, ARIA, motion, keyboard access, and accessible forms.
+- [enV AI micro-tools: what they do and how to choose them](https://envtools.store/blog/ai-micro-tools-guide): Draft and refine short text such as titles, bios, captions and prompts. Each tool explains whether it uses local templates or optional AI assistance.
 
 ## Documentation and discovery
 - Each available tool has a detailed guide at /blog/tool-{tool-id}.
