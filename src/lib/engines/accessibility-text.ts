@@ -45,3 +45,17 @@ export function calculateReadabilityMetrics(text: string): AccessibilityReadabil
     gunningFog: 0.4 * (wordsPerSentence + 100 * complexWordRatio),
   };
 }
+
+export type CssFontSizeConversion = { pixels: number; rem: number };
+
+/** Convert a px or rem font-size value using the supplied CSS root font size. */
+export function convertCssFontSize(value: string, rootFontSizePx = 16): CssFontSizeConversion | null {
+  if (!Number.isFinite(rootFontSizePx) || rootFontSizePx <= 0) return null;
+  const normalized = value.trim();
+  const match = normalized.match(/^([+]?(?:\\d+\\.?\\d*|\\.\\d+))(px|rem)?$/i);
+  if (!match) return null;
+  const amount = Number(match[1]);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const pixels = match[2]?.toLowerCase() === "rem" ? amount * rootFontSizePx : amount;
+  return { pixels, rem: pixels / rootFontSizePx };
+}
