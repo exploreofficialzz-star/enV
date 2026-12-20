@@ -11,6 +11,8 @@ export const AI_MICRO_TOOL_IDS = [
 export type AiMicroToolId = (typeof AI_MICRO_TOOL_IDS)[number];
 export type AiMicroToolTier = "A" | "B" | "C";
 
+export type AiMicroToolExample = { label: string; input: string; output: string };
+export type AiMicroToolCategoryLink = { label: string; href: string };
 export type AiMicroToolFaq = { question: string; answer: string };
 export type AiMicroToolSource = { label: string; url: string };
 export type AiMicroToolPageCopy = {
@@ -23,6 +25,12 @@ export type AiMicroToolPageCopy = {
   howTo: readonly string[];
   capabilities: readonly string[];
   example?: { label: string; input: string; output: string };
+  /** Paper-aligned research fields are attached by getAiMicroToolSeoContent. */
+  primaryKeyword?: string;
+  supportingKeywords?: readonly string[];
+  useCases?: readonly string[];
+  examples?: readonly AiMicroToolExample[];
+  relatedCategoryLinks?: readonly AiMicroToolCategoryLink[];
   limitations: readonly string[];
   processing: string;
   faqs: readonly AiMicroToolFaq[];
@@ -699,6 +707,370 @@ export const AI_MICRO_TOOL_SEO_CONTENT: Record<AiMicroToolId, AiMicroToolPageCop
     related: ["content-brief-generator", "prompt-generator", "social-hook-generator"],
   }),
 };
+
+
+const AI_MICRO_TOOL_INTRO_CONTEXT: Record<string, string> = {
+  "seo-content-planning": "It is most useful when a page has a defined reader and purpose but still needs structured editorial material. Pair the result with source checks and the next content step rather than treating a draft as publish-ready evidence.",
+  "llm-prompt-engineering": "Use it when preparing instructions for a separate model or workflow. The value is in making the task, context, constraints and requested output inspectable before the next system responds.",
+  "ecommerce-conversion-copy": "Use it to explore commercial wording from real product and campaign details. Confirm specifications, compatibility, prices, claims and promotional conditions against the approved product information before publication.",
+  "social-video-packaging": "Use it to prepare supporting copy for an actual post or video. Check that the opening, caption and description accurately match the media, the intended audience and the current rules of the publishing platform.",
+  "workplace-career-decisions": "Use it to organize supplied responsibilities, meeting details and decisions. Confirm names, owners, dates, results and commitments with the people or records responsible for them before sharing the draft.",
+  "text-transformation": "Use it when supplied wording needs a clearer structure, a different tone or a different length. Compare the result with the original so qualifications, facts and important context are not lost or added.",
+  "ideation-headlines": "Use it early in a creative brief when you need several possible directions. Select ideas that fit the real audience and brief, then check originality, accuracy and brand fit before using them."
+};
+
+const AI_MICRO_TOOL_HOWTO_ADDENDUM =
+  "Before generating, check each field label and example placeholder, then provide only details relevant to the task. After generation, compare the result with the original input, correct unsupported additions, and remove placeholder text before copying, exporting or publishing. Where an audience, platform or format matters, validate the draft against its current requirements.";
+
+const AI_MICRO_TOOL_CAPABILITY_ADDENDUM = [
+  "Uses the fields exposed for this task to organize the supplied subject, audience, tone, constraints or source material.",
+  "Keeps the requested output type distinct from other drafting tasks rather than treating every brief as the same format.",
+  "Allows you to inspect and edit the resulting wording before moving it into a document, page or other workflow.",
+  "Makes the draft easier to compare with the source notes, intended audience and next step.",
+];
+
+const AI_MICRO_TOOL_LIMITATION_ADDENDUM = [
+  "A polished draft is not validation: independently verify names, dates, figures, citations, rights, product specifications, platform rules and accessibility requirements that matter to the task.",
+  "Do not use placeholder values or inferred claims as facts; replace them with information confirmed from the original source or remove them before reuse.",
+];
+
+const AI_MICRO_TOOL_PROCESSING_ADDENDUM =
+  "The action notice is the source of truth for the selected operation and deployment. Check it for any external service, consent step, file handling, format or size limit, and applicable retention conditions before submitting; avoid sensitive material when those details are not clear.";
+
+const AI_MICRO_TOOL_USE_CASES: Record<string, readonly string[]> = {
+  "seo-content-planning": [
+    "An editor has a confirmed topic and audience but needs a clearer brief before delegating research or drafting.",
+    "A writer needs to turn an approved brief into a logical article outline and identify which claims still need reliable sources.",
+    "A site owner wants draft FAQ questions or a page description that can be checked against the finished page before publishing.",
+  ],
+  "llm-prompt-engineering": [
+    "A team member has a broad instruction and wants to specify the task, source context, constraints and required response format.",
+    "A student or analyst needs a reusable prompt for a recurring task and wants to inspect assumptions before passing it to another model.",
+    "A developer is preparing a prompt for a separate coding or analysis workflow and needs the request to be easier to test.",
+  ],
+  "ecommerce-conversion-copy": [
+    "A merchant is preparing a first draft from confirmed product features and needs to check every specification before it reaches a product page.",
+    "A campaign owner wants alternative ad or call-to-action wording that can be reviewed against the actual offer and its conditions.",
+    "A catalogue editor needs a clearer product title or feature-to-benefit explanation for a specific audience and channel.",
+  ],
+  "social-video-packaging": [
+    "A creator has finished a video and needs title, caption or description options that accurately represent its subject and content.",
+    "A social manager wants to adapt an opening hook to a campaign while keeping the claim consistent with the post itself.",
+    "A publisher is preparing several assets and needs a consistent set of supporting copy before checking platform-specific limits.",
+  ],
+  "workplace-career-decisions": [
+    "A job seeker wants to express a real responsibility more clearly and needs to confirm every metric and achievement before adding it to a CV.",
+    "A facilitator is preparing a meeting and needs a time-boxed agenda that can be checked with participants before it is shared.",
+    "A team is organizing follow-up notes or comparing options and needs owners, dates, assumptions and unresolved questions made explicit.",
+  ],
+  "text-transformation": [
+    "A writer needs to tighten a long passage without removing essential caveats, quantities or conditions.",
+    "A colleague wants to restructure rough notes into a fuller draft while supplying the facts and examples that must remain accurate.",
+    "An editor needs alternative wording for a specific audience while preserving the original meaning and any required qualifications.",
+  ],
+  "ideation-headlines": [
+    "A creator needs starting points for a headline before choosing a format-specific title tool.",
+    "A small team is exploring possible content directions and wants ideas to compare against an approved brief.",
+    "A writer needs to move from a broad subject to a shortlist of concepts that can be researched and developed further.",
+  ],
+};
+
+const AI_MICRO_TOOL_CATEGORY_LINKS: Record<string, readonly AiMicroToolCategoryLink[]> = {
+  "seo-content-planning": [
+    { label: "Marketing tools", href: "/tools/marketing" },
+    { label: "Personal Utilities", href: "/tools/personal" },
+  ],
+  "llm-prompt-engineering": [
+    { label: "Developer tools", href: "/tools/developer" },
+    { label: "Productivity tools", href: "/tools/productivity" },
+  ],
+  "ecommerce-conversion-copy": [
+    { label: "E-commerce tools", href: "/tools/ecommerce" },
+    { label: "Marketing tools", href: "/tools/marketing" },
+  ],
+  "social-video-packaging": [
+    { label: "Social media tools", href: "/tools/social" },
+    { label: "Creators & music tools", href: "/tools/creators" },
+  ],
+  "workplace-career-decisions": [
+    { label: "Career tools", href: "/tools/career" },
+    { label: "Productivity tools", href: "/tools/productivity" },
+  ],
+  "text-transformation": [
+    { label: "Text tools", href: "/tools/text" },
+    { label: "Personal Utilities", href: "/tools/personal" },
+  ],
+  "ideation-headlines": [
+    { label: "Marketing tools", href: "/tools/marketing" },
+    { label: "Creators & music tools", href: "/tools/creators" },
+  ],
+};
+
+const example = (label: string, input: string, output: string): AiMicroToolExample => ({ label, input, output });
+
+export const AI_MICRO_TOOL_RESEARCH_TARGETS: Record<AiMicroToolId, {
+  primaryKeyword: string;
+  supportingKeywords: readonly string[];
+  additionalExamples?: readonly AiMicroToolExample[];
+}> = {
+  "alt-text-generator": {
+    primaryKeyword: "alt text generator",
+    supportingKeywords: ["image alt text", "write image descriptions", "WCAG image alternatives"],
+    additionalExamples: [
+      example("Product image with verified details", "A product photo shows a blue ceramic mug with a wide handle. The page already names the product.", "Blue ceramic mug with a wide handle"),
+    ],
+  },
+  "prompt-improver": {
+    primaryKeyword: "prompt improver",
+    supportingKeywords: ["improve AI prompts", "rewrite a prompt", "prompt clarity and constraints"],
+    additionalExamples: [
+      example("Structured task prompt", "Help me prepare a lesson.", "Create a 30-minute beginner lesson on fractions for 10–12-year-old learners. Include one learning objective, a worked example, three practice questions and a short understanding check."),
+    ],
+  },
+  "content-brief-generator": {
+    primaryKeyword: "content brief generator",
+    supportingKeywords: ["SEO content brief", "editorial brief template", "content planning"],
+    additionalExamples: [
+      example("A focused service-page brief", "Topic: bicycle repair service. Audience: commuters. Goal: explain what to prepare before booking.", "A commuter-focused service-page brief covering common repair needs, what details to provide when booking, what to ask the workshop and which claims need confirmation."),
+    ],
+  },
+  "blog-outline-generator": {
+    primaryKeyword: "blog outline generator",
+    supportingKeywords: ["article outline", "blog post structure", "SEO article outline"],
+    additionalExamples: [
+      example("Outline for a practical comparison", "Topic: paper notebooks versus digital notes. Audience: university students.", "Opening question → decision criteria → paper workflow → digital workflow → accessibility and search considerations → trade-offs → practical checklist."),
+    ],
+  },
+  "resume-bullet-generator": {
+    primaryKeyword: "resume bullet generator",
+    supportingKeywords: ["achievement resume bullets", "CV bullet points", "resume action statements"],
+    additionalExamples: [
+      example("Responsibility with a verified result", "Duty: reconciled weekly supplier invoices. Verified result: reduced unresolved entries from 18 to 5.", "Reconciled weekly supplier invoices and reduced unresolved entries from 18 to 5 through a documented review process."),
+    ],
+  },
+  "faq-generator": {
+    primaryKeyword: "FAQ generator",
+    supportingKeywords: ["frequently asked questions", "FAQ questions and answers", "product FAQ draft"],
+    additionalExamples: [
+      example("Questions with approved answers", "Question: Which file types can I upload? Approved answer: PDF and DOCX up to the stated limit.", "Q: Which file types can I upload?\\nA: PDF and DOCX files are accepted within the upload limit shown on the page."),
+    ],
+  },
+  "prompt-generator": {
+    primaryKeyword: "prompt generator",
+    supportingKeywords: ["AI prompt template", "create a structured prompt", "prompt writing"],
+    additionalExamples: [
+      example("Prompt with a clear output format", "Task: compare two project plans.", "Compare Plan A and Plan B using only the supplied documents. Present a table of goals, dependencies, costs, risks and open questions. Cite the source passage for each factual comparison and identify missing information."),
+    ],
+  },
+  "meta-description-generator": {
+    primaryKeyword: "meta description generator",
+    supportingKeywords: ["SEO meta description", "search snippet description", "page description draft"],
+    additionalExamples: [
+      example("Description for a real service page", "Page: a bicycle repair workshop that accepts bookings for brake, gear and tyre checks.", "Book a bicycle service for brake, gear and tyre checks. Review the workshop's service details and prepare the information needed for your visit."),
+    ],
+  },
+  "meeting-action-items": {
+    primaryKeyword: "meeting action items formatter",
+    supportingKeywords: ["meeting action item list", "meeting follow-up notes", "owner and due date tracker"],
+    additionalExamples: [
+      example("Turn an informal note into an action", "Nora | Confirm the venue capacity | 12 May | High", "Owner: Nora | Action: Confirm the venue capacity | Due: 12 May | Priority: High"),
+    ],
+  },
+  "feature-benefit-generator": {
+    primaryKeyword: "feature to benefit converter",
+    supportingKeywords: ["product feature benefits", "value proposition draft", "customer benefit copy"],
+    additionalExamples: [
+      example("Feature with a customer outcome", "Feature: downloadable invoices. Supplied outcome: finance teams can attach the invoice to an expense record.", "Feature: Downloadable invoices\\nCustomer outcome: Finance teams can attach an invoice to an expense record.\\nEvidence to support the claim: Confirm the exported format and supported invoice fields."),
+    ],
+  },
+  "ai-meeting-agenda-generator": {
+    primaryKeyword: "meeting agenda generator",
+    supportingKeywords: ["meeting agenda template", "timed meeting agenda", "agenda by meeting goal"],
+    additionalExamples: [
+      example("Time-boxed project check-in", "Goal: agree the next release milestone. Duration: 30 minutes. Topics: progress, blockers, dependencies, decision.", "Progress — 8 min\\nBlockers — 8 min\\nDependencies — 7 min\\nDecision and owners — 7 min"),
+    ],
+  },
+  "pros-cons-generator": {
+    primaryKeyword: "pros and cons generator",
+    supportingKeywords: ["decision matrix prompts", "compare options", "decision risks and benefits"],
+    additionalExamples: [
+      example("Compare two supplier options", "Option: Supplier B. Upside: shorter delivery distance. Risk: no confirmed weekend support.", "UPSIDE TO VERIFY\\n• Shorter delivery distance\\nRISKS / COSTS TO CHECK\\n• Weekend support is unconfirmed\\nDECISION CRITERIA\\n• Compare delivery commitments and service response in writing"),
+    ],
+  },
+  "youtube-title-helper": {
+    primaryKeyword: "YouTube title helper",
+    supportingKeywords: ["YouTube title ideas", "video title drafts", "video headline options"],
+    additionalExamples: [
+      example("Title ideas from a clear video topic", "Topic: how to clean a laptop keyboard. Audience: first-time laptop owners.", "How to Clean a Laptop Keyboard Safely\\nA Beginner's Checklist for Cleaning a Laptop Keyboard"),
+    ],
+  },
+  "product-title-generator": {
+    primaryKeyword: "product title generator",
+    supportingKeywords: ["ecommerce product titles", "product name ideas", "product listing title"],
+    additionalExamples: [
+      example("Product name options from supplied details", "Product: stainless steel water bottle. Benefit: insulated. Audience: commuters.", "Insulated Stainless Steel Water Bottle for Daily Commuting\\nStainless Steel Water Bottle: Insulated Everyday Design"),
+    ],
+  },
+  "youtube-description-helper": {
+    primaryKeyword: "YouTube description helper",
+    supportingKeywords: ["YouTube video description", "video description template", "video description outline"],
+    additionalExamples: [
+      example("Description structure for a tutorial", "Topic: replace a bicycle inner tube. Points: remove wheel, remove tube, check tyre, fit replacement.", "Tutorial overview\\nWhat you will need\\n1. Remove the wheel\\n2. Check the tyre\\n3. Fit the replacement tube\\nAdd verified links and chapters before publishing."),
+    ],
+  },
+  "social-hook-generator": {
+    primaryKeyword: "social media hook generator",
+    supportingKeywords: ["social post opening lines", "caption hooks", "opening hook ideas"],
+    additionalExamples: [
+      example("A hook grounded in the post", "Topic: planning a weekly grocery list. Audience: busy households.", "A weekly grocery list can start with three simple checks: what is already in the fridge, what meals are planned and what needs replacing."),
+    ],
+  },
+  "rewrite-helper": {
+    primaryKeyword: "rewrite text online",
+    supportingKeywords: ["rewrite text for clarity", "change writing tone", "paraphrase supplied text"],
+    additionalExamples: [
+      example("Make a notice clearer", "Original: We need you to send the document before we can do anything.", "Please send the document so we can continue with your request."),
+    ],
+  },
+  "call-to-action-generator": {
+    primaryKeyword: "call to action generator",
+    supportingKeywords: ["CTA copy examples", "button text ideas", "marketing call to action"],
+    additionalExamples: [
+      example("Use a specific next step", "Action: View the course outline. Benefit: understand the modules before enrolling.", "View the course outline to review the modules before enrolling."),
+    ],
+  },
+  "product-description-generator": {
+    primaryKeyword: "product description generator",
+    supportingKeywords: ["ecommerce product description", "product copywriting", "product details draft"],
+    additionalExamples: [
+      example("Product copy from confirmed features", "Product: desk lamp. Features: adjustable arm, USB-C power input, three brightness levels.", "A desk lamp with an adjustable arm, USB-C power input and three selectable brightness levels. Confirm the supported power specifications and brightness settings before publishing."),
+    ],
+  },
+  "ad-copy-generator": {
+    primaryKeyword: "ad copy generator",
+    supportingKeywords: ["advertising copy examples", "short ad copy", "campaign headline ideas"],
+    additionalExamples: [
+      example("A restrained campaign draft", "Offer: free delivery on orders over $50. Product: reusable lunch containers.", "Keep lunch organized with reusable containers. Orders over $50 qualify for the stated delivery offer; check the terms before publishing."),
+    ],
+  },
+  "email-generator": {
+    primaryKeyword: "email draft generator",
+    supportingKeywords: ["email writing template", "business email draft", "email from key points"],
+    additionalExamples: [
+      example("Concise appointment follow-up", "Purpose: confirm a consultation. Points: Thursday, 10:00, bring the project brief.", "Subject: Consultation confirmed\\n\\nHello,\\n\\nThis is to confirm our consultation on Thursday at 10:00. Please bring the project brief so we can review the details together.\\n\\nRegards,"),
+    ],
+  },
+  "bio-generator": {
+    primaryKeyword: "short bio generator",
+    supportingKeywords: ["professional bio draft", "creator biography", "short profile description"],
+    additionalExamples: [
+      example("A role-based profile", "Role: independent photographer. Audience: small businesses. Verified detail: product and event photography.", "Independent photographer creating product and event images for small businesses."),
+    ],
+  },
+  "caption-generator": {
+    primaryKeyword: "caption generator",
+    supportingKeywords: ["social media caption ideas", "short post captions", "caption writing"],
+    additionalExamples: [
+      example("A caption grounded in the post", "Topic: a team completing a community garden. Tone: warm. Audience: local residents.", "A shared space grows through small contributions. Thank you to everyone who helped prepare the community garden."),
+    ],
+  },
+  "shorten-helper": {
+    primaryKeyword: "shorten text",
+    supportingKeywords: ["shorten a paragraph", "make writing concise", "reduce word count"],
+    additionalExamples: [
+      example("Shorten a status update", "The team has completed the first review. Two issues remain open. We will confirm the revised delivery date after checking the supplier response.", "The first review is complete. Two issues remain; we will confirm delivery after the supplier responds."),
+    ],
+  },
+  "expand-helper": {
+    primaryKeyword: "expand text",
+    supportingKeywords: ["expand notes into a draft", "develop short notes", "add context to writing"],
+  },
+  "tiktok-caption-helper": {
+    primaryKeyword: "TikTok caption ideas",
+    supportingKeywords: ["TikTok video caption", "short video captions", "TikTok hook and CTA"],
+  },
+  "title-generator": {
+    primaryKeyword: "title ideas",
+    supportingKeywords: ["headline ideas", "general title generator", "content headline suggestions"],
+  },
+  "idea-generator": {
+    primaryKeyword: "idea generator",
+    supportingKeywords: ["topic ideas", "brainstorm prompts", "content idea starters"],
+  },
+};
+
+export type AiMicroToolIndexPolicy = {
+  indexable: boolean;
+  canonicalToolId?: AiMicroToolId;
+  companionToolIds: readonly AiMicroToolId[];
+  rationale: string;
+};
+
+export const AI_MICRO_TOOL_INDEX_POLICY: Partial<Record<AiMicroToolId, AiMicroToolIndexPolicy>> = {
+  "shorten-helper": {
+    indexable: false,
+    companionToolIds: ["rewrite-helper"],
+    rationale: "Tier C companion workflow; retain it in the category directory without a separate search landing page.",
+  },
+  "expand-helper": {
+    indexable: false,
+    companionToolIds: ["rewrite-helper"],
+    rationale: "Tier C companion workflow; retain it as a companion route linked from Rewrite Helper.",
+  },
+  "tiktok-caption-helper": {
+    indexable: false,
+    canonicalToolId: "caption-generator",
+    companionToolIds: ["caption-generator"],
+    rationale: "Tier C platform variant; canonicalize to the general caption page unless distinct TikTok-specific logic is established.",
+  },
+  "title-generator": {
+    indexable: false,
+    companionToolIds: ["youtube-title-helper", "product-title-generator", "blog-outline-generator"],
+    rationale: "Tier C navigation entry; direct users to more specific headline workflows.",
+  },
+  "idea-generator": {
+    indexable: false,
+    companionToolIds: ["prompt-generator", "content-brief-generator"],
+    rationale: "Tier C navigation entry; retain as a directory discovery link without an independent SEO campaign.",
+  },
+};
+
+export function isAiMicroToolIndexable(toolId: string): boolean {
+  const content = getAiMicroToolSeoContent(toolId);
+  if (!content) return true;
+  return content.tier !== "C" && (AI_MICRO_TOOL_INDEX_POLICY[toolId as AiMicroToolId]?.indexable ?? true);
+}
+
+export function getAiMicroToolIndexPolicy(toolId: string): AiMicroToolIndexPolicy {
+  const content = getAiMicroToolSeoContent(toolId);
+  return AI_MICRO_TOOL_INDEX_POLICY[toolId as AiMicroToolId] ?? {
+    indexable: !content || content.tier !== "C",
+    companionToolIds: [],
+    rationale: "Priority AI micro-tool page.",
+  };
+}
+
+export function getAiMicroToolResearchTarget(toolId: string) {
+  const content = getAiMicroToolSeoContent(toolId);
+  if (!content) return undefined;
+  const additionalExample = AI_MICRO_TOOL_RESEARCH_TARGETS[toolId as AiMicroToolId]?.additionalExamples?.[0];
+  return {
+    primaryKeyword: AI_MICRO_TOOL_RESEARCH_TARGETS[toolId as AiMicroToolId]?.primaryKeyword ?? content.seoTitle.split(":")[0].toLowerCase(),
+    supportingKeywords: AI_MICRO_TOOL_RESEARCH_TARGETS[toolId as AiMicroToolId]?.supportingKeywords ?? [],
+    useCases: AI_MICRO_TOOL_USE_CASES[content.cluster] ?? [],
+    examples: [
+      ...(content.example ? [content.example] : []),
+      ...(additionalExample ? [additionalExample] : []),
+    ],
+    relatedCategoryLinks: AI_MICRO_TOOL_CATEGORY_LINKS[content.cluster] ?? [],
+  };
+}
+
+export function getAiMicroToolSeoContent(toolId: string): AiMicroToolPageCopy | undefined {
+  return Object.hasOwn(AI_MICRO_TOOL_SEO_CONTENT, toolId)
+    ? AI_MICRO_TOOL_SEO_CONTENT[toolId as AiMicroToolId]
+    : undefined;
+}
 
 export function getAiMicroToolSeoContent(toolId: string): AiMicroToolPageCopy | undefined {
   return Object.hasOwn(AI_MICRO_TOOL_SEO_CONTENT, toolId)
