@@ -200,6 +200,12 @@ function analyzeHtml(html: string, kind: Kind) {
 
 function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: string; text: string; size: string; lineHeight: string; html: string; role: string; focusWidth?: string; focusOffset?: string; applySpacingOverrides?: boolean; operation?: string }) {
   const { fg, bg, text, size, lineHeight, html, role, focusWidth = "3", focusOffset = "3", applySpacingOverrides = false, operation = "plain-language" } = values;
+  if (action === "helper" && kind === "text-readability" && operation === "font-size") {
+    return `TEXT SIZE / RESIZE COACH\\n\\nUse scalable CSS units and a fluid type scale where useful. Verify text remains readable at 200% resize and the page reflows at 400% zoom without clipped content, lost controls, or unnecessary horizontal scrolling. A font-size value alone is not a WCAG pass/fail result.`;
+  }
+  if (action === "helper" && kind === "text-readability" && operation === "line-height") {
+    return `LINE-HEIGHT / TEXT-SPACING COACH\\n\\nPrefer a unitless line-height multiplier so text can scale with its font size. Check paragraph spacing and allow user overrides of 1.5 line height, 2em paragraph spacing, 0.12em letter spacing, and 0.16em word spacing. Confirm content remains visible and functional in the real layout.`;
+  }
   if (action === "helper") {
     const guidance: Partial<Record<Kind, string>> = {
       "alt-text": "WRITING COACH · Describe the image's purpose in context. Keep essential meaning, omit decorative details, and use alt=\"\" only for decorative images.",
@@ -237,7 +243,9 @@ function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: strin
     if (kind === "aria") return `ACCESSIBILITY TREE PREVIEW\n${analyzeHtml(html, kind)}\n\nInspect the actual browser accessibility tree and test with a screen reader; static markup cannot resolve every computed name or state.`;
     if (kind === "font-size") return `TEXT PREVIEW · 200% RESIZE\nInput size: ${size}\nCompare wrapping, clipping, and overlap at 200% and 400% zoom.`;
     if (kind === "line-height") return `TEXT SPACING PREVIEW\nFont size: ${size} · line-height: ${lineHeight}\nAlso test WCAG text-spacing overrides: 1.5× line height, 2× paragraph spacing, 0.12× letter spacing, and 0.16× word spacing.`;
-    if (kind === "text-readability") return `BEFORE / REVIEW\n${buildOutput(kind, "checker", values)}\n\nEstimates only; this preview does not automatically rewrite the text.`;
+    if (kind === "text-readability" && operation === "font-size") return `TEXT SIZE PREVIEW\\nInput size: ${size}\\nAdjust the preview control below, then inspect wrapping and clipping. Test 200% text resize and 400% page zoom in the complete interface.\\n\\n${buildOutput(kind, "checker", values)}`;
+    if (kind === "text-readability" && operation === "line-height") return `LINE-HEIGHT / SPACING PREVIEW\\nFont size: ${size} · line height: ${lineHeight}\\nEnable the SC 1.4.12 sample override below to test line height, paragraph spacing, letter spacing and word spacing together.\\n\\n${buildOutput(kind, "checker", values)}`;
+    if (kind === "text-readability") return `READABILITY REVIEW\\n${buildOutput(kind, "checker", values)}\\n\\nThe preview shows sample text; a score does not measure comprehension.`;
     if (["contrast", "accessible-color", "color-blindness"].includes(kind)) return `SIDE-BY-SIDE PREVIEW\nOriginal: ${fg} on ${bg}\n\n${buildOutput(kind, "checker", values)}`;
     return `INTERACTIVE PREVIEW\n${analyzeHtml(html, kind)}\n\nStatic preview only; verify with real keyboard and assistive technology.`;
   }
@@ -253,6 +261,9 @@ function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: strin
     }
     if (kind === "color-blindness") return `COLOR-VISION SIMULATION (approximate)\n${buildOutput(kind, "checker", values)}\n\nIllustrative only, not clinical or a substitute for user testing.`;
     if (["keyboard-navigation", "focus-state", "aria", "form"].includes(kind)) return `KEYBOARD + ASSISTIVE-TECHNOLOGY WALKTHROUGH\n1. Tab forward and Shift+Tab backward through controls.\n2. Confirm visible focus and logical order.\n3. Activate with Enter/Space; dismiss with Escape where appropriate.\n4. Check names, roles, values, and errors with a screen reader.\n\n${buildOutput(kind, "checker", values)}`;
+    if (kind === "text-readability" && operation === "font-size") return `TEXT RESIZE / REFLOW WALKTHROUGH\\n1. Increase text to 200% without assistive technology.\\n2. Resize the viewport or zoom to 400% at a 1280 CSS-pixel starting width.\\n3. Check for clipped text, overlap, lost controls, and unnecessary two-dimensional scrolling.\\n4. Repeat with longer labels and error messages.\\n\\nA slider in this Studio is only a sample; test the real page.`;
+    if (kind === "text-readability" && operation === "line-height") return `TEXT SPACING OVERRIDE WALKTHROUGH\\n1. Enable the sample spacing override below.\\n2. Check 1.5 line height, 2em paragraph spacing, 0.12em letter spacing, and 0.16em word spacing.\\n3. Inspect clipping, overlap, focus order and controls.\\n4. Apply the same overrides to the real page and verify content remains available.\\n\\nThe local sample is not a full-page conformance test.`;
+    if (kind === "text-readability") return `READABILITY ESTIMATE WALKTHROUGH\\nReview word, sentence, syllable and complex-word estimates alongside the formulas. Compare copy versions, then ask intended readers whether the meaning is clear. Scores do not measure comprehension or WCAG conformance.\\n\\n${buildOutput(kind, "checker", values)}`;
     if (["font-size", "line-height"].includes(kind)) return `ZOOM SIMULATION CHECKLIST\nAt 200% text resize and 400% viewport zoom, inspect clipping, overlap, horizontal scrolling, and control reachability.\n\n${buildOutput(kind, "preview", values)}`;
     if (kind === "motion") return `REDUCED-MOTION SIMULATION\nEnable the operating-system reduced-motion setting. Confirm non-essential movement stops while essential feedback and meaning remain.\n\n${analyzeHtml(html, kind)}`;
     return `SIMULATION GUIDE\nStatic output cannot reproduce an individual user's assistive technology. Test with real devices and users.\n\n${buildOutput(kind, "checker", values)}`;
@@ -280,6 +291,17 @@ function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: strin
     const ratio = /px$/i.test(lineHeight.trim()) ? (Number.isFinite(lh) && px ? lh / px : Number.NaN) : lh;
     if (action === "generator") return `LINE-HEIGHT SCALE · CSS\n:root {\n  --leading-tight: 1.2;\n  --leading-heading: 1.3;\n  --leading-body: 1.5;\n  --leading-relaxed: 1.75;\n}\n\nbody { line-height: var(--leading-body); }\n\nThese are starting values. Verify user text-spacing overrides and no content is clipped.`;
     return `LINE HEIGHT ${action.toUpperCase()}\n\nFont size: ${size || "16px"}\nLine height: ${lineHeight || "1.5"}\nRatio: ${Number.isFinite(ratio) ? ratio.toFixed(2) : "invalid"}\n\n${Number.isFinite(ratio) && ratio >= 1.5 ? "At or above 1.5× font size; verify the final layout." : "For paragraphs, consider around 1.5× font size or greater."}`;
+  }
+  if (kind === "text-readability" && operation === "font-size") {
+    const px = parsePx(size);
+    return `FONT SIZE CHECK\\n\\nInput: ${size || "(empty)"}\\nEquivalent: ${px === null ? "invalid / unsupported unit" : px.toFixed(2) + "px"}\\n\\nUse this as an input check only. Verify 200% text resize and 400% reflow in your actual page; no single font size guarantees conformance.`;
+  }
+  if (kind === "text-readability" && operation === "line-height") {
+    const px = parsePx(size);
+    const pixelLineHeight = /^\\s*\\d+(?:\\.\\d+)?px\\s*$/i.test(lineHeight);
+    const numericLineHeight = Number.parseFloat(lineHeight);
+    const ratio = pixelLineHeight ? (px && px > 0 ? numericLineHeight / px : Number.NaN) : /^\\s*\\d+(?:\\.\\d+)?\\s*$/.test(lineHeight) ? numericLineHeight : Number.NaN;
+    return `LINE HEIGHT CHECK\\n\\nFont size: ${size || "(empty)"}\\nLine height: ${lineHeight || "(empty)"}\\nRatio: ${Number.isFinite(ratio) ? ratio.toFixed(2) + "× font size" : "invalid"}\\n\\nThe supplied ratio is not a WCAG pass/fail threshold. Also test the full SC 1.4.12 text-spacing override in the layout.`;
   }
   if (kind === "text-readability") {
     const r = calculateReadabilityMetrics(text);
