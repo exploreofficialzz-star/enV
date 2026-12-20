@@ -139,7 +139,7 @@ for (const tool of videoRuntimeTools) {
   routeMap.set(path, {
     path,
     kind: policy.indexable ? "indexable" : "noindex",
-    ...(policy.indexable ? { schema: "SoftwareApplication" } : {}),
+    ...(policy.indexable ? { schema: "WebApplication" } : {}),
     ...(policy.indexable ? {
       expectedTitle: toolSeoTitle(tool, canonicalToolPages),
       expectedDescription: toolSeoDescription(tool, canonicalToolPages),
