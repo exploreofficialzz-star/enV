@@ -49,16 +49,16 @@ test("each canonical Studio has distinct, concise search metadata and a self-con
 });
 
 test("hub metadata and Text Studio scoring match the research and implemented controls", () => {
-  const wordCount = (value: string) => value.trim().split(/\\s+/).filter(Boolean).length;
+  const wordCount = (value: string) => value.trim().split(/\s+/).filter(Boolean).length;
   assert.ok(ACCESSIBILITY_HUB_CONTENT.title.length >= 50 && ACCESSIBILITY_HUB_CONTENT.title.length <= 60);
   assert.ok(wordCount(ACCESSIBILITY_HUB_CONTENT.intro) >= 60 && wordCount(ACCESSIBILITY_HUB_CONTENT.intro) <= 90);
   const textCopy = ACCESSIBILITY_STUDIO_CONTENT["text-readability-checker"];
   const textGuide = accessibilityStudioGuideForId("text-readability-checker");
   assert.match(textCopy.answer, /Gunning Fog/i);
   assert.ok(textCopy.capabilities.some((item) => /Gunning Fog/i.test(item)));
-  assert.ok(textCopy.capabilities.some((item) => /1\\.4\\.12|text-spacing values/i.test(item)));
+  assert.ok(textCopy.capabilities.some((item) => /1\.4\.12|text-spacing values/i.test(item)));
   assert.ok(textGuide?.howTo.some((step) => /Gunning Fog/i.test(step)));
-  assert.ok(textGuide?.howTo.some((step) => /SC 1\\.4\\.12/i.test(step)));
+  assert.ok(textGuide?.howTo.some((step) => /SC 1\.4\.12/i.test(step)));
   assert.ok(textGuide?.limitations.includes("syllable heuristic"));
   assert.ok(textGuide?.faqs.some((faq) => /Gunning Fog/i.test(faq.question)));
 });
