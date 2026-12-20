@@ -47,7 +47,14 @@ const androidSource = readFileSync(android, "utf8");
 const androidClientSource = readFileSync(androidClient, "utf8");
 const androidAssistSource = readFileSync(androidAssist, "utf8");
 const androidAiToolFormSource = readFileSync(androidAiToolForm, "utf8");
-if (/Native deterministic tools remain available offline|Runs locally with deterministic templates|AI is currently unavailable on this deployment\\. The local\\/native tool still works|AI assistance · native Kotlin/.test(androidAiToolFormSource)) {
+const forbiddenAiProcessingCopy = [
+  "Native deterministic tools remain available offline",
+  "Runs locally with deterministic templates",
+  "The local/native tool still works",
+  "AI assistance · native Kotlin",
+  "AI is currently unavailable on this deployment",
+];
+if (forbiddenAiProcessingCopy.some((copy) => androidAiToolFormSource.includes(copy))) {
   fail("Native AI tool forms must not make blanket offline, local-only, or deployment-specific processing claims");
 }
 const androidAssistantSource = readFileSync(androidAssistant, "utf8");
