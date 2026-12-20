@@ -240,12 +240,12 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
     ],
   },
   "text-readability-checker": {
-    intro: "Text & Readability Studio combines English-language readability estimates with a local plain-language drafting helper and text-presentation checks. Paste copy to review Flesch Reading Ease, an approximate Flesch-Kincaid grade and a heuristic Gunning Fog estimate. Then inspect font-size and line-height values or preview text spacing at different sizes. Scores are editing signals, not measures of comprehension, accessibility or conformance.",
+    intro: "Text & Readability Studio combines English-language readability estimates with a local plain-language drafting helper, px/rem conversion and text-presentation previews. Paste copy to review Flesch Reading Ease, an approximate Flesch-Kincaid grade and a heuristic Gunning Fog estimate, then compare two drafts side by side. Preview text size, a 320 CSS-pixel sample viewport and WCAG text-spacing values. Scores are editing signals, not measures of comprehension or conformance.",
     howTo: [
       "Paste English text into the field. The Studio reports word, sentence and syllable counts, Flesch Reading Ease, an approximate Flesch-Kincaid grade and a Gunning Fog estimate based on an estimated count of words with three or more syllables.",
       "Choose Generate, then select a plain-language draft, fluid font-size scale CSS, or line-height scale CSS. Review phrase substitutions for meaning, tone, accuracy and specialist terminology; generated CSS is a starting point, not a conformance verdict.",
-      "Choose Check, enter a CSS font size in px or rem and a unitless or px line-height value, then inspect the converted size and derived ratio. These inputs are not WCAG pass/fail thresholds.",
-      "Choose Preview or Test to adjust sample text size and line height. Enable the WCAG 2.2 SC 1.4.12 text-spacing preview to apply 1.5 line height, 2em paragraph spacing, 0.12em letter spacing and 0.16em word spacing to sample copy.",
+      "Choose Check, enter a CSS font size in px or rem, set the root font size in px, and inspect px/rem equivalents. Enter a unitless or px line-height value to review its ratio; these inputs are not WCAG pass/fail thresholds.",
+      "Choose Preview or Test to compare two draft scores, adjust sample text size and line height, or constrain the font-size sample to 320 CSS pixels. Enable the SC 1.4.12 preview to apply 1.5 line height, 2em paragraph spacing, 0.12em letter spacing and 0.16em word spacing.",
       "Use the preview to spot wrapping, overlap and clipping in the sample. Test 200% text resize and 400% viewport zoom/reflow in the real page, then ask intended readers to review important content.",
     ],
     useCases: [
@@ -263,12 +263,12 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       },
       {
         title: "Text presentation",
-        input: "Font size: 16px · Line height: 1.5",
-        expectedOutput: "The Studio reports the supplied size and line-height relationship and lets you preview text with adjustable size and leading.",
+        input: "Font size: 1rem · Root font size: 16px · Line height: 1.5",
+        expectedOutput: "The checker reports 16px and 1rem equivalents with a 16px root size, then shows the line-height ratio. Preview can compare drafts and apply the specified text-spacing values.",
         note: "A particular font size or line-height is not, by itself, a WCAG pass/fail result.",
       },
     ],
-    limitations: "The readability formulas are English-language estimates based on sentence length, syllables and an estimated count of complex words; the Gunning Fog calculation uses a simple three-syllable heuristic and may misclassify names, compounds or specialist terms. Scores do not measure comprehension, accuracy, tone or translation quality. The phrase helper can alter nuance. The spacing preview is a sample, not a test of a complete page at zoom or user overrides.",
+    limitations: "The readability formulas are English-language estimates based on sentence length, syllables and an estimated count of complex words; Gunning Fog uses a simple three-syllable heuristic and may misclassify names or specialist terms. Scores and side-by-side comparisons do not measure comprehension, accuracy, tone or translation quality. The phrase helper can alter nuance. The px/rem and 320px previews are samples, not tests of a complete page at zoom or user overrides.",
     privacy: "Text and CSS values entered for the Studio's readability and presentation workflows are processed in the browser. The drafting helper applies its local phrase substitutions to the text you provide. Do not interpret this workflow-specific statement as a claim about account, analytics, or every service offered by enV.",
     faqs: [
       {
