@@ -136,6 +136,10 @@ test("browser diagnostic tools require no uploaded media in their guide or FAQ c
   assert.ok(checker);
   assert.match(videoToolFaqs(checker)[1].answer, /No video or audio file is required/);
   assert.ok(videoToolGuideSteps(checker)[0].includes("No video or audio file is required"));
+  const backendChecker = getToolsByCategory("video").find((tool) => tool.id === "media-backend-checker");
+  assert.ok(backendChecker);
+  assert.match(videoToolFaqs(backendChecker)[0].answer, /does not upload a video/i);
+  assert.match(videoToolFaqs(backendChecker)[0].answer, /processor readiness/);
 });
 
 test("Video Compressor exposes the generated browser WebM as a downloadable file", () => {
