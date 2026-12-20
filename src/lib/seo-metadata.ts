@@ -7,6 +7,7 @@ import { ACCESSIBILITY_STUDIOS } from "@/lib/accessibility-studios";
 import { ACCESSIBILITY_HUB_CONTENT, ACCESSIBILITY_STUDIO_CONTENT } from "@/lib/accessibility-discovery";
 import { accessibilityStudioGuideForId } from "@/lib/accessibility-studio-guides";
 import { isGenericWorkflowPlaceholder } from "@/lib/generic-workflow-policy.mjs";
+import { getAiMicroToolResearchTarget, isAiMicroToolIndexable } from "@/lib/ai/micro-tools-seo";
 
 export const SITE_ORIGIN = "https://envtools.store";
 export const OFFICIAL_BRAND_DESCRIPTION = "enV is a marketplace of workspaces and online tools for any kind of work — technical, creative, business, everyday, and more. From development and design to audio, video, files, and data, it brings thousands of focused tools together in one simple, searchable place—available on web, Android, and iOS—with many tools processing your work directly on your device.";
@@ -475,7 +476,14 @@ export function aiMicroToolSchema(
   const url = absoluteSiteUrl(path);
   const graph: Record<string, unknown>[] = [...base["@graph"]];
   const softwareApplication = graph.find((item) => item["@type"] === "SoftwareApplication");
-  if (softwareApplication) softwareApplication.description = cleanMetaDescription(description, 300);
+  const researchTarget = getAiMicroToolResearchTarget(tool.id);
+  if (softwareApplication) {
+    softwareApplication.description = cleanMetaDescription(description, 300);
+    if (researchTarget) {
+      const existingKeywords = String(softwareApplication.keywords ?? "").split(",").map((keyword) => keyword.trim()).filter(Boolean);
+      softwareApplication.keywords = [...new Set([...existingKeywords, researchTarget.primaryKeyword, ...researchTarget.supportingKeywords])].join(", ");
+    }
+  }
   graph.push({
     "@type": "WebPage",
     "@id": url + "#webpage",
@@ -635,6 +643,9 @@ export function technicalArticleSchema(tool: ToolMeta, description: string, path
 export function isIndexableTool(tool: ToolMeta): boolean {
   // The old Artboard route is a retired label; World Lab is not yet a production SEO landing page.
   if (tool.id === "artboard-studio" || tool.slug === "artboard-studio") return false;
+  // Tier C AI micro-tools remain discoverable from the hub, but only their approved
+  // canonical destination (where defined) receives an independent indexable URL.
+  if (tool.category === "ai" && !isAiMicroToolIndexable(tool.id)) return false;
   return !isGenericWorkflowPlaceholder(tool)
     && (tool.status === "active" || tool.status === "beta")
     && !isToolUnderProduction(tool);
