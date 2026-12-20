@@ -320,7 +320,7 @@ fun NativeAiAssistPanel(tool: ToolRecord) {
                             // Cancellation is an idle transition, matching the web task hook.
                         } catch (failure: Throwable) {
                             error = (failure as? NativeAiClient.AiError)?.let { api -> api.message + (api.retryAfterSeconds?.let { " Try again in about $it seconds." } ?: "") }
-                                ?: failure.message ?: "Something went wrong. The local tool still works."
+                                ?: failure.message ?: "Something went wrong. Please try again."
                         } finally {
                             working = false; currentHandle = null; requestJob = null
                         }
