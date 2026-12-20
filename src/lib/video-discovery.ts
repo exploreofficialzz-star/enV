@@ -336,7 +336,7 @@ export const VIDEO_CATEGORY_CONTENT = {
       answer: "Start with the matching platform preset, then use the bitrate or file-size calculator to estimate a target. Discord's current FAQ lists 20 MB for non-Nitro, 50 MB for Nitro Basic and up to 1 GB for Nitro while noting upload-limit experiments. YouTube publishes separate SDR/HDR bitrates by resolution and frame rate. TikTok's preset helps plan vertical 9:16 exports. Compare your account and encoder requirements, leave margin for container overhead, and verify current platform rules before publishing.",
     },
   ],
-} as const;;
+} as const;
 
 const PLATFORM_CANONICALS: Record<string, string> = {
   "discord-aspect-ratio-helper": "video-aspect-ratio-tool",
@@ -347,7 +347,6 @@ const PLATFORM_CANONICALS: Record<string, string> = {
   "x-aspect-ratio-helper": "video-aspect-ratio-tool",
   "instagram-aspect-ratio-helper": "instagram-export-preset",
   "tiktok-aspect-ratio-helper": "tiktok-export-preset",
-  "youtube-aspect-ratio-helper": "youtube-export-preset",
   "youtube-aspect-ratio-helper": "youtube-export-preset",
   "discord-duration-calculator": "discord-video-size-calculator",
   "instagram-duration-calculator": "instagram-export-preset",
@@ -413,10 +412,10 @@ export function videoDiscoveryPolicy(id: string): VideoDiscoveryPolicy {
     };
   }
   const canonicalByCoreId: Record<string, string> = {
-    "ffmpeg-runtime-checker": "HUB",
-    "media-backend-checker": "HUB",
-    "media-capability-checker": "HUB",
-    "media-worker-support-checker": "HUB",
+    "ffmpeg-runtime-checker": "mediarecorder-support-checker",
+    "media-backend-checker": "mediarecorder-support-checker",
+    "media-capability-checker": "mediarecorder-support-checker",
+    "media-worker-support-checker": "mediarecorder-support-checker",
     "media-runtime-inspector": HUB + "/media-runtime-inspector",
     "video-audio-track-checker": "video-file-inspector",
     "video-dimensions-tool": "video-file-inspector",
