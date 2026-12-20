@@ -14,7 +14,7 @@ test("readability metrics report Flesch, Flesch-Kincaid and the approximate Gunn
   assert.equal(result.sentences, 1);
   assert.equal(result.syllables, 6);
   assert.equal(result.complexWords, 0);
-  assert.equal(result.gunningFog, 2.4);
+  assert.ok(Math.abs(result.gunningFog - 2.4) < 1e-9, "Gunning Fog estimate should be numerically close to 2.4");
   assert.ok(Number.isFinite(result.ease));
   assert.ok(Number.isFinite(result.grade));
 });
