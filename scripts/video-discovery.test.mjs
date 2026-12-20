@@ -18,6 +18,7 @@ import {
 } from "../src/lib/video-discovery.ts";
 import { buildSeoArtifacts } from "./generate-seo-artifacts.mjs";
 import { toolSeoDescription, toolSeoTitle } from "../src/lib/seo-metadata.ts";
+import { resolveInventoryRoutePath } from "./generate-discovery-inventory.mjs";
 
 test("Video discovery reconciles all 138 records into 18 Tier A, 28 Tier B and 92 Tier C", () => {
   const videoTools = getToolsByCategory("video");
@@ -235,6 +236,28 @@ test("specific Tier C tools resolve to the exact preset destination in the final
   assert.equal(videoDiscoveryPolicy("linkedin-subtitle-helper").canonicalPath, "/tools/video/video-to-subtitles");
   assert.equal(videoDiscoveryPolicy("video-frame-preview").canonicalPath, "/tools/video/video-frame-png");
   assert.equal(videoDiscoveryPolicy("video-grain-reducer").canonicalPath, "/tools/video/video-noise-reducer");
+});
+
+test("Video platform aliases resolve to the registered platform-presets hub anchor", () => {
+  const aliases = [
+    "facebook-export-preset",
+    "linkedin-export-preset",
+    "pinterest-export-preset",
+    "snapchat-export-preset",
+    "x-export-preset",
+    "pinterest-thumbnail-size-helper",
+    "snapchat-thumbnail-size-helper",
+  ];
+  for (const id of aliases) {
+    const policy = videoDiscoveryPolicy(id);
+    assert.equal(policy.tier, "C", id + " remains consolidated rather than independently indexed.");
+    assert.equal(policy.canonicalKind, "hub", id + " should canonicalize to the Video hub.");
+    assert.equal(policy.canonicalPath, "/tools/video#platform-presets", id + " should keep its platform directory anchor.");
+    assert.equal(resolveInventoryRoutePath(policy.canonicalPath), "category:video",
+      id + " must resolve to the registered Video category page after its fragment is normalized.");
+  }
+  assert.equal(resolveInventoryRoutePath("/tools/not-a-category#anchor"), null);
+  assert.equal(resolveInventoryRoutePath("/tools/video/video-to-text"), "video-to-text");
 });
 
 test("Tier C variants stay available but carry an explicit canonical/noindex policy", () => {
