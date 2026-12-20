@@ -93,7 +93,7 @@ See [Monetization architecture and launch checklist](docs/monetization-architect
 
 ## Optional AI features
 
-enV can add optional AI help (captions, titles, regex/SQL/JSON explanations, image alt text, short audio transcripts) through a server-side layer that routes to OpenRouter, Groq and Gemini with cost-aware fallback. It stays off until you set at least one provider key, and every deterministic tool works without it. Setup, costs, privacy, operations and how to extend it are in [docs/ai-infrastructure.md](docs/ai-infrastructure.md); the variables are listed in `.env.example`. Run `npm run check:ai` after changing anything under `src/lib/ai`.
+Selected tools expose optional AI-assisted actions through a server-side layer that routes to configured providers with cost-aware fallback. AI assistance is available only where a tool explicitly exposes the action and the required provider configuration is present. Access, consent, processing and data-handling requirements must be checked for the individual tool action; do not infer a category-wide execution method. Setup, costs, privacy, operations and how to extend the platform are in [docs/ai-infrastructure.md](docs/ai-infrastructure.md); the variables are listed in `.env.example`. Run `npm run check:ai` after changing anything under `src/lib/ai`.
 
 ## Project structure
 
@@ -107,18 +107,18 @@ enV can add optional AI help (captions, titles, regex/SQL/JSON explanations, ima
 
 ## Native Android and iOS
 
-Android and iOS are maintained as first-class native applications under `apps/android/` and `apps/ios/`. They do not embed the website. Offline-capable tools execute in Kotlin/Swift, server-dependent tools call the enV backend gateway directly, and AI-assisted features call `/api/ai/status` and `/api/ai/run` directly from Kotlin/Swift. Provider secrets never ship with the apps; only the backend URL is configured per native build.
+Android and iOS are maintained as first-class native applications under `apps/android/` and `apps/ios/`. They do not embed the website. Tool execution is implemented in Kotlin/Swift where a native engine exists; tools requiring server processing call the enV backend gateway directly, and AI-assisted features call `/api/ai/status` and `/api/ai/run` directly from Kotlin/Swift. Provider secrets never ship with the apps; only the backend URL is configured per native build.
 
 Native AI uses the same task contracts as the web layer: anonymous signed AI-session cookies are stored locally so the backend can apply per-session rate limits, while provider selection, fallback, structured-output validation, privacy routing, and spend limits remain server-side.
 
 ## Privacy and security
 
-The project does not require an account for its browser-based utilities. Keep file handling local to the browser unless a specific feature clearly requires server processing. Review changes to authentication, migrations, and external network requests carefully.
+Tool access and execution requirements are defined by the current policy for each tool and action. A public tool URL does not imply unrestricted use or a particular access plan; follow the access prompt shown by enV. Document only processing and data-handling behavior verified for the action. Avoid category-wide promises about account access, processing method, or network availability. Review authentication, billing, migrations, and external network requests carefully.
 
 
 ## Category 20 — AI micro-tools
 
-The AI micro-tools category keeps its deterministic generators available offline. Optional AI assists are layered on top where they add material value: platform captions/titles, regex explanations, SQL explanations, JSON structure analysis, image alt text, and short audio transcription. Nothing leaves the device until the user explicitly invokes the AI assist. The same server-side AI task contract is used by the web, Android, and iOS clients.
+The AI micro-tools category groups short-form drafting and text-transformation workflows, with optional AI-assisted actions on selected tools. Processing paths differ by operation: check the relevant tool and action notice for external AI requests, consent requirements, and data handling. Do not infer a category-wide local-processing or no-network guarantee from the tool name. Web, Android, and iOS share the relevant AI task contracts.
 
 ## FFmpeg media processor
 

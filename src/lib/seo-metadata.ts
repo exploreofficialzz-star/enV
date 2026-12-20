@@ -8,6 +8,7 @@ import { ACCESSIBILITY_HUB_CONTENT, ACCESSIBILITY_STUDIO_CONTENT } from "@/lib/a
 import { accessibilityStudioGuideForId } from "@/lib/accessibility-studio-guides";
 import { isGenericWorkflowPlaceholder } from "@/lib/generic-workflow-policy.mjs";
 import { VIDEO_CATEGORY_CONTENT, getVideoTier, isVideoIndexable, videoCanonicalPath, videoToolFaqs, videoToolSeoDescription, videoToolSeoTitle } from "@/lib/video-discovery";
+import { AI_MICRO_TOOL_HUB_FAQS, getAiMicroToolResearchTarget, getAiMicroToolSeoContent, isAiMicroToolIndexable } from "@/lib/ai/micro-tools-seo";
 
 export const SITE_ORIGIN = "https://envtools.store";
 export const OFFICIAL_BRAND_DESCRIPTION = "enV is a marketplace of workspaces and online tools for any kind of work — technical, creative, business, everyday, and more. From development and design to audio, video, files, and data, it brings thousands of focused tools together in one simple, searchable place—available on web, Android, and iOS—with many tools processing your work directly on your device.";
@@ -320,10 +321,15 @@ function uniqueToolDescription(base: string, tool: ToolMeta, peers: readonly Too
 
 function toolSeoDescriptionBase(tool: ToolMeta): string {
   if (tool.category === "video") return cleanMetaDescription(videoToolSeoDescription(tool), 160);
+  if (tool.category === "ai") return cleanMetaDescription(getAiMicroToolSeoContent(tool.id)?.seoDescription ?? tool.description, 160);
   return cleanMetaDescription(toolDocumentationSummary(tool), 160);
 }
 
 function toolGuideSeoDescriptionBase(tool: ToolMeta): string {
+  if (tool.category === "ai") {
+    const copy = getAiMicroToolSeoContent(tool.id);
+    return cleanMetaDescription("How to use " + tool.name + ": " + (copy?.seoDescription ?? tool.description), 160);
+  }
   return cleanMetaDescription("How to use " + tool.name + ": " + toolDocumentationSummary(tool), 160);
 }
 
@@ -358,6 +364,7 @@ export function categorySeoTitle(name: string): string {
 export function categoryRouteSeoTitle(categoryId: string, name: string): string {
   if (categoryId === "video") return VIDEO_CATEGORY_CONTENT.title;
   if (categoryId === "accessibility") return ACCESSIBILITY_HUB_CONTENT.title;
+  if (categoryId === "ai") return "AI Micro-Tools & Short-Form Writing Utilities | enV";
   return categorySeoTitle(categoryId === "social" ? "Social media tools" : name);
 }
 
@@ -427,6 +434,7 @@ export function canonicalToolName(tool: ToolMeta): string {
 
 function toolSeoTitleBase(candidate: ToolMeta): string {
   if (candidate.category === "video") return videoToolSeoTitle(candidate);
+  if (candidate.category === "ai") return getAiMicroToolSeoContent(candidate.id)?.seoTitle ?? boundedToolSeoTitle(candidate.name, " Online | enV");
   const accessibilityTitle = candidate.category === "accessibility"
     ? ACCESSIBILITY_STUDIO_CONTENT[candidate.id]?.seoTitle
     : undefined;
@@ -450,7 +458,9 @@ export function toolSchema(tool: ToolMeta) {
     name: tool.name,
     description: tool.category === "accessibility"
       ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? tool.description
-      : tool.description,
+      : tool.category === "ai"
+        ? getAiMicroToolSeoContent(tool.id)?.seoDescription ?? tool.description
+        : tool.description,
     applicationCategory: tool.category === "accessibility" ? "DeveloperApplication" : category?.name ?? tool.category,
     applicationSubCategory: tool.category === "accessibility" ? "Accessibility" : category?.name ?? tool.category,
     ...(tool.category === "accessibility" && ACCESSIBILITY_STUDIO_CONTENT[tool.id]
@@ -467,6 +477,56 @@ export function toolSchema(tool: ToolMeta) {
     { name: category?.name ?? tool.category, path: "/tools/" + tool.category },
     { name: tool.name, path },
   ]);
+}
+
+export function aiMicroToolSchema(
+  tool: ToolMeta,
+  description: string,
+  faqs: readonly { question: string; answer: string }[],
+) {
+  const base = toolSchema(tool) as { "@context": string; "@graph": Record<string, unknown>[] };
+  const path = canonicalToolPath(tool);
+  const url = absoluteSiteUrl(path);
+  const graph: Record<string, unknown>[] = [...base["@graph"]];
+  const softwareApplication = graph.find((item) => item["@type"] === "SoftwareApplication");
+  const researchTarget = getAiMicroToolResearchTarget(tool.id);
+  if (softwareApplication) {
+    softwareApplication.description = cleanMetaDescription(description, 300);
+    if (researchTarget) {
+      const existingKeywords = String(softwareApplication.keywords ?? "").split(",").map((keyword) => keyword.trim()).filter(Boolean);
+      softwareApplication.keywords = [...new Set([...existingKeywords, researchTarget.primaryKeyword, ...researchTarget.supportingKeywords])].join(", ");
+    }
+  }
+  graph.push({
+    "@type": "WebPage",
+    "@id": url + "#webpage",
+    url,
+    name: tool.name,
+    description: cleanMetaDescription(description, 300),
+    isPartOf: { "@id": EN_V_ENTITY_IDS.website },
+    mainEntity: { "@id": url + "#softwareapplication" },
+    about: { "@id": EN_V_ENTITY_IDS.brand },
+    publisher: organizationSchema(),
+    inLanguage: "en",
+  });
+  if (faqs.length) {
+    graph.push({
+      "@type": "FAQPage",
+      mainEntity: faqs.map((faq) => ({
+        "@type": "Question",
+        name: faq.question,
+        acceptedAnswer: { "@type": "Answer", text: faq.answer },
+      })),
+    });
+  }
+  return { "@context": "https://schema.org", "@graph": graph };
+}
+
+export function aiMicroToolHubSchema(description: string, tools: readonly ToolMeta[]) {
+  return appendFaqPageSchema(
+    categorySchema("AI micro-tools", description, "/tools/ai", tools),
+    AI_MICRO_TOOL_HUB_FAQS,
+  );
 }
 
 export function videoCategorySchema(description: string, tools: readonly ToolMeta[]) {
@@ -632,6 +692,7 @@ export function technicalArticleSchema(tool: ToolMeta, description: string, path
 
 export function isIndexableTool(tool: ToolMeta): boolean {
   if (tool.category === "video" && !isVideoIndexable(tool)) return false;
+  if (tool.category === "ai" && !isAiMicroToolIndexable(tool.id)) return false;
   // The old Artboard route is a retired label; World Lab is not yet a production SEO landing page.
   if (tool.id === "artboard-studio" || tool.slug === "artboard-studio") return false;
   return !isGenericWorkflowPlaceholder(tool)
