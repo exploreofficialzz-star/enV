@@ -8,6 +8,7 @@ import { ACCESSIBILITY_HUB_CONTENT, ACCESSIBILITY_STUDIO_CONTENT } from "@/lib/a
 import { accessibilityStudioGuideForId } from "@/lib/accessibility-studio-guides";
 import { isGenericWorkflowPlaceholder } from "@/lib/generic-workflow-policy.mjs";
 import { VIDEO_CATEGORY_CONTENT, getVideoTier, isVideoIndexable, videoCanonicalPath, videoToolFaqs, videoToolSeoDescription, videoToolSeoTitle } from "@/lib/video-discovery";
+import { AI_MICRO_TOOLS_CATEGORY, aiMicroToolContent, aiMicroToolFaqs, aiMicroToolSearchTerms, aiMicroToolSeoDescription, aiMicroToolSeoTitle } from "@/lib/ai-micro-tools-discovery";
 
 export const SITE_ORIGIN = "https://envtools.store";
 export const OFFICIAL_BRAND_DESCRIPTION = "enV is a marketplace of workspaces and online tools for any kind of work — technical, creative, business, everyday, and more. From development and design to audio, video, files, and data, it brings thousands of focused tools together in one simple, searchable place—available on web, Android, and iOS—with many tools processing your work directly on your device.";
@@ -235,6 +236,7 @@ export function toolSearchIntentTerms(tool: ToolMeta): string[] {
     operation ? tool.name + " " + operation : "",
     category + " tool",
     "enV " + category.toLowerCase() + " tools",
+    ...(tool.category === "ai" ? aiMicroToolSearchTerms(tool.id) : []),
     ...tool.keywords,
     ...tool.tags,
   ].map((value) => value.replace(/\s+/g, " ").trim()).filter(Boolean))];
@@ -319,6 +321,7 @@ function uniqueToolDescription(base: string, tool: ToolMeta, peers: readonly Too
 }
 
 function toolSeoDescriptionBase(tool: ToolMeta): string {
+  if (tool.category === "ai") return cleanMetaDescription(aiMicroToolSeoDescription(tool.id), 160);
   if (tool.category === "video") return cleanMetaDescription(videoToolSeoDescription(tool), 160);
   return cleanMetaDescription(toolDocumentationSummary(tool), 160);
 }
@@ -356,6 +359,7 @@ export function categorySeoTitle(name: string): string {
 
 /** Resolve the exact page title for a public category route. */
 export function categoryRouteSeoTitle(categoryId: string, name: string): string {
+  if (categoryId === "ai") return AI_MICRO_TOOLS_CATEGORY.title;
   if (categoryId === "video") return VIDEO_CATEGORY_CONTENT.title;
   if (categoryId === "accessibility") return ACCESSIBILITY_HUB_CONTENT.title;
   return categorySeoTitle(categoryId === "social" ? "Social media tools" : name);
@@ -426,6 +430,7 @@ export function canonicalToolName(tool: ToolMeta): string {
 }
 
 function toolSeoTitleBase(candidate: ToolMeta): string {
+  if (candidate.category === "ai") return aiMicroToolSeoTitle(candidate.id);
   if (candidate.category === "video") return videoToolSeoTitle(candidate);
   const accessibilityTitle = candidate.category === "accessibility"
     ? ACCESSIBILITY_STUDIO_CONTENT[candidate.id]?.seoTitle
@@ -467,6 +472,33 @@ export function toolSchema(tool: ToolMeta) {
     { name: category?.name ?? tool.category, path: "/tools/" + tool.category },
     { name: tool.name, path },
   ]);
+}
+
+export function aiMicroToolsCategorySchema(description: string, tools: readonly ToolMeta[]) {
+  const base = categorySchema("AI micro-tools", description, "/tools/ai", tools);
+  return appendFaqPageSchema(base, AI_MICRO_TOOLS_CATEGORY.faqs);
+}
+
+export function aiMicroToolSchema(tool: ToolMeta) {
+  const pageUrl = absoluteSiteUrl(canonicalToolPath(tool));
+  const base = toolSchema(tool);
+  const copy = aiMicroToolContent(tool.id);
+  const graph = (base["@graph"] ?? []).map((entry) => {
+    if (!entry || typeof entry !== "object") return entry;
+    const node = entry as Record<string, unknown>;
+    if (node["@type"] !== "SoftwareApplication") return node;
+    return {
+      ...node,
+      "@type": "WebApplication",
+      "@id": pageUrl + "#webapplication",
+      name: tool.name,
+      description: copy?.directAnswer ?? tool.description,
+      applicationCategory: "WritingApplication",
+      applicationSubCategory: "AI micro-tool",
+      url: pageUrl,
+    };
+  });
+  return appendFaqPageSchema({ "@context": "https://schema.org", "@graph": graph }, aiMicroToolFaqs(tool.id));
 }
 
 export function videoCategorySchema(description: string, tools: readonly ToolMeta[]) {
