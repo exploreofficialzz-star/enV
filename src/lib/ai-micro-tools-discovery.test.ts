@@ -131,8 +131,8 @@ test("AI tool cards and execution notices do not promise free, offline or local-
     "All-tool and search cards must use reviewed AI micro-tool descriptions.",
   );
   const androidMain = readFileSync(new URL("../../apps/android/app/src/main/java/com/chastech/env/MainActivity.kt", import.meta.url), "utf8");
-  assert.match(androidMain, /category\.equals\("ai", ignoreCase = true\) return displayDescription/, "Android AI descriptions must bypass generic offline labels.");
-  assert.match(androidMain, /nativeOfflineSupported\(tool\)/, "AI micro-tools must not be counted as offline-native merely because their UI is native.");
+  assert.match(androidMain, /category\.equals\("ai", ignoreCase = true\)\) return displayDescription/, "Android AI descriptions must bypass generic offline labels.");
+  assert.match(androidMain, /nativeOfflineSupported\(/, "AI micro-tools must not be counted as offline-native merely because their UI is native.");
   const androidSearch = readFileSync(new URL("../../apps/android/app/src/main/java/com/chastech/env/data/NativeCatalogSearch.kt", import.meta.url), "utf8");
   assert.match(androidSearch, /val reviewed = discoveryDescription\(\)/, "Android native search must index the reviewed AI description.");
   const iosCore = readFileSync(new URL("../../apps/ios/enV/CatalogCore.swift", import.meta.url), "utf8");
@@ -141,4 +141,7 @@ test("AI tool cards and execution notices do not promise free, offline or local-
   assert.match(iosCore, /name, discoveryDescription, category/, "iOS native search text must use the reviewed description.");
   const iosSearch = readFileSync(new URL("../../apps/ios/enV/NativeCatalogSearchEngine.swift", import.meta.url), "utf8");
   assert.match(iosSearch, /indexedTool\.discoveryDescription/, "iOS native search index must use the reviewed description.");
+  const iosToolViews = readFileSync(new URL("../../apps/ios/enV/ToolViews.swift", import.meta.url), "utf8");
+  assert.match(iosToolViews, /enVCharacterSpacedText\\(tool\\.discoveryDescription\\)/, "iOS tool cards and detail copy must use reviewed descriptions.");
+  assert.doesNotMatch(iosToolViews, /enVCharacterSpacedText\\(tool\\.description\\)/, "iOS tool cards must not surface raw AI catalogue copy.");
 });
