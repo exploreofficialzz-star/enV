@@ -110,6 +110,13 @@ test("AI tool cards and execution notices do not promise free, offline or local-
     "src/components/engines/ai-engine.tsx",
     "apps/android/app/src/main/java/com/chastech/env/NativeAiToolForm.kt",
     "apps/android/app/src/main/java/com/chastech/env/NativeAiMicroEngine.kt",
+    "apps/android/app/src/main/java/com/chastech/env/MainActivity.kt",
+    "apps/android/app/src/main/java/com/chastech/env/data/AiMicroToolCopy.kt",
+    "apps/android/app/src/main/java/com/chastech/env/data/NativeCatalogSearch.kt",
+    "apps/ios/enV/CatalogCore.swift",
+    "apps/ios/enV/NativeCatalogSearchEngine.swift",
+    "apps/ios/enV/ToolViews.swift",
+    "apps/ios/enV/ContentViews.swift",
   ];
   const renderedCopy = sourceFiles
     .map((path) => readFileSync(new URL("../../" + path, import.meta.url), "utf8"))
@@ -123,4 +130,15 @@ test("AI tool cards and execution notices do not promise free, offline or local-
     /tool\.category === "ai" \? aiMicroToolSummary\(tool\.id\)/,
     "All-tool and search cards must use reviewed AI micro-tool descriptions.",
   );
+  const androidMain = readFileSync(new URL("../../apps/android/app/src/main/java/com/chastech/env/MainActivity.kt", import.meta.url), "utf8");
+  assert.match(androidMain, /category\.equals\("ai", ignoreCase = true\) return displayDescription/, "Android AI descriptions must bypass generic offline labels.");
+  assert.match(androidMain, /nativeOfflineSupported\(tool\)/, "AI micro-tools must not be counted as offline-native merely because their UI is native.");
+  const androidSearch = readFileSync(new URL("../../apps/android/app/src/main/java/com/chastech/env/data/NativeCatalogSearch.kt", import.meta.url), "utf8");
+  assert.match(androidSearch, /val reviewed = discoveryDescription\(\)/, "Android native search must index the reviewed AI description.");
+  const iosCore = readFileSync(new URL("../../apps/ios/enV/CatalogCore.swift", import.meta.url), "utf8");
+  assert.match(iosCore, /var discoveryDescription: String/, "iOS must expose a reviewed native discovery description.");
+  assert.match(iosCore, /guard category\.lowercased\(\) != "ai" else \{ return false \}/, "iOS AI micro-tools must not inherit generic offline eligibility.");
+  assert.match(iosCore, /name, discoveryDescription, category/, "iOS native search text must use the reviewed description.");
+  const iosSearch = readFileSync(new URL("../../apps/ios/enV/NativeCatalogSearchEngine.swift", import.meta.url), "utf8");
+  assert.match(iosSearch, /indexedTool\.discoveryDescription/, "iOS native search index must use the reviewed description.");
 });
