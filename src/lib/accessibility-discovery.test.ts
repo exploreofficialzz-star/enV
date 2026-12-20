@@ -57,8 +57,11 @@ test("hub metadata and Text Studio scoring match the research and implemented co
   const textGuide = accessibilityStudioGuideForId("text-readability-checker");
   assert.match(textCopy.answer, /Gunning Fog/i);
   assert.ok(textCopy.capabilities.some((item) => /Gunning Fog/i.test(item)));
+  assert.ok(textCopy.capabilities.some((item) => /fluid font-size scale CSS/i.test(item)));
+  assert.ok(textCopy.capabilities.some((item) => /line-height scale CSS/i.test(item)));
   assert.ok(textCopy.capabilities.some((item) => /1\.4\.12|text-spacing values/i.test(item)));
   assert.ok(textGuide?.howTo.some((step) => /Gunning Fog/i.test(step)));
+  assert.ok(textGuide?.howTo.some((step) => /fluid font-size scale CSS/i.test(step) && /line-height scale CSS/i.test(step)));
   assert.ok(textGuide?.howTo.some((step) => /SC 1\.4\.12/i.test(step)));
   assert.ok(textGuide?.limitations.includes("syllable heuristic"));
   assert.ok(textGuide?.faqs.some((faq) => /Gunning Fog/i.test(faq.question)));
