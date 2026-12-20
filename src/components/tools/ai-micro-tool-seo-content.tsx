@@ -1,15 +1,33 @@
 import type { ToolMeta } from "@/types/tool";
-import { AI_MICRO_TOOL_SEO_CONTENT } from "@/lib/ai/micro-tools-seo";
+import { AI_MICRO_TOOL_SEO_CONTENT, getAiMicroToolIndexPolicy, getAiMicroToolSeoContent } from "@/lib/ai/micro-tools-seo";
 
 export function AiMicroToolSeoContent({ tool }: { tool: ToolMeta }) {
-  const content = AI_MICRO_TOOL_SEO_CONTENT[tool.id as keyof typeof AI_MICRO_TOOL_SEO_CONTENT];
+  const content = getAiMicroToolSeoContent(tool.id);
   if (!content) return null;
+  const policy = getAiMicroToolIndexPolicy(tool.id);
+  if (content.tier === "C") {
+    const destinations = policy.companionToolIds.map((id) => ({ id, content: AI_MICRO_TOOL_SEO_CONTENT[id] }));
+    return (
+      <section className="mx-auto mt-12 max-w-5xl border-t border-border pt-8" aria-labelledby="ai-micro-tool-companion">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">AI micro-tools · Companion workflow</p>
+        <h2 id="ai-micro-tool-companion" className="mt-2 text-xl font-semibold">{tool.name}: supporting use</h2>
+        <p className="mt-3 max-w-4xl text-sm leading-7 text-muted">{content.intro}</p>
+        <p className="mt-3 max-w-4xl text-sm leading-7 text-muted">This tool remains available from the AI micro-tools directory as a focused companion or format-specific route. The linked workflow is the primary destination for the broader task.</p>
+        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          {destinations.map(({ id, content: related }) => (
+            <a key={id} className="font-semibold text-accent underline underline-offset-4" href={"/tools/ai/" + id}>{related.seoTitle.split(" | enV")[0].split(":")[0]}</a>
+          ))}
+          <a className="font-semibold text-accent underline underline-offset-4" href="/tools/ai">All AI micro-tools</a>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="mx-auto mt-12 max-w-5xl space-y-9 border-t border-border pt-8" aria-labelledby="ai-micro-tool-overview">
       <section aria-labelledby="ai-micro-tool-overview">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">AI micro-tools · {content.tier === "A" ? "Core workflow" : content.tier === "B" ? "Supporting workflow" : "Additional workflow"}</p>
-        <h2 id="ai-micro-tool-overview" className="mt-2 text-2xl font-semibold tracking-tight">{tool.name}: purpose and scope</h2>
+        <h2 id="ai-micro-tool-overview" className="mt-2 text-2xl font-semibold tracking-tight">{tool.name}: purpose, audience and scope</h2>
         <p className="mt-3 max-w-4xl text-sm leading-7 text-muted">{content.intro}</p>
         <div className="mt-5 rounded-xl border border-border bg-surface p-4">
           <h3 className="text-sm font-semibold">What does {tool.name} do?</h3>
@@ -31,7 +49,37 @@ export function AiMicroToolSeoContent({ tool }: { tool: ToolMeta }) {
         </ul>
       </section>
 
-      {content.example ? (
+      {content.useCases?.length ? (
+        <section aria-labelledby="ai-micro-tool-use-cases">
+          <h2 id="ai-micro-tool-use-cases" className="text-xl font-semibold">Practical use cases</h2>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-muted">
+            {content.useCases.map((useCase) => <li key={useCase}>{useCase}</li>)}
+          </ul>
+        </section>
+      ) : null}
+
+      {content.examples?.length ? (
+        <section aria-labelledby="ai-micro-tool-examples">
+          <h2 id="ai-micro-tool-examples" className="text-xl font-semibold">Worked examples</h2>
+          <div className="mt-3 space-y-4">
+            {content.examples.map((example, index) => (
+              <div key={example.label} className="rounded-xl border border-border bg-surface p-4">
+                <h3 className="text-sm font-semibold">{example.label || "Example " + (index + 1)}</h3>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">Example input</h4>
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-fg">{example.input}</p>
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">Illustrative draft</h4>
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-fg">{example.output}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : content.example ? (
         <section aria-labelledby="ai-micro-tool-example">
           <h2 id="ai-micro-tool-example" className="text-xl font-semibold">{content.example.label}</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -78,6 +126,17 @@ export function AiMicroToolSeoContent({ tool }: { tool: ToolMeta }) {
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
             {content.sources.map((source) => <li key={source.url}><a className="font-semibold text-accent underline underline-offset-4" href={source.url} target="_blank" rel="noreferrer">{source.label}</a></li>)}
           </ul>
+        </section>
+      ) : null}
+
+      {content.relatedCategoryLinks?.length ? (
+        <section aria-labelledby="ai-micro-tool-related-categories">
+          <h2 id="ai-micro-tool-related-categories" className="text-lg font-semibold">Related enV categories</h2>
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            {content.relatedCategoryLinks.map((category) => (
+              <a key={category.href} className="font-semibold text-accent underline underline-offset-4" href={category.href}>{category.label}</a>
+            ))}
+          </div>
         </section>
       ) : null}
 
