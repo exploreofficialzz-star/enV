@@ -165,8 +165,8 @@ export function VideoCategoryDiscovery({ tools }: { tools: ToolMeta[] }) {
           {platformRecords.map((preset) => {
             const policy = preset.tool ? videoDiscoveryPolicy(preset.tool.id) : null;
             const href = preset.tool && policy
-              ? policy.canonicalKind === "hub" ? policy.canonicalPath : toolPath(preset.tool)
-              : "#platform-presets";
+              ? policy.canonicalKind === "hub" ? "#video-tool-" + preset.tool.id : toolPath(preset.tool)
+              : "#video-cluster-platform-presets";
             return (
               <article key={preset.id} className="rounded-xl border border-border bg-surface p-4">
                 <h3 className="font-semibold">{preset.name}</h3>
@@ -213,7 +213,7 @@ export function VideoCategoryDiscovery({ tools }: { tools: ToolMeta[] }) {
                   const target = policy.canonicalPath;
                   const href = policy.canonicalKind === "redirect" ? target : toolPath(tool);
                   return (
-                    <li key={tool.id} className="flex min-w-0 items-start justify-between gap-3 py-3">
+                    <li key={tool.id} id={"video-tool-" + tool.id} className="flex min-w-0 items-start justify-between gap-3 py-3">
                       <div className="min-w-0">
                         <a className="text-sm font-medium text-fg underline underline-offset-4 hover:text-accent" href={href}>{tool.name}</a>
                         <p className="mt-1 text-xs leading-5 text-muted">{videoToolSummary(tool)}</p>
