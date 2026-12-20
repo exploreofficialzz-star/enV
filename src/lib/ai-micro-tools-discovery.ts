@@ -51,7 +51,7 @@ const records: AiMicroToolContent[] = [
   },
   {
     id: "bio-generator", clusterId: "marketing-social", tier: "B",
-    primaryKeyword: "bio generator", seoTitle: "Short Bio Generator for Profiles | enV",
+    primaryKeyword: "bio generator", seoTitle: "Bio Generator for Profiles | enV",
     summary: "Create short profile bio variations from a role, audience and tone.",
     directAnswer: "The Bio Generator creates short profile biography variations from a role or description of what you do, an intended audience and a selected tone. Use the options as a starting point for a profile or introduction, then verify names, credentials, experience and any professional claims.",
     inputs: "Role or description, audience, tone and requested number of options.",
@@ -81,7 +81,7 @@ const records: AiMicroToolContent[] = [
   },
   {
     id: "caption-generator", clusterId: "marketing-social", tier: "A",
-    primaryKeyword: "social media caption generator", seoTitle: "Social Media Caption Generator | enV",
+    primaryKeyword: "social media caption generator", seoTitle: "Caption Generator for Social Media | enV",
     summary: "Draft social captions from a topic and audience.",
     directAnswer: "The Caption Generator prepares short social-media caption options from a topic and intended audience. Use the variations to shape a post, then add any platform-specific context, factual details, links or disclosures that the final publication needs.",
     inputs: "Topic, audience and requested number of caption options.",
@@ -111,7 +111,7 @@ const records: AiMicroToolContent[] = [
   },
   {
     id: "expand-helper", clusterId: "text-refinement", tier: "C",
-    primaryKeyword: "text expander", seoTitle: "Text Expansion Helper for Structured Drafts | enV",
+    primaryKeyword: "text expander", seoTitle: "Expand Text Helper for Structured Drafts | enV",
     summary: "Turn brief notes into a fuller draft using audience, context and example details.",
     directAnswer: "Expand Text Helper turns short notes into a fuller structured draft by arranging the source text with audience, context, example and next-step prompts. Supply the supporting details you want included and replace any visible prompt with real information before reusing the result.",
     inputs: "Source text or notes, audience, context, supporting example and next step.",
@@ -141,7 +141,7 @@ const records: AiMicroToolContent[] = [
   },
   {
     id: "idea-generator", clusterId: "content-planning", tier: "B",
-    primaryKeyword: "content idea generator", seoTitle: "Content Idea Generator for Topics and Audiences | enV",
+    primaryKeyword: "content idea generator", seoTitle: "Idea Generator for Topics and Audiences | enV",
     summary: "Suggest content angles and idea prompts from a topic and audience.",
     directAnswer: "The Idea Generator suggests content angles and prompts from a topic and intended audience. Use the suggestions to start a planning session, then check whether each idea is useful, distinct and supported by the evidence or experience available to the people creating the content.",
     inputs: "Topic and intended audience.",
@@ -231,7 +231,7 @@ const records: AiMicroToolContent[] = [
   },
   {
     id: "rewrite-helper", clusterId: "text-refinement", tier: "C",
-    primaryKeyword: "text rewrite tool", seoTitle: "Text Rewrite Helper for Tone and Clarity | enV",
+    primaryKeyword: "text rewrite tool", seoTitle: "Rewrite Helper for Tone and Clarity | enV",
     summary: "Prepare a tone-labelled review draft from supplied text.",
     directAnswer: "Rewrite Helper places supplied text into a tone-labelled review draft and adds an editing reminder. Compare it with the original, then make the actual wording changes needed to improve clarity while preserving names, figures, commitments and important qualifications.",
     inputs: "Text to revise and a selected tone.",
