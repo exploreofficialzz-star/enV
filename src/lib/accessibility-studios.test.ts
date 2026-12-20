@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getAllTools, getRelatedTools, getSearchableTools, getToolById, getToolByPath, getToolsByCategory } from "./registry.ts";
 import { searchTools } from "./search.ts";
-import { accessibilityKindFromToolId, accessibilityModeFromToolId, accessibilityStudioForKind } from "./accessibility-studios.ts";
+import { accessibilityKindFromToolId, accessibilityModeFromToolId, accessibilityOperationFromToolId, accessibilityStudioForKind } from "./accessibility-studios.ts";
 import { accessibilityPeerStudioIds } from "./accessibility-discovery.ts";
 
 test("accessibility discovery presents eight distinct Studios rather than action templates", () => {
@@ -35,6 +35,14 @@ test("all 56 accessibility IDs and legacy paths resolve to their Studio without 
     assert.equal(accessibilityModeFromToolId(legacy.id), expectedMode, `Wrong action mode for ${legacy.id}`);
     assert.ok(validModes.has(accessibilityModeFromToolId(legacy.id)), `No internal mode for ${legacy.id}`);
   }
+});
+
+test("legacy Text Studio generator aliases preserve their specific generator operation", () => {
+  assert.equal(accessibilityOperationFromToolId("text-readability-generator"), "plain-language");
+  assert.equal(accessibilityOperationFromToolId("font-size-generator"), "font-size");
+  assert.equal(accessibilityOperationFromToolId("line-height-generator"), "line-height");
+  assert.equal(accessibilityOperationFromToolId("font-size-checker"), undefined);
+  assert.equal(accessibilityOperationFromToolId("line-height-preview"), undefined);
 });
 
 test("task-language search finds the relevant Studio and related links stay in the same family", () => {
