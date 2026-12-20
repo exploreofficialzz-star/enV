@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { AI_MICRO_TOOL_CLUSTERS, AI_MICRO_TOOL_CORE_IDS, AI_MICRO_TOOL_SEO_CONTENT } from "@/lib/ai/micro-tools-seo";
+import { AI_MICRO_TOOL_CLUSTERS, AI_MICRO_TOOL_CORE_IDS, AI_MICRO_TOOL_SEO_CONTENT, getAiMicroToolResearchTarget } from "@/lib/ai/micro-tools-seo";
 import { ToolAppIcon } from "@/components/tools/tool-app-icon";
 import type { ToolMeta } from "@/types/tool";
 import { toolPath } from "@/lib/registry";
@@ -11,7 +11,8 @@ export function AiMicroToolsCategory({ tools }: { tools: readonly ToolMeta[] }) 
   const matches = (tool: ToolMeta) => {
     if (!normalizedQuery) return true;
     const copy = AI_MICRO_TOOL_SEO_CONTENT[tool.id as keyof typeof AI_MICRO_TOOL_SEO_CONTENT];
-    return [tool.name, copy?.seoDescription ?? tool.description, ...tool.keywords, ...tool.tags, copy?.cluster ?? ""]
+    const research = getAiMicroToolResearchTarget(tool.id);
+    return [tool.name, copy?.seoDescription ?? tool.description, ...tool.keywords, ...tool.tags, copy?.cluster ?? "", research?.primaryKeyword ?? "", ...(research?.supportingKeywords ?? [])]
       .join(" ").toLocaleLowerCase().includes(normalizedQuery);
   };
   const coreTools = AI_MICRO_TOOL_CORE_IDS.map((id) => toolById.get(id)).filter((tool): tool is ToolMeta => Boolean(tool) && matches(tool!));
@@ -25,7 +26,7 @@ export function AiMicroToolsCategory({ tools }: { tools: readonly ToolMeta[] }) 
       <section aria-labelledby="ai-micro-tools-introduction" className="max-w-4xl">
         <h2 id="ai-micro-tools-introduction" className="text-xl font-semibold">Short-form drafting and refinement tools</h2>
         <p className="mt-3 text-sm leading-7 text-muted">
-          enV's AI micro-tools group 28 focused utilities for preparing short-form content and work materials — from image text alternatives and prompts to product copy, captions, meeting notes and general rewrites. The collection includes template-based drafting and selected optional AI-assisted actions; a category label does not imply a single execution method. Open a tool to review its inputs, limitations, processing disclosure and access requirements before running an action.
+          enV’s AI micro-tools directory brings together 28 focused utilities for short-form writing, content planning and workplace drafting. The seven task groups cover SEO and accessibility, prompt engineering, e-commerce copy, social and video packaging, workplace and career writing, text editing, and general ideation. Start with the eight Tier A core workflows when you need a high-priority task path; the full directory keeps all 28 registered tools discoverable, including companion entries and format-specific variants. Use the content-planning tools to move from a brief to an outline and page description, or open the prompt tools to prepare clearer instructions for a separate model. Other tools help organize product details, captions, meeting notes, resume bullets and supplied text. Each tool has its own inputs, output behavior, limitations and access conditions. Review the guidance on the tool page and the current notice beside the action before submitting information. Check names, facts, sources, product claims and platform requirements yourself, then edit the result to fit the real context. The directory helps you choose an appropriate workflow; it does not certify an output.
         </p>
       </section>
 
@@ -124,8 +125,8 @@ export function AiMicroToolsCategory({ tools }: { tools: readonly ToolMeta[] }) 
             <p className="mt-2 text-sm leading-6 text-muted">Start with a <a className="font-semibold text-accent underline underline-offset-4" href="/tools/ai/content-brief-generator">content brief</a>, turn the approved brief into a <a className="font-semibold text-accent underline underline-offset-4" href="/tools/ai/blog-outline-generator">blog outline</a>, then draft a <a className="font-semibold text-accent underline underline-offset-4" href="/tools/ai/meta-description-generator">meta description</a> from the finished page summary. Verify research and factual claims separately.</p>
           </details>
           <details className="py-3">
-            <summary className="cursor-pointer text-sm font-semibold">Which enV service is this directory about?</summary>
-            <p className="mt-2 text-sm leading-6 text-muted">This directory is enV at <a className="font-semibold text-accent underline underline-offset-4" href="https://envtools.store">envtools.store</a>, operated by chAs Technologies LLC. Confirm the domain when bookmarking or citing the service; similarly named websites and products are separate entities.</p>
+            <summary className="cursor-pointer text-sm font-semibold">How is Prompt Improver different from Developer Studio enhancers?</summary>
+            <p className="mt-2 text-sm leading-6 text-muted">Prompt Improver prepares clearer instructions for a separate model-based task by structuring the role, context, constraints and output format. Developer Studio enhancement tools work with code- or data-oriented inputs such as JSON, SQL or regular expressions. Choose the tool whose input and output match the task, and validate the result in its intended environment.</p>
           </details>
         </div>
       </section>
@@ -136,7 +137,7 @@ export function AiMicroToolsCategory({ tools }: { tools: readonly ToolMeta[] }) 
           <a className="font-semibold text-accent underline underline-offset-4" href="/tools/marketing">Marketing tools</a>
           <a className="font-semibold text-accent underline underline-offset-4" href="/tools/social">Social media tools</a>
           <a className="font-semibold text-accent underline underline-offset-4" href="/tools/ecommerce">E-commerce tools</a>
-          <a className="font-semibold text-accent underline underline-offset-4" href="/tools/career">Career tools</a>
+          <a className="font-semibold text-accent underline underline-offset-4" href="/tools/personal">Personal Utilities</a>
         </div>
       </section>
     </div>
