@@ -17,6 +17,8 @@ import { isIndexableTool, seoPageHead, categorySchema, accessibilityHubSchema, c
 import { categorySocialCard } from "@/lib/seo-social-cards";
 import { VideoCategoryDiscovery } from "@/components/tools/video-category-discovery";
 import { VIDEO_CATEGORY_CONTENT } from "@/lib/video-discovery";
+import { AiMicroToolsCategoryDiscovery } from "@/components/tools/ai-micro-tools-discovery";
+import { AI_MICRO_TOOLS_HUB_DESCRIPTION, AI_MICRO_TOOLS_HUB_TITLE } from "@/lib/ai-micro-tools-discovery";
 
 export const Route = createFileRoute("/tools/$category/")({
   loader: ({ params }) => {
@@ -30,7 +32,9 @@ export const Route = createFileRoute("/tools/$category/")({
     if (publicTools.length === 0) {
       return { meta: [{ title: meta.name + " tools | enV" }, { name: "description", content: meta.description }, { name: "robots", content: "noindex,follow" }] };
     }
-    const description = meta.id === "video"
+    const description = meta.id === "ai"
+      ? AI_MICRO_TOOLS_HUB_DESCRIPTION
+      : meta.id === "video"
       ? VIDEO_CATEGORY_CONTENT.description
       : meta.id === "accessibility"
       ? ACCESSIBILITY_HUB_CONTENT.description
@@ -38,7 +42,7 @@ export const Route = createFileRoute("/tools/$category/")({
         ? "Use enV social media tools to prepare images, captions, bios, hashtags and profile or post content for supported platforms. Browse individual tools and guides."
         : meta.description + " Browse available " + meta.name.toLowerCase() + " tools on enV, with individual tool pages and practical usage guides.";
     return seoPageHead({
-      title: categoryRouteSeoTitle(meta.id, meta.name),
+      title: meta.id === "ai" ? AI_MICRO_TOOLS_HUB_TITLE : categoryRouteSeoTitle(meta.id, meta.name),
       description,
       path: "/tools/" + params.category,
       ...categorySocialCard(meta.id, meta.name),
@@ -46,7 +50,7 @@ export const Route = createFileRoute("/tools/$category/")({
         ? videoCategorySchema(description, publicTools)
         : meta.id === "accessibility"
           ? accessibilityHubSchema(description, publicTools)
-          : categorySchema(meta.name + " tools", description, "/tools/" + params.category, publicTools.slice(0, 6))
+          : categorySchema(meta.name + " tools", description, "/tools/" + params.category, meta.id === "ai" ? publicTools : publicTools.slice(0, 6))
     });
   },
   component: Category
@@ -74,8 +78,8 @@ function Category() {
               <Icon className="size-5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h1 className="text-3xl font-bold text-accent">{category === "video" ? "Online Video Tools" : category === "accessibility" ? "Accessibility Testing & WCAG 2.2 Studios" : meta?.name ?? category}</h1>
-              <p className="mt-1 block text-sm leading-6 text-muted max-w-3xl">{category === "video" ? VIDEO_CATEGORY_CONTENT.description : meta?.description ?? "Tools in this category."}</p>
+              <h1 className="text-3xl font-bold text-accent">{category === "video" ? "Online Video Tools" : category === "accessibility" ? "Accessibility Testing & WCAG 2.2 Studios" : category === "ai" ? "AI Micro-Tools for Writing & Content" : meta?.name ?? category}</h1>
+              <p className="mt-1 block text-sm leading-6 text-muted max-w-3xl">{category === "video" ? VIDEO_CATEGORY_CONTENT.description : category === "ai" ? AI_MICRO_TOOLS_HUB_DESCRIPTION : meta?.description ?? "Tools in this category."}</p>
               {meta?.blurb ? <p className="mt-2 text-sm font-medium text-accent">{meta.blurb}</p> : null}
             </div>
           </header>
@@ -104,6 +108,8 @@ function Category() {
             ) : null}
             {category === "video" ? (
               <VideoCategoryDiscovery tools={tools} />
+            ) : category === "ai" ? (
+              <AiMicroToolsCategoryDiscovery tools={tools} />
             ) : category === "accessibility" ? (
               <AccessibilityCategoryDiscovery tools={tools} />
             ) : category === "design" ? (
