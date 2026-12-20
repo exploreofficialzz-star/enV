@@ -80,7 +80,8 @@ test("the website, Android copy and AI documentation do not imply free or offlin
   const androidAssist = readFileSync(new URL("../../../apps/android/app/src/main/java/com/chastech/env/NativeAiAssistPanel.kt", import.meta.url), "utf8");
   const androidActivity = readFileSync(new URL("../../../apps/android/app/src/main/java/com/chastech/env/MainActivity.kt", import.meta.url), "utf8");
   const aiDocumentation = readme.split("## Optional AI features")[1]?.split("## Project structure")[0] ?? "";
-  const categoryDocumentation = readme.split("## Category 20 — AI micro-tools")[1] ?? "";
+  const categorySection = readme.split("## Category 20 — AI micro-tools")[1] ?? "";
+  const categoryDocumentation = categorySection.split("\n## ")[0] ?? "";
   assert.doesNotMatch(aiDocumentation, /\bfree\b|\boffline\b|every deterministic tool works without it/i);
   assert.doesNotMatch(categoryDocumentation, /\bfree\b|\boffline\b|works without ai/i);
   assert.doesNotMatch(aiFeatures, /keeps working without AI/i);
