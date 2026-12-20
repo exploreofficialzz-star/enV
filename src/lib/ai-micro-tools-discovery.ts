@@ -344,9 +344,10 @@ export function aiMicroToolSeoTitle(id: string): string {
 
 export function aiMicroToolSeoDescription(id: string): string {
   const record = byId.get(id);
-  return record
-    ? record.summary + " Enter the requested details and review the result before reuse."
-    : "Use the selected enV writing utility with its documented inputs and review the result before reuse.";
+  const description = record
+    ? record.summary + " Review the result before reuse."
+    : "Use the documented inputs and review the result before reuse.";
+  return description.length <= 160 ? description : description.slice(0, 157).trimEnd() + "...";
 }
 
 export function aiMicroToolSearchTerms(id: string): string[] {
