@@ -63,7 +63,7 @@ test("hub metadata and Text Studio scoring match the research and implemented co
   assert.ok(textCopy.capabilities.some((item) => /compare two English drafts side by side/i.test(item)));
   assert.ok(textGuide?.howTo.some((step) => /root font size in px/i.test(step)));
   assert.ok(textGuide?.howTo.some((step) => /320 CSS pixels/i.test(step)));
-  assert.ok(textGuide?.examples.some((example) => /1rem/.test(example.input) && /rem equivalent/i.test(example.expectedOutput)));
+  assert.ok(textGuide?.examples.some((example) => /1rem/.test(example.input) && /16px/.test(example.expectedOutput) && /1rem/.test(example.expectedOutput)));
   assert.ok(textCopy.capabilities.some((item) => /1\.4\.12|text-spacing values/i.test(item)));
   assert.ok(textGuide?.howTo.some((step) => /Gunning Fog/i.test(step)));
   assert.ok(textGuide?.howTo.some((step) => /fluid font-size scale CSS/i.test(step) && /line-height scale CSS/i.test(step)));
