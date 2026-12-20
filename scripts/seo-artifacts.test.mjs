@@ -164,6 +164,7 @@ test("Accessibility and AI discovery content lives in Blogs & Guides, not catego
 
   assert.ok(toolShell.includes("const discoveryDescription = offlineAwareToolDescription(tool);"), "The normal product summary must remain intact.");
   assert.ok(!toolShell.includes("AccessibilityStudioDiscovery") && !toolShell.includes("components/tools/accessibility-discovery"), "Individual Accessibility Studio pages must not render or import a discovery panel.");
+  assert.ok(!toolShell.includes("AiCategoryDiscovery") && !toolShell.includes("components/tools/ai-category-discovery"), "Individual AI tool pages must not render or import the AI category discovery panel.");
   assert.ok(toolRoute.includes("ACCESSIBILITY_STUDIO_CONTENT[canonicalStudioTool.id]?.seoDescription"), "Canonical Studio descriptions must remain in search metadata.");
   assert.ok(toolRoute.includes("ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription"), "Canonical Studio metadata must retain unique descriptions.");
   assert.ok(toolRoute.includes("robots: " + '"noindex,follow"'));
@@ -182,6 +183,7 @@ test("Accessibility and AI discovery content lives in Blogs & Guides, not catego
   assert.ok(categoryData.includes('id: "ai"'), "The AI category's source registry entry must remain intact.");
   assert.ok(allGuides.includes('article.kind === "category-guide"'), "The all-guides directory must surface category guides.");
   assert.ok(blogRoute.includes("AccessibilityStudioGuide tool={tool}"), "Individual Accessibility Studio reference content must render on its Blogs & Guides tool page.");
+  assert.ok(blogRoute.includes('slug: "ai-micro-tools-guide"'), "Individual AI user guides must link to the AI category guide.");
   assert.ok(blogRoute.includes("withFaqPageSchema(schema, visibleFaqs)"), "Accessibility FAQs must retain structured data on the visible Blogs & Guides pages.");
   assert.ok(blogRoute.includes("section.faqs ?? []"), "Category-guide FAQ structured data must match FAQs rendered in the article body.");
   for (const field of ["copy.answer", "guide.intro", "guide.howTo", "copy.capabilities", "copy.criteria", "guide.useCases", "guide.examples", "guide.limitations", "guide.privacy", "copy.faqs", "guide.faqs"]) {
