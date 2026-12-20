@@ -31,9 +31,9 @@ export function isOfflineLocalTool(toolId: string): boolean {
 }
 
 /** A short card/detail description for operations verified to run without a network. */
-export function offlineAwareToolDescription(tool: Pick<ToolMeta, "id" | "description">): string {
+export function offlineAwareToolDescription(tool: Pick<ToolMeta, "id" | "category" | "description">): string {
   const description = tool.description.trim();
-  if (!isOfflineLocalTool(tool.id) || /^works offline\b/i.test(description)) return description;
+  if (tool.category === "ai" || !isOfflineLocalTool(tool.id) || /^works offline\b/i.test(description)) return description;
   return description ? `Works offline. ${description}` : "Works offline.";
 }
 
