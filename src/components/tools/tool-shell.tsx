@@ -10,6 +10,7 @@ import { recordAnalyticsEvent, recordToolExecutionResult } from "@/lib/analytics
 import { toolDocumentationPath } from "@/lib/tool-documentation";
 import { getRelatedTools, getToolById, toolPath } from "@/lib/registry";
 import { ACCESSIBILITY_STUDIO_CONTENT } from "@/lib/accessibility-discovery";
+import { getAiMicroToolSeoContent } from "@/lib/ai/micro-tools-seo";
 import { accessibilityPeerStudioIds } from "@/lib/accessibility-discovery";
 import { applyViewMode, usePrefs } from "@/lib/storage";
 import { CATEGORY_MAP } from "@/data/categories";
@@ -70,7 +71,7 @@ export function ToolShell({
   const [productionTool, setProductionTool] = useState<ToolMeta | null>(null);
   const note = disclaimerText(tool);
   const discoveryDescription = tool.category === "ai"
-    ? tool.description
+    ? getAiMicroToolSeoContent(tool.id)?.seoDescription ?? tool.description
     : tool.category === "accessibility"
       ? ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription ?? offlineAwareToolDescription(tool)
       : offlineAwareToolDescription(tool);
@@ -891,7 +892,7 @@ export function ToolShell({
         <div className="col-start-2 row-start-1 min-w-0 sm:flex sm:min-w-0 sm:flex-1 sm:gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{tool.name}</h1>
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{tool.category === "ai" ? getAiMicroToolSeoContent(tool.id)?.seoTitle.split(" | enV")[0] ?? tool.name : tool.name}</h1>
               <button
                 type="button"
                 onClick={() => void toggleFullscreen()}
