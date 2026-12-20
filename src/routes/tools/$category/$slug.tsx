@@ -4,6 +4,7 @@ import { ToolViewAnalytics } from "@/components/tools/tool-view-analytics";
 import { ToolShell } from "@/components/tools/tool-shell";
 import { ToolEngine } from "@/components/tools/tool-engine";
 import { AccessibilityStudioDiscovery } from "@/components/tools/accessibility-discovery";
+import { AiMicroToolDiscovery } from "@/components/tools/ai-micro-tools-discovery";
 import { VideoToolDiscovery } from "@/components/tools/video-category-discovery";
 import { ACCESSIBILITY_STUDIO_CONTENT } from "@/lib/accessibility-discovery";
 import { accessibilityKindFromToolId, accessibilityStudioForKind, accessibilityModeFromToolId, accessibilityRedirectModeFromToolId, accessibilityOperationFromToolId } from "@/lib/accessibility-studios";
@@ -15,7 +16,7 @@ import { developerActionForLegacySlug, developerModeForLegacySlug, developerStud
 import { isToolUnderProduction } from "@/lib/production-notice";
 import { UnderProductionPage } from "@/components/tools/under-production";
 import { CATEGORY_MAP } from "@/data/categories";
-import { SITE_ORIGIN, seoPageHead, toolSchema, accessibilityStudioSchema, toolSeoTitle, toolSeoDescription, isIndexableTool, canonicalSeoTools, createCanonicalSeoToolResolver, canonicalToolPath, videoToolSchema } from "@/lib/seo-metadata";
+import { SITE_ORIGIN, seoPageHead, toolSchema, accessibilityStudioSchema, toolSeoTitle, toolSeoDescription, isIndexableTool, canonicalSeoTools, createCanonicalSeoToolResolver, canonicalToolPath, videoToolSchema, aiMicroToolSchema } from "@/lib/seo-metadata";
 import { toolSocialCard } from "@/lib/seo-social-cards";
 import { videoDiscoveryPolicy, videoToolSeoDescription } from "@/lib/video-discovery";
 
@@ -170,11 +171,13 @@ export const Route = createFileRoute("/tools/$category/$slug")({
         : toolSeoDescription(tool, CANONICAL_SEO_TOOL_PAGES),
       path: canonicalPath,
       ...toolSocialCard(tool, CANONICAL_SEO_TOOL_PAGES, "tools"),
-      structuredData: tool.category === "accessibility"
-        ? accessibilityStudioSchema(tool)
-        : tool.category === "video"
-          ? videoToolSchema(tool)
-          : toolSchema(tool)
+      structuredData: tool.category === "ai"
+        ? aiMicroToolSchema(tool)
+        : tool.category === "accessibility"
+          ? accessibilityStudioSchema(tool)
+          : tool.category === "video"
+            ? videoToolSchema(tool)
+            : toolSchema(tool)
     });
   },
   component: Tool,
@@ -223,6 +226,7 @@ function Tool() {
       <ToolShell tool={tool} initialCommunityFeed={communityFeed}>
         <>
           <ToolEngine tool={tool} initialMode={resolvedMode} initialAction={action} initialOp={op} />
+          {tool.category === "ai" ? <AiMicroToolDiscovery tool={tool} tools={getToolsByCategory("ai")} /> : null}
           {tool.category === "accessibility" ? <AccessibilityStudioDiscovery tool={tool} /> : null}
           {tool.category === "video" ? <VideoToolDiscovery tool={tool} /> : null}
         </>
