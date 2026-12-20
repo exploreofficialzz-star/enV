@@ -867,6 +867,42 @@ function AccessibilityTreePreview({ html }: { html: string }) {
   return <section className="space-y-3 rounded-xl border border-border p-4" aria-labelledby="aria-tree-heading"><div><h2 id="aria-tree-heading" className="text-base font-semibold">Approximate accessibility tree</h2><p className="text-sm text-muted">DOM-based preview of likely controls, names, and authored states—not the browser's computed tree or a replacement for assistive-technology testing.</p></div>{nodes.length ? <ul className="space-y-2">{nodes.map((node, index) => <li key={`${node.tag}-${index}`} className="rounded-lg bg-surface-2 p-3"><div className="flex flex-wrap gap-2"><code className="text-xs">{node.role}</code><span className="text-sm font-medium">{node.name}</span></div><p className="mt-1 text-xs text-muted">&lt;{node.tag}&gt; · {node.state}</p></li>)}</ul> : <p className="text-sm text-muted">Paste HTML with a button, link, form field, or explicit role to inspect a sample tree.</p>}</section>;
 }
 
+function ReadabilityComparison({ original, comparison, onComparisonChange }: { original: string; comparison: string; onComparisonChange: (value: string) => void }) {
+  const left = calculateReadabilityMetrics(original);
+  const right = calculateReadabilityMetrics(comparison);
+  const rows = [
+    ["Flesch Reading Ease", (value: NonNullable<typeof left>) => value.ease.toFixed(1)],
+    ["Flesch-Kincaid grade", (value: NonNullable<typeof left>) => value.grade.toFixed(1)],
+    ["Approx. Gunning Fog", (value: NonNullable<typeof left>) => value.gunningFog.toFixed(1)],
+    ["Estimated 3+ syllable words", (value: NonNullable<typeof left>) => String(value.complexWords)],
+  ] as const;
+  return (
+    <section className="space-y-3 rounded-xl border border-border p-4" aria-labelledby="readability-compare-heading">
+      <div>
+        <h2 id="readability-compare-heading" className="text-base font-semibold">Compare two readability drafts</h2>
+        <p className="mt-1 text-sm text-muted">Paste an alternative English draft to compare the same heuristic estimates side by side. Lower grade and Fog estimates do not guarantee clearer meaning.</p>
+      </div>
+      <label className="block space-y-1.5">
+        <Label htmlFor="readability-comparison-text">Alternative draft</Label>
+        <Textarea id="readability-comparison-text" className="min-h-28 text-base" value={comparison} onChange={(event) => onComparisonChange(event.target.value)} placeholder="Paste a revised version to compare…" />
+      </label>
+      {left && right ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg bg-surface-2 p-3">
+            <h3 className="font-semibold">Original draft</h3>
+            {rows.map(([label, format]) => <p key={label} className="mt-2 flex justify-between gap-3 text-sm"><span>{label}</span><strong className="tabular-nums">{format(left)}</strong></p>)}
+          </div>
+          <div className="rounded-lg bg-surface-2 p-3">
+            <h3 className="font-semibold">Alternative draft</h3>
+            {rows.map(([label, format]) => <p key={label} className="mt-2 flex justify-between gap-3 text-sm"><span>{label}</span><strong className="tabular-nums">{format(right)}</strong></p>)}
+          </div>
+        </div>
+      ) : <p className="text-sm text-muted">Enter English text in both fields to compare the available estimates.</p>}
+      <p className="text-xs leading-5 text-muted">English-language formulas are directional editing signals, not a comprehension test or WCAG conformance verdict.</p>
+    </section>
+  );
+}
+
 function AccessibleFormPlayground() {
   const [email, setEmail] = useState(""); const [submitted, setSubmitted] = useState(false);
   const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()); const showError = submitted && !valid;
@@ -954,7 +990,7 @@ function AccessibilityStudioForm({ toolId, kind, initialAction, initialOp, studi
         <label className="flex flex-col gap-1.5"><Label>Ring offset (px)</Label><Input type="number" min="1" max="10" value={focusOffset} onChange={(e) => setFocusOffset(e.target.value)} /></label>
       </>}
       {kind === "focus-state" && ["preview", "simulator"].includes(action) && <><ColorInput label="Light-surface focus ring" value={fg} onChange={setFg} parsed={parseCssColor(fg)} /><ColorInput label="Dark-surface focus ring" value={bg} onChange={setBg} parsed={parseCssColor(bg)} /></>}
-      {kind === "text-readability" && <><label className="flex flex-col gap-1.5"><Label>Font size (CSS px / rem)</Label><Input value={size} onChange={(e) => setSize(e.target.value)} placeholder="16px or 1rem" /></label><label className="flex flex-col gap-1.5"><Label>Line height</Label><Input value={lineHeight} onChange={(e) => setLineHeight(e.target.value)} placeholder="1.5" /></label></>}
+      {kind === "text-readability" && <><label className="flex flex-col gap-1.5"><Label>Font size (CSS px / rem)</Label><Input value={size} onChange={(e) => setSize(e.target.value)} placeholder="16px or 1rem" /></label><label className="flex flex-col gap-1.5"><Label>Root font size (px) for rem conversion</Label><Input value={rootFontSize} onChange={(e) => setRootFontSize(e.target.value)} placeholder="16px" /></label><label className="flex flex-col gap-1.5"><Label>Line height</Label><Input value={lineHeight} onChange={(e) => setLineHeight(e.target.value)} placeholder="1.5" /></label></>}
       {(((kind === "text-readability" && (textOperation === "plain-language" || ["preview", "simulator"].includes(action))) || (kind === "alt-text" && action === "helper"))) && <label className="flex flex-col gap-1.5 sm:col-span-2"><Label>{kind === "alt-text" ? "Describe the image and its purpose" : "Text (English estimate or preview sample)"}</Label><Textarea className="min-h-32 text-base" value={text} onChange={(e) => setText(e.target.value)} placeholder={kind === "alt-text" ? "What is in the image? Why is it included here?" : "Paste English text to analyze or preview…"} /></label>}
       {kind === "text-readability" && <label className="flex flex-col gap-1.5 sm:col-span-2"><Label>Text Studio task</Label><select className="min-h-11 rounded-md border border-border bg-surface px-3 text-base" value={textOperation} onChange={(event) => setTextOperation(event.target.value as "plain-language" | "font-size" | "line-height")}><option value="plain-language">Readability scores and plain-language drafts</option><option value="font-size">Font size, type scale and text resize</option><option value="line-height">Line height and text spacing</option></select></label>}
       {kind === "aria" && action === "generator" && <label className="flex flex-col gap-1.5"><Label>Pattern to generate</Label><select className="min-h-11 rounded-md border border-border bg-surface px-3 text-base" value={role} onChange={(e) => setRole(e.target.value)}><option value="button">Button</option><option value="dialog">Dialog</option><option value="disclosure">Disclosure</option><option value="tablist">Tabs</option><option value="checkbox">Checkbox</option><option value="link">Link</option></select></label>}
@@ -970,6 +1006,7 @@ function AccessibilityStudioForm({ toolId, kind, initialAction, initialOp, studi
         <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={() => downloadText(formatAccessibilityAuditCsv(structuredAudit), `env-${toolId}-report.csv`, "text/csv;charset=utf-8")}>Export CSV</Button>
       </div>
     </section> : null}
+    {kind === "text-readability" && action === "preview" && textOperation === "plain-language" ? <ReadabilityComparison original={text} comparison={comparisonText} onComparisonChange={setComparisonText} /> : null}
     {kind === "aria" && action === "preview" ? <AccessibilityTreePreview html={html} /> : null}
     {kind === "form" && action === "simulator" ? <AccessibleFormPlayground /> : null}
     {kind === "text-readability" && ["preview", "simulator"].includes(action) && <section className="space-y-3 rounded-xl border border-border p-4" aria-labelledby="readability-preview-heading">
@@ -979,8 +1016,9 @@ function AccessibilityStudioForm({ toolId, kind, initialAction, initialOp, studi
       <div className="flex items-center justify-between"><Label htmlFor="accessibility-leading-slider">Line height</Label><output htmlFor="accessibility-leading-slider">{(applySpacingOverrides ? 1.5 : previewLeading).toFixed(2)}</output></div>
       <input id="accessibility-leading-slider" className="min-h-11 w-full accent-accent" type="range" min="1" max="2.5" step="0.05" value={previewLeading} onChange={(e) => setPreviewLeading(Number(e.target.value))} aria-label="Preview line height" disabled={applySpacingOverrides} />
       <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-5 accent-accent" checked={applySpacingOverrides} onChange={(e) => setApplySpacingOverrides(e.target.checked)} />Apply WCAG 2.2 SC 1.4.12 text-spacing values</label>
+      {textOperation === "font-size" && <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" className="size-5 accent-accent" checked={previewNarrowViewport} onChange={(e) => setPreviewNarrowViewport(e.target.checked)} />Constrain sample to a 320 CSS-pixel viewport</label>}
       <p className="text-xs leading-5 text-muted">When enabled, the sample uses 1.5 line height, 2em paragraph spacing, 0.12em letter spacing and 0.16em word spacing. Inspect wrapping, overlap and clipping; this preview does not test your full page.</p>
-      <div className="rounded-lg bg-surface-2 p-4" style={{ fontSize: previewSize + "px", lineHeight: applySpacingOverrides ? 1.5 : previewLeading, letterSpacing: applySpacingOverrides ? "0.12em" : undefined, wordSpacing: applySpacingOverrides ? "0.16em" : undefined }}>
+      <div className="rounded-lg border border-border bg-surface-2 p-4" style={{ width: previewNarrowViewport ? "320px" : "100%", maxWidth: "100%", fontSize: previewSize + "px", lineHeight: applySpacingOverrides ? 1.5 : previewLeading, letterSpacing: applySpacingOverrides ? "0.12em" : undefined, wordSpacing: applySpacingOverrides ? "0.16em" : undefined }}>
         {(text.trim() ? text.trim().split(/\n{2,}/) : ["Accessible design gives people more than one way to understand and use content, across different screens and preferences.", "Clear instructions and useful feedback help people complete tasks and recover from errors."]).map((paragraph, index) => <p key={index} style={{ marginTop: index === 0 ? 0 : applySpacingOverrides ? "2em" : "1em" }}>{paragraph}</p>)}
       </div>
     </section>}
