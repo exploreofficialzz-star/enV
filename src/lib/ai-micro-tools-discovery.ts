@@ -232,11 +232,11 @@ const records: AiMicroToolContent[] = [
   {
     id: "rewrite-helper", clusterId: "text-refinement", tier: "C",
     primaryKeyword: "text rewrite tool", seoTitle: "Text Rewrite Helper for Tone and Clarity | enV",
-    summary: "Prepare a revised text draft using the tone selected in the form.",
-    directAnswer: "Rewrite Helper prepares a revised text draft using the source text and tone selected in the form. Compare the result with the original, preserve the intended meaning and check names, figures, commitments and important qualifications before replacing the source text.",
+    summary: "Prepare a tone-labelled review draft from supplied text.",
+    directAnswer: "Rewrite Helper places supplied text into a tone-labelled review draft and adds an editing reminder. Compare it with the original, then make the actual wording changes needed to improve clarity while preserving names, figures, commitments and important qualifications.",
     inputs: "Text to revise and a selected tone.",
-    example: "Paste the text, choose a tone and review the result line by line. Keep technical terms and commitments intact, and correct any phrase that changes the original meaning.",
-    limitation: "A style rewrite is not an independent fact-check or a substitute for specialist editing. Check that meaning, figures, citations and required wording remain unchanged.",
+    example: "Paste the text, choose the tone you want to use as an editing target and review the returned draft. Make the wording changes yourself, keep technical terms and commitments intact, and correct any phrase that changes the original meaning.",
+    limitation: "The current operation does not automatically rewrite each sentence; it labels the supplied text for a chosen-tone review. Edit the wording yourself and verify that meaning, figures, citations and required language remain accurate.",
     relatedToolIds: ["expand-helper", "shorten-helper", "email-generator"],
   },
   {
@@ -309,7 +309,7 @@ export const AI_MICRO_TOOLS_CATEGORY = {
   title: "AI Writing Tools for Captions, Prompts & More | enV",
   description: "Explore enV's 28 AI micro-tools for captions, titles, bios, prompts, product copy, email drafts, outlines, agendas, alt-text drafts and other focused writing tasks. Review each tool's inputs, output and limitations.",
   directAnswer: "enV's AI micro-tools are a collection of focused writing and content utilities for creating or refining captions, titles, short bios, prompts, product copy, descriptions, email drafts, outlines, agendas and structured notes. Choose the tool that matches the task, enter the requested context, then review every claim and detail before reusing the result.",
-  intro: "The collection is organised around the task you need to complete, not around a single model or provider. Individual tools expose different inputs and produce different draft formats. Follow the instructions and notices on the selected tool page, and verify the result before using it in a public or professional workflow.",
+  intro: "The collection is organised around the task you need to complete, not around a single model or provider. Individual tools expose different inputs and produce different draft formats. Priority A identifies the first pages to strengthen, B identifies supporting search intents and C covers narrower supporting tasks; these are editorial priorities, not measured search-volume or ranking claims. Follow the instructions and notices on the selected tool page, and verify the result before using it in a public or professional workflow.",
   faqs: [
     { question: "What are enV AI micro-tools?", answer: "They are focused writing and content utilities for tasks such as drafting captions, titles, bios, prompts, product copy, FAQs, meeting notes and text revisions. Each tool has its own inputs and intended output." },
     { question: "Do all tools in this category work the same way?", answer: "No. The tools have different forms, operations and outputs. Read the selected tool's instructions and processing notice instead of assuming every operation uses the same model, service or data path." },
