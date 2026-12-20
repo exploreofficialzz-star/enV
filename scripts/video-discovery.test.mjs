@@ -190,7 +190,7 @@ test("Video discovery provides tool-specific instructions for local transcriptio
   assert.ok(videoToolGuideSteps(transcription).some((step) => step.includes("Whisper Base")));
   assert.ok(videoToolFaqs(transcription).some((faq) => faq.answer.includes("multilingual Whisper Base Q5_1 model")));
   const page = readFileSync(new URL("../src/components/tools/video-category-discovery.tsx", import.meta.url), "utf8");
-  assert.match(page, /!policy\\.indexable \\|\\| tool\\.id === "video-to-text"/);
+  assert.ok(page.includes('if (!policy.indexable || tool.id === "video-to-text") return null;'));
   assert.ok(videoToolGuideSteps(compressor).some((step) => step.includes("bitrate automatically")));
 });
 
