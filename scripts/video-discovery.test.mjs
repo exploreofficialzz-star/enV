@@ -131,6 +131,26 @@ test("all ten platform preset cards link to a real tool entry or a specific pres
   assert.ok(component.includes('"#video-cluster-platform-presets"'), "A missing preset fallback must land on the grouped platform directory.");
 });
 
+test("all eight PDF media/runtime diagnostics hide the video upload control", () => {
+  const engine = readFileSync(new URL("../src/components/engines/video-engine.tsx", import.meta.url), "utf8");
+  const start = engine.indexOf("const usesVideoFile =");
+  const end = engine.indexOf(";", start);
+  assert.ok(start >= 0 && end > start, "The VideoEngine file-input policy must exist.");
+  const policy = engine.slice(start, end);
+  for (const id of [
+    "media-capability-checker",
+    "media-runtime-inspector",
+    "ffmpeg-runtime-checker",
+    "media-backend-checker",
+    "webcodecs-video-checker",
+    "mediarecorder-support-checker",
+    "video-codec-support-checker",
+    "media-worker-support-checker",
+  ]) {
+    assert.ok(policy.includes('"' + id + '"'), id + " must not request a video upload.");
+  }
+});
+
 test("browser diagnostic tools require no uploaded media in their guide or FAQ copy", () => {
   const checker = getToolsByCategory("video").find((tool) => tool.id === "mediarecorder-support-checker");
   assert.ok(checker);
