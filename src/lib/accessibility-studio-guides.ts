@@ -75,10 +75,6 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
         question: "Does this check cover the use of color requirement?",
         answer: "No. A contrast ratio evaluates the luminance difference between supplied colors; it cannot determine whether color is the only visual means used to convey information. Review SC 1.4.1 separately by checking labels, icons, patterns, and other cues in the actual interface.",
       },
-      {
-        question: "Does the color-vision starter palette guarantee every category will be distinguishable?",
-        answer: "No. It is a labelled starting point with approximate transformation previews. Add direct labels, patterns or marker shapes, check contrast in context, and test the actual chart or component with people who use it.",
-      },
     ],
   },
   "focus-state-checker": {
