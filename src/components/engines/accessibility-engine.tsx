@@ -26,7 +26,7 @@ import { type Action, type ColorStudioMode, type Kind, parseToolId } from "./acc
 import { auditAccessibilityMarkup, formatAccessibilityAuditCsv, formatAccessibilityAuditJson, scanMarkupWithAxe } from "@/lib/engines/accessibility-audit";
 import { accessibilityKindFromToolId, accessibilityModesForKind, accessibilityStudioForKind } from "@/lib/accessibility-studios";
 import { apcaContrast } from "@/lib/engines/accessibility-apca";
-import { calculateReadabilityMetrics } from "@/lib/engines/accessibility-text";
+import { calculateReadabilityMetrics, convertCssFontSize } from "@/lib/engines/accessibility-text";
 
 function StudioModeTabs<T extends string>({ modes, value, onChange, label }: { modes: Array<{ id: T; label: string }>; value: T; onChange: (value: T) => void; label: string }) {
   return (
@@ -263,9 +263,11 @@ function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: strin
     if (["keyboard-navigation", "focus-state", "aria", "form"].includes(kind)) return `KEYBOARD + ASSISTIVE-TECHNOLOGY WALKTHROUGH\n1. Tab forward and Shift+Tab backward through controls.\n2. Confirm visible focus and logical order.\n3. Activate with Enter/Space; dismiss with Escape where appropriate.\n4. Check names, roles, values, and errors with a screen reader.\n\n${buildOutput(kind, "checker", values)}`;
     if (kind === "text-readability" && operation === "font-size") {
       const rootPx = parsePx(rootFontSize) ?? 16;
-      const pxAtDefaultRoot = parsePx(size, 16);
-      const pxAtCurrentRoot = parsePx(size, rootPx);
-      const remEquivalent = pxAtCurrentRoot === null ? "not available" : (pxAtCurrentRoot / rootPx).toFixed(4) + "rem";
+      const atDefaultRoot = convertCssFontSize(size, 16);
+      const atCurrentRoot = convertCssFontSize(size, rootPx);
+      const pxAtDefaultRoot = atDefaultRoot?.pixels ?? null;
+      const pxAtCurrentRoot = atCurrentRoot?.pixels ?? null;
+      const remEquivalent = atCurrentRoot === null ? "not available" : atCurrentRoot.rem.toFixed(4) + "rem";
       return `PX VS REM + TEXT RESIZE WALKTHROUGH\nInput: ${size || "(empty)"}\nRoot font size: ${rootPx.toFixed(2)}px\nPixel equivalent at 16px root: ${pxAtDefaultRoot === null ? "invalid" : pxAtDefaultRoot.toFixed(2) + "px"}\nPixel equivalent at the entered root size: ${pxAtCurrentRoot === null ? "invalid" : pxAtCurrentRoot.toFixed(2) + "px"}\nREM equivalent at current root: ${remEquivalent}\n\nA px value stays fixed when the root size changes; a rem value scales with the root. Change the root-size input and compare. Then test 200% text resizing and 400% reflow in the actual page. The interactive sample below is not a full-page test.`;
     }
     if (kind === "text-readability" && operation === "line-height") return `TEXT SPACING OVERRIDE WALKTHROUGH\n1. Enable the sample spacing override below.\n2. Check 1.5 line height, 2em paragraph spacing, 0.12em letter spacing, and 0.16em word spacing.\n3. Inspect clipping, overlap, focus order and controls.\n4. Apply the same overrides to the real page and verify content remains available.\n\nThe local sample is not a full-page conformance test.`;
@@ -300,7 +302,7 @@ function buildOutput(kind: Kind, action: Action, values: { fg: string; bg: strin
   }
   if (kind === "text-readability" && operation === "font-size") {
     const rootPx = parsePx(rootFontSize) ?? 16;
-    const px = parsePx(size, rootPx);
+    const converted = convertCssFontSize(size, rootPx);
     return `FONT SIZE CONVERSION\n\nInput: ${size || "(empty)"}\nRoot font size: ${rootPx.toFixed(2)}px\nPixel equivalent: ${px === null ? "invalid / unsupported unit" : px.toFixed(2) + "px"}\nREM equivalent: ${px === null ? "not available" : (px / rootPx).toFixed(4) + "rem"}\n\nConversion uses the supplied root size. This is a unit converter, not a WCAG pass/fail result. Verify 200% text resize and 400% reflow in your actual page.`;
   }
   if (kind === "text-readability" && operation === "line-height") {
