@@ -10,11 +10,14 @@ import { presentGeneratedCalculator } from "@/lib/calc/generated-calculator-pres
 import { DATETIME_TOOL_EXTENSIONS } from "@/lib/datetime/catalog-tools";
 import { relatedToolsBySearch, relatedToolsFor } from "@/lib/related-tools";
 import { searchToolResults } from "@/lib/search";
+import { aiMicroToolDescription } from "@/lib/ai-micro-tools-discovery";
 
 // Apply reviewed, task-specific descriptions to legacy generated catalogue rows
 // before they reach category pages, search, tool details or SEO metadata.
 const catalogTools: ToolMeta[] = applyGenericWorkflowPolicy(rawCatalogTools).map((tool) => {
-  const description = refineGeneratedToolDescription(tool);
+  const description = tool.category === "ai"
+    ? aiMicroToolDescription(tool.id) ?? refineGeneratedToolDescription(tool)
+    : refineGeneratedToolDescription(tool);
   return description === tool.description ? tool : { ...tool, description };
 });
 
