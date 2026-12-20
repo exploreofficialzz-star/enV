@@ -84,10 +84,10 @@ test("Accessibility marketing copy avoids unsupported account and pricing claims
     ]),
     ...tools.map((tool) => tool.description),
   ].join(" ");
-  assert.doesNotMatch(copy, /\\bfree\\b|no account|no login|free features/i);
+  assert.doesNotMatch(copy, /\bfree\b|no account|no login|free features/i);
   assert.doesNotMatch(copy, /nothing is uploaded|nothing was uploaded|no upload/i);
   const engineSource = await readFile(new URL("../components/engines/accessibility-engine.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(engineSource, /\\bfree\\b|no account|no login|free features/i);
+  assert.doesNotMatch(engineSource, /\bfree\b|no account|no login|free features/i);
   assert.doesNotMatch(engineSource, /nothing is uploaded|nothing was uploaded|no upload/i);
 });
 
