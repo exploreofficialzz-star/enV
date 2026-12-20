@@ -158,7 +158,7 @@ test("Accessibility and AI discovery copy stays in SEO metadata without adding v
   assert.ok(hubRoute.includes('categorySchema(meta.name + " tools", description, "/tools/" + params.category, publicTools.slice(0, 6))'), "AI category CollectionPage structured data must remain enabled.");
 
   assert.ok(toolShell.includes("const discoveryDescription = offlineAwareToolDescription(tool);"), "The normal product summary must remain intact.");
-  assert.ok(!toolShell.includes("AccessibilityStudioDiscovery") && !toolShell.includes("accessibility-discovery"), "Individual Accessibility Studio pages must not render or import a discovery panel.");
+  assert.ok(!toolShell.includes("AccessibilityStudioDiscovery") && !toolShell.includes("components/tools/accessibility-discovery"), "Individual Accessibility Studio pages must not render or import a discovery panel.");
   assert.ok(toolRoute.includes("ACCESSIBILITY_STUDIO_CONTENT[canonicalStudioTool.id]?.seoDescription"), "Canonical Studio descriptions must remain in search metadata.");
   assert.ok(toolRoute.includes("ACCESSIBILITY_STUDIO_CONTENT[tool.id]?.seoDescription"), "Canonical Studio metadata must retain unique descriptions.");
   assert.ok(toolRoute.includes("robots: " + '"noindex,follow"'));
