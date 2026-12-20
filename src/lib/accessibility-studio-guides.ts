@@ -30,7 +30,7 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       "Choose the target that matches the content being reviewed, such as normal text, large text, or qualifying non-text UI elements. Read the criterion beside each result rather than treating every threshold as interchangeable.",
       "Review the WCAG 2.2 ratio and pass/fail result first. APCA-W3 appears as a separate perceptual score and must not be treated as a WCAG pass/fail result.",
       "When a pair fails, inspect the suggested foreground or background lightness/opacity corrections. Apply a suggestion to update the preview, then verify the chosen colors in the real component and its other states.",
-      "Open Preview to inspect the colors across sample surfaces, or Test to compare the original pair with protanopia, deuteranopia, tritanopia, and achromatopsia approximations. Open Generate to copy CSS custom properties, Tailwind tokens, or JSON tokens.",
+      "Open Preview for sample surfaces. In Test, compare protanopia, deuteranopia, tritanopia, and achromatopsia approximations, then review the labelled starter palette and its marker cues. Open Generate to export CSS custom properties, Tailwind tokens, or JSON tokens.",
     ],
     useCases: [
       "Design-system maintainers can review text and surface tokens before adding them to a shared palette, while keeping WCAG thresholds distinct from supplementary APCA guidance.",
@@ -52,7 +52,7 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
         note: "Recheck the adjusted token at every real size, state, and background before shipping it.",
       },
     ],
-    limitations: "A color-pair calculation evaluates the supplied colors and selected target; it cannot inspect a complete page, identify every background behind an element, or judge every exception and use of color. The color-vision previews are mathematical approximations, not clinical simulations. APCA-W3 is supplementary perceptual guidance, not a WCAG 2.2 success criterion. Verify images, gradients, hover/focus/disabled states, icons, and real user journeys manually.",
+    limitations: "A color-pair calculation evaluates supplied colors and a selected target; it cannot inspect a complete page or every exception and use of color. Color-vision previews are mathematical approximations, not clinical simulations. The labelled starter palette is a candidate, not a guarantee that every combination is distinguishable in every context. APCA-W3 is supplementary, not a WCAG 2.2 success criterion. Verify images, gradients, component states, icons and real user journeys manually.",
     privacy: "Color values are processed in the browser by this Studio; no file upload is needed for the color-pair workflow. The CSS, Tailwind, and JSON token output is generated from the values you enter. This describes the Studio calculation and is not a platform-wide statement about accounts, analytics, billing, or other enV services.",
     faqs: [
       {
@@ -74,6 +74,10 @@ export const ACCESSIBILITY_STUDIO_GUIDES: Record<string, AccessibilityStudioGuid
       {
         question: "Does this check cover the use of color requirement?",
         answer: "No. A contrast ratio evaluates the luminance difference between supplied colors; it cannot determine whether color is the only visual means used to convey information. Review SC 1.4.1 separately by checking labels, icons, patterns, and other cues in the actual interface.",
+      },
+      {
+        question: "Does the color-vision starter palette guarantee every category will be distinguishable?",
+        answer: "No. It is a labelled starting point with approximate transformation previews. Add direct labels, patterns or marker shapes, check contrast in context, and test the actual chart or component with people who use it.",
       },
     ],
   },
