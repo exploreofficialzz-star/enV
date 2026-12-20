@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { getAllTools, getRelatedTools, getSearchableTools, getToolById, getToolByPath, getToolsByCategory } from "./registry.ts";
 import { searchTools } from "./search.ts";
-import { accessibilityKindFromToolId, accessibilityModeFromToolId, accessibilityOperationFromToolId, accessibilityStudioForKind } from "./accessibility-studios.ts";
+import { accessibilityKindFromToolId, accessibilityModeFromToolId, accessibilityModesForKind, accessibilityOperationFromToolId, accessibilityStudioForKind } from "./accessibility-studios.ts";
 import { accessibilityPeerStudioIds } from "./accessibility-discovery.ts";
 
 test("accessibility discovery presents eight distinct Studios rather than action templates", () => {
@@ -43,6 +43,24 @@ test("legacy Text Studio generator aliases preserve their specific generator ope
   assert.equal(accessibilityOperationFromToolId("line-height-generator"), "line-height");
   assert.equal(accessibilityOperationFromToolId("font-size-checker"), undefined);
   assert.equal(accessibilityOperationFromToolId("line-height-preview"), undefined);
+});
+
+test("the four absent action slots remain absent from their canonical Studio controls", () => {
+  assert.deepEqual(accessibilityModesForKind("alt-text"), ["checker", "helper", "preview", "simulator"]);
+  assert.deepEqual(accessibilityModesForKind("form"), ["checker", "helper", "simulator"]);
+  assert.equal(accessibilityModesForKind("text-readability").length, 5);
+  assert.equal(accessibilityModesForKind("aria").length, 5);
+  assert.equal(accessibilityModesForKind("motion").length, 5);
+  assert.equal(accessibilityModesForKind("keyboard-navigation").length, 5);
+  assert.equal(accessibilityModesForKind("focus-state").length, 5);
+});
+
+test("every legacy text-size and line-height action retains its task type after canonical routing", () => {
+  for (const mode of ["checker", "generator", "helper", "preview", "simulator"]) {
+    assert.equal(accessibilityOperationFromToolId("font-size-" + mode), "font-size");
+    assert.equal(accessibilityOperationFromToolId("line-height-" + mode), "line-height");
+    assert.equal(accessibilityOperationFromToolId("text-readability-" + mode), "plain-language");
+  }
 });
 
 test("task-language search finds the relevant Studio and related links stay in the same family", () => {
