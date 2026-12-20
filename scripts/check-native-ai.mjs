@@ -51,10 +51,6 @@ const androidAssistSource = readFileSync(androidAssist, "utf8");
 const androidAiToolFormSource = readFileSync(androidAiToolForm, "utf8");
 const iosCatalogCoreSource = readFileSync(iosCatalogCore, "utf8");
 const webOfflineCapabilitiesSource = readFileSync(webOfflineCapabilities, "utf8");
-if (!webOfflineCapabilitiesSource.includes('tool.category === "ai"')) fail("Web AI tool cards must not receive the generic Works offline prefix");
-if (!androidActivitySource.includes('category.equals("ai", ignoreCase = true)')) fail("Android AI tool cards must not receive the generic Works offline prefix");
-if (!iosCatalogCoreSource.includes('category.lowercased() != "ai"')) fail("iOS AI tool details must not receive the generic Works offline prefix");
-if (!iosSource.includes('tool.category.lowercased() == "ai"')) fail("iOS AI tool cards must not display ON DEVICE or ONLINE processing badges");
 const forbiddenAiProcessingCopy = [
   "Native deterministic tools remain available offline",
   "Runs locally with deterministic templates",
@@ -68,6 +64,10 @@ if (forbiddenAiProcessingCopy.some((copy) => androidAiToolFormSource.includes(co
 const androidAssistantSource = readFileSync(androidAssistant, "utf8");
 const androidActivitySource = readFileSync(androidActivity, "utf8");
 const iosSource = readFileSync(ios, "utf8");
+if (!webOfflineCapabilitiesSource.includes('tool.category === "ai"')) fail("Web AI tool cards must not receive the generic Works offline prefix");
+if (!androidActivitySource.includes('category.equals("ai", ignoreCase = true)')) fail("Android AI tool cards must not receive the generic Works offline prefix");
+if (!iosCatalogCoreSource.includes('category.lowercased() != "ai"')) fail("iOS AI tool details must not receive the generic Works offline prefix");
+if (!iosSource.includes('tool.category.lowercased() == "ai"')) fail("iOS AI tool cards must not display ON DEVICE or ONLINE processing badges");
 const iosHomeSource = readFileSync(iosHome, "utf8");
 const iosAssistantSource = readFileSync(iosAssistant, "utf8");
 const iosAiAssistPanelSource = iosSource.split("private struct NativeAiAssistPanel: View {")[1]?.split("private struct NativeAiStructuredSection: View {")[0] ?? "";
