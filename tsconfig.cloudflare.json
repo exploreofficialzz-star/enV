@@ -3,6 +3,8 @@
   "compilerOptions": {
     "noEmit": true,
     "incremental": false,
+    "allowJs": false,
+    "checkJs": false,
     "types": [
       "vite/client",
       "node"
@@ -19,6 +21,7 @@
   ],
   "exclude": [
     "node_modules",
+    ".cloudflare-api-output",
     "server",
     "src/routes",
     "src/components"
