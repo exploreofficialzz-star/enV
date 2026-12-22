@@ -118,7 +118,7 @@ The project does not require an account for its browser-based utilities. Keep fi
 
 ## Category 20 — AI micro-tools
 
-The AI micro-tools category keeps its deterministic generators available offline. Optional AI assists are layered on top where they add material value: platform captions/titles, regex explanations, SQL explanations, JSON structure analysis, image alt text, and short audio transcription. Nothing leaves the device until the user explicitly invokes the AI assist. The same server-side AI task contract is used by the web, Android, and iOS clients.
+The AI micro-tools category contains focused tools for titles, bios, captions, prompts, outlines, product copy, FAQs, meeting materials and related short-form content. Implementations differ by tool: some produce template-based drafts, while other features may offer AI-assisted options. Do not infer model use, processing location, data handling, account requirements or access conditions from the category label; review the active tool's own processing and access details. AI-assisted features use the shared enV AI task contract across web, Android and iOS where supported.
 
 ## FFmpeg media processor
 

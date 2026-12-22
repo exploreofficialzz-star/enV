@@ -148,7 +148,7 @@ struct Tool: Decodable, Identifiable, Hashable {
             !NativeCopy.isWebRuntimeOnly(id)
     }
     var offlineDescription: String {
-        guard isOfflineCapable else { return description }
+        guard category.lowercased() != "ai", isOfflineCapable else { return description }
         return description.lowercased().hasPrefix("works offline") ? description : "Works offline. \(description)"
     }
     var isUnderProduction: Bool {

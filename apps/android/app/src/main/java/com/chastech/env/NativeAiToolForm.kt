@@ -98,7 +98,6 @@ fun NativeAiToolForm(tool: ToolRecord) {
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        Text(if (localDeterministic) "Runs locally with deterministic templates" else "AI assistance · native Kotlin → enV AI API", style = MaterialTheme.typography.labelLarge)
         when {
             tool.id == "ad-copy-generator" -> {
                 NativeAiField("Topic / subject", topic) { topic = it }
@@ -188,7 +187,7 @@ fun NativeAiToolForm(tool: ToolRecord) {
                 Text("I understand this input is sent to an external AI service.", style = MaterialTheme.typography.bodySmall)
             }
         }
-        if (!localDeterministic && available == false) Text("AI is currently unavailable on this deployment. The local/native tool still works.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!localDeterministic && available == false) Text("AI assistance is temporarily unavailable. Please try again later.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(enabled = buttonEnabled, onClick = {
                 error = ""; output = ""; working = true
@@ -219,7 +218,7 @@ fun NativeAiToolForm(tool: ToolRecord) {
         )
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
         Spacer(Modifier.padding(1.dp))
-        Text("AI output can be wrong. Review it before you use it. Native deterministic tools remain available offline.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("AI output can be wrong. Review it before you use it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -234,7 +233,6 @@ private fun NativeAiMicroToolForm(toolId: String) {
     val toneChoices = listOf("natural" to "Natural", "professional" to "Professional", "friendly" to "Friendly", "bold" to "Bold", "playful" to "Playful")
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-        Text("Runs locally with deterministic templates. This tool does not send your text to an AI service.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         fields.forEach { field ->
             if (field.name == "tone") {
                 var expanded by remember(toolId, field.name) { mutableStateOf(false) }

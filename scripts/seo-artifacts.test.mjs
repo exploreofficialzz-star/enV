@@ -199,3 +199,32 @@ test("Accessibility discovery metadata stays separate from the product UI", () =
   }
 
 });
+
+
+test("AI micro-tools hub describes varied methods accurately and links the full category inventory", () => {
+  const metadata = readFileSync(new URL("../src/lib/seo-metadata.ts", import.meta.url), "utf8");
+  const categoryRoute = readFileSync(new URL("../src/routes/tools/$category/index.tsx", import.meta.url), "utf8");
+  const categoryData = readFileSync(new URL("../src/data/categories.ts", import.meta.url), "utf8");
+  const engine = readFileSync(new URL("../src/components/engines/ai-engine.tsx", import.meta.url), "utf8");
+  const offlineCapabilities = readFileSync(new URL("../src/lib/offline/capabilities.ts", import.meta.url), "utf8");
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const catalog = readFileSync(new URL("../src/data/catalog.ts", import.meta.url), "utf8");
+  const catalogGenerator = readFileSync(new URL("./gen-catalog.mjs", import.meta.url), "utf8");
+  const aiCatalogRows = catalogGenerator.split("\n").filter((line) => /^\s*\["[^"]+","[^"]+","ai"/.test(line));
+  const aiCategoryNotes = readme.split("## Category 20 — AI micro-tools")[1]?.split("\n## ")[0] ?? "";
+
+  assert.ok(metadata.includes('if (categoryId === "ai") return AI_MICRO_TOOLS_HUB_CONTENT.title'));
+  assert.ok(metadata.includes("export function aiMicroToolsHubSchema(description: string, tools: readonly ToolMeta[])"));
+  assert.ok(categoryRoute.includes("aiMicroToolsHubSchema(description, publicTools)"));
+  assert.ok(categoryRoute.includes("AI_MICRO_TOOLS_HUB_CONTENT.faqs.map"));
+  assert.ok(categoryRoute.includes("category === \"ai\" ? legacyTools : legacyTools.slice(0, visibleCount)"));
+  assert.equal((catalog.match(/\\"category\\":\\"ai\\"/g) ?? []).length, 28,
+    "the registered AI category inventory must remain at 28 source records");
+  assert.equal(aiCatalogRows.length, 28, "the catalog generator must define all 28 AI micro-tools");
+  assert.doesNotMatch(aiCatalogRows.join("\n"), /\b(?:free|offline|local-only|local templates|without an AI API)\b/i,
+    "AI tool cards must not make unsupported processing or access claims");
+  assert.match(categoryData, /processing methods and requirements vary by tool/i);
+  assert.doesNotMatch(engine, /Runs on this device|Your text stays here|not a cloud LLM/i);
+  assert.ok(offlineCapabilities.includes('tool.category === "ai"'), "AI cards must not inherit the generic Works offline label");
+  assert.doesNotMatch(aiCategoryNotes, /\b(?:free|offline)\b/i);
+});

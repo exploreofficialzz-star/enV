@@ -72,6 +72,8 @@ struct ToolCard: View {
                 .padding(.top, 4)
             if tool.isUnderProduction {
                 StatusPill(text: "Under production", color: .envMuted).padding(.top, 10)
+            } else if tool.category.lowercased() == "ai" {
+                EmptyView()
             } else if !NativeCopy.isWebRuntimeOnly(tool.id), NativeBackendEngine.supports(tool) {
                 StatusPill(text: "ONLINE", color: .envMuted).padding(.top, 10)
             } else if !NativeCopy.isWebRuntimeOnly(tool.id), NativeCoverage.isLocallyExecutable(tool) {

@@ -1125,6 +1125,7 @@ private fun nativeSupported(tool: ToolRecord): Boolean = !NativeCopy.isWebRuntim
 private fun nativeBackendSupported(tool: ToolRecord): Boolean = !NativeCopy.isWebRuntimeOnly(tool.id) && NativeBackendEngine.supports(tool)
 
 internal fun ToolRecord.offlineDescription(): String {
+    if (category.equals("ai", ignoreCase = true)) return description
     val canRunOffline = status.lowercase(Locale.ROOT) in setOf("active", "beta") &&
         !isUnderProduction() && id != "music-downloader" && nativeSupported(this)
     if (!canRunOffline || description.startsWith("Works offline.", ignoreCase = true)) return description
