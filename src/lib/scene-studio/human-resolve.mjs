@@ -1,3 +1,4 @@
+// @ts-nocheck -- standalone resolver for dynamic GLB metadata; its engine data is runtime-validated by the caller.
 // resolve(meta, person) -> everything the engine must set. meta = glTF `extras.human` from human.glb.
 // person: { age, sex: 'male'|'female', height_cm, fat, thin, muscle, tone: 1..10, ancestry: {asian, european},
 //   body: {bust, buttocks, hips, waist, shoulders, belly, pregnant}   (18+ only; -1..1 where it has two directions)
