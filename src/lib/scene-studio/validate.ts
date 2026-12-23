@@ -56,6 +56,7 @@ import type {
   SceneLight,
   SceneLook,
   SceneObject,
+  ScenePerform,
   ScenePost,
   SceneSettings,
   SceneShot,
@@ -509,6 +510,36 @@ function readPhysics(ctx: Ctx, input: unknown, path: string): PhysicsSettings | 
   return { body: oneOf(ctx, input, "body", path, PHYSICS_BODIES, "dynamic"), material, velocity: vec3(ctx, input, "velocity", path, [0, 0, 0]) };
 }
 
+/** 3D: `perform`, the video a character copies. A plain string is that video. */
+function readPerform(ctx: Ctx, item: Rec, objectPath: string, type: string, id: string): ScenePerform | undefined {
+  if (!has(item, "perform")) return undefined;
+  const path = `${objectPath}.perform`;
+  const input = typeof item.perform === "string" ? { from: item.perform } : item.perform;
+  if (!isRec(input)) {
+    ctx.error("wrong-type", path, `"perform" must be an object but ${describe(item.perform)} was given.`, `Write it as "perform": { "from": "v1" }, where "v1" is one of your videos.`);
+    return undefined;
+  }
+  checkKnown(ctx, input, path, ["from", "start", "seconds", "travel", "mirror", "sound"]);
+  const from = str(ctx, input, "from", path, 200)?.trim();
+  if (from === undefined || from === "") {
+    ctx.error("missing-field", `${path}.from`, `"perform" has no "from", so there is no video to copy.`, `Set "from" to a video, such as "v1" or its file name.`);
+    return undefined;
+  }
+  if (type !== "character") {
+    ctx.warn("unused-field", path, `Only a "character" can copy a video; "${id}" is a "${type}", so "perform" is ignored.`, `Set "type" to "character" or remove "perform".`);
+    return undefined;
+  }
+  const out: ScenePerform = {
+    from,
+    start: num(ctx, input, "start", path, 0, 0, 36_000),
+    travel: bool(ctx, input, "travel", path, true),
+    mirror: bool(ctx, input, "mirror", path, false),
+    sound: bool(ctx, input, "sound", path, true),
+  };
+  if (has(input, "seconds")) out.seconds = num(ctx, input, "seconds", path, 8, 0.2, 60);
+  return out;
+}
+
 function readObjects(ctx: Ctx, input: unknown): SceneObject[] {
   if (input === undefined) return [];
   if (!Array.isArray(input)) {
@@ -527,7 +558,7 @@ function readObjects(ctx: Ctx, input: unknown): SceneObject[] {
       ctx.error("wrong-type", path, `Each object must be an object but ${describe(item)} was given.`, `Write an object as { "id": "hero", "type": "character" }.`);
       return;
     }
-    checkKnown(ctx, item, path, ["id", "type", "asset", "style", "color", "text", "size", "params", "position", "rotation", "rotationOrder", "quaternion", "scale", "visible", "opacity", "parent", "material", "clip", "clipSpeed", "generator", "motion", "physics"]);
+    checkKnown(ctx, item, path, ["id", "type", "asset", "style", "color", "text", "size", "params", "position", "rotation", "rotationOrder", "quaternion", "scale", "visible", "opacity", "parent", "material", "clip", "clipSpeed", "generator", "motion", "physics", "perform"]);
     const id = str(ctx, item, "id", path, LIMITS.maxIdLength);
     if (id === undefined) {
       if (!has(item, "id")) ctx.error("missing-field", `${path}.id`, `This object has no "id".`, `Give every object a unique "id" such as "hero".`);
@@ -587,6 +618,8 @@ function readObjects(ctx: Ctx, input: unknown): SceneObject[] {
       if (/^[A-Za-z][A-Za-z0-9]*$/.test(generator)) obj.generator = generator;
       else ctx.error("bad-generator-name", `${path}.generator`, `The generator name "${generator}" must be letters and digits only, such as "numberLine".`, `Use one of the generator names listed in the instructions.`);
     }
+    const perform = readPerform(ctx, item, path, type, id);
+    if (perform !== undefined) obj.perform = perform;
     const motion = optionalOneOf(ctx, item, "motion", path, MOTION_PRESETS);
     if (motion !== undefined) obj.motion = motion;
     const physics = readPhysics(ctx, item.physics, `${path}.physics`);

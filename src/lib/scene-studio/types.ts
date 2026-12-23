@@ -186,6 +186,23 @@ export interface SceneObject {
   motion?: (typeof MOTION_PRESETS)[number];
   /** v1.1: marks the object as part of the physics simulation. */
   physics?: PhysicsSettings;
+  /** 3D: a character that copies the movements of the person in one of the videos (perform-plan.ts). */
+  perform?: ScenePerform;
+}
+
+export interface ScenePerform {
+  /** A media id or the video's file name. */
+  from: string;
+  /** The second of the video where the movements start. */
+  start: number;
+  /** How many seconds of the video to copy; left out, as much as there is (60 at most). */
+  seconds?: number;
+  /** Walk and jump about as the person does; false keeps the character on its spot. */
+  travel: boolean;
+  /** Move as the person's mirror image. */
+  mirror: boolean;
+  /** Keep the video's sound. */
+  sound: boolean;
 }
 
 /** v1.1. `material` is a name from the physics material table (lower-case); the table itself lives with the physics code. */

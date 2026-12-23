@@ -21,6 +21,7 @@ import { planLook } from "@/lib/scene-studio/look-plan";
 import { estimateVisemes, mouthsAt, speakerForObject } from "@/lib/scene-studio/lip-sync";
 import type { MouthTrack } from "@/lib/scene-studio/lip-sync";
 import type { ObjectPlan } from "@/lib/scene-studio/object-plan";
+import type { Performance } from "@/lib/scene-studio/perform-plan";
 import type { SimPlayback } from "@/lib/scene-studio/sim-file";
 import { drawAt } from "@/lib/scene-studio/sequence-plan";
 import type { DepthStore } from "@/lib/scene-studio/depth-plan";
@@ -29,6 +30,7 @@ import type { Quality, Scene } from "@/lib/scene-studio/types";
 import { addMixSource, assertCompleteSpeechAudio, assertRequiredAudioMix, buildSpeechTimeline, hasSound, mouthTrackFor, normalizeMix, SilentVoiceEngine } from "@/lib/scene-studio/voice";
 import type { VoiceEngine } from "@/lib/scene-studio/voice";
 import { prepareDepth } from "./scene-studio-depth";
+import { mixPerformanceAudio, preparePerformances } from "./scene-studio-perform";
 import { MediaLoader, mixSequenceAudio } from "./scene-studio-media";
 import type { MediaBlobs } from "./scene-studio-media";
 
@@ -54,6 +56,8 @@ export interface PainterOptions {
   lowMemory?: boolean;
   /** Depth maps for the sequence's 2.5D camera (see scene-studio-depth.ts). */
   depth?: DepthStore;
+  /** Movements copied from videos, by object id (see scene-studio-perform.ts). */
+  performances?: ReadonlyMap<string, Performance>;
 }
 
 const assetCaches = new WeakMap<object, ReusableAssetCache>();
@@ -135,7 +139,7 @@ export class FramePainter {
       return;
     }
     takeModelDownloadProblems(); // anything left over from an earlier build is not about this one
-    this.renderer = await SceneRenderer.create({ scene, plans, assets: filesAsBytes(files), width, height, quality, transparent: behind });
+    this.renderer = await SceneRenderer.create({ scene, plans, assets: filesAsBytes(files), width, height, quality, transparent: behind, performances: this.options.performances });
     await this.renderer.prepare(this.sampler(0));
     const downloadProblems = takeModelDownloadProblems();
     if (downloadProblems.length > 0) this.notes.push("3D models could not be downloaded (" + downloadProblems.join("; ") + "), so simpler shapes were used in their place. Check the connection and build again to get the full models.");
@@ -255,6 +259,8 @@ export interface VideoExportOptions {
   onVoiceProgress?(completed: number, total: number, speaker: string, text: string): void;
   /** What the 2.5D depth step is doing; an empty label says it has finished. */
   onDepth?(label: string, count?: string): void;
+  /** What the step that copies movements from a video (3D) is doing; an empty label says it has finished. */
+  onPerform?(label: string, count?: string): void;
   signal: AbortSignal;
 }
 
@@ -352,6 +358,11 @@ export async function exportSceneVideo(options: VideoExportOptions): Promise<Vid
   normalizeMix(mixed);
   // Each speech clip already released its PCM immediately after being mixed.
   timeline.clips.length = 0;
+  // 3D: the sound of the videos the characters copy
+  if (scene.objects.some((o) => o.perform?.sound) && options.blobs) {
+    if (!adapters.audio) notes.push("This browser cannot encode sound, so the sound of the video your 3D character copies is left out.");
+    else await mixPerformanceAudio(mixed, SOUND_RATE, scene, options.blobs, notes, signal);
+  }
   const sound = hasSound(mixed);
   assertRequiredAudioMix(requiresAudio, sound);
   if (!sound) notes.push(options.voice ? "The scene did not produce an audio track." : "The scene has no sound files and Voice is off.");
@@ -367,9 +378,17 @@ export async function exportSceneVideo(options: VideoExportOptions): Promise<Vid
     notes.push(...prepared.notes);
     options.onDepth?.("");
   }
+  // 3D: read the movements out of the videos first, so the pose detector is gone from memory before the 3D models load
+  let performances: ReadonlyMap<string, Performance> | undefined;
+  if (options.blobs && scene.objects.some((o) => o.perform)) {
+    const prepared = await abortable(preparePerformances({ scene, blobs: options.blobs, lowMemory: options.lowMemory, signal, onProgress: options.onPerform }), signal);
+    performances = prepared.performances;
+    notes.push(...prepared.notes);
+    options.onPerform?.("");
+  }
   // downloading the 3D models and opening the pictures can take a while on a slow connection: Cancel must still work
   const painter = await abortable(
-    FramePainter.create({ scene, plans, files, width, height, quality: scene.export.quality, lines: spokenLines, mouths, sim: options.sim, plan, blobs: options.blobs, lowMemory: options.lowMemory, depth }),
+    FramePainter.create({ scene, plans, files, width, height, quality: scene.export.quality, lines: spokenLines, mouths, sim: options.sim, plan, blobs: options.blobs, lowMemory: options.lowMemory, depth, performances }),
     signal,
     (late) => late.dispose(),
   );
