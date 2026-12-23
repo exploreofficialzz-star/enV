@@ -17,6 +17,7 @@ import type { Scene, SceneIssue } from "./types.ts";
 import { parseSceneLenient } from "./repair-scene.ts";
 import { checkSpeech } from "./voice.ts";
 import { withSequence } from "./sequence-plan.ts";
+import { withPerformance } from "./perform-resolve.ts";
 import type { SequencePlan } from "./sequence-plan.ts";
 import type { MediaInfoMap } from "./media-types.ts";
 
@@ -64,7 +65,10 @@ export function analyseScene(text: string, env: AnalysisEnv): SceneAnalysis {
   }
   // a photo-and-video story stretches the scene to its length and adds what the narrator says to the dialogue
   const planned = withSequence(parsed.scene, env.uploads, env.mediaInfo);
-  const scene = planned.scene;
+  // 3D: a character that copies a video is pointed at the file that was added, and the scene lasts as long as the movements
+  const performed = withPerformance(planned.scene, env.uploads, env.mediaInfo);
+  const scene = performed.scene;
+  issues.push(...performed.issues);
   if (planned.plan) issues.push(...planned.plan.issues);
   issues.push(...checkAgainstRegistry(scene, env.library));
   issues.push(...checkUploads(scene, env.uploads, planned.plan ? planned.plan.beats.flatMap((b) => [b.media?.file, b.sound?.file]).concat(planned.plan.audio.map((a) => a.file)).filter((f): f is string => f !== undefined) : undefined));

@@ -36,6 +36,8 @@ export interface RendererOptions {
   quality: Quality;
   /** The picture must be see-through because something is drawn behind it (the scene has back layers). */
   transparent: boolean;
+  /** Movements copied from videos, by object id (perform-plan.ts). */
+  performances?: BuildContext["performances"];
 }
 
 /** True when this browser can make a WebGL picture at all. */
@@ -125,6 +127,7 @@ export class SceneRenderer {
       frameHeight: this.options.height,
       fps: def.settings.fps,
       notes: this.notes,
+      performances: this.options.performances,
     };
     for (let i = 0; i < def.objects.length; i++) {
       const o = def.objects[i];

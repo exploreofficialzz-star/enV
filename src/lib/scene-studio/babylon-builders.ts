@@ -16,8 +16,9 @@ import { DEFAULT_GENERATOR_SIZE } from "./generators.ts";
 import type { LookPlan } from "./look-plan.ts";
 import { poseFor, resolveClip } from "./character-poses.ts";
 import { pickClipName } from "./clip-map.ts";
-import { bindSkeletonFromGlb, poseHumanoid, prepareHumanoid } from "./humanoid-retarget.ts";
-import type { Humanoid } from "./humanoid-retarget.ts";
+import { bindSkeletonFromGlb, poseFromAims, poseHumanoid, prepareHumanoid } from "./humanoid-retarget.ts";
+import type { Humanoid, HumanoidPose } from "./humanoid-retarget.ts";
+import type { Performance } from "./perform-plan.ts";
 import { EMITTER_ADDITIVE, EMITTER_COLORS, hash01, particleAt, particleCount } from "./particles.ts";
 import type { EmitterType } from "./particles.ts";
 import type { QualityPlan } from "./render-look.ts";
@@ -52,6 +53,8 @@ export interface BuildContext {
   fps: number;
   /** Plain-words things to tell the person; builders add to it while the scene plays (the renderer's `notes`). */
   notes: string[];
+  /** Movements copied from videos, by object id: the characters that have a `perform` (perform-plan.ts). */
+  performances?: ReadonlyMap<string, Performance>;
 }
 
 export interface UpdateContext {
@@ -765,10 +768,17 @@ function findGroup(groups: readonly B.AnimationGroup[], clip: string | undefined
   return name === undefined ? undefined : groups.find((g) => g.name === name);
 }
 
-function modelUpdater(model: LoadedModel): BuiltObject["update"] {
+function modelUpdater(model: LoadedModel, performance?: Performance): BuiltObject["update"] {
   let active: B.AnimationGroup | undefined;
   const noted = new Set<string>();
-  return (state) => {
+  return (state, uc) => {
+    // a performance copied from a video wins over any clip
+    if (performance && model.driven) {
+      active?.stop();
+      active = undefined;
+      applyHumanoidPose(model.driven, poseFromAims(model.driven.humanoid, performance.at(uc.time), performance.legLength));
+      return;
+    }
     const choice = chooseModelMotion(model.groups.map((group) => group.name), state.clip, model.driven !== undefined);
     if (choice.source === "model-clip" || choice.source === "model-clip-fallback") {
       const group = model.groups.find((candidate) => candidate.name === choice.clipName);
@@ -794,19 +804,23 @@ function modelUpdater(model: LoadedModel): BuiltObject["update"] {
       active?.stop();
       active = undefined;
       const clip = resolveClip(state.clip);
-      const pose = poseHumanoid(model.driven.humanoid, clip, poseFor(clip, state.clipTime));
-      model.driven.joints.forEach((node, i) => {
-        if (!node) return;
-        const q = pose.rotations[i]!;
-        if (node.rotationQuaternion) node.rotationQuaternion.copyFromFloats(q[0], q[1], q[2], q[3]);
-        else node.rotationQuaternion = new B.Quaternion(q[0], q[1], q[2], q[3]);
-      });
-      model.driven.joints[model.driven.humanoid.map.hips]?.position.copyFromFloats(pose.hipsTranslation[0], pose.hipsTranslation[1], pose.hipsTranslation[2]);
+      applyHumanoidPose(model.driven, poseHumanoid(model.driven.humanoid, clip, poseFor(clip, state.clipTime)));
       return;
     }
     // This is only possible for a non-character model; character GLBs without any motion path
     // are rejected in loadModel so buildCharacter() supplies the animated fallback.
   };
+}
+
+/** Gives the model's bone nodes a pose. */
+function applyHumanoidPose(driven: NonNullable<LoadedModel["driven"]>, pose: HumanoidPose): void {
+  driven.joints.forEach((node, i) => {
+    if (!node) return;
+    const q = pose.rotations[i]!;
+    if (node.rotationQuaternion) node.rotationQuaternion.copyFromFloats(q[0], q[1], q[2], q[3]);
+    else node.rotationQuaternion = new B.Quaternion(q[0], q[1], q[2], q[3]);
+  });
+  driven.joints[driven.humanoid.map.hips]?.position.copyFromFloats(pose.hipsTranslation[0], pose.hipsTranslation[1], pose.hipsTranslation[2]);
 }
 
 // ---- stand-in --------------------------------------------------------------------------------
@@ -1039,7 +1053,9 @@ export async function buildObject(ctx: BuildContext, o: SceneObject, plan: Objec
       // A person's colour is their shirt. The noun's default colour used to multiply the whole body, which turned the skin dark green.
       if (model.person?.shirt) kit.tinted.push(model.person.shirt);
       else if (o.color && plan.type !== "character") for (const m of kit.root.getChildMeshes()) if (m.material instanceof B.PBRMaterial) kit.tinted.push(m.material);
-      built = kit.built(modelUpdater(model));
+      const performance = ctx.performances?.get(o.id);
+      if (performance && !model.driven) ctx.notes.push("The model \"" + modelName + "\" has no skeleton that can copy a video, so it keeps its own movement.");
+      built = kit.built(modelUpdater(model, performance));
     } else {
       ctx.notes.push("The model \"" + modelName + "\" could not be downloaded or imported, so the built-in " + plan.type + " builder was used instead.");
     }
@@ -1054,6 +1070,7 @@ export async function buildObject(ctx: BuildContext, o: SceneObject, plan: Objec
       built = kit.built();
     } else if (plan.type === "character") {
       const kit = new Kit(ctx, o.id);
+      if (ctx.performances?.has(o.id)) ctx.notes.push("The 3D person for \"" + o.id + "\" could not be loaded, so the built-in figure is shown making its own movements, not the ones in your video. Check the connection and build again.");
       const rig = buildCharacter(kit, o, plan);
       built = kit.built((state) => {
         applyPose(rig, resolveClip(state.clip), state.clipTime);

@@ -385,12 +385,100 @@ export function poseHumanoid(h: Humanoid, clip: string, pose: Pose, options: Pos
     for (const [bone, rest] of h.soleOffset) lowest = Math.min(lowest, (worldPosition[bone] as V3)[1] - rest);
     if (Number.isFinite(lowest)) lift = -lowest;
   }
-  // the lift moves the hips and everything below them; bones above the hips (a rig's "Root") stay where the file put them
+  raise(h, worldPosition, lift);
+
+  return { ...toLocal(h, worldRotation, worldPosition), worldPosition, worldRotation };
+}
+
+/** Moves the hips and everything below them up by `lift`; bones above the hips (a rig's "Root") stay where the file put them. */
+function raise(h: Humanoid, worldPosition: V3[], lift: number): void {
+  const { bind, map: m } = h;
   const underHips = (i: number): boolean => {
     for (let b = i; b >= 0; b = bind.parents[b] as number) if (b === m.hips) return true;
     return false;
   };
   if (lift !== 0) for (const i of h.order) if (underHips(i)) worldPosition[i] = add(worldPosition[i] as V3, [0, lift, 0]);
+}
+
+/** A body at one moment, as directions and turns in the character's space (+X left, +Y up, +Z forward): what a video is read into (perform-plan.ts). */
+export interface BodyAims {
+  /** The turns of the hips, the chest and the head away from standing upright facing forward. */
+  pelvis: Quat;
+  chest: Quat;
+  head: Quat;
+  /** Which way each limb bone points, [left, right]. */
+  upperArm: [V3, V3];
+  foreArm: [V3, V3];
+  upLeg: [V3, V3];
+  lowLeg: [V3, V3];
+  /** Which way each foot points over the floor: radians about +Y, 0 = forward. */
+  footYaw: [number, number];
+  /** How far the body has walked sideways and forward, and how high off the floor it is: metres of a person with `legLength` legs. */
+  travel: [number, number];
+  lift: number;
+}
+
+/**
+ * The model with its body as `aims` says (a performance copied from a video). The lowest part rests on the floor, plus how high the
+ * person had jumped.
+ * @param legLength the legs (hip to knee to ankle) of the person the aims came from, in metres: their steps are scaled to the model's legs
+ */
+export function poseFromAims(h: Humanoid, aims: BodyAims, legLength: number): HumanoidPose {
+  const { bind, map: m } = h;
+  const n = bind.names.length;
+  const worldRotation = new Array<Quat>(n);
+  const worldPosition = new Array<V3>(n);
+  const between = (a: Quat, b: Quat, t: number): Quat => {
+    let turn = quatMul(b, quatInv(a));
+    if (turn[3] < 0) turn = [-turn[0], -turn[1], -turn[2], -turn[3]];
+    return quatMul(quatFraction(turn, t), a);
+  };
+
+  const target = new Map<number, V3>();
+  for (const side of [0, 1] as const) {
+    target.set(m.upperArm[side], unit(aims.upperArm[side]));
+    target.set(m.foreArm[side], unit(aims.foreArm[side]));
+    target.set(m.upLeg[side], unit(aims.upLeg[side]));
+    target.set(m.lowLeg[side], unit(aims.lowLeg[side]));
+  }
+  const perMetre = (h.size * (BODY.thigh + BODY.shin)) / Math.max(0.1, legLength);
+  const hipsRest = h.worldPosition[m.hips] as V3;
+  const hipsWorld: V3 = [hipsRest[0] + aims.travel[0] * perMetre, hipsRest[1], hipsRest[2] + aims.travel[1] * perMetre];
+
+  for (const i of h.order) {
+    const p = bind.parents[i] as number;
+    const parentChange: Quat = p < 0 ? ID : quatMul(worldRotation[p] as Quat, quatInv(h.worldRotation[p] as Quat));
+    worldPosition[i] = i === m.hips ? hipsWorld : p < 0 ? (h.worldPosition[i] as V3) : add(worldPosition[p] as V3, quatRotate(parentChange, sub(h.worldPosition[i] as V3, h.worldPosition[p] as V3)));
+    const rest = h.worldRotation[i] as Quat;
+    const inherited = quatMul(parentChange, rest);
+    const spineAt = m.spine.indexOf(i);
+    const footAt = m.foot.indexOf(i);
+    let turned: Quat = inherited;
+    // a rigid trunk (no spine bones) leans with the chest
+    if (i === m.hips) turned = quatMul(m.spine.length === 0 ? aims.chest : aims.pelvis, rest);
+    else if (spineAt >= 0) turned = quatMul(between(aims.pelvis, aims.chest, (spineAt + 1) / m.spine.length), rest);
+    else if (i === m.neck) turned = quatMul(between(aims.chest, aims.head, 0.5), rest);
+    else if (i === m.head) turned = quatMul(aims.head, rest);
+    else if (footAt >= 0) turned = quatMul(quatAxisAngle([0, 1, 0], aims.footYaw[footAt as 0 | 1]), rest);
+    else {
+      const want = target.get(i);
+      const child = want ? firstChild(bind, i, m) : undefined;
+      if (want && child !== undefined) {
+        const now = unit(quatRotate(parentChange, sub(h.worldPosition[child] as V3, h.worldPosition[i] as V3)));
+        turned = quatMul(quatFromTo(now, want), inherited);
+      }
+    }
+    worldRotation[i] = quatNorm(turned);
+  }
+
+  // the lowest sole, knee, hand or hip rests on the floor, so a body that crouches or lies down does not sink into it
+  let lowest = Infinity;
+  for (const [bone, rested] of h.soleOffset) lowest = Math.min(lowest, (worldPosition[bone] as V3)[1] - rested);
+  const flesh = 0.12 * h.size;
+  for (const bone of [m.hips, m.head, m.lowLeg[0], m.lowLeg[1], m.hand[0], m.hand[1]]) {
+    if (bone !== undefined) lowest = Math.min(lowest, (worldPosition[bone] as V3)[1] - flesh);
+  }
+  raise(h, worldPosition, (Number.isFinite(lowest) ? -lowest : 0) + aims.lift * perMetre);
 
   return { ...toLocal(h, worldRotation, worldPosition), worldPosition, worldRotation };
 }
