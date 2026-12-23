@@ -1,3 +1,4 @@
+// @ts-nocheck: plain JavaScript with no type file; without this checkJs reports every untyped value in it.
 // resolve(meta, person) -> everything the engine must set. meta = glTF `extras.human` from human.glb.
 // person: { age, sex: 'male'|'female', height_cm, fat, thin, muscle, tone: 1..10, ancestry: {asian, european},
 //   body: {bust, buttocks, hips, waist, shoulders, belly, pregnant}   (18+ only; -1..1 where it has two directions)
@@ -60,6 +61,19 @@ function dayOne(p) {
     ...p, face: { cheeks_full: .6, head_long: .15, ...(p.face || {}) } };
 }
 
+// What people write for the outfits (the catalogue's own names included), and the file's names for them.
+const OUTFITS = ['casual', 'smart', 'work', 'dress', 'kimono', 'robe', 'swaddle'];
+const OUTFIT_ALIAS = { suit: 'smart', overalls: 'work', 'work overalls': 'work', 'hooded robe': 'robe', 'baby swaddle': 'swaddle' };
+
+// An age written as text ("10 years") is read as its number; anything else counts as not given. Without this a word
+// picked the adult body together with the newborn's swaddle instead of clothes.
+function readAge(p) {
+  if (p.age === undefined || (typeof p.age === 'number' && Number.isFinite(p.age))) return { p, note: null };
+  const n = parseFloat(p.age);
+  const { age: _given, ...rest } = p;
+  return Number.isFinite(n) ? { p: { ...rest, age: n }, note: null } : { p: rest, note: p.age === null || p.age === '' ? null : `age "${p.age}" is not a number, so 25 is used` };
+}
+
 /** Fit a hair or clothing item to a morphed cage (Y-up positions, flat [x,y,z,...]). attr arrays are the item's _REF, _W, _OFF. */
 export function fit(cage, ref, w, off, scale) {
   const s = scale.map(([a, b, den], c) => Math.abs(cage[a * 3 + c] - cage[b * 3 + c]) / den);
@@ -74,14 +88,15 @@ export function fit(cage, ref, w, off, scale) {
 
 const linear = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(x => (x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4));
 export function resolve(meta, p = {}) {
-  p = dayOne(p);
+  const read = readAge(p);
+  p = dayOne(read.p);
   const age = clamp(p.age ?? 25, 0, 150);
-  const female = p.sex === 'female';
+  const female = ['female', 'f', 'woman', 'girl'].includes(String(p.sex ?? '').trim().toLowerCase());
   const minor = age < 18;                        // separate mesh: it has no adult body shapes at all
   const key = minor ? 'child' : 'adult';
   const m = meta[key];
   const have = new Set(m.morphs);
-  const w = {}, warnings = [];
+  const w = {}, warnings = read.note ? [read.note] : [];
   const add = (k, v) => {
     if (!v) return;
     if (!have.has(k)) { warnings.push(`no "${k}" shape for ${key}`); return; }
@@ -176,7 +191,12 @@ export function resolve(meta, p = {}) {
   const overlays = [...marks.map(m => ({ name: 'overlay_' + m, color: null })),
     ...(beard ? [{ name: 'overlay_' + beard, color: hairColor }] : [])];
 
-  const outfit = p.outfit === 'swaddle' ? 'swaddle' : minor && !['casual', 'robe', 'dress'].includes(p.outfit) ? 'casual' : p.outfit ?? 'casual';
+  let asked = String(p.outfit ?? 'casual').trim().toLowerCase();
+  asked = OUTFIT_ALIAS[asked] ?? asked;
+  // never leave someone without clothes: an unknown name, or a swaddle on anyone but a baby, is casual wear
+  if (!OUTFITS.includes(asked)) { warnings.push(`unknown outfit "${p.outfit}", so casual clothes are worn`); asked = 'casual'; }
+  if (asked === 'swaddle' && age >= 2) { warnings.push('a swaddle is only for babies, so casual clothes are worn'); asked = 'casual'; }
+  const outfit = asked === 'swaddle' ? 'swaddle' : minor && !['casual', 'robe', 'dress'].includes(asked) ? 'casual' : asked;
   const second = p.variant === 2;
   const clothes = { casual: female ? (second ? 'casual_f2' : 'casual_f') : (second ? 'casual_m2' : 'casual_m'),
     smart: female ? 'smart_f' : 'smart_m', work: 'work', dress: 'dress', kimono: 'kimono', robe: 'robe' }[outfit];
