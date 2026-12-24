@@ -1,5 +1,9 @@
 # What is in `human.glb`
 
+> **Scene Studio scope:** This catalogue describes capabilities documented by the supplied source kit and its resolver, not the current enV adapter. Scene Studio imports the GLB's default adult scene and adult-authored animation clips only. It does not currently expose child-scene selection, wardrobe fitting, morph/body/face controls, texture or per-part colour changes, or cage fitting.
+>
+> **Rights status:** The GLB is user-supplied and is not bundled in enV. Its embedded catalogue's blanket CC0 declaration is not supported by item-level credits or license proof for every included mesh, hair, garment, eye, and texture. Verify those rights before redistributing or bundling the assembled model.
+
 No list can hold every human, because people vary continuously. Sliders can be mixed.
 
 ## Built
@@ -68,7 +72,7 @@ Ages 0 to 17 use a separate body with no bust, hip, buttock, waist or pregnancy 
 
 ## Sources
 
-- Body shapes and face units: MakeHuman / MPFB2 data (CC0), as packaged in NAVER's Anny.
-- Hair, skin, eyes and clothes: MakeHuman community assets (CC0), taken from the Heaven3D package on GitHub.
-- Movements: Quaternius Universal Animation Library (CC0).
-- Skin tone swatches: Monk Skin Tone Scale (Ellis Monk, skintone.google), CC BY 4.0, so credit it in your app.
+- The supplied catalogue attributes body shapes and face units to MakeHuman / MPFB2 data, described as CC0 and packaged in NAVER's Anny; this does not establish the provenance of every mesh in the assembled GLB.
+- The supplied catalogue attributes hair, skin, eyes, and clothes to MakeHuman community assets via a Heaven3D GitHub package, described as CC0. It does not provide the exact source URL or item-level license evidence, so this claim remains unverified for those assets.
+- The supplied catalogue attributes movements to Quaternius Universal Animation Library and describes them as CC0.
+- The supplied catalogue credits the Monk Skin Tone Scale to Ellis Monk / Google under CC BY 4.0. Retain that attribution when the swatches are used: [skintone.google](https://skintone.google).
